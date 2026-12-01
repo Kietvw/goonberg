@@ -33,11 +33,16 @@ local function age(t)
   if a < 86400 then return math.floor(a / 3600) .. " h" end
   return math.floor(a / 86400) .. " d"
 end
--- a recipe whose prices aren't current: "· prices 3 d old" / "· not on the AH now"
+-- a recipe whose prices aren't current: "· prices 3 d old" / "· not on the AH now" /
+-- "· TSM price" (Goonberg had none of its own)
 local function staleNote(row)
   if row.unlisted then return "  |cffe8b84a· none listed now|r" end
   if (row.unlistedMats or 0) > 0 then return "  |cffe8b84a· a material isn't listed now|r" end
   if row.oldest and time() - row.oldest > 86400 then return ("  |cffe8b84a· prices %s old|r"):format(age(row.oldest)) end
+  if row.sellFrom == "TSM" then return "  |cff9e998f· TSM price|r" end
+  for _, g in ipairs(row.reagents) do
+    if g.how == "TSM" then return "  |cff9e998f· some TSM prices|r" end
+  end
   return ""
 end
 -- a cost with unpriced reagents: "?" alone if nothing is priced yet
@@ -150,13 +155,17 @@ function K:AddBreakdown(row)
     line("AH price", "not seen on the AH", C.muted)
   else
     local n = row.rec.n
-    line(n == 1 and "AH price" or ("AH price (%s made)"):format(n % 1 == 0 and n or ("%.1f"):format(n)), FI.Coins(row.ahValue))
+    local label = row.sellFrom == "TSM" and "TSM price" or "AH price"
+    line(n == 1 and label or ("%s (%s made)"):format(label, n % 1 == 0 and n or ("%.1f"):format(n)), FI.Coins(row.ahValue))
     line("AH cut (5%)", "-" .. FI.Coins(row.cut), C.down)
     line("You get", FI.Coins(row.sell))
   end
   line("Materials", row.missing > 0 and (FI.Coins(row.cost) .. " + ?") or FI.Coins(row.cost), C.down)
   if row.complete then
     line("Profit", (row.profit >= 0 and "+" or "-") .. FI.Coins(math.abs(row.profit)), row.profit >= 0 and C.up or C.down)
+  end
+  if row.sellFrom == "TSM" then
+    GameTooltip:AddLine(("Goonberg has no recent price for it, so this is TradeSkillMaster's %s."):format(FI.TSM:Source()), C.gold[1], C.gold[2], C.gold[3], true)
   end
   if row.unlisted then
     GameTooltip:AddLine(("None listed in your latest scan: this is the last price seen (%s ago)."):format(age(row.sellT)), C.gold[1], C.gold[2], C.gold[3], true)
@@ -169,7 +178,8 @@ function K:AddBreakdown(row)
   for _, g in ipairs(row.reagents) do
     if g.how and g.how ~= "listings" and g.how ~= "market" then
       GameTooltip:AddLine(("%s: price from %s%s, not your own scan."):format(FI:ItemName(g.id), g.how,
-        g.how == "Auctionator" and " (the lowest listing it saw that day)" or ""), C.gold[1], C.gold[2], C.gold[3], true)
+        g.how == "Auctionator" and " (the lowest listing it saw that day)"
+        or g.how == "TSM" and (" (" .. FI.TSM:Source() .. ")") or ""), C.gold[1], C.gold[2], C.gold[3], true)
     end
   end
   GameTooltip:AddLine("|cff9e998f/goon price <item> shows where any price comes from.|r")
@@ -220,7 +230,8 @@ local function updateReagent(r, g)
   if g.price then
     r.cells.cost:SetText(FI.Coins(g.price) .. " ea")
     setColor(r.cells.cost, C.soft)
-    local where = g.src == "vendor" and "Vendor" or ((g.how == "Auctionator" or g.how == "import") and "Auctionator" or "AH")
+    local where = g.src == "vendor" and "Vendor" or g.how == "TSM" and "TSM"
+      or ((g.how == "Auctionator" or g.how == "import") and "Auctionator" or "AH")
     local stale = g.src == "ah" and (g.unlisted or (g.t and time() - g.t > 86400))
     if g.src == "ah" then
       if g.unlisted then where = "AH · none now"

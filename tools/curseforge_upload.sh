@@ -38,7 +38,7 @@ else
   [ -s "$TMP/notes.md" ] || echo "Goonberg Terminal $VERSION" >"$TMP/notes.md"
 fi
 NAME="${CF_DISPLAY_NAME:-Goonberg Terminal $VERSION}"
-RELATIONS='[{"slug": "auctionator", "type": "optionalDependency"}]'
+RELATIONS='[{"slug": "auctionator", "type": "optionalDependency"}, {"slug": "tradeskill-master", "type": "optionalDependency"}]'
 # the addon lists Goonberg Data (daily prices) so managers offer it alongside
 if [ -n "${CF_DATA_SLUG:-}" ]; then
   RELATIONS=$(jq -c --arg s "$CF_DATA_SLUG" '. + [{slug: $s, type: "optionalDependency"}]' <<<"$RELATIONS")

@@ -30,6 +30,7 @@ FI.TOOLTIP_LINES = {
   { key = "vendorEach", label = "Vendor (ea)", hint = "What a vendor pays for one (shown on stacks)" },
   { key = "market", label = "Market", hint = "The AH market price of the whole stack" },
   { key = "marketEach", label = "Market (ea)", hint = "The AH market price of one (shown on stacks)" },
+  { key = "tsm", label = "TSM", hint = "TradeSkillMaster's price for the whole stack, when TSM is installed (/goon tsm picks which)" },
   { key = "de", label = "Disenchant", hint = "What its disenchant materials are worth" },
   { key = "cap", label = "Buy cap", hint = "Your quick-buy cap for the item, if you set one" },
   { key = "qty", label = "Buy quantity", hint = "The smallest listing your quick-buy key takes (/goon quantity), shown under a buy cap" },
@@ -49,7 +50,10 @@ local function addLines(tooltip, itemID)
   local de, deComplete, deParts = FI.Disenchant:Value(itemID, FI.Disenchant.LAST_KNOWN)
   -- your quick-buy cap for this item, if you set one (/goon buycap)
   local cap = FI.QuickBuy and FI.QuickBuy:Caps()[itemID]
-  if not (market or vendor or de or cap) then return end
+  local on = FI.settings.tooltipLines or {}
+  -- TradeSkillMaster's price, when it's installed (only shown: never saved)
+  local tsm = on.tsm ~= false and FI.TSM:Price(itemID) or nil
+  if not (market or vendor or de or cap or tsm) then return end
   local count = stackCount(tooltip)
   local shift = IsShiftKeyDown()
   local soft, up = FI.colors.soft, FI.colors.up
@@ -57,7 +61,6 @@ local function addLines(tooltip, itemID)
   -- the lines you've left on: { label, key, value, prefix, each, text }. each: the price
   -- of one, not of the whole stack. text: shown as it is, for a line that isn't money.
   -- With nothing to show, Goonberg adds nothing at all.
-  local on = FI.settings.tooltipLines or {}
   local stack = count > 1
   local rows, any = {}, false
   local function add(setting, label, key, value, prefix, each, text)
@@ -69,6 +72,10 @@ local function addLines(tooltip, itemID)
   if stack and vendor then add("vendorEach", "Vendor (ea)", "vendor", vendor, nil, true) end
   add("market", "Market", "market", market)
   if stack and market then add("marketEach", "Market (ea)", "market", market, nil, true) end
+  if tsm then
+    local src = FI.TSM:Source()
+    add("tsm", src == FI.TSM.DEFAULT_SOURCE and "TSM market" or ("TSM |cff9e998f" .. src .. "|r"), "tsm", tsm)
+  end
   if de then
     local oldest = deParts and FI.Disenchant:OldestPrice(deParts)
     local old = oldest and time() - oldest > 86400

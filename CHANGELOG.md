@@ -1,7 +1,8 @@
 # Goonberg Terminal
 
-## Unreleased
+## 0.48.0 - TradeSkillMaster prices
 
+- **TradeSkillMaster prices.** With TSM installed, tooltips show its market value beside Goonberg's, and crafting uses it for any material or crafted item Goonberg has no recent price for. Recipes using it say "TSM price", and the material shows "TSM". Your own and your guild's scans always come first. TSM's prices are only read in game: never saved or sent to anyone. `/goon tsm` picks which TSM price (DBMarket by default) or turns it off, and the TSM line can be hidden in Options.
 - **Goonberg knows your ruleset again.** The Nov 20 patch hid realm names from addons; it now reads the game's own rules instead, so Goonberg Data works without `/goon data pvp`.
 - **History from before Nov 20 is back**, with your P&L, recipes and watchlist. Prices are now saved by region, ruleset and faction, so realms that share an Auction House share their history.
 - **Cancelled and expired listings go away.** Your full scan now clears every listing it doesn't find. Before, one could stay if a guildmate's scan arrived since your last. Guild sync passes on what's gone too, once both of you update.

@@ -407,6 +407,8 @@ end
 ---@field buyMinQty number   the smallest listing the quick-buy key takes (/goon quant); 1 takes any
 ---@field guildSync boolean?
 ---@field importAuctionator boolean?
+---@field tsm boolean?   TSM.lua: false turns TradeSkillMaster prices off
+---@field tsmSource string?   TSM.lua: the TSM price used (default DBMarket)
 ---@field pack boolean?         daily Blizzard prices (nil = on)
 ---@field minimapButton boolean?
 ---@field dealAlerts boolean?
@@ -458,7 +460,7 @@ local defaults = {
     chatAlerts = true,
     tooltip = true,
     -- which lines the item tooltip shows (Options in the window); see FI.TOOLTIP_LINES
-    tooltipLines = { vendor = true, vendorEach = true, market = true, marketEach = true, de = true, cap = true, qty = true },
+    tooltipLines = { vendor = true, vendorEach = true, market = true, marketEach = true, tsm = true, de = true, cap = true, qty = true },
     -- the smallest listing the quick-buy key takes (/goon quant 20); 1 takes any
     buyMinQty = 1,
   },
@@ -636,6 +638,7 @@ local help = {
   "/goon buypopup move  - drag a box to where the AH Buy popup should open (reset puts it back)",
   "/goon data  - Goonberg Data: daily Blizzard prices for your market  |  on|off  |  normal|pvp|rp|rppvp|auto (your realm's kind)",
   "/goon import  - pull price history from Auctionator (also automatic at login; /goon import off)",
+  "/goon tsm  - TradeSkillMaster prices on tooltips and in crafting | /goon tsm on|off|<price source>",
   "/goon scale 0.9  |  /goon scale reset  - window size (or drag its corner)",
 }
 
@@ -686,6 +689,8 @@ function FI:ExplainPrice(id, forgetVendor)
   if vendor then
     self:Print("  Vendor price recorded: %s  (|cffe8b84acrafting uses it when it's cheaper than the AH|r; wrong? /goon price [item] forget vendor)", self.Money(vendor))
   end
+  local tsm = self.TSM:Price(id)
+  if tsm then self:Print("  TradeSkillMaster (%s): %s", self.TSM:Source(), self.Money(tsm)) end
   local p, from, _, how = self.Crafting:ReagentPrice(id, 1)
   local sell = self.Crafting:SellPrice(id)
   self:Print("  Crafting uses: buying %s (%s)  ·  selling %s", p and self.Money(p) or "no price",
@@ -912,6 +917,8 @@ SlashCmdList.GOONBERG = function(msg)
     else
       FI:Print("Sale messages in chat are %s (/goon sales on|off).", FI.settings.saleAlerts == false and "off" or "on")
     end
+  elseif cmd == "tsm" then
+    FI.TSM:Command(rest)
   elseif cmd == "import" then
     if rest:lower() == "off" or rest:lower() == "on" then
       FI.settings.importAuctionator = rest:lower() == "on"

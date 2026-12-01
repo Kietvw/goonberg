@@ -160,10 +160,16 @@ end
 -- Best price to get a reagent: the cheaper of an NPC vendor and buying it on the AH.
 -- qty: how many you need (the AH price depends on it). Returns unit price,
 -- source ("vendor" | "ah"), dataTime, how — or nil when unknown.
--- own: leave out Blizzard's prices (for what gets saved: they may not be kept).
+-- own: leave out Blizzard's and TSM's prices (for what gets saved: they may not be kept).
+-- With no recent AH price of Goonberg's own, TradeSkillMaster's (if installed) stands
+-- in: how = "TSM", and no dataTime.
 function K:ReagentPrice(itemID, qty, own)
   local vendor = FI.db.vendor and FI.db.vendor[itemID]
   local ah, t, how = ahBuyPrice(own and FI:Realm().items[itemID] or not own and FI:Item(itemID) or nil, qty)
+  if not ah and not own then
+    ah = FI.TSM:Price(itemID)
+    if ah then how = "TSM" end
+  end
   if vendor and (not ah or vendor <= ah) then return vendor, "vendor" end
   if ah then return ah, "ah", t, how end
 end
@@ -207,17 +213,23 @@ function K:Evaluate(rec)
   end
   local it = FI:Item(rec.o)
   local unit = self:SellPrice(rec.o)
+  -- no recent price of Goonberg's own: TradeSkillMaster's, if it's installed
+  local tsm = not unit and FI.TSM:Price(rec.o)
+  if tsm then unit, res.sellFrom = tsm, "TSM" end
   if unit then
-    local t = math.max(it.seen or 0, it.imported or 0)
-    if not res.oldest or t < res.oldest then res.oldest = t end
-    res.sellT, res.unit = t, unit
-    res.unlisted = unlisted(it, realm)
+    if not tsm then
+      local t = math.max(it.seen or 0, it.imported or 0)
+      if not res.oldest or t < res.oldest then res.oldest = t end
+      res.sellT = t
+      res.unlisted = unlisted(it, realm)
+    end
+    res.unit = unit
     res.ahValue = unit * rec.n
     res.cut = res.ahValue * self.AH_CUT
     res.sell = unit * rec.n * (1 - self.AH_CUT)
     res.profit = res.sell - res.cost
     if res.cost > 0 then res.margin = res.profit / res.cost * 100 end
-    res.soldPerDay = FI.History.Stats(it, time()).soldPerDay
+    res.soldPerDay = it and FI.History.Stats(it, time()).soldPerDay or nil
   else
     res.noSell = true
   end

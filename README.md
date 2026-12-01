@@ -34,6 +34,8 @@ Only your own scans are sent, nothing is relayed twice, and only guild messages 
 
 **4. Auctionator import.** If you've used Auctionator, Goonberg adds every day of price history it remembers to your charts at each login, so you start with weeks of history.
 
+**TradeSkillMaster prices (optional).** With TSM installed, tooltips show TSM's market value beside Goonberg's, and crafting uses it for any material or crafted item Goonberg has no recent price for (marked "TSM"). Your own and your guild's scans always come first. TSM's prices are only read from TSM in game: never saved with yours or sent to anyone. `/goon tsm` picks which TSM price (DBMarket by default) or turns it off.
+
 **5. Daily Blizzard prices (optional, US and EU).** With the free **[Goonberg Data](#goonberg-data-daily-prices)** addon installed, tooltips, charts, crafting, loot and what your bags are worth use Blizzard's own auction house data wherever it's newer than your scans. Each item's price is from whichever is newest: your scan, a guildmate's or Blizzard's, and tooltips say which. These prices are never saved with yours or sent to anyone, and nothing over 28 days old is used.
 
 **About "est. sold":** the game doesn't show sales. Goonberg counts units that disappear between two scans close together, which includes cancelled and expired auctions, so treat it as an estimate. It gets better the more often you (or your guild) scan.
@@ -148,6 +150,9 @@ Every command starts with `/goon` (or `/goonberg`). Wherever a command takes an 
 | `/goon data claim` | Use prices saved after Nov 20 (before this was fixed), set aside because they could be from more than one kind of realm. Only if all your characters of this faction are on one |
 | `/goon import` | Pull price history from Auctionator now |
 | `/goon import off` / `on` | Stop or restart the automatic Auctionator import at login |
+| `/goon tsm` | TradeSkillMaster prices: on or off, and which one is used |
+| `/goon tsm on` / `off` | Use TSM's prices on tooltips and in crafting, or don't |
+| `/goon tsm DBMinBuyout` | Use another TSM price source or custom price (`/goon tsm default` for DBMarket) |
 | `/goon sync` | Guild sync status: who in your guild runs Goonberg and the last guild scan |
 | `/goon sync on` / `off` | Turn guild sync on or off |
 | `/goon sync history` | Ask your guild for price history again |
@@ -236,6 +241,7 @@ Prices can be written `3g50s`, `3g 50s 20c`, `75s`, `20c` or just `3.5` (gold).
 - **Est. sold per day** only counts time actually covered by scans (yours or your guild's) no more than 12 hours apart, so gaps don't drag it down.
 - **Alerts only fire on live scans** (yours or a guildmate's), never on catch-up or imported data, which can be out of date.
 - **Auctionator is optional.** Goonberg does its own scanning; Auctionator only adds history you already have.
+- **TSM is optional too.** TSM keeps one current price per item, not a history, so it fills gaps but doesn't add to charts. Its auction prices come from the TSM desktop app; without it, TSM only knows vendor prices and its own scans.
 - Data is saved per realm and faction, and the P&L per character.
 
 ## Feedback
