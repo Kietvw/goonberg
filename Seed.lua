@@ -69,10 +69,8 @@ FI:On("PLAYER_LOGIN", function()
   _G.GoonbergSeed = nil -- the data lives on in the job until it's merged
   if type(seed) ~= "table" or type(seed.realms) ~= "table" then return end
   local home = FI:Market("home")
-  -- Kept by market ("US PvP - Horde"), or by exact realm when its name doesn't say the
-  -- ruleset. Only the name counts, not /goon data: what's merged here stays in your history.
-  local market = FI.Pack.RulesetFrom(GetRealmName()) and FI.Pack:Market()
-  local data = seed.realms[market or ""] or seed.realms[FI.realmKey]
+  -- Kept by market ("US PvP - Horde"), like your own history
+  local data = seed.realms[FI.realmKey]
   if not data or home.seedBuilt == seed.built then return end
   C_Timer.After(12, function() start({ data = data, built = seed.built }) end)
 end)

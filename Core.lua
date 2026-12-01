@@ -8,7 +8,8 @@ local ADDON, ns = ...
 ---@class GoonbergTerminal
 ---@field db GT.DB                 saved data (GoonbergTerminalDB), set at ADDON_LOADED
 ---@field settings GT.Settings     FI.db.settings
----@field realmKey string?         "Realm - Faction"
+---@field realmKey string?         "US PvP - Horde" (Markets.lua)
+---@field neutralKey string?       "US PvP - Neutral AH"
 ---@field ahOpen boolean?
 ---@field SetMinimapButton fun(self: GoonbergTerminal, show: boolean)  UI/Minimap.lua
 ---@field NoDisenchant table<integer, true>  gear that can't be disenchanted (Disenchant/NoDE.lua, generated)
@@ -20,6 +21,7 @@ local ADDON, ns = ...
 ---@field History GT.History
 ---@field Import GT.Import
 ---@field Ledger GT.Ledger
+---@field Markets GT.Markets
 ---@field LedgerTab GT.LedgerTab
 ---@field Loot GT.Loot
 ---@field Partner GT.Partner
@@ -378,7 +380,8 @@ end
 ---@class GT.DB
 ---@field settings GT.Settings
 ---@field newestVersion string?   Sync.lua: the newest Goonberg version a guildmate runs
----@field realms table<string, GT.Realm>   by "Realm - Faction"
+---@field realms table<string, GT.Realm>   by market: "US PvP - Horde" (Markets.lua)
+---@field rulesets table<string, string>?  Markets.lua: the ruleset each character plays on
 ---@field lastFullScan integer
 ---@field window {point: string, relPoint: string, x: number, y: number}?
 ---@field size {w: integer, h: integer}?
@@ -418,8 +421,8 @@ end
 
 ---One realm and faction's market.
 ---@class GT.Realm
----@field packRuleset string?   which kind of realm this is, when its name doesn't say (Pack.lua)
----@field packHint boolean?     told once that its name doesn't say
+---@field packHint boolean?     told once that the realm's kind isn't known
+---@field claimHint boolean?    told once that its prices are set aside (Markets.lua)
 ---@field items table<integer, GT.Item>
 ---@field index number[]                Goonberg Index: flat time, level pairs
 ---@field watch table<integer, GT.Watch>
@@ -498,9 +501,7 @@ function FI:Market(which)
   ---@diagnostic disable-next-line: return-type-mismatch
   if not self.db then return nil end
   if not self.realmKey then
-    local faction = UnitFactionGroup("player") or "Neutral"
-    self.realmKey = (GetRealmName() or "Unknown") .. " - " .. faction
-    self.neutralKey = (GetRealmName() or "Unknown") .. " - Neutral AH"
+    self.realmKey, self.neutralKey = FI.Markets.Keys()
   end
   local home = self.db.realms[self.realmKey]
   if not home then
@@ -573,6 +574,7 @@ FI:On("ADDON_LOADED", function(_, name)
 end)
 
 FI:On("PLAYER_LOGIN", function()
+  FI.Markets:Open()
   FI:Realm()
   FI:Fire("FI_READY")
 end)

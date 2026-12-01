@@ -144,7 +144,8 @@ Every command starts with `/goon` (or `/goonberg`). Wherever a command takes an 
 | `/goon scan` | Full Auction House scan now (the AH must be open; once per 15 minutes) |
 | `/goon data` (or `/goon market`) | The daily Blizzard prices: which market, how many items, how old |
 | `/goon data off` / `on` | Stop or restart using them |
-| `/goon data pvp` (`normal`, `rp`, `rppvp`, `auto`) | Say which kind of realm this is, only if its name doesn't. You only ever see your own ruleset's prices |
+| `/goon data pvp` (`normal`, `rp`, `rppvp`, `auto`) | Say which kind of realm this character is on, only if the game doesn't. You only ever see your own ruleset's prices |
+| `/goon data claim` | Use prices saved after Nov 20 (before this was fixed), set aside because they could be from more than one kind of realm. Only if all your characters of this faction are on one |
 | `/goon import` | Pull price history from Auctionator now |
 | `/goon import off` / `on` | Stop or restart the automatic Auctionator import at login |
 | `/goon sync` | Guild sync status: who in your guild runs Goonberg and the last guild scan |
@@ -265,7 +266,7 @@ Neither file ships in the release zip (dotfiles are left out).
 
 - **Get it** on CurseForge, or as `GoonbergData-<date>.zip` from the [data release](https://github.com/gusnino123/goonberg/releases/tag/data): unzip it into `Interface/AddOns` and restart the game. Update it daily; it stops being used after 28 days.
 - **Only your own market is loaded**, the neutral AH's when you first look at it. `/goon data` shows what you have.
-- **Only your own ruleset's prices.** Your realm's name decides. If it doesn't say, set it once for that realm: `/goon data normal`, `pvp`, `rp` or `rppvp`.
+- **Only your own ruleset's prices.** The game says which one you're on. If it ever doesn't, set it once for that character: `/goon data normal`, `pvp`, `rp` or `rppvp`.
 
 The prices come from Blizzard Entertainment's Game Data API. They belong to Blizzard and are provided as is, without any warranty, for your own use with Goonberg Terminal; the addon's GPL license covers its code, not this data. Not affiliated with or endorsed by Blizzard Entertainment. [Privacy](PRIVACY.md).
 

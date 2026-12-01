@@ -45,9 +45,11 @@ REGIONS = ("US", "EU", "KR", "TW", "CN")
 
 
 def ruleset_from(text):
-    """'CAMWOW US2 Realm 6 PvP' -> 'PvP'. Keep in step with P.RulesetFrom (Pack.lua)."""
+    """'CAMWOW US2 Realm 6 PvP' -> 'PvP'. Keep in step with M.RulesetFrom (Markets.lua)."""
     rp = pvp = normal = False
     for word in re.findall("[a-z]+", text.lower()):
+        if word == "hardcore":
+            return "Hardcore"
         if word in ("rppvp", "rpvp", "roleplayingpvp", "roleplaypvp"):
             rp = pvp = True
         elif word in ("rp", "roleplay", "roleplaying"):
@@ -63,9 +65,10 @@ def ruleset_from(text):
 
 def market_of(key, region):
     """'Realm - Faction' -> the market it's part of, the key itself when its ruleset can't
-    be told, or None for what isn't a faction's auction house."""
+    be told, or None for what isn't a faction's auction house. No realm's name (Nov 20 patch,
+    before Markets.lua) could be any ruleset's: None too."""
     realm, _, faction = key.rpartition(" - ")
-    if faction not in ("Alliance", "Horde"):
+    if faction not in ("Alliance", "Horde") or not realm.strip():
         return None
     ruleset = ruleset_from(realm)
     if not ruleset:
@@ -141,7 +144,8 @@ def combine(seed, dbs, now, region="US"):
             market = market_of(key, region)
             if not market:
                 if r.get("items"):
-                    print("  %s: left out, not a faction's auction house (%s)" % (key, name))
+                    print("  %s: left out, %s (%s)" % (
+                        key, "its realm has no name" if key.startswith(" - ") else "not a faction's auction house", name))
                 continue
             n = skipped = 0
             for item, it in (r.get("items") or {}).items():

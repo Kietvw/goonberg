@@ -12,6 +12,7 @@
 
 Core.lua
 History.lua
+Markets.lua
 Scanner.lua
 Alerts.lua
 Disenchant\NoDE.lua

@@ -550,7 +550,7 @@ function P:Refresh()
   self.summary = s
 
   card.period:SetText("P&L  ·  " .. PERIODS[self.period].label)
-  card.who:SetText(("%s  ·  %s"):format(UnitName("player") or "", GetRealmName() or ""))
+  card.who:SetText(("%s  ·  %s"):format(UnitName("player") or "", FI.Markets.Name() or GetRealmName() or ""))
   local col = colorOf(s.total)
   card.total:SetText((s.total >= 0 and "+" or "-") .. FI.Coins(math.abs(s.total)))
   card.total:SetTextColor(col[1], col[2], col[3])

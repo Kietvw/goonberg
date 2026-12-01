@@ -31,25 +31,13 @@ local function n36(s) return tonumber(s, 36) end
 local REGIONS = { [1] = "US", [2] = "KR", [3] = "EU", [4] = "TW" }
 local RULESETS = { pvp = "PvP", normal = "Normal", roleplay = "Roleplay", rppvp = "Roleplay PvP" }
 
--- "CAMWOW US2 Realm 6 PvP" -> "PvP". Whole words only: "rp" is part of other names.
-function P.RulesetFrom(text)
-  local rp, pvp, normal
-  for word in (text or ""):lower():gmatch("%a+") do
-    if word == "rppvp" or word == "rpvp" or word == "roleplayingpvp" or word == "roleplaypvp" then rp, pvp = true, true
-    elseif word == "rp" or word == "roleplay" or word == "roleplaying" then rp = true
-    elseif word == "pvp" then pvp = true
-    elseif word == "normal" or word == "pve" then normal = true end
-  end
-  if rp then return pvp and "Roleplay PvP" or "Roleplay" end
-  return pvp and "PvP" or (normal and "Normal" or nil)
-end
-
 -- "US PvP - Horde" and its addon's name, or nil when it can't be told. Every ruleset is
--- its own economy, so this never guesses: no market, no prices. The realm's name decides;
--- /goon data <ruleset> is only for a realm whose name doesn't say, and only for that realm.
+-- its own economy, so this never guesses: no market, no prices. The game says which one
+-- (Markets.lua); /goon data <ruleset> is only for when it doesn't, and only for that character.
 function P:Market(which)
   local region = REGIONS[GetCurrentRegion and GetCurrentRegion() or 0]
-  local ruleset = P.RulesetFrom(GetRealmName()) or RULESETS[FI:Market("home").packRuleset or ""]
+  local ruleset = FI.Markets.Ruleset()
+  if ruleset == "Hardcore" then return nil end -- (there's no data for it)
   local faction = UnitFactionGroup("player")
   if not region or not ruleset or (faction ~= "Alliance" and faction ~= "Horde") then return nil end
   if which == "neutral" then faction = "Neutral" end
@@ -110,12 +98,12 @@ function P:Load(which)
   if FI.settings.pack == false then return no("turned off (/goon data on)") end
   if not market then
     local home = FI:Market("home")
-    if REGIONS[GetCurrentRegion and GetCurrentRegion() or 0] and not P.RulesetFrom(GetRealmName()) and anyInstalled() then
+    if REGIONS[GetCurrentRegion and GetCurrentRegion() or 0] and not FI.Markets.Ruleset() and anyInstalled() then
       if not home.packHint then
         home.packHint = true
-        FI:Print("Goonberg Data is installed, but this realm's name doesn't say its ruleset. Set it once: /goon data normal, pvp, rp or rppvp.")
+        FI:Print("Goonberg Data is installed, but the game doesn't say what kind of realm this is. Set it once: /goon data normal, pvp, rp or rppvp.")
       end
-      return no("this realm's name doesn't say its ruleset (/goon data normal, pvp, rp or rppvp)")
+      return no("the game doesn't say what kind of realm this is (/goon data normal, pvp, rp or rppvp)")
     end
     return no("there are none for this realm yet")
   end
@@ -336,17 +324,22 @@ function P:Command(arg)
   if arg == "on" or arg == "off" then
     FI.settings.pack = arg == "on"
   elseif arg == "auto" or RULESETS[arg] then
-    local named = P.RulesetFrom(GetRealmName())
+    local named = FI.Markets.Told()
     if named and RULESETS[arg] and RULESETS[arg] ~= named then
       return FI:Print("This is a %s realm, so it only shows %s prices.", named, named)
     end
-    FI:Market("home").packRuleset = not named and RULESETS[arg] and arg or nil
+    if not named then
+      FI.db.rulesets = FI.db.rulesets or {}
+      FI.db.rulesets[UnitName("player") or "?"] = RULESETS[arg] -- (auto: forgotten)
+    end
     if self.packs.home and self:Market() ~= self.market then
       -- the other ruleset's prices go at once, not at the next /reload
       self:Drop("the realm's kind changed (/reload loads its prices)")
     end
+  elseif arg == "claim" then
+    return FI.Markets:Claim()
   elseif arg ~= "" then
-    return FI:Print("/goon data  |  on  |  off  |  auto, pvp, normal, rp, rppvp (your realm's kind)")
+    return FI:Print("/goon data  |  on  |  off  |  claim  |  auto, pvp, normal, rp, rppvp (your realm's kind)")
   end
   if arg == "off" then
     -- dropped from memory too: /goon data on needs a /reload to bring it back

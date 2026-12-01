@@ -1,5 +1,11 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Goonberg knows your ruleset again.** The Nov 20 patch hid realm names from addons; it now reads the game's own rules instead, so Goonberg Data works without `/goon data pvp`.
+- **History from before Nov 20 is back**, with your P&L, recipes and watchlist. Prices are now saved by region, ruleset and faction, so realms that share an Auction House share their history.
+- **Rulesets no longer share saved prices.** Since Nov 20, characters of one faction on different rulesets did. What was saved then comes along when every character in it is known to play on one ruleset. Otherwise it's set aside: log in on the others, or type `/goon data claim` if they all are.
+
 ## 0.47.0 - Daily prices, kept separate
 
 - **Goonberg Data's prices sit beside yours now, instead of being saved into your history.** Every price comes from whichever is newest: your scan, a guildmate's, or Blizzard's auction house data. Tooltips and the chart say which.
