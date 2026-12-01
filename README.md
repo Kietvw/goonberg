@@ -4,7 +4,7 @@
 
 Goonberg Terminal turns the Auction House into a stock market screen: candlestick price charts, market depth, price alerts, a market overview with the realm's biggest movers, a deal finder, crafting profit for your professions, a P&L card for your trading, and AH value on every item you hover. Your guild shares its scans, so prices stay fresh even when you're nowhere near an auctioneer.
 
-Type **`/goon`** in game to open it, or click the goblin under your minimap.
+Type **`/goon`** in game to open it, or click the gold coin button on your minimap.
 
 ---
 
@@ -116,7 +116,7 @@ Hover any item (bags, bank, mail, chat links, the AH) to see:
 A **Quick sell** panel to the left of the Auction House posts your regular items in one click, at the price and stack size you saved, so you don't split stacks or type prices again. To save one, put the item in the AH's Sell slot, set its price each, the quantity per post (your stack size) and the duration, and press **Save** on the panel (or type `/goon sell save Linen Cloth 25s x5`). Then **click its row** to post a stack of that size at that price: the game splits a bigger stack for you, and each click posts one auction (a commodity posts all you have unless you saved a quantity). **Shift + right-click** a row removes it; saving the same item again replaces it. Alt + drag moves the panel.
 
 ### Minimap button
-The goblin under your minimap: **click** to open the terminal, **right-click** for your P&L, **drag** to move it. Hover it for the Goonberg Index and when the last scan was.
+The gold coin button on your minimap: **click** to open the terminal, **right-click** for your P&L, **drag** to move it. Hover it for the Goonberg Index and when the last scan was.
 
 ---
 

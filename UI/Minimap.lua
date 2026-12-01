@@ -1,7 +1,6 @@
 -- Goonberg Terminal: round button under the minimap (click to open the terminal)
 ---@type string, GoonbergTerminal
 local _, FI = ...
-local W = FI.Widgets
 
 local button
 
@@ -48,31 +47,15 @@ local function build()
   bg:SetSize(22, 22)
   bg:SetPoint("CENTER")
 
-  -- gold coin underneath; the goblin's face goes on top when his model loads
-  local coin = button:CreateTexture(nil, "ARTWORK")
-  coin:SetTexture("Interface\\Icons\\INV_Misc_Coin_01")
-  coin:SetSize(20, 20)
-  coin:SetPoint("CENTER")
-  if coin.SetMask then
-    coin:SetMask("Interface\\CharacterFrame\\TempPortraitAlphaMask")
-  end
-
-  local face = W.Goblin(button, true, nil)
-  face:SetSize(19, 19)
-  face:SetPoint("CENTER")
-  face:SetFrameLevel(button:GetFrameLevel() + 1)
-  face:EnableMouse(false)
-  face.Load()
+  local icon = button:CreateTexture(nil, "ARTWORK")
+  icon:SetTexture("Interface\\AddOns\\GoonbergTerminal\\Textures\\Icon")
+  icon:SetSize(20, 20)
+  icon:SetPoint("CENTER")
 
   local border = button:CreateTexture(nil, "OVERLAY")
   border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
   border:SetSize(54, 54)
   border:SetPoint("TOPLEFT")
-  -- the border sits on its own frame so it draws over the goblin model
-  local top = CreateFrame("Frame", nil, button)
-  top:SetAllPoints()
-  top:SetFrameLevel(button:GetFrameLevel() + 2)
-  border:SetParent(top)
 
   button:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 

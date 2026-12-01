@@ -1,5 +1,10 @@
 # Goonberg Terminal
 
+## 0.44.1 - A new icon
+
+- **The minimap button has its own icon:** a gold coin with rising candles, instead of the goblin's face. Click, right-click and drag work as before.
+- **The same icon shows in the AddOns list.**
+
 ## 0.44.0 - Quick sell
 
 - **Sell your usual items in one click.** A new Quick sell panel beside the Auction House keeps a price and stack size per item. Set an item up once in the AH's Sell view (price each, how many per post, duration) and press **Save** on the panel. From then on, a click on its row posts it: no splitting stacks, no typing the price. Each click posts one auction; the game splits a bigger stack for you.
