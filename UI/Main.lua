@@ -1,4 +1,4 @@
--- Goonberg Terminal: main window (header, tabs, scan button, docking beside the AH)
+-- Goonberg Terminal: main window (header, sidebar, scan button, docking beside the AH)
 ---@type string, GoonbergTerminal
 local _, FI = ...
 ---@class GT.UI
@@ -7,11 +7,18 @@ FI.UI = UI
 local W = FI.Widgets
 local C = FI.colors
 
--- (wide enough for the row of tabs beside the market picker and the scan button)
-UI.WIDTH, UI.HEIGHT = 1140, 654
-UI.MIN_W, UI.MIN_H = 980, 614
+-- (at the smallest width the tabs get 890 beside the sidebar: what they're laid out for)
+UI.WIDTH, UI.HEIGHT = 1200, 654
+UI.MIN_W, UI.MIN_H = 1050, 614
 UI.TITLE = 22 -- the title bar
-UI.TOP = 60   -- title bar and tab row: the body starts below this (where the game's own panels start theirs)
+UI.TOP = 60   -- title bar and header row: the sidebar and body start below this (where the game's own panels start theirs)
+
+-- The sidebar, top to bottom: { heading, { { tab, label }, ... } }
+UI.GROUPS = {
+  { "Market", { { "overview", "Overview" }, { "chart", "Chart" } } },
+  { "Opportunities", { { "deals", "Deals" }, { "craft", "Crafting" }, { "loot", "Loot" } } },
+  { "Portfolio", { { "auctions", "Auctions" }, { "pnl", "P&L" }, { "ledger", "Ledger" } } },
+}
 
 local function savePosition(f)
   if f.docked then return end
@@ -90,11 +97,11 @@ local function buildOptions(f, level)
   local btn = W.Button(f, "Options", 76, 20)
   btn:SetFrameLevel(level)
 
-  -- solid, not the see-through panel colour: it opens over the tabs and the list
+  -- solid, not the see-through panel colour: it opens over the sidebar and the list
   local panel = W.Box(f, { 0.06, 0.06, 0.06 }, nil, 1)
   panel:SetFrameStrata("DIALOG")
   panel:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -4)
-  panel:EnableMouse(true) -- clicks on it don't fall through to the tab below
+  panel:EnableMouse(true) -- clicks on it don't fall through to the sidebar below
   panel:Hide()
 
   local toggles = {}
@@ -178,7 +185,7 @@ function UI:Build()
   f:Hide()
   tinsert(UISpecialFrames, "GoonbergTerminalFrame") -- Escape closes it
 
-  -- Drag by the title bar (left of the close button) or any empty part of the tab row
+  -- Drag by the title bar (left of the close button) or any empty part of the header row
   local titleBar = CreateFrame("Frame", nil, f)
   titleBar:SetPoint("TOPLEFT", f.native and 56 or 0, 0)
   titleBar:SetPoint("TOPRIGHT", -28, 0)
@@ -219,57 +226,44 @@ function UI:Build()
   options:SetPoint("TOPLEFT", f, "TOPLEFT", f.native and 62 or 8, -1)
   self.optionsButton = options
 
-  -- The body: the game's dark inset panel; every screen fills it
+  -- The sidebar, down the left side: which tab to show
+  local side = W.Sidebar(f, self.GROUPS, function(tab) UI:Show(tab) end)
+  local edge = f.native and 4 or 1
+  side:SetPoint("TOPLEFT", edge, -self.TOP)
+  side:SetPoint("BOTTOMLEFT", edge, edge)
+  self.sidebar = side
+  self.tabLabels = {}
+  for _, group in ipairs(self.GROUPS) do
+    for _, entry in ipairs(group[2]) do self.tabLabels[entry[1]] = entry[2] end
+  end
+
+  -- The body, beside it: the game's dark inset panel; every screen fills it
   local body
   if f.native and W.HasTemplate("InsetFrameTemplate") then
     body = CreateFrame("Frame", nil, f, "InsetFrameTemplate")
-    body:SetPoint("TOPLEFT", 4, -self.TOP)
+    body:SetPoint("TOPLEFT", side, "TOPRIGHT", 4, 0)
     body:SetPoint("BOTTOMRIGHT", -6, 4)
   else
     body = CreateFrame("Frame", nil, f)
-    body:SetPoint("TOPLEFT", 1, -self.TOP)
+    body:SetPoint("TOPLEFT", side, "TOPRIGHT", 1, 0)
     body:SetPoint("BOTTOMRIGHT", -1, 1)
   end
   body.isPanel = true
   self.body = body
 
-  -- The addon's version, small and grey in the bottom-left corner, in the strip the
-  -- tabs leave below their content. Its own frame keeps it above the tabs' panels.
-  local ver = CreateFrame("Frame", nil, f)
-  ver:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 10, 2)
-  ver:SetSize(80, 13)
-  ver:SetFrameLevel(body:GetFrameLevel() + 10)
-  local verText = W.Text(ver, W.SIZE.hint, C.muted)
-  verText:SetPoint("BOTTOMLEFT")
+  -- The addon's version, small and grey at the bottom of the sidebar
+  local verText = W.Text(side, W.SIZE.hint, C.muted)
+  verText:SetPoint("BOTTOMLEFT", 9, 8)
   local version = FI.version or "dev"
   verText:SetText(version:match("^%d") and ("v" .. version) or version)
   self.versionText = verText
 
-  -- Tab row: tabs on the left, standing on the body; scan status and button on the right
+  -- Header row: scan status, market picker and scan button, on the right
   local head = CreateFrame("Frame", nil, f)
   head:SetPoint("TOPLEFT", f.native and 58 or 8, -self.TITLE)
   head:SetPoint("TOPRIGHT", -8, -self.TITLE)
   head:SetHeight(self.TOP - self.TITLE)
-  head:SetFrameLevel(body:GetFrameLevel() + 5) -- the tabs overlap the body's top edge
   draggable(head, f)
-
-  local order = { "Overview", "Deals", "Loot", "Chart", "Crafting", "P&L", "Ledger", "Auctions" }
-  local keys = { Overview = "overview", Deals = "deals", Loot = "loot", Chart = "chart", Crafting = "craft", ["P&L"] = "pnl", Ledger = "ledger", Auctions = "auctions" }
-  self.tabLabels = { overview = "Overview", deals = "Deals", loot = "Loot", chart = "Chart", craft = "Crafting", pnl = "P&L", ledger = "Ledger", auctions = "Auctions" }
-  local tabs = W.Choice(head, order, "tab", function(v) UI:Show(keys[v]) end, self.TOP - self.TITLE)
-  tabs:SetPoint("BOTTOMLEFT", head, "BOTTOMLEFT", 0, 0)
-  if not tabs.native then
-    -- flat tabs: a little wider, then re-spaced
-    for _, b in pairs(tabs.buttons) do b:SetWidth(b:GetWidth() + 12) end
-    local x = 0
-    for _, name in ipairs(order) do
-      local b = tabs.buttons[name]
-      b:ClearAllPoints(); b:SetPoint("LEFT", tabs, "LEFT", x, 0)
-      x = x + b:GetWidth()
-    end
-    tabs:SetWidth(x)
-  end
-  self.tabBar = tabs
 
   local scan = W.Button(head, "Scan AH", 104, 30, "gold")
   scan:SetPoint("BOTTOMRIGHT", head, "BOTTOMRIGHT", 0, 6)
@@ -297,7 +291,7 @@ function UI:Build()
 
   local status = W.Text(head, 11, C.muted)
   status:SetPoint("RIGHT", market, "LEFT", -12, 0)
-  status:SetPoint("LEFT", tabs, "RIGHT", 34, 0) -- never runs into the tabs: cut short instead
+  status:SetPoint("LEFT", head, "LEFT", 34, 0) -- cut short before it runs off the row
   status:SetJustifyH("RIGHT")
   status:SetWordWrap(false)
   self.status = status
@@ -450,7 +444,7 @@ function UI:Show(tab, noOpen)
   tab = tab or self.current or "overview"
   self.current = tab
   for name, t in pairs(self.tabs) do t:SetShown(name == tab) end
-  self.tabBar:Select(self.tabLabels[tab])
+  self.sidebar:Select(tab)
   if not noOpen then self.frame:Show() end
   if self.tabs[tab].Refresh then self.tabs[tab]:Refresh() end
 end

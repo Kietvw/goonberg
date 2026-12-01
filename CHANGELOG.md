@@ -1,5 +1,11 @@
 # Goonberg Terminal
 
+## 0.45.0 - A sidebar
+
+- **The tabs moved to a sidebar** down the left of the window, styled like the Auction House's category list and in three groups: Market (Overview, Chart), Opportunities (Deals, Crafting, Loot) and Portfolio (Auctions, P&L, Ledger).
+- **The window is a little wider** (and its smallest size too), to make room for it. Your saved size stays, unless it's under the new smallest one.
+- **Removed: daily Blizzard prices** and `/goon market`. Prices come from your own scans and your guildmates', as before; guild sync is unchanged.
+
 ## 0.44.1 - A new icon
 
 - **The minimap button has its own icon:** a gold coin with rising candles, instead of the goblin's face. Click, right-click and drag work as before.

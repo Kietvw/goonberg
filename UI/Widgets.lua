@@ -13,7 +13,6 @@ W.NUMFONT = "Fonts\\ARIALN.TTF"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 W.WHITE = WHITE
 local NATIVE_BUTTON = "UIPanelButtonTemplate"
-local NATIVE_TAB = "PanelTopTabButtonTemplate"
 local NATIVE_DROPDOWN = "WowStyle1DropdownTemplate"
 
 -- Does the client have this Blizzard template? (making a frame from a missing one is an error)
@@ -29,6 +28,11 @@ function W.HasTemplate(name)
     end
   end
   return templates[name]
+end
+
+-- Does the client have this piece of interface art (an atlas)?
+local function hasAtlas(name)
+  return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil
 end
 
 -- One of the game's interface sounds, by its SOUNDKIT name (skipped if the client lacks it)
@@ -163,7 +167,7 @@ end
 -- A button. Uses the game's red button when the client has it; otherwise flat, with
 -- style: "gold" (filled), "pill" (outlined, gold when selected), "seg" (segment), "ghost"
 function W.Button(parent, label, width, height, style)
-  if style ~= "tab" and W.HasTemplate(NATIVE_BUTTON) then
+  if W.HasTemplate(NATIVE_BUTTON) then
     local nb = nativeButton(parent, label, width, height)
     nb.style = style or "ghost"
     return nb
@@ -172,16 +176,8 @@ function W.Button(parent, label, width, height, style)
   b:SetSize(width or 80, height or 26)
   b:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
   b.style = style or "ghost"
-  b.label = W.Text(b, (style == "tab") and 13 or 12, C.soft)
+  b.label = W.Text(b, 12, C.soft)
   b.label:SetPoint("CENTER")
-  if style == "tab" then
-    -- header tab: plain text with a gold underline when active
-    b.line = b:CreateTexture(nil, "ARTWORK")
-    b.line:SetColorTexture(C.gold[1], C.gold[2], C.gold[3], 1)
-    b.line:SetPoint("BOTTOMLEFT", 6, 0)
-    b.line:SetPoint("BOTTOMRIGHT", -6, 0)
-    b.line:SetHeight(2)
-  end
   b.label:SetJustifyH("CENTER")
   b.label:SetText(label or "")
   if not width then b:SetWidth(math.max(40, b.label:GetStringWidth() + 22)) end
@@ -202,10 +198,6 @@ function W.Button(parent, label, width, height, style)
     elseif s == "pill" then
       if on then bg, bd, tx, ba = C.gold, C.gold, { 0.08, 0.07, 0.04 }, 1
       else bg, bd, tx, ba = C.raised, hover and C.muted or C.border, C.soft, hover and 1 or 0 end
-    elseif s == "tab" then
-      bg, bd, ba = C.side, C.side, 0
-      tx = on and C.text or (hover and C.soft or C.muted)
-      self.line:SetShown(on)
     elseif s == "seg" then
       bd = on and C.raised or C.panel
       bg, tx, ba = C.raised, on and C.text or C.muted, on and 1 or (hover and 0.5 or 0)
@@ -214,7 +206,7 @@ function W.Button(parent, label, width, height, style)
       bg, bd, tx, ba = C.raised, hover and C.muted or C.border, hover and C.text or C.soft, hover and 1 or 0
     end
     self:SetBackdropColor(bg[1], bg[2], bg[3], ba)
-    self:SetBackdropBorderColor(bd[1], bd[2], bd[3], (s == "seg" or s == "tab") and 0 or 1)
+    self:SetBackdropBorderColor(bd[1], bd[2], bd[3], (s == "seg") and 0 or 1)
     self.label:SetTextColor(tx[1], tx[2], tx[3])
   end
   b:SetScript("OnEnter", b.Refresh)
@@ -225,20 +217,19 @@ function W.Button(parent, label, width, height, style)
   return b
 end
 
--- The game's tabs (the kind that sit on top of a panel), bottoms on the group's bottom
--- edge. Same interface as W.Choice. A selected tab is disabled, so it can't be re-clicked.
+-- The game's small tabs (the kind that sit on top of a panel), bottoms on the group's
+-- bottom edge. Same interface as W.Choice. A selected tab is disabled, so it can't be re-clicked.
 local NATIVE_SUBTAB = "TabButtonTemplate"
-local function nativeTabs(parent, values, onPick, height, template)
+local function nativeTabs(parent, values, onPick, height)
   local g = CreateFrame("Frame", nil, parent)
   g.buttons, g.native = {}, true
-  local sub = template == NATIVE_SUBTAB
   local x, prev = 0, nil
   for _, v in ipairs(values) do
-    local t = CreateFrame("Button", nil, g, template or NATIVE_TAB)
+    local t = CreateFrame("Button", nil, g, NATIVE_SUBTAB)
     t.native = true
     t:SetText(v)
     t:SetScript("OnShow", function(self)
-      PanelTemplates_TabResize(self, sub and 10 or 15, nil, sub and 60 or 70)
+      PanelTemplates_TabResize(self, 10, nil, 60)
       if self.selected then PanelTemplates_SelectTab(self) else PanelTemplates_DeselectTab(self) end
     end)
     t:GetScript("OnShow")(t)
@@ -250,7 +241,7 @@ local function nativeTabs(parent, values, onPick, height, template)
     end
     x = x + t:GetWidth()
     t:SetScript("OnClick", function()
-      W.Sound(sub and "IG_MAINMENU_OPTION" or "IG_CHARACTER_INFO_TAB")
+      W.Sound("IG_MAINMENU_OPTION")
       g:Select(v)
       onPick(v)
     end)
@@ -286,17 +277,103 @@ local function subTabsWork()
   return subTabsOK
 end
 
+-- ---------------------------------------------------------------------------
+-- The window's sidebar: buttons in groups with a heading each, drawn like the category
+-- list on the left of the game's Auction House. That list loads only with the Auction
+-- House, so its art is used here, not its template.
+-- ---------------------------------------------------------------------------
+local NAV_W, NAV_H, NAV_PAD = 132, 24, 7
+local NAV_ATLAS = "auctionhouse-nav-button"
+W.NAV_WIDTH = NAV_W + NAV_PAD * 2
+
+local function navButton(parent, label)
+  local b = CreateFrame("Button", nil, parent)
+  b.native = true
+  b:SetSize(NAV_W, NAV_H)
+  local function tex(layer, atlas, file)
+    local t = b:CreateTexture(nil, layer)
+    if hasAtlas(atlas) then t:SetAtlas(atlas, false) else t:SetTexture(file) end
+    return t
+  end
+  local bg = tex("BACKGROUND", NAV_ATLAS, "Interface\\AuctionFrame\\UI-AuctionFrame-FilterBg")
+  bg:SetPoint("TOPLEFT", -2, 0)
+  if hasAtlas(NAV_ATLAS) then
+    -- the art is taller than the button it's for (32 for 21): its shadow hangs below
+    bg:SetSize(NAV_W + 4, NAV_H * 32 / 21)
+  else
+    bg:SetTexCoord(0, 0.53125, 0, 0.625)
+    bg:SetSize(NAV_W + 4, NAV_H)
+  end
+  local sel = tex("BORDER", NAV_ATLAS .. "-select", "Interface\\PaperDollInfoFrame\\UI-Character-Tab-Highlight")
+  sel:SetAllPoints()
+  sel:SetBlendMode("ADD")
+  sel:Hide()
+  -- shown by hand: the HIGHLIGHT layer would draw over the label
+  local hl = tex("BORDER", NAV_ATLAS .. "-highlight", "Interface\\PaperDollInfoFrame\\UI-Character-Tab-Highlight")
+  hl:SetAllPoints()
+  hl:SetBlendMode(hasAtlas(NAV_ATLAS .. "-highlight") and "BLEND" or "ADD")
+  hl:Hide()
+  b:SetScript("OnEnter", function() hl:Show() end)
+  b:SetScript("OnLeave", function() hl:Hide() end)
+  local text = W.Text(b, W.SIZE.label, C.gold)
+  text:SetPoint("LEFT", 10, 0)
+  text:SetPoint("RIGHT", -6, 0)
+  text:SetText(label)
+  function b:SetSelected(on)
+    self.selected = on
+    sel:SetShown(on)
+    local c = on and { 1, 1, 1 } or C.gold
+    text:SetTextColor(c[1], c[2], c[3])
+  end
+  return b
+end
+
+-- groups: { { "Heading", { { key, label }, ... } }, ... }. onPick(key), g:Select(key)
+function W.Sidebar(parent, groups, onPick)
+  local g = CreateFrame("Frame", nil, parent, W.HasTemplate("InsetFrameTemplate") and "InsetFrameTemplate" or nil)
+  g.isPanel = true
+  g.buttons = {}
+  g:SetWidth(W.NAV_WIDTH)
+  if hasAtlas("auctionhouse-background-categories") then
+    local bg = g:CreateTexture(nil, "BACKGROUND", nil, 2)
+    bg:SetAtlas("auctionhouse-background-categories", false)
+    bg:SetPoint("TOPLEFT", 3, -3)
+    bg:SetPoint("BOTTOMRIGHT", -3, 3)
+  end
+  local y = -10
+  for _, group in ipairs(groups) do
+    local head = W.Heading(g, group[1])
+    head:SetPoint("TOPLEFT", NAV_PAD + 2, y)
+    y = y - 19
+    for _, entry in ipairs(group[2]) do
+      local key = entry[1]
+      local b = navButton(g, entry[2])
+      b:SetPoint("TOPLEFT", NAV_PAD, y)
+      y = y - NAV_H - 2
+      b:SetScript("OnClick", function(self)
+        if self.selected then return end
+        W.Sound("IG_CHARACTER_INFO_TAB")
+        g:Select(key)
+        onPick(key)
+      end)
+      g.buttons[key] = b
+    end
+    y = y - 12
+  end
+  function g:Select(key)
+    self.value = key
+    for k, b in pairs(self.buttons) do b:SetSelected(k == key) end
+  end
+  return g
+end
+
 -- A group of mutually exclusive buttons. onPick(value)
--- style: "tab" (the window's tabs), "seg" (a view switch: the game's small tabs), or a
--- button style for a row of buttons
+-- style: "seg" (a view switch: the game's small tabs), or a button style for a row of buttons
 function W.Choice(parent, values, style, onPick, height)
-  if style == "tab" and W.HasTemplate(NATIVE_TAB) and PanelTemplates_TabResize and PanelTemplates_SelectTab then
+  if style == "seg" and subTabsWork() then
     return nativeTabs(parent, values, onPick, height)
   end
-  if style == "seg" and subTabsWork() then
-    return nativeTabs(parent, values, onPick, height, NATIVE_SUBTAB)
-  end
-  local native = style ~= "tab" and W.HasTemplate(NATIVE_BUTTON)
+  local native = W.HasTemplate(NATIVE_BUTTON)
   local g = CreateFrame("Frame", nil, parent, "BackdropTemplate")
   g.buttons = {}
   local x = 0
@@ -305,7 +382,7 @@ function W.Choice(parent, values, style, onPick, height)
   if native then
     gap = (style == "seg") and 2 or 4
   else
-    gap = (style == "seg") and 2 or (style == "tab" and 0 or 6)
+    gap = (style == "seg") and 2 or 6
   end
   if inset > 0 then
     g:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
@@ -658,9 +735,6 @@ end
 -- highlight, else a solid band. Hidden at first, like W.RowBg: SetAlpha(1) to show.
 local SELECT_ATLAS = "auctionhouse-ui-row-select"
 local SELECT_FILE = "Interface\\QuestFrame\\UI-QuestLogTitleHighlight"
-local function hasAtlas(name)
-  return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil
-end
 function W.RowSelect(r)
   if not W.Native() then return W.RowBg(r) end
   local t = r:CreateTexture(nil, "BACKGROUND", nil, 6)
