@@ -28,6 +28,7 @@ local KEEP_MAIL = 3 * 86400 -- forget mail we expected this long ago
 ---@field buy integer     buyout for the whole stack (0 = none)
 ---@field bid integer     current bid (0 = none yet)
 ---@field minBid integer
+---@field aid integer?    the game's number for it, when it gives one
 ---@field tl integer?     time-left range (1-4) when last read
 ---@field expLo integer?  ends no earlier than this
 ---@field expHi integer?  and no later than this
@@ -145,7 +146,7 @@ local function readModern()
       local sold = a.status == 1
       local amount = a.buyoutAmount or 0
       out[#out + 1] = {
-        id = id, n = name, q = q, buy = sold and amount or amount * q, bid = a.bidAmount or 0, minBid = 0,
+        id = id, n = name, q = q, aid = a.auctionID, buy = sold and amount or amount * q, bid = a.bidAmount or 0, minBid = 0,
         secs = a.timeLeftSeconds, sold = sold or nil, mailAt = sold and a.timeLeftSeconds and true or nil,
       }
     end
@@ -390,6 +391,23 @@ end)
 for _, e in ipairs({ "AUCTION_OWNED_LIST_UPDATE", "OWNED_AUCTIONS_UPDATED" }) do
   FI:On(e, function() FI:Debounce("ownedAuctions", 0.3, function() A:Read() end) end)
 end
+
+-- Cancelled: off the copy at once. Asking for the list again is only the fallback, as the
+-- AH drops whatever else is asked in the same moment (see AddPosted).
+function A:OnCanceled(aid)
+  local removed = false
+  for _, list in pairs(self:Data().lists) do
+    for i = #list, 1, -1 do
+      if aid and list[i].aid == aid and not list[i].sold then
+        table.remove(list, i)
+        removed = true
+      end
+    end
+  end
+  if removed then FI:Fire("FI_AUCTIONS_CHANGED")
+  else FI:Debounce("ownedAfterCancel", 1, function() A:Query() end) end
+end
+FI:On("AUCTION_CANCELED", function(_, aid) A:OnCanceled(aid) end)
 
 -- ---------------------------------------------------------------------------
 -- Sales and the mail they turn into

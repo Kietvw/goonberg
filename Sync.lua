@@ -19,6 +19,7 @@ local function home() return FI:Market("home") end
 local PROTO = "1"
 -- Kept deliberately light (Blizzard's addon policy: no harm to realm performance):
 local MAX_ITEMS = 600          -- per broadcast scan, busiest first, changed items only
+local MAX_GONE = 400           -- and as many items that aren't listed any more
 local RESEND_AFTER = 2 * 3600  -- unchanged items are re-sent at most every 2 hours
 local HISTORY_ITEMS = 250      -- items sent to a newcomer
 local HISTORY_DAYS = 21
@@ -288,11 +289,31 @@ local function refreshRoster()
 end
 Y.RefreshRoster = refreshRoster
 
-local function sendScan(t, entries, channel, target, tag, prefix)
+-- The items scan t found gone from the AH, most gold first: their IDs. Only what was
+-- listed within the day, as nobody counts anything older as listed now.
+local function goneEntries(t, realm)
+  local list = {}
+  for id, it in pairs(realm.items) do
+    local h = it.h
+    local n = h and #h or 0
+    if n >= 8 and h[n - 3] == t and h[n - 1] == 0 and h[n - 5] > 0 and t - h[n - 7] < 86400 then
+      list[#list + 1] = { id, it, (it.mkt or 0) * h[n - 5] }
+    end
+  end
+  table.sort(list, byWeight)
+  local entries, ids = {}, {}
+  for i = 1, math.min(MAX_GONE, #list) do
+    entries[i], ids[i] = b36(list[i][1]), list[i][1]
+  end
+  return entries, ids
+end
+
+local function sendScan(t, entries, channel, target, tag, prefix, goneItems)
   if channel == "WHISPER" then refreshRoster() end
   local tt = b36(t)
   send("S" .. PROTO .. ":" .. tt .. ":" .. b36(#entries), channel, target, tag, nil, prefix)
   packed("B" .. tt .. ":", entries, channel, target, tag, prefix)
+  if goneItems then packed("X" .. tt .. ":", goneItems, channel, target, tag, prefix) end
   send("E" .. tt, channel, target, tag, nil, prefix)
 end
 
@@ -314,11 +335,14 @@ function Y:BroadcastScan(t, market)
     local it = realm.items[id]
     sent[id] = { mkt = it.mkt, qty = it.qty or 0, t = t }
   end
-  if #entries == 0 then return end
+  -- what isn't listed any more (versions before this ignore it); listed again, it's news
+  local goneItems, goneIds = goneEntries(t, realm)
+  for _, id in ipairs(goneIds) do sent[id] = nil end
+  if #entries == 0 and #goneItems == 0 then return end
   -- a newer scan replaces one that's still going out
   local tag = neutral and "nscan" or "scan"
   for i = #queue, 1, -1 do if queue[i][4] == tag then table.remove(queue, i) end end
-  sendScan(t, entries, "GUILD", nil, tag, neutral and NPREFIX or nil)
+  sendScan(t, entries, "GUILD", nil, tag, neutral and NPREFIX or nil, goneItems)
   if not neutral then self.lastSent = t end
 end
 Y.sentN = {}
@@ -382,10 +406,22 @@ local function onBatch(key, rest)
   end
 end
 
+-- What the scan found gone from the AH
+local function onGone(key, rest)
+  local tt, body = rest:match("^(%w+):(.*)$")
+  local s = Y.sessions[key]
+  if not s or not tt or n36(tt) ~= s.t then return end
+  local realm = FI:Market(s.market)
+  for v in body:gmatch("%w+") do
+    local id = n36(v)
+    if id and H.RecordGone(realm, id, s.t) then s.gone = (s.gone or 0) + 1 end
+  end
+end
+
 local function onEnd(key, from, rest)
   local s = Y.sessions[key]
   Y.sessions[key] = nil
-  if not s or n36(rest) ~= s.t or s.items == 0 then return end
+  if not s or n36(rest) ~= s.t or (s.items == 0 and not s.gone) then return end
   local realm = FI:Market(s.market)
   local newer = s.t > (realm.lastScan or 0)
   if newer then
@@ -505,7 +541,7 @@ local function onScanRequest(from, rest)
   if t <= have or not hasListings(realm, t) then return end
   local relayed = realm.lastShared and realm.lastShared.t == t
   answer("n", from, function()
-    sendScan(t, (scanEntries(t, function(_, it) return it.min end)), "WHISPER", from, "reply")
+    sendScan(t, (scanEntries(t, function(_, it) return it.min end)), "WHISPER", from, "reply", nil, (goneEntries(t, realm)))
   end, time() - t + (relayed and 1800 or 0))
 end
 
@@ -700,6 +736,7 @@ FI:On("CHAT_MSG_ADDON", function(_, prefix, text, channel, from)
     Y.peers[who] = time()
     if kind == "S" then onStart("n:" .. who, rest, nil, "neutral")
     elseif kind == "B" then onBatch("n:" .. who, rest)
+    elseif kind == "X" then onGone("n:" .. who, rest)
     elseif kind == "E" then onEnd("n:" .. who, who, rest)
     end
     return
@@ -711,6 +748,7 @@ FI:On("CHAT_MSG_ADDON", function(_, prefix, text, channel, from)
   if channel == "GUILD" then
     if kind == "S" then onStart(who, rest)
     elseif kind == "B" then onBatch(who, rest)
+    elseif kind == "X" then onGone(who, rest)
     elseif kind == "E" then onEnd(who, who, rest)
     elseif kind == "Q" then if rest == PROTO then onRequest(who) end
     elseif kind == "N" then onScanRequest(who, rest)
@@ -736,6 +774,7 @@ FI:On("CHAT_MSG_ADDON", function(_, prefix, text, channel, from)
     -- the newest scan we asked for at login
     elseif kind == "S" then if Y.wantScan then onStart("@" .. who, rest, true) end
     elseif kind == "B" then onBatch("@" .. who, rest)
+    elseif kind == "X" then onGone("@" .. who, rest)
     elseif kind == "E" then onEnd("@" .. who, who, rest)
     elseif kind == "W" then Y:NoteVersion(who, rest)
     elseif kind == "K" then onCatchup(who, rest)

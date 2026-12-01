@@ -107,8 +107,9 @@ end
 local BUDGET_MS = 8
 local clock = debugprofilestop
 
--- After the last auction is read: one quick pass to learn what the last scan had
--- listed (and which of those are missing now), then the slices below.
+-- After the last auction is read: one quick pass to learn what we have as listed and
+-- this scan doesn't, then the slices below. Not only what the last scan saw: a guildmate's
+-- scan in between brings just the items that changed, and the rest keep an older time.
 local function startFinish()
   H = H or FI.History
   -- the market of the auction house this scan was read at (not whatever is on screen now)
@@ -118,14 +119,14 @@ local function startFinish()
   S.acc = nil
   local job = { realm = realm, market = market, now = time(), lastScan = realm.lastScan, acc = acc,
     ids = {}, gone = {}, prev = {}, i = 0, auctions = 0, phase = "record" }
-  local lastCount = 0
+  local lately = 0 -- (saved data from before fullItems existed)
   for itemID, it in pairs(realm.items) do
-    if it.seen == job.lastScan and (it.qty or 0) > 0 then
-      lastCount = lastCount + 1
+    if it.seen and (it.qty or 0) > 0 then
+      if job.lastScan and job.lastScan - it.seen < 86400 then lately = lately + 1 end
       if not acc[itemID] then job.gone[#job.gone + 1] = itemID end
     end
   end
-  job.lastCount = lastCount
+  job.lastCount = realm.fullItems or lately
   for itemID in pairs(acc) do job.ids[#job.ids + 1] = itemID end
   S.fin = job
 end
@@ -169,12 +170,12 @@ local function finishStep()
       recordItem(job, job.ids[job.i])
       if job.i % 25 == 0 and clock() > stopAt then return end
     end
-    -- Items listed last scan and gone now: everything sold or expired. Skipped when
-    -- this scan looks incomplete (far fewer items than last time), so a cut-off scan
-    -- can't mark the whole AH as sold out.
+    -- Items listed before and gone now: everything sold, expired or was cancelled.
+    -- Skipped when this scan looks incomplete (far fewer items than the last full one),
+    -- so a cut-off scan can't mark the whole AH as sold out.
     local items = #job.ids
     if not (job.lastCount < 200 or items >= job.lastCount * 0.5) then
-      job.gone = {}
+      job.gone, job.cutOff = {}, true
       FI:Print("This scan only had %s of the %s items seen last time; items missing from it aren't counted as sold.",
         FI.Number(items), FI.Number(job.lastCount))
     end
@@ -184,10 +185,7 @@ local function finishStep()
     while job.i < #job.gone do
       job.i = job.i + 1
       local itemID = job.gone[job.i]
-      local it = realm.items[itemID]
-      if it and it.seen == job.lastScan and (it.qty or 0) > 0 then
-        H.Record(realm, itemID, job.now, 0, nil, 0, 0, nil)
-      end
+      H.RecordGone(realm, itemID, job.now)
       if job.i % 50 == 0 and clock() > stopAt then return end
     end
     job.phase = "done"
@@ -197,6 +195,8 @@ local function finishStep()
   local now = job.now
   realm.lastScan = now
   realm.scans = (realm.scans or 0) + 1
+  -- (a cut-off scan barely lowers what the next one is measured against)
+  realm.fullItems = job.cutOff and math.floor(job.lastCount * 0.9) or #job.ids
   realm.scanDays = realm.scanDays or {}
   realm.scanDays[math.floor(now / 86400)] = true
   FI.db.lastFullScan = (S.mode == "replicate") and now or FI.db.lastFullScan

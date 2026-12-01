@@ -164,6 +164,17 @@ function H.Record(realm, itemID, now, mkt, minPrice, qty, listings, depth)
   return it
 end
 
+-- An item that isn't listed any more at time t, though we have it as listed. Returns true
+-- when that was news. What's newer than t stays.
+function H.RecordGone(realm, itemID, t)
+  local it = realm.items[itemID]
+  if not it or (it.qty or 0) == 0 or not it.seen or it.seen >= t then return false end
+  local h = it.h
+  if #h > 0 and h[#h - STRIDE + 1] >= t then return false end
+  H.Record(realm, itemID, t, 0, nil, 0, 0, nil)
+  return true
+end
+
 -- Price at or before time `t` (the last point with something listed)
 -- Index of the last point at or before t (history is in time order): a binary
 -- search, so looking up old prices stays fast however long the history gets.
@@ -618,8 +629,12 @@ function H.RecordShared(realm, itemID, t, mkt, minPrice, qty, listings)
   end
   local h = it.h
   local n = #h
-  for i = n - STRIDE + 1, math.max(1, n - STRIDE * 8), -STRIDE do
-    if h[i] and math.abs(h[i] - t) < 600 then return false end
+  -- (one that just sold out and is listed again is news, however soon)
+  local back = n > 0 and h[n - STRIDE + 3] == 0 and h[n - STRIDE + 1] < t
+  if not back then
+    for i = n - STRIDE + 1, math.max(1, n - STRIDE * 8), -STRIDE do
+      if h[i] and math.abs(h[i] - t) < 600 then return false end
+    end
   end
   if n > 0 and h[n - STRIDE + 1] > t then
     -- older than what we have: slot it in by day

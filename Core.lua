@@ -428,6 +428,7 @@ end
 ---@field watch table<integer, GT.Watch>
 ---@field lastScan integer
 ---@field scans integer
+---@field fullItems integer?            how many items your last full scan had
 ---@field scanDays table<integer, true>? days (time() / 86400) that anything was scanned
 ---@field indexAdds integer?
 ---@field lastOnline integer?
