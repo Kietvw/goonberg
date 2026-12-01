@@ -246,7 +246,6 @@ local function buildSide(tab)
     tip:AddLine("Free: they cost nothing, so a crafted item's profit is everything above what you actually spent on materials.", 0.82, 0.82, 0.82, true)
     tip:AddLine("Bought materials always count at what you paid; vendor materials at the vendor price.", 0.55, 0.58, 0.64, true)
   end)
-  P.ownChoice = own
 
   local head = W.Heading(side, "Trades")
   head:SetPoint("TOPLEFT", 14, -132)
@@ -547,7 +546,7 @@ function P:Refresh()
   local card = self.card
   card.goblin.Load()
   local from = since(self.period)
-  local s = FI.Ledger:Summary(from, "flips")
+  local s = FI.Ledger:Summary(from)
   self.summary = s
 
   card.period:SetText("P&L  ·  " .. PERIODS[self.period].label)
@@ -653,7 +652,7 @@ function P:Refresh()
 end
 
 function P:Share()
-  local s = self.summary or FI.Ledger:Summary(since(self.period), "flips")
+  local s = self.summary or FI.Ledger:Summary(since(self.period))
   local function m(v) return (v >= 0 and "+" or "-") .. FI.Money(math.abs(v)) end
   local parts = { ("[Goonberg] %s on the AH: %s"):format(PERIODS[self.period].label, m(s.total)) }
   parts[#parts + 1] = ("flipping %s%s"):format(m(s.net), s.roi and (" (" .. FI.Percent(s.roi) .. " ROI)") or "")

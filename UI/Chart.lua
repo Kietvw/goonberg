@@ -54,7 +54,7 @@ local function buildWatchlist(tab)
   hf:SetPoint("TOPLEFT", 0, -64)
   hf:SetPoint("TOPRIGHT", 0, -64)
   hf:SetHeight(22)
-  T.watchHeaders = W.SortHeaders(hf, {
+  W.SortHeaders(hf, {
     { key = "name", label = "Item", x = 14, dir = 1 }, { key = "price", label = "Price", x = 110 },
     { key = "c7", label = "7d %", r = -12 },
   }, T.watchSort, function() T:Refresh() end)

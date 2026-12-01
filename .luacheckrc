@@ -43,7 +43,7 @@ read_globals = {
   "GetNumGuildMembers", "GetGuildRosterInfo", "ChatFrame_AddMessageEventFilter", "C_GuildInfo", "GuildRoster",
 
   -- Player, realm, chat
-  "UnitName", "UnitExists", "UnitGUID", "UnitFactionGroup", "GetRealmName", "GetCurrentRegion",
+  "UnitName", "UnitExists", "UnitGUID", "UnitFactionGroup", "GetRealmName",
   "GetRealZoneText", "GetInstanceInfo", "IsInGuild", "SendChatMessage", "GetTime",
 
   -- Items, bags, cursor, spells

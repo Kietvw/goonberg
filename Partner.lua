@@ -48,7 +48,6 @@ local function same(a, b)
   a, b = a:lower(), b:lower()
   return a == b or a:sub(1, #b + 1) == b .. " " or b:sub(1, #a + 1) == a .. " "
 end
-P.Same = same
 
 local function changed(...) FI:Fire("FI_PARTNER_CHANGED", ...) end
 

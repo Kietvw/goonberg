@@ -27,7 +27,6 @@ LT.bosses = {}   -- creature ID -> source
 LT.sources = {}  -- every boss, rare spawn and chest: { key, name, instance, items, listed = { [item] = 0..1 }, rare, object }
 LT.trash = {}    -- dungeon trash tables: { instance, items, listed }
 LT.dungeonInfo = {} -- dungeon name -> { min, max, order } (level range, place in the list)
-LT.PRIOR = PRIOR
 
 function LT:IndexBundled()
   local data = FI.LootData
@@ -276,12 +275,10 @@ local function itemInfo(id)
     vendor = vendor or 0, classID = classID, bind = bindType or 0,
   }
 end
-LT.ItemInfo = itemInfo
 
 local function sellable(info)
   return info and info.bind ~= 1 and info.bind ~= 4
 end
-LT.Sellable = sellable
 
 local function isGear(info)
   return info.equipLoc ~= "" and info.equipLoc ~= "INVTYPE_NON_EQUIP" and info.equipLoc ~= "INVTYPE_BAG"
@@ -293,7 +290,6 @@ local function bracket(req)
   if req < 10 or req > 49 then return nil end
   return math.floor(req / 10) * 10 + 9
 end
-LT.Bracket = bracket
 
 local function priceOf(id)
   local it = FI:Realm().items[id]

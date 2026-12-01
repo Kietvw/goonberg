@@ -15,7 +15,6 @@ local TF = {
 local TF_ENTRIES = {
   { "15 min", "15m" }, { "1 hour", "1h" }, { "6 hours", "6h" }, { "12 hours", "12h" }, { "24 hours", "24h" }, { "7 days", "7d" },
 }
-O.TF = TF
 FI.OverviewTab = O
 local W = FI.Widgets
 local C = FI.colors

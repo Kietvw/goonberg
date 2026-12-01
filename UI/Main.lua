@@ -256,7 +256,6 @@ function UI:Build()
   verText:SetPoint("BOTTOMLEFT", 9, 8)
   local version = FI.version or "dev"
   verText:SetText(version:match("^%d") and ("v" .. version) or version)
-  self.versionText = verText
 
   -- Header row: scan status, market picker and scan button, on the right
   local head = CreateFrame("Frame", nil, f)

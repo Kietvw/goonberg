@@ -92,7 +92,6 @@ local function grossOf(e)
   if e.bid and e.bid > 0 then return e.bid end
   return nil
 end
-A.GrossOf = grossOf
 
 -- The AH cut if it sells at its buyout (or current bid)
 function A.Fee(e)

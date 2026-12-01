@@ -161,7 +161,7 @@ function K:BuildOverview(tab)
   hf:SetPoint("TOPLEFT", 0, -3)
   hf:SetPoint("TOPRIGHT", 0, -3)
   hf:SetHeight(26)
-  K.profHeaders = W.SortHeaders(hf, {
+  W.SortHeaders(hf, {
     { key = "known", label = "Recipes", r = -300 }, { key = "profitable", label = "Profitable", r = -220 },
     { key = "medianMargin", label = "Median", r = -140 }, { key = "pool", label = "Pool / Day", r = -14 },
   }, K.profSort, function() K:RefreshOverview() end)

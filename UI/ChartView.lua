@@ -234,13 +234,6 @@ end
 -- ---------------------------------------------------------------------------
 -- Drawing
 -- ---------------------------------------------------------------------------
-local function sma(closes, n, i)
-  if i < n then return nil end
-  local s = 0
-  for k = i - n + 1, i do s = s + closes[k] end
-  return s / n
-end
-
 function V:Draw()
   local now = time()
   local it = self:Item()
@@ -284,13 +277,11 @@ function V:Draw()
 
   -- Price range: candles, plus MAs, reference and alert lines that are close by
   local hi, lo, vmax = -math.huge, math.huge, 0
-  local closes = {}
-  for i, c in ipairs(candles) do
+  for _, c in ipairs(candles) do
     if c.t + slot > startT and c.t < endT then
       hi, lo = math.max(hi, c.hi), math.min(lo, c.lo)
       vmax = math.max(vmax, c.v)
     end
-    closes[i] = c.c
   end
   if hi < lo then for _, c in ipairs(candles) do hi, lo = math.max(hi, c.hi), math.min(lo, c.lo) end end
   local extras = {}

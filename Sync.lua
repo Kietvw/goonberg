@@ -341,7 +341,6 @@ local function liveScan(realm)
   local t = realm.lastScan or 0
   return hasListings(realm, t) and t or 0
 end
-Y.LiveScan = liveScan
 
 -- A scan arrives as S (start), B (batches), E (end). `key` tells sessions apart;
 -- `reply` marks the scan we asked for at login (whispered, see below).
@@ -616,7 +615,6 @@ local function onHistory(from, rest)
   local added = H.Merge(home(), id, points, { source = "guild history" })
   Y.histItems = (Y.histItems or 0) + (added > 0 and 1 or 0)
   Y.histPoints = (Y.histPoints or 0) + added
-  Y.histFrom = from
 end
 
 local function onHistoryDone(from)
@@ -912,7 +910,7 @@ Y.PeriodStart = periodStart
 function Y:MyTotals()
   local out = {}
   for _, p in ipairs(PERIODS) do
-    local s = FI.Ledger:Summary(periodStart(p), "flips")
+    local s = FI.Ledger:Summary(periodStart(p))
     out[p] = { total = s.total, flip = s.net, farm = s.farmed, sales = (s.sales or 0) + (s.farmedSales or 0) }
   end
   return out

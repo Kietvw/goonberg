@@ -310,13 +310,13 @@ local function header(tbl)
   T.itemHead:SetAllPoints()
   local cols = { { key = "name", label = "Item", x = 14, dir = 1 }, { key = "from", label = "Drops from", at = FROM_LEFT, dir = 1 } }
   for _, col in ipairs(ITEM_COLS) do cols[#cols + 1] = { key = col.key, label = col.label, r = col.r, dir = col.key == "req" and 1 or -1 } end
-  T.itemHeaders = W.SortHeaders(T.itemHead, cols, T.itemSort, function() T:Refresh() end)
+  W.SortHeaders(T.itemHead, cols, T.itemSort, function() T:Refresh() end)
   T.dungeonHead = CreateFrame("Frame", nil, head)
   T.dungeonHead:SetAllPoints()
   cols = { { key = "name", label = "Dungeon", x = 14, dir = 1 }, { key = "level", label = "Level", at = LEVEL_AT, dir = 1 },
     { key = "best", label = "Most Valuable Drop", at = -280 } }
   for _, col in ipairs(DUNGEON_COLS) do cols[#cols + 1] = { key = col.key, label = col.label, r = col.r } end
-  T.dungeonHeaders = W.SortHeaders(T.dungeonHead, cols, T.dungeonSort, function() T:Refresh() end)
+  W.SortHeaders(T.dungeonHead, cols, T.dungeonSort, function() T:Refresh() end)
 end
 
 function T:Build(parent)

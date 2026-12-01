@@ -92,7 +92,6 @@ local function scanDays60(realm, now)
   for d in pairs(realm.scanDays or {}) do if today - d <= 60 then n = n + 1 end end
   return n
 end
-DL.scanDays60 = scanDays60
 
 -- Is this item "rare"? Listed on at most half the days the AH was scanned, or
 -- usually only a couple listed at a time.

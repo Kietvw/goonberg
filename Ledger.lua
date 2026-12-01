@@ -371,7 +371,7 @@ function L:CheckVendor()
   for name in pairs(bought) do
     local diff = (now.bag[name] or 0) - (before.bag[name] or 0)
     if diff < 0 then
-      open = open or self:Summary(0, "flips").open
+      open = open or self:Summary(0).open
       local q = math.min(-diff, open[name] or 0)
       if q > 0 then
         local unit = vendorPrice(before.ids[name])
@@ -439,7 +439,7 @@ function L:CheckUsed()
   end
   if not next(gone) then return end
   -- only units you still had from the AH (not farmed copies)
-  local open = self:Summary(0, "flips").open
+  local open = self:Summary(0).open
   local d, added = self:Data(), 0
   -- the item you just disenchanted
   local de = self.de
@@ -490,229 +490,204 @@ FI:On("MAIL_SHOW", function() L:ReadInbox() end)
 
 -- Totals since `since` (a time), for this character.
 --
--- mode "flips" (the default): only items you bought on the AH and sold again count.
+-- Only items you bought on the AH and sold again count as flips.
 -- Each sale is matched against your earlier AH purchases of the same item, oldest
 -- first, and its profit is what you got (after the AH cut) minus what those units
 -- cost. Units you never bought on the AH (farmed, crafted, looted) aren't counted,
 -- and neither are purchases you haven't sold yet ("holding").
--- mode "all": every sale and every purchase, the way the AH mail adds up.
-function L:Summary(since, mode)
-  mode = mode or (FI.settings and FI.settings.pnlMode) or "flips"
+function L:Summary(since)
   local d = self:Data()
   local hideOld = FI.settings and FI.settings.pnlHideOld
-  local s = { income = 0, fees = 0, spent = 0, sales = 0, buys = 0, items = {}, mode = mode,
+  local s = { income = 0, fees = 0, spent = 0, sales = 0, buys = 0, items = {},
     farmed = 0, farmedSales = 0, holding = 0, holdingUnits = 0, flipOf = {} }
 
-  if mode == "all" then
-    for _, e in ipairs(d.entries) do
-      local old = hideOld and not e.v and (e.k == "buy" or e.k == "sale")
-      if e.i and not old and e.t >= since and (e.k == "sale" or e.k == "buy" or e.k == "vendor") then -- crafts, uses and disenchants move no money
-        local per = s.items[e.i] or { net = 0 }
-        s.items[e.i] = per
-        if e.k == "sale" or e.k == "vendor" then
-          s.income = s.income + e.g
-          s.fees = s.fees + e.f
-          s.sales = s.sales + 1
-          per.net = per.net + e.g - e.f
-        else
-          s.spent = s.spent + e.g
-          s.buys = s.buys + 1
-          per.net = per.net - e.g
-        end
-      end
-    end
-    s.net = s.income - s.fees - s.spent
-    -- ROI only means something when you mostly flip; for farmers it'd be a silly 500%+
-    if s.spent > 0 and s.spent >= (s.income - s.fees) * 0.25 then s.roi = s.net / s.spent * 100 end
-  else
-    -- every trade in time order (purchases first on the same timestamp), whatever
-    -- the period: a sale this week can use stock bought last month
-    local list = {}
-    for _, e in ipairs(d.entries) do
-      if e.i and not (hideOld and not e.v and (e.k == "buy" or e.k == "sale")) then list[#list + 1] = e end
-    end
-    local ORDER = { buy = 1, craft = 2, de = 2, use = 3, sale = 4, vendor = 4 }
-    table.sort(list, function(x, y)
-      if x.t ~= y.t then return x.t < y.t end
-      return (ORDER[x.k] or 4) < (ORDER[y.k] or 4)
-    end)
-    -- your own materials (not bought on the AH): at market price, or free
-    local ownAtMarket = (FI.settings and FI.settings.ownMats or "market") ~= "free"
-    -- lots: item -> { { qty, unitCost, fromDeal, crafted, root, ownPerUnit }, ... } oldest first.
-    -- ownPerUnit: how much of the cost is your own materials at market price (gold you
-    -- never spent: it's added back to Farming, so the total is the gold you really made)
-    -- root: the entry that started the position these units belong to. A craft, a
-    -- disenchant or a sale that uses units from several positions joins them into one
-    -- (like a stock position: it stays one position until you're flat).
-    local lots = {}
-    local parent = {}
-    local function find(x)
-      while parent[x] and parent[x] ~= x do x = parent[x] end
-      return x
-    end
-    local function join(roots, fallback)
-      local r
-      for _, x in ipairs(roots) do
-        x = find(x)
-        if not r then r = x elseif x ~= r then parent[x] = r end
-      end
-      r = r or fallback
-      parent[r] = parent[r] or r
-      return r
-    end
-    s.steps, s.find, s.lots = {}, find, lots
-    local function step(t) s.steps[#s.steps + 1] = t; return t end
-    local farmItems = {}
-    s.farmGross, s.farmFees, s.dealSales, s.dealNet, s.dealCost = 0, 0, 0, 0, 0
-    s.craftSales, s.craftNet, s.craftCost, s.crafts, s.craftCostOf, s.craftOf = 0, 0, 0, 0, {}, {}
-    s.used, s.uses, s.usedUnits, s.usedOf, s.usedCostOf = 0, 0, 0, {}, {}
-    s.deCostOf = {}
-    -- take `need` units of an item from the oldest lots
-    local function take(name, need)
-      local r = { cost = 0, got = 0, own = 0, dealGot = 0, dealCost = 0, craftGot = 0, craftCost = 0, roots = {} }
-      local queue = lots[name]
-      while need > 0 and queue and queue[1] do
-        local lot = queue[1]
-        local n = math.min(need, lot[1])
-        local c = n * lot[2]
-        r.cost, r.got, need = r.cost + c, r.got + n, need - n
-        r.own = r.own + n * (lot[6] or 0)
-        if lot[3] then r.dealGot, r.dealCost = r.dealGot + n, r.dealCost + c end
-        if lot[4] then r.craftGot, r.craftCost = r.craftGot + n, r.craftCost + c end
-        r.roots[#r.roots + 1] = lot[5]
-        lot[1] = lot[1] - n
-        if lot[1] <= 0 then table.remove(queue, 1) end
-      end
-      return r
-    end
-    local function put(name, q, unit, deal, crafted, root, ownUnit)
-      lots[name] = lots[name] or {}
-      table.insert(lots[name], { q, unit, deal, crafted, root, ownUnit or 0 })
-    end
-    s.ownSold = 0
-    for _, e in ipairs(list) do
-      local q = math.max(1, e.q or 1)
-      if e.k == "buy" then
-        parent[e] = e
-        put(e.i, q, e.g / q, e.deal, nil, e)
-        step({ e = e, root = e, kind = "buy", q = q, cost = e.g })
-      elseif e.k == "craft" then
-        -- bought materials at what they cost you; your own at market (or free);
-        -- vendor materials always at the vendor price
-        local cost, own, ownMkt, roots, mats = 0, 0, 0, {}, {}
-        for _, m in ipairs(e.r or {}) do
-          local r = take(m[1], m[2])
-          local mine = m[2] - r.got
-          local c = (mine > 0) and mine * ((m[4] or ownAtMarket) and (m[3] or 0) or 0) or 0
-          own = own + c
-          if not m[4] then ownMkt = ownMkt + c end -- vendor mats are gold you really spent
-          ownMkt = ownMkt + r.own
-          cost = cost + c + r.cost
-          for _, x in ipairs(r.roots) do roots[#roots + 1] = x end
-          mats[#mats + 1] = { name = m[1], n = m[2], bought = r.got, vendor = m[4], cost = c + r.cost }
-        end
-        local root = join(roots, e)
-        put(e.i, q, cost / q, nil, true, root, ownMkt / q)
-        s.craftCostOf[e] = cost
-        step({ e = e, root = root, kind = "craft", q = q, cost = cost, own = own, mats = mats })
-        if e.t >= since then s.crafts = s.crafts + 1 end
-      elseif e.k == "de" then
-        -- disenchanted something you bought: its cost moves onto the dust and shards,
-        -- shared out by what each was worth at the time
-        local r = take(e.i, q)
-        if r.got > 0 then
-          local root = join(r.roots, e)
-          local total, outs = 0, e.out or {}
-          for _, o in ipairs(outs) do total = total + math.max(1, o[3] or 0) * o[2] end
-          for _, o in ipairs(outs) do
-            local share = (total > 0) and (math.max(1, o[3] or 0) * o[2] / total) or (1 / #outs)
-            put(o[1], o[2], r.cost * share / o[2], nil, true, root, r.own * share / o[2])
-          end
-          s.deCostOf[e] = r.cost
-          step({ e = e, root = root, kind = "de", q = r.got, cost = r.cost, outs = outs })
-        end
-      elseif e.k == "use" then
-        -- used it yourself: what it cost leaves "holding", but it isn't a loss on a flip
-        local r = take(e.i, q)
-        s.usedOf[e], s.usedCostOf[e] = r.got, r.cost
-        if r.got > 0 then
-          step({ e = e, root = join(r.roots, e), kind = "use", q = r.got, cost = r.cost })
-          if e.t >= since then
-            s.used, s.uses, s.usedUnits = s.used + r.cost, s.uses + 1, s.usedUnits + r.got
-          end
-        end
-      elseif e.k == "sale" or e.k == "vendor" then
-        local r = take(e.i, q)
-        local got, cost = r.got, r.cost
-        local vendor = e.k == "vendor"
-        s.flipOf[e] = got
-        s.saleCostOf = s.saleCostOf or {}
-        s.saleCostOf[e] = cost
-        s.craftOf[e] = r.craftGot
-        local share = got / q
-        if got > 0 then
-          step({ e = e, root = join(r.roots, e), kind = "sale", vendor = vendor, q = got, of = q, cost = cost,
-            gross = e.g * share, fee = e.f * share, net = (e.g - e.f) * share })
-        end
-        if e.t >= since then
-          if r.craftGot > 0 then
-            s.craftSales = s.craftSales + 1
-            s.craftCost = s.craftCost + r.craftCost
-            s.craftNet = s.craftNet + (e.g - e.f) * r.craftGot / q - r.craftCost
-          end
-          if got > 0 then
-            s.ownSold = s.ownSold + r.own
-            local income, fee = e.g * share, e.f * share
-            s.income = s.income + income
-            s.fees = s.fees + fee
-            s.spent = s.spent + cost
-            s.sales = s.sales + 1
-            local per = s.items[e.i] or { net = 0 }
-            s.items[e.i] = per
-            per.net = per.net + income - fee - cost
-          end
-          if r.dealGot > 0 then
-            s.dealSales = s.dealSales + 1
-            s.dealCost = s.dealCost + r.dealCost
-            s.dealNet = s.dealNet + (e.g - e.f) * r.dealGot / q - r.dealCost
-          end
-          if got < q and not vendor then -- (only AH sales count as farming)
-            local fs = 1 - share
-            s.farmed = s.farmed + (e.g - e.f) * fs
-            s.farmGross = s.farmGross + e.g * fs
-            s.farmFees = s.farmFees + e.f * fs
-            s.farmedSales = s.farmedSales + 1
-            farmItems[e.i] = (farmItems[e.i] or 0) + (e.g - e.f) * fs
-          end
-        end
-      end
-    end
-    for name, v in pairs(farmItems) do
-      if not s.farmTop or v > s.farmTop.net then s.farmTop = { name = name, net = v } end
-    end
-    -- bought and not sold yet (any time): their cost
-    s.open = {}
-    for name, queue in pairs(lots) do
-      for _, lot in ipairs(queue) do
-        s.holding = s.holding + lot[1] * lot[2]
-        s.holdingUnits = s.holdingUnits + lot[1]
-        s.open[name] = (s.open[name] or 0) + lot[1]
-      end
-    end
-    for _, e in ipairs(d.entries) do
-      if e.k == "buy" and e.t >= since then s.buys = s.buys + 1 end
-    end
-    s.net = s.income - s.fees - s.spent
-    if s.spent > 0 then s.roi = s.net / s.spent * 100 end
-    if s.dealCost > 0 then s.dealRoi = s.dealNet / s.dealCost * 100 end
-    if s.craftCost > 0 then s.craftRoi = s.craftNet / s.craftCost * 100 end
-    -- Your own materials at market price were counted as a cost of the crafts that
-    -- sold, but you never spent that gold: it's what your farmed mats earned, so it
-    -- goes to Farming. Flipping + Farming = the gold you really made.
-    s.farmed = s.farmed + s.ownSold
-    s.ownMatsSold = s.ownSold
-    s.total = s.net + s.farmed
+  -- every trade in time order (purchases first on the same timestamp), whatever
+  -- the period: a sale this week can use stock bought last month
+  local list = {}
+  for _, e in ipairs(d.entries) do
+    if e.i and not (hideOld and not e.v and (e.k == "buy" or e.k == "sale")) then list[#list + 1] = e end
   end
+  local ORDER = { buy = 1, craft = 2, de = 2, use = 3, sale = 4, vendor = 4 }
+  table.sort(list, function(x, y)
+    if x.t ~= y.t then return x.t < y.t end
+    return (ORDER[x.k] or 4) < (ORDER[y.k] or 4)
+  end)
+  -- your own materials (not bought on the AH): at market price, or free
+  local ownAtMarket = (FI.settings and FI.settings.ownMats or "market") ~= "free"
+  -- lots: item -> { { qty, unitCost, fromDeal, crafted, root, ownPerUnit }, ... } oldest first.
+  -- ownPerUnit: how much of the cost is your own materials at market price (gold you
+  -- never spent: it's added back to Farming, so the total is the gold you really made)
+  -- root: the entry that started the position these units belong to. A craft, a
+  -- disenchant or a sale that uses units from several positions joins them into one
+  -- (like a stock position: it stays one position until you're flat).
+  local lots = {}
+  local parent = {}
+  local function find(x)
+    while parent[x] and parent[x] ~= x do x = parent[x] end
+    return x
+  end
+  local function join(roots, fallback)
+    local r
+    for _, x in ipairs(roots) do
+      x = find(x)
+      if not r then r = x elseif x ~= r then parent[x] = r end
+    end
+    r = r or fallback
+    parent[r] = parent[r] or r
+    return r
+  end
+  s.steps, s.find, s.lots = {}, find, lots
+  local function step(t) s.steps[#s.steps + 1] = t; return t end
+  local farmItems = {}
+  s.farmGross, s.farmFees, s.dealSales, s.dealNet, s.dealCost = 0, 0, 0, 0, 0
+  s.craftSales, s.craftNet, s.craftCost, s.crafts, s.craftCostOf, s.craftOf = 0, 0, 0, 0, {}, {}
+  s.used, s.uses, s.usedUnits, s.usedOf, s.usedCostOf = 0, 0, 0, {}, {}
+  s.deCostOf = {}
+  -- take `need` units of an item from the oldest lots
+  local function take(name, need)
+    local r = { cost = 0, got = 0, own = 0, dealGot = 0, dealCost = 0, craftGot = 0, craftCost = 0, roots = {} }
+    local queue = lots[name]
+    while need > 0 and queue and queue[1] do
+      local lot = queue[1]
+      local n = math.min(need, lot[1])
+      local c = n * lot[2]
+      r.cost, r.got, need = r.cost + c, r.got + n, need - n
+      r.own = r.own + n * (lot[6] or 0)
+      if lot[3] then r.dealGot, r.dealCost = r.dealGot + n, r.dealCost + c end
+      if lot[4] then r.craftGot, r.craftCost = r.craftGot + n, r.craftCost + c end
+      r.roots[#r.roots + 1] = lot[5]
+      lot[1] = lot[1] - n
+      if lot[1] <= 0 then table.remove(queue, 1) end
+    end
+    return r
+  end
+  local function put(name, q, unit, deal, crafted, root, ownUnit)
+    lots[name] = lots[name] or {}
+    table.insert(lots[name], { q, unit, deal, crafted, root, ownUnit or 0 })
+  end
+  s.ownSold = 0
+  for _, e in ipairs(list) do
+    local q = math.max(1, e.q or 1)
+    if e.k == "buy" then
+      parent[e] = e
+      put(e.i, q, e.g / q, e.deal, nil, e)
+      step({ e = e, root = e, kind = "buy", q = q, cost = e.g })
+    elseif e.k == "craft" then
+      -- bought materials at what they cost you; your own at market (or free);
+      -- vendor materials always at the vendor price
+      local cost, own, ownMkt, roots, mats = 0, 0, 0, {}, {}
+      for _, m in ipairs(e.r or {}) do
+        local r = take(m[1], m[2])
+        local mine = m[2] - r.got
+        local c = (mine > 0) and mine * ((m[4] or ownAtMarket) and (m[3] or 0) or 0) or 0
+        own = own + c
+        if not m[4] then ownMkt = ownMkt + c end -- vendor mats are gold you really spent
+        ownMkt = ownMkt + r.own
+        cost = cost + c + r.cost
+        for _, x in ipairs(r.roots) do roots[#roots + 1] = x end
+        mats[#mats + 1] = { name = m[1], n = m[2], bought = r.got, vendor = m[4], cost = c + r.cost }
+      end
+      local root = join(roots, e)
+      put(e.i, q, cost / q, nil, true, root, ownMkt / q)
+      s.craftCostOf[e] = cost
+      step({ e = e, root = root, kind = "craft", q = q, cost = cost, own = own, mats = mats })
+      if e.t >= since then s.crafts = s.crafts + 1 end
+    elseif e.k == "de" then
+      -- disenchanted something you bought: its cost moves onto the dust and shards,
+      -- shared out by what each was worth at the time
+      local r = take(e.i, q)
+      if r.got > 0 then
+        local root = join(r.roots, e)
+        local total, outs = 0, e.out or {}
+        for _, o in ipairs(outs) do total = total + math.max(1, o[3] or 0) * o[2] end
+        for _, o in ipairs(outs) do
+          local share = (total > 0) and (math.max(1, o[3] or 0) * o[2] / total) or (1 / #outs)
+          put(o[1], o[2], r.cost * share / o[2], nil, true, root, r.own * share / o[2])
+        end
+        s.deCostOf[e] = r.cost
+        step({ e = e, root = root, kind = "de", q = r.got, cost = r.cost, outs = outs })
+      end
+    elseif e.k == "use" then
+      -- used it yourself: what it cost leaves "holding", but it isn't a loss on a flip
+      local r = take(e.i, q)
+      s.usedOf[e], s.usedCostOf[e] = r.got, r.cost
+      if r.got > 0 then
+        step({ e = e, root = join(r.roots, e), kind = "use", q = r.got, cost = r.cost })
+        if e.t >= since then
+          s.used, s.uses, s.usedUnits = s.used + r.cost, s.uses + 1, s.usedUnits + r.got
+        end
+      end
+    elseif e.k == "sale" or e.k == "vendor" then
+      local r = take(e.i, q)
+      local got, cost = r.got, r.cost
+      local vendor = e.k == "vendor"
+      s.flipOf[e] = got
+      s.saleCostOf = s.saleCostOf or {}
+      s.saleCostOf[e] = cost
+      s.craftOf[e] = r.craftGot
+      local share = got / q
+      if got > 0 then
+        step({ e = e, root = join(r.roots, e), kind = "sale", vendor = vendor, q = got, of = q, cost = cost,
+          gross = e.g * share, fee = e.f * share, net = (e.g - e.f) * share })
+      end
+      if e.t >= since then
+        if r.craftGot > 0 then
+          s.craftSales = s.craftSales + 1
+          s.craftCost = s.craftCost + r.craftCost
+          s.craftNet = s.craftNet + (e.g - e.f) * r.craftGot / q - r.craftCost
+        end
+        if got > 0 then
+          s.ownSold = s.ownSold + r.own
+          local income, fee = e.g * share, e.f * share
+          s.income = s.income + income
+          s.fees = s.fees + fee
+          s.spent = s.spent + cost
+          s.sales = s.sales + 1
+          local per = s.items[e.i] or { net = 0 }
+          s.items[e.i] = per
+          per.net = per.net + income - fee - cost
+        end
+        if r.dealGot > 0 then
+          s.dealSales = s.dealSales + 1
+          s.dealCost = s.dealCost + r.dealCost
+          s.dealNet = s.dealNet + (e.g - e.f) * r.dealGot / q - r.dealCost
+        end
+        if got < q and not vendor then -- (only AH sales count as farming)
+          local fs = 1 - share
+          s.farmed = s.farmed + (e.g - e.f) * fs
+          s.farmGross = s.farmGross + e.g * fs
+          s.farmFees = s.farmFees + e.f * fs
+          s.farmedSales = s.farmedSales + 1
+          farmItems[e.i] = (farmItems[e.i] or 0) + (e.g - e.f) * fs
+        end
+      end
+    end
+  end
+  for name, v in pairs(farmItems) do
+    if not s.farmTop or v > s.farmTop.net then s.farmTop = { name = name, net = v } end
+  end
+  -- bought and not sold yet (any time): their cost
+  s.open = {}
+  for name, queue in pairs(lots) do
+    for _, lot in ipairs(queue) do
+      s.holding = s.holding + lot[1] * lot[2]
+      s.holdingUnits = s.holdingUnits + lot[1]
+      s.open[name] = (s.open[name] or 0) + lot[1]
+    end
+  end
+  for _, e in ipairs(d.entries) do
+    if e.k == "buy" and e.t >= since then s.buys = s.buys + 1 end
+  end
+  s.net = s.income - s.fees - s.spent
+  if s.spent > 0 then s.roi = s.net / s.spent * 100 end
+  if s.dealCost > 0 then s.dealRoi = s.dealNet / s.dealCost * 100 end
+  if s.craftCost > 0 then s.craftRoi = s.craftNet / s.craftCost * 100 end
+  -- Your own materials at market price were counted as a cost of the crafts that
+  -- sold, but you never spent that gold: it's what your farmed mats earned, so it
+  -- goes to Farming. Flipping + Farming = the gold you really made.
+  s.farmed = s.farmed + s.ownSold
+  s.ownMatsSold = s.ownSold
+  s.total = s.net + s.farmed
   for name, per in pairs(s.items) do
     if not s.best or per.net > s.best.net then s.best = { name = name, net = per.net } end
   end
@@ -765,7 +740,7 @@ FI:On("FI_DATA_MERGED", forgetMisses)
 local AH_CUT = 0.05
 function L:Positions(since)
   since = since or 0
-  local s = self:Summary(0, "flips")
+  local s = self:Summary(0)
   local find, groups, order = s.find, {}, {}
   for _, st in ipairs(s.steps) do
     local r = find(st.root)

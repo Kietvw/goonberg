@@ -271,69 +271,6 @@ function H.Stats(it, now)
   return s
 end
 
--- Up to `n` values across the last `span` seconds (last price in each slot)
-function H.Spark(it, now, span, n)
-  local h = it.h or {}
-  local out = {}
-  local start = now - span
-  local lastSlot = -1
-  for i = 1, #h, STRIDE do
-    local t, m = h[i], h[i + 1]
-    if t >= start and m > 0 then
-      local slot = math.min(n - 1, math.floor((t - start) / span * n))
-      if slot == lastSlot then out[#out] = m else out[#out + 1] = m end
-      lastSlot = slot
-    end
-  end
-  return out
-end
-
--- Candles for the chart: `n` slots across `span` seconds ending now.
--- Returns list of { slot, o, c, hi, lo, v } (empty slots are skipped).
-function H.Candles(it, now, span, n)
-  local h = it.h or {}
-  local start = now - span
-  local list, bySlot = {}, {}
-  for i = 1, #h, STRIDE do
-    local t, m, s = h[i], h[i + 1], h[i + 3]
-    if t > now then break end -- the window can end in the past (chart panned back)
-    if t >= start then
-      local slot = math.min(n - 1, math.max(0, math.floor((t - start) / span * n)))
-      local c = bySlot[slot]
-      if not c then
-        c = { slot = slot, v = 0 }
-        bySlot[slot] = c
-        list[#list + 1] = c
-      end
-      c.v = c.v + s
-      if m > 0 then
-        if not c.o then c.o, c.hi, c.lo = m, m, m end
-        c.c = m
-        if m > c.hi then c.hi = m end
-        if m < c.lo then c.lo = m end
-      end
-    end
-  end
-  -- A slot can have sales but no price (item sold out): borrow the previous close
-  local prev = priceAt(h, start)
-  for _, c in ipairs(list) do
-    if not c.o then
-      if prev then c.o, c.c, c.hi, c.lo = prev, prev, prev, prev end
-    else
-      -- open where the previous candle closed so candles connect like a stock chart
-      if prev then
-        c.o = prev
-        if prev > c.hi then c.hi = prev end
-        if prev < c.lo then c.lo = prev end
-      end
-    end
-    prev = c.c or prev
-  end
-  local out = {}
-  for _, c in ipairs(list) do if c.o then out[#out + 1] = c end end
-  return out
-end
-
 -- Candles on a fixed time grid: each candle covers [t, t + slot) with t a multiple
 -- of `slot` (offset by `tz` so daily candles start at local midnight). Because the
 -- grid doesn't move with the view, panning slides candles instead of re-grouping
@@ -422,7 +359,6 @@ local function sold7(h, now)
   end
   return total
 end
-H.Sold7 = sold7
 
 function H.UpdateIndex(realm, prevPrices, now)
   local idx = realm.index
@@ -727,7 +663,6 @@ local function dailyValues(it, now, days)
   for _, e in ipairs(order) do e.value = e.sum / e.n end
   return order
 end
-H.DailyValues = dailyValues
 
 local function median(list)
   local n = #list

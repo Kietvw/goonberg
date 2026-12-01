@@ -414,7 +414,6 @@ end
 ---@field rareMinDays integer?
 ---@field ownMats "free"|"market"|nil  how the P&L values your own materials
 ---@field pnlHideOld boolean?
----@field pnlMode string?
 
 ---One realm and faction's market.
 ---@class GT.Realm
