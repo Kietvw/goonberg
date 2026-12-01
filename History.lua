@@ -17,7 +17,7 @@ FI.History = H
 ---@field seen integer?    last time it was listed
 ---@field adds integer?    points added since the history was last compacted
 ---@field n string?        cached name
----@field imported integer? newest point from Auctionator, seed or Blizzard data
+---@field imported integer? newest point from Auctionator or seed
 ---@field shared boolean?  the latest price came from a guildmate's scan
 
 ---@class GT.LongTerm

@@ -1,5 +1,4 @@
 .DS_Store
 *.zip
 dist/
-Markets/
 tools/__pycache__/

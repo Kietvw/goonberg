@@ -412,8 +412,6 @@ end
 ---@field rarePct number?          0.20 = 20% under the usual price
 ---@field rareMinGold integer?     copper
 ---@field rareMinDays integer?
----@field market string?           ruleset picked with /goon market; nil = from the realm name
----@field marketHint boolean?
 ---@field ownMats "free"|"market"|nil  how the P&L values your own materials
 ---@field pnlHideOld boolean?
 ---@field pnlMode string?
@@ -434,8 +432,7 @@ end
 ---@field ledger table?                 Ledger.lua
 ---@field partner table?                Partner.lua: per character, the linked guildmate and their trades
 ---@field recipes table?                Crafting.lua, per character
----@field marketBuilt integer?          Seed.lua
----@field seedBuilt integer?
+---@field seedBuilt integer?            Seed.lua
 
 ---A watched item. Alert levels are in copper; nil means no alert that way.
 ---@class GT.Watch
@@ -617,7 +614,6 @@ local help = {
   "/goon alert <item> clear",
   "/goon post <item> [guild|party|raid|say]  - share a price",
   "/goon loot  - dungeon drops worth selling: where they drop, chance and value",
-  "/goon market  - which market's daily Blizzard prices you get  |  /goon market pvp|normal|rp|rppvp|auto",
   "/goon autoscan|dock|sound|tooltip on|off",
   "/goon options  - what Goonberg adds to item tooltips, line by line (also the Options button in the window)",
   "/goon minimap on|off|reset  - the button under the minimap",
@@ -907,26 +903,6 @@ SlashCmdList.GOONBERG = function(msg)
       FI:Print("Auction chat debug is now %s: chat lines that mention an auction are shown raw.", FI.settings.salesDebug and "on" or "off")
     else
       FI:Print("Sale messages in chat are %s (/goon sales on|off).", FI.settings.saleAlerts == false and "off" or "on")
-    end
-  elseif cmd == "market" then
-    local SD = FI.Seed
-    if rest ~= "" then
-      if rest == "auto" then
-        FI.settings.market = nil
-      else
-        local r = SD.RulesetFrom(rest)
-        if not r then return FI:Print("Unknown ruleset %q. Use normal, pvp, rp, rppvp or auto.", rest) end
-        FI.settings.market = r
-      end
-    end
-    local market, status, name = SD:MarketStatus()
-    if not market then
-      FI:Print("Couldn't tell your ruleset from the realm name %q. Set it with /goon market normal|pvp|rp|rppvp.", tostring(GetRealmName()))
-    elseif status == "missing" then
-      FI:Print("Market: %s. Its data addon (%s) isn't installed: download the full Goonberg zip from GitHub.", market, name)
-    else
-      FI:Print("Market: %s. Daily Blizzard prices are %s.", market, status == "current" and "up to date" or "being added")
-      if rest ~= "" then SD:Run(false) end
     end
   elseif cmd == "import" then
     if rest:lower() == "off" or rest:lower() == "on" then

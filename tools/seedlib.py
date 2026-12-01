@@ -166,13 +166,13 @@ def lua_str(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def write_seed(path, markets, built, keep_from_day, min_days=2, header=None):
+def write_seed(path, markets, built, keep_from_day, min_days=2):
     """markets: {key: {item: {day: (price, qty)}}} -> Lua file. Returns (items, points)."""
-    lines = list(header or [
+    lines = [
         "-- Shared price history for Goonberg Terminal.",
         "-- Daily market price and quantity listed, per market. Format per item: day,price,qty;...",
         "-- (base36, day counted from `base`)",
-    ])
+    ]
     lines += ["GoonbergSeed = {", "  built = %d," % built, "  realms = {"]
     total_items = total_points = 0
     for key in sorted(markets):

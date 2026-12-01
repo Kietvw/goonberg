@@ -9,7 +9,7 @@ unused_args = false
 ignore = { "432/self" }
 
 -- Generated data files (rebuilt by the scripts in tools/)
-exclude_files = { "Seed/Data.lua", "Loot/Data.lua", "Disenchant/NoDE.lua", ".luals/", "dist/", "Markets/" }
+exclude_files = { "Seed/Data.lua", "Loot/Data.lua", "Disenchant/NoDE.lua", ".luals/", "dist/" }
 
 -- Globals the addon creates
 globals = {
