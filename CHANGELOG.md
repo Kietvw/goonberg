@@ -1,6 +1,6 @@
 # Goonberg Terminal
 
-## Unreleased
+## 0.47.0 - Daily prices, kept separate
 
 - **Goonberg Data's prices sit beside yours now, instead of being saved into your history.** Every price comes from whichever is newest: your scan, a guildmate's, or Blizzard's auction house data. Tooltips and the chart say which.
 - **Nothing from Blizzard is kept or passed on.** Blizzard allows its data to be kept for 30 days, so Goonberg stops using it after 28. It's never written to your saved data, your ledger, guild sync or chat. Prices 0.46.0 saved are removed at the next login (days from Auctionator come back by themselves; older days from guildmates can go with them).
