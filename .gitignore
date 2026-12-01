@@ -2,3 +2,4 @@
 *.zip
 dist/
 tools/__pycache__/
+data/

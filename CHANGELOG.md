@@ -1,5 +1,20 @@
 # Goonberg Terminal
 
+## 0.46.0 - Goonberg Data
+
+- Daily prices for every item on the AH, like Goldwright Data: a separate
+  "Goonberg Data" download, rebuilt every day from Blizzard's own auction data.
+  It covers all three auction houses (Alliance, Horde and Booty Bay) and keeps
+  14 days.
+- The terminal loads only your faction's market and Booty Bay, and only when
+  Goonberg Data is installed. Your own scans still win over it; prices that come
+  from it are labelled "Goonberg Data".
+- `/goon market` shows what's loaded. If your realm's ruleset isn't recognised,
+  set it with `/goon market normal|pvp|rp|rppvp`.
+- This brings back the daily price job that was taken out earlier today, now
+  sampling every 3 hours and keeping each day's median, and with Booty Bay kept
+  separate.
+
 ## 0.45.0 - A sidebar
 
 - **The tabs moved to a sidebar** down the left of the window, styled like the Auction House's category list and in three groups: Market (Overview, Chart), Opportunities (Deals, Crafting, Loot) and Portfolio (Auctions, P&L, Ledger).

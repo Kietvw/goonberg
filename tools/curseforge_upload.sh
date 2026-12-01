@@ -28,17 +28,30 @@ if [ -z "$ID" ]; then
   exit 1
 fi
 
-# the version's section: "## 0.27.0" or "## 0.27.0 - A title"
-awk -v v="$VERSION" '/^## /{f=($2==v);next} f' CHANGELOG.md >"$TMP/notes.md"
-[ -s "$TMP/notes.md" ] || echo "Goonberg Terminal $VERSION" >"$TMP/notes.md"
+# The addon by default. The Goonberg Data workflow sets CF_DISPLAY_NAME, CF_NOTES and
+# CF_RELATIONS (and CF_PROJECT_ID to the data project) to upload the data zip.
+if [ -n "${CF_NOTES:-}" ]; then
+  printf '%s\n' "$CF_NOTES" >"$TMP/notes.md"
+else
+  # the version's section: "## 0.27.0" or "## 0.27.0 - A title"
+  awk -v v="$VERSION" '/^## /{f=($2==v);next} f' CHANGELOG.md >"$TMP/notes.md"
+  [ -s "$TMP/notes.md" ] || echo "Goonberg Terminal $VERSION" >"$TMP/notes.md"
+fi
+NAME="${CF_DISPLAY_NAME:-Goonberg Terminal $VERSION}"
+RELATIONS='[{"slug": "auctionator", "type": "optionalDependency"}]'
+# the addon lists Goonberg Data (daily prices) so managers offer it alongside
+if [ -n "${CF_DATA_SLUG:-}" ]; then
+  RELATIONS=$(jq -c --arg s "$CF_DATA_SLUG" '. + [{slug: $s, type: "optionalDependency"}]' <<<"$RELATIONS")
+fi
+RELATIONS="${CF_RELATIONS:-$RELATIONS}"
 
-jq -n --rawfile notes "$TMP/notes.md" --arg name "Goonberg Terminal $VERSION" --argjson id "$ID" '{
+jq -n --rawfile notes "$TMP/notes.md" --arg name "$NAME" --argjson id "$ID" --argjson rel "$RELATIONS" '{
   displayName: $name,
   changelog: $notes,
   changelogType: "markdown",
   gameVersions: [$id],
   releaseType: "release",
-  relations: {projects: [{slug: "auctionator", type: "optionalDependency"}]}
+  relations: {projects: $rel}
 }' >"$TMP/metadata.json"
 
 # no --retry: a retried upload could post the same file twice

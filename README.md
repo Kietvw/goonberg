@@ -254,6 +254,22 @@ lua-language-server --check=. --checklevel=Warning
 
 Neither file ships in the release zip (dotfiles are left out).
 
+## Goonberg Data (daily prices)
+
+**Goonberg Data** is a separate download with daily prices for every item on every WoW Forever auction house (each ruleset's Alliance, Horde and neutral AH, US and EU), so prices are there without scanning first. Get it on CurseForge (it's offered next to Goonberg Terminal) or as `GoonbergData-<date>.zip` from the [data release](https://github.com/gusnino123/goonberg/releases/tag/data); unzip it into `Interface/AddOns`. Only your own market is loaded in game. `/goon market` shows what you have; if Goonberg can't tell your ruleset from the realm name, set it once with `/goon market normal|pvp|rp|rppvp`.
+
+**How it's made (for maintainers):** the "Goonberg Data" workflow (`.github/workflows/prices.yml`) samples every auction house every 3 hours from Blizzard's game data API (`tools/fetch_blizzard.py`), keeps its working data on the `data` branch, and once a day publishes the zip to the `data` release and to the Goonberg Data CurseForge project. It needs, in the repository's Settings > Secrets and variables > Actions:
+
+| Name | Kind | What |
+|---|---|---|
+| `BLIZZARD_CLIENT_ID`, `BLIZZARD_CLIENT_SECRET` | secrets | a free API client from https://develop.battle.net/access/clients (without them the workflow does nothing) |
+| `CF_API_KEY` | secret | the CurseForge API token (already used for the addon) |
+| `CF_DATA_PROJECT_ID` | variable | the Goonberg Data CurseForge project's id (listing text: `tools/curseforge/data-listing.md`) |
+| `CF_SLUG`, `CF_DATA_SLUG` | variables | the two projects' CurseForge slugs, so each lists the other (optional) |
+| `GOONBERG_REGIONS` | variable | regions to fetch, default `us,eu` (optional) |
+
+Run it by hand from the Actions tab ("Goonberg Data", tick "Publish") to publish straight away.
+
 ## Shared price history (for maintainers)
 
 New installs can start with price history that ships with the addon in `Seed/Data.lua`.

@@ -412,6 +412,8 @@ end
 ---@field rarePct number?          0.20 = 20% under the usual price
 ---@field rareMinGold integer?     copper
 ---@field rareMinDays integer?
+---@field market string?           ruleset picked with /goon market; nil = from the realm name
+---@field marketHint boolean?
 ---@field ownMats "free"|"market"|nil  how the P&L values your own materials
 ---@field pnlHideOld boolean?
 
@@ -431,7 +433,8 @@ end
 ---@field ledger table?                 Ledger.lua
 ---@field partner table?                Partner.lua: per character, the linked guildmate and their trades
 ---@field recipes table?                Crafting.lua, per character
----@field seedBuilt integer?            Seed.lua
+---@field marketBuilt integer?          Seed.lua: Goonberg Data merged (per market)
+---@field seedBuilt integer?
 
 ---A watched item. Alert levels are in copper; nil means no alert that way.
 ---@class GT.Watch
@@ -613,6 +616,7 @@ local help = {
   "/goon alert <item> clear",
   "/goon post <item> [guild|party|raid|say]  - share a price",
   "/goon loot  - dungeon drops worth selling: where they drop, chance and value",
+  "/goon market  - Goonberg Data (daily prices for every item) for your market  |  /goon market normal|pvp|rp|rppvp|auto",
   "/goon autoscan|dock|sound|tooltip on|off",
   "/goon options  - what Goonberg adds to item tooltips, line by line (also the Options button in the window)",
   "/goon minimap on|off|reset  - the button under the minimap",
@@ -903,6 +907,9 @@ SlashCmdList.GOONBERG = function(msg)
     else
       FI:Print("Sale messages in chat are %s (/goon sales on|off).", FI.settings.saleAlerts == false and "off" or "on")
     end
+  elseif cmd == "market" then
+    -- which market's Goonberg Data (daily prices) you get
+    FI.Seed:Command(rest)
   elseif cmd == "import" then
     if rest:lower() == "off" or rest:lower() == "on" then
       FI.settings.importAuctionator = rest:lower() == "on"

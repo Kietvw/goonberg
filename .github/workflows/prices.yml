@@ -1,0 +1,121 @@
+# Goonberg Data: WoW Forever auction prices from Blizzard's game data API.
+#
+# Every 3 hours: a sample of every Forever auction house (all regions, every ruleset,
+# Alliance, Horde and the neutral Blackwater AH), kept on the `data` branch (one commit,
+# replaced each time, so the repository doesn't grow). Samples of a day are combined
+# into that day's price (tools/fetch_blizzard.py).
+# Once a day (the first run after 06:00 UTC, or by hand): the "Goonberg Data" zip,
+# one load-on-demand addon per market, is published
+#   - to the "data" GitHub release (replaced every day), and
+#   - to CurseForge, when the repository has the secret CF_API_KEY and the variable
+#     CF_DATA_PROJECT_ID (the Goonberg Data project, separate from the addon's).
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET  (free: https://develop.battle.net/access/clients)
+# Without them this does nothing. Optional variable GOONBERG_REGIONS (default us,eu; add kr,tw if wanted).
+name: Goonberg Data
+on:
+  schedule:
+    - cron: "41 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the Goonberg Data zip now (GitHub release + CurseForge)
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: goonberg-data
+  cancel-in-progress: false
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    env:
+      BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+      BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      CF_DATA_PROJECT_ID: ${{ vars.CF_DATA_PROJECT_ID }}
+      REGIONS: ${{ vars.GOONBERG_REGIONS || 'us,eu' }}
+      DATA_DIR: data
+    steps:
+      - name: Check for API keys
+        id: keys
+        run: |
+          if [ -z "$BLIZZARD_CLIENT_ID" ] || [ -z "$BLIZZARD_CLIENT_SECRET" ]; then
+            echo "::notice::Add BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET as repository secrets to turn on Goonberg Data."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.keys.outputs.ok == 'true'
+      - name: Get the saved data
+        if: steps.keys.outputs.ok == 'true'
+        run: |
+          mkdir -p data
+          if git ls-remote --exit-code origin data >/dev/null 2>&1; then
+            git fetch --depth 1 origin data
+            git archive FETCH_HEAD | tar -x -C data
+          fi
+      - name: Take a sample of every auction house
+        if: steps.keys.outputs.ok == 'true'
+        run: python3 tools/fetch_blizzard.py snapshot
+      - name: Publish today?
+        if: steps.keys.outputs.ok == 'true'
+        id: pub
+        run: |
+          TODAY=$(date -u +%Y-%m-%d)
+          LAST=$(cat data/published 2>/dev/null || true)
+          if [ "${{ inputs.publish }}" = "true" ] || { [ "$(date -u +%H)" -ge 6 ] && [ "$LAST" != "$TODAY" ]; }; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+            echo "$TODAY" > data/published
+          else
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "date=$TODAY" >> "$GITHUB_OUTPUT"
+      - name: Save to the data branch
+        if: steps.keys.outputs.ok == 'true'
+        run: |
+          cd data
+          printf '# Goonberg Data\nBuilt every 3 hours by the "Goonberg Data" workflow on main. Replaced each time.\n' > README.md
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Goonberg Data $(date -u '+%Y-%m-%d %H:%M UTC')"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+      - name: Package Goonberg Data
+        if: steps.keys.outputs.ok == 'true' && steps.pub.outputs.go == 'true'
+        run: |
+          mkdir -p dist
+          python3 tools/fetch_blizzard.py package "dist/GoonbergData-${{ steps.pub.outputs.date }}.zip"
+      - name: Publish the "data" release
+        if: steps.keys.outputs.ok == 'true' && steps.pub.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ZIP="dist/GoonbergData-${{ steps.pub.outputs.date }}.zip"
+          NOTES="Goonberg Data: daily Auction House prices for every WoW Forever market (all regions and rulesets; Alliance, Horde and the neutral AH), as of $(date -u '+%Y-%m-%d %H:%M UTC'). Unzip into Interface/AddOns next to Goonberg Terminal; only your own market is loaded in game."
+          if gh release view data >/dev/null 2>&1; then
+            for a in $(gh release view data --json assets --jq '.assets[].name'); do gh release delete-asset data "$a" -y; done
+            gh release upload data "$ZIP"
+            gh release edit data --notes "$NOTES"
+          else
+            gh release create data "$ZIP" --title "Goonberg Data (daily prices)" --notes "$NOTES" --latest=false --target main
+          fi
+      - name: Upload Goonberg Data to CurseForge
+        if: steps.keys.outputs.ok == 'true' && steps.pub.outputs.go == 'true' && env.CF_API_KEY != '' && env.CF_DATA_PROJECT_ID != ''
+        env:
+          CF_PROJECT_ID: ${{ vars.CF_DATA_PROJECT_ID }}
+          CF_DISPLAY_NAME: Goonberg Data ${{ steps.pub.outputs.date }}
+          CF_NOTES: Daily Auction House prices for every WoW Forever market, as of ${{ steps.pub.outputs.date }}. Goonberg Terminal loads only your own market.
+          CF_SLUG: ${{ vars.CF_SLUG }}
+        run: |
+          # Goonberg Data needs the addon (its CurseForge slug, if the variable is set)
+          if [ -n "$CF_SLUG" ]; then
+            export CF_RELATIONS=$(jq -nc --arg s "$CF_SLUG" '[{slug: $s, type: "requiredDependency"}]')
+          else
+            export CF_RELATIONS='[]'
+          fi
+          tools/curseforge_upload.sh "dist/GoonbergData-${{ steps.pub.outputs.date }}.zip" "${{ steps.pub.outputs.date }}"

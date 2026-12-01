@@ -23,6 +23,7 @@ jobs:
     env:
       CF_API_KEY: ${{ secrets.CF_API_KEY }}
       CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
+      CF_DATA_SLUG: ${{ vars.CF_DATA_SLUG }}
     steps:
       - uses: actions/checkout@v4
       - name: Read version
