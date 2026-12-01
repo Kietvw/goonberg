@@ -1,0 +1,116 @@
+<!doctype html><meta charset="utf-8"><title>Goonberg Terminal description</title>
+<h1>Goonberg Terminal</h1>
+<h3>A trading terminal for the Auction House — built for World of Warcraft: Forever</h3>
+<p>Goonberg Terminal makes the Auction House look like a stock market screen. You get candlestick price charts, market depth, price alerts, a deal finder, crafting profit, a P&amp;L card and AH prices in every tooltip. Your guild shares its scans, so prices stay fresh even when you're nowhere near an auctioneer.</p>
+<p>Type <strong>/goon</strong> in game or click the gold coin on your minimap.</p>
+<hr>
+<h2>✨ Features</h2>
+<p><strong>🧭 Everything in one window</strong></p>
+<ul>
+<li>A sidebar in three groups: <strong>Market</strong> (Overview, Chart), <strong>Opportunities</strong> (Deals, Crafting, Loot) and <strong>Portfolio</strong> (Auctions, P&amp;L, Ledger)</li>
+</ul>
+<p><strong>📈 Price charts like a trading app</strong></p>
+<ul>
+<li>Candles, line or area charts, with timeframes from 15 minutes to all time</li>
+<li>Crosshair, scroll to zoom, drag to look back in time</li>
+<li>7/25 moving averages and an item's "usual price" band</li>
+<li>Market depth on the side shows how many are listed at each price and where the wall is</li>
+<li>Right-click the chart to set a price alert, and drag the line to move it</li>
+</ul>
+<p><strong>📊 Market overview</strong></p>
+<ul>
+<li>The <strong>Goonberg Index</strong>: one number for your realm's market, based on the 25 most-traded trade goods</li>
+<li>Estimated gold traded, total listings, and the top gainers and losers</li>
+<li>Filter by category, sort any column, and switch between 15m, 1h, 6h, 12h, 24h and 7d</li>
+</ul>
+<p><strong>💰 Deal finder</strong></p>
+<ul>
+<li><strong>Flip:</strong> cheaper than its 14-day market value, so you can buy it and relist it</li>
+<li><strong>Vendor:</strong> cheaper than an NPC pays for it, so the profit is guaranteed</li>
+<li><strong>Disenchant:</strong> gear that's cheaper than the materials it breaks into</li>
+<li><strong>Rare finds:</strong> rarely listed items showing up well under their 60-day usual price</li>
+<li>Every deal shows the buy price, sell price after the AH cut, profit, margin and how fast it sells</li>
+<li>A pop-up tells you when a scan turns up new deals worth your time</li>
+</ul>
+<p><strong>🔨 Crafting profit</strong> (<code>/goon2</code>)</p>
+<ul>
+<li>Every recipe you know, with its cost to craft, sale price, profit, margin and sales per day</li>
+<li>Each reagent is priced at the cheaper of the vendor and the AH</li>
+<li>An overview shows which recipes are getting more or less profitable</li>
+</ul>
+<p><strong>🧾 P&amp;L card</strong></p>
+<ul>
+<li>Net profit, ROI, items bought and sold, AH fees, your best item and what your bags are worth</li>
+<li>Choose Today, 7 days, 30 days or All time, then share it in guild chat or take a screenshot</li>
+</ul>
+<p><strong>🤝 Shared ledger</strong></p>
+<ul>
+<li>Link up with one guildmate you trade with and you both see each other's AH purchases and sales</li>
+<li><strong>Settling Up</strong> works out who owes whom, with custom splits, per-item filters and a pause button</li>
+</ul>
+<p><strong>🏷️ Smarter tooltips</strong></p>
+<ul>
+<li>Market price, stack value, lowest buyout, 7-day change and estimated sales per day</li>
+<li>Vendor price, shown in green when vendoring pays more than the AH</li>
+<li>Disenchant value for gear (hold Shift for the breakdown), which learns from your own disenchants</li>
+</ul>
+<p><strong>🛒 Quick buy</strong></p>
+<ul>
+<li>Set the most you'll pay for a commodity, then buy from a single macro key</li>
+<li>It only buys at or under your cap, and can skip listings that are too small</li>
+</ul>
+<p><strong>⚡ Quick sell</strong></p>
+<ul>
+<li>Save a price and stack size once, then post with a single click or a macro</li>
+</ul>
+<p><strong>📬 Auctions</strong></p>
+<ul>
+<li>See everything you have up, with prices, bids and when each auction ends, even after you leave the AH</li>
+<li><strong>Mail on the way</strong> lists the gold and returned items heading to your mailbox and when they arrive</li>
+<li>A chat message tells you when something sells</li>
+</ul>
+<p><strong>🗡️ Loot</strong></p>
+<ul>
+<li>Sellable drops from 29 dungeons, with drop chances, AH value and gold per run</li>
+<li>Picks out twink gear and rare drops</li>
+</ul>
+<p><strong>🎒 Bag and bank worth</strong></p>
+<ul>
+<li>Small panels show what your bags and bank would sell for at market prices</li>
+</ul>
+<hr>
+<h2>🔄 How it gets its prices</h2>
+<ul>
+<li><strong>Auto-scan:</strong> open the AH and Goonberg scans it, then again every 15 minutes while the AH stays open (the most Blizzard allows). If Auctionator runs the scan, Goonberg reads those results too.</li>
+<li><strong>Guild sync:</strong> guildmates running Goonberg share their scans automatically. New installs get up to 21 days of history from a guildmate. The traffic is kept light and only guild messages are accepted. Turn it off with <code>/goon sync off</code>.</li>
+<li><strong>Auctionator import:</strong> pulls in any price history Auctionator already has, so your charts start out full.</li>
+<li><strong>Works anywhere:</strong> charts, tooltips, deals and crafting margins all keep working after you close the AH.</li>
+</ul>
+<hr>
+<h2>🚀 Getting started</h2>
+<ol>
+<li>Install the addon and fully restart the game. A <code>/reload</code> won't pick up a new addon.</li>
+<li>Visit an auctioneer. Goonberg opens beside the AH and scans on its own.</li>
+<li>Type <strong>/goon</strong> anywhere to open the terminal, or <strong>/goon help</strong> for every command.</li>
+</ol>
+<p>Charts fill in as you scan. Guild sync and the Auctionator import fill them much faster.</p>
+<p><strong>Popular commands</strong></p>
+<ul>
+<li><code>/goon chart &lt;item&gt;</code>: price chart for an item</li>
+<li><code>/goon deals</code>: listings you can make money on</li>
+<li><code>/goon alert Black Lotus below 9g50s</code>: price alert</li>
+<li><code>/goon pnl</code>: your profit card</li>
+<li><code>/goon2</code>: crafting profit</li>
+</ul>
+<hr>
+<h2>📝 Good to know</h2>
+<ul>
+<li><strong>Auctionator is optional.</strong> Goonberg does its own scanning.</li>
+<li>"Est. sold" is an estimate. The game doesn't show sales, so Goonberg counts listings that disappear between scans, which includes cancelled and expired auctions.</li>
+<li>Deals come from the last scan, so someone may have bought them already.</li>
+<li><strong>Your market only.</strong> Scans are saved per realm and faction, so prices from another ruleset or faction never mix with yours. The P&amp;L is per character.</li>
+<li><strong>Private unless you share it.</strong> The guild leaderboard is opt-in, and the Ledger goes only to the partner you link with.</li>
+</ul>
+<h2>🐛 Bugs and ideas</h2>
+<p>Report them on <a href="https://github.com/gusnino123/goonberg/issues">GitHub</a>. If something errors in game, type <code>/console scriptErrors 1</code> and include the error text.</p>
+<p><em>Free and open source under GPL-2.0. Dungeon loot data comes from Dungeon Codex, AtlasLootClassic and foreverchanges.pro. Thank you to all of them.</em></p>

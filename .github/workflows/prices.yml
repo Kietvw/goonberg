@@ -1,121 +1,175 @@
-# Goonberg Data: WoW Forever auction prices from Blizzard's game data API.
+# Goonberg Data: WoW Forever auction prices from Blizzard's Game Data API (tools/prices.py).
 #
-# Every 3 hours: a sample of every Forever auction house (all regions, every ruleset,
-# Alliance, Horde and the neutral Blackwater AH), kept on the `data` branch (one commit,
-# replaced each time, so the repository doesn't grow). Samples of a day are combined
-# into that day's price (tools/fetch_blizzard.py).
-# Once a day (the first run after 06:00 UTC, or by hand): the "Goonberg Data" zip,
-# one load-on-demand addon per market, is published
+# Every hour: a snapshot of every Forever auction house (every ruleset; Alliance, Horde and
+# the neutral Blackwater AH), boiled down to a price and a quantity per item.
+# Once a day (the first run after 06:00 UTC, or by hand): the "Goonberg Data" zip, one
+# load-on-demand addon per market, is published
 #   - to the "data" GitHub release (replaced every day), and
-#   - to CurseForge, when the repository has the secret CF_API_KEY and the variable
-#     CF_DATA_PROJECT_ID (the Goonberg Data project, separate from the addon's).
+#   - to CurseForge, when the secret CF_API_KEY and the variable CF_DATA_PROJECT_ID (the
+#     Goonberg Data project, separate from the addon's) exist.
 #
-# Needs two repository secrets (Settings > Secrets and variables > Actions):
+# Does nothing until these two secrets exist (Settings > Secrets and variables > Actions):
 #   BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET  (free: https://develop.battle.net/access/clients)
-# Without them this does nothing. Optional variable GOONBERG_REGIONS (default us,eu; add kr,tw if wanted).
+# Optional variables:
+#   GOONBERG_REGIONS  default us,eu (kr and tw work too)
+#   CF_SLUG           Goonberg Terminal's name in its CurseForge address: installing the
+#                     data then installs the addon too
+#
+# Blizzard allows its data to be kept for 30 days. The history (21 days) is therefore kept
+# in the Actions cache, which GitHub empties by itself after a week without use, and never
+# in the repository; and the release is deleted when it stops being replaced.
 name: Goonberg Data
 on:
   schedule:
-    - cron: "41 */3 * * *"
+    - cron: "41 * * * *"
   workflow_dispatch:
     inputs:
       publish:
         description: Publish the Goonberg Data zip now (GitHub release + CurseForge)
         type: boolean
         default: false
+      keep_zip:
+        description: Only keep the zip on this run's page for a day, to try it in game
+        type: boolean
+        default: false
 permissions:
-  contents: write
+  contents: write # the "data" release
+  actions: write  # deleting old copies of the history
 concurrency:
   group: goonberg-data
   cancel-in-progress: false
 jobs:
   prices:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
-      BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
-      BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
-      CF_API_KEY: ${{ secrets.CF_API_KEY }}
-      CF_DATA_PROJECT_ID: ${{ vars.CF_DATA_PROJECT_ID }}
+      STATE: prices-state.json.gz
       REGIONS: ${{ vars.GOONBERG_REGIONS || 'us,eu' }}
-      DATA_DIR: data
     steps:
+      - name: Delete a release that stopped being replaced
+        # (also without API keys: turning Goonberg Data off must not leave old data up)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # an error (GitHub unreachable) must not look like "there's no release"
+          NEWEST=$(gh release list --limit 1000 --json tagName --jq '.[] | select(.tagName == "data") | .tagName')
+          if [ -n "$NEWEST" ]; then
+            NEWEST=$(gh release view data --json assets --jq '[.assets[].createdAt] | max // empty')
+            if [ -z "$NEWEST" ] || [ "$(date -d "$NEWEST" +%s)" -lt "$(date -d '7 days ago' +%s)" ]; then
+              gh release delete data --yes --cleanup-tag
+            fi
+          fi
       - name: Check for API keys
         id: keys
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
         run: |
-          if [ -z "$BLIZZARD_CLIENT_ID" ] || [ -z "$BLIZZARD_CLIENT_SECRET" ]; then
-            echo "::notice::Add BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET as repository secrets to turn on Goonberg Data."
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-          else
+          if [ -n "$BLIZZARD_CLIENT_ID" ] && [ -n "$BLIZZARD_CLIENT_SECRET" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Add BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET as repository secrets to turn on Goonberg Data."
           fi
       - uses: actions/checkout@v4
-        if: steps.keys.outputs.ok == 'true'
-      - name: Get the saved data
-        if: steps.keys.outputs.ok == 'true'
-        run: |
-          mkdir -p data
-          if git ls-remote --exit-code origin data >/dev/null 2>&1; then
-            git fetch --depth 1 origin data
-            git archive FETCH_HEAD | tar -x -C data
-          fi
-      - name: Take a sample of every auction house
-        if: steps.keys.outputs.ok == 'true'
-        run: python3 tools/fetch_blizzard.py snapshot
+        if: steps.keys.outputs.ok
+      - name: Get the history so far
+        if: steps.keys.outputs.ok
+        uses: actions/cache/restore@v4
+        with:
+          path: prices-state.json.gz
+          key: prices-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: prices-
+      - name: Take a snapshot of every auction house
+        id: collect
+        if: steps.keys.outputs.ok
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+        run: python3 tools/prices.py collect "$STATE"
       - name: Publish today?
-        if: steps.keys.outputs.ok == 'true'
         id: pub
+        if: steps.keys.outputs.ok
+        env:
+          NOW: ${{ inputs.publish }}
+          KEEP: ${{ inputs.keep_zip }}
         run: |
-          TODAY=$(date -u +%Y-%m-%d)
-          LAST=$(cat data/published 2>/dev/null || true)
-          if [ "${{ inputs.publish }}" = "true" ] || { [ "$(date -u +%H)" -ge 6 ] && [ "$LAST" != "$TODAY" ]; }; then
-            echo "go=true" >> "$GITHUB_OUTPUT"
-            echo "$TODAY" > data/published
-          else
-            echo "go=false" >> "$GITHUB_OUTPUT"
-          fi
-          echo "date=$TODAY" >> "$GITHUB_OUTPUT"
-      - name: Save to the data branch
-        if: steps.keys.outputs.ok == 'true'
-        run: |
-          cd data
-          printf '# Goonberg Data\nBuilt every 3 hours by the "Goonberg Data" workflow on main. Replaced each time.\n' > README.md
-          git init -q -b data
-          git config user.name "github-actions[bot]"
-          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -qm "Goonberg Data $(date -u '+%Y-%m-%d %H:%M UTC')"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+          GO=$(python3 tools/prices.py due "$STATE")
+          [ "$KEEP" != true ] || GO=false # only trying it out
+          [ "$NOW" != true ] || GO=true
+          echo "go=$GO" >> "$GITHUB_OUTPUT"
+          [ "$GO" != true ] && [ "$KEEP" != true ] || echo "build=true" >> "$GITHUB_OUTPUT"
       - name: Package Goonberg Data
-        if: steps.keys.outputs.ok == 'true' && steps.pub.outputs.go == 'true'
+        id: zip
+        if: steps.pub.outputs.build
         run: |
           mkdir -p dist
-          python3 tools/fetch_blizzard.py package "dist/GoonbergData-${{ steps.pub.outputs.date }}.zip"
+          python3 tools/prices.py pack "$STATE" dist/pack
+          DATE=$(cat dist/pack/version)
+          (cd dist/pack && zip -qr "../GoonbergData-$DATE.zip" GoonbergData_*)
+          ls -l dist/*.zip
+          echo "date=$DATE" >> "$GITHUB_OUTPUT"
+          echo "file=dist/GoonbergData-$DATE.zip" >> "$GITHUB_OUTPUT"
+          {
+            echo 'notes<<END_OF_NOTES'
+            echo "Daily Auction House prices for Goonberg Terminal, as of $DATE: every WoW Forever ruleset's Alliance, Horde and neutral AH. Only your own market is loaded in game."
+            echo
+            echo "Source: Blizzard Entertainment's Game Data API. The data belongs to Blizzard Entertainment and is provided as is, without any warranty, for your own use with Goonberg Terminal. Free. Not affiliated with or endorsed by Blizzard Entertainment. Goonberg stops using data that is over 28 days old: delete old copies."
+            echo 'END_OF_NOTES'
+          } >> "$GITHUB_OUTPUT"
+      - name: Keep it on this run's page
+        if: steps.pub.outputs.build && inputs.keep_zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: GoonbergData
+          path: dist/pack/GoonbergData_*
+          retention-days: 1
       - name: Publish the "data" release
-        if: steps.keys.outputs.ok == 'true' && steps.pub.outputs.go == 'true'
+        if: steps.pub.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP: ${{ steps.zip.outputs.file }}
+          NOTES: ${{ steps.zip.outputs.notes }}
+        run: |
+          if gh release view data >/dev/null 2>&1; then
+            gh release upload data "$ZIP" --clobber
+            NAME=$(basename "$ZIP")
+            for a in $(gh release view data --json assets --jq '.assets[].name'); do
+              [ "$a" = "$NAME" ] || gh release delete-asset data "$a" -y
+            done
+            gh release edit data --notes "$NOTES"
+          else
+            gh release create data "$ZIP" --title "Goonberg Data (daily prices)" --notes "$NOTES" --latest=false --target "$GITHUB_SHA"
+          fi
+      - name: Upload Goonberg Data to CurseForge
+        if: steps.pub.outputs.go == 'true'
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          CF_PROJECT_ID: ${{ vars.CF_DATA_PROJECT_ID }}
+          CF_DISPLAY_NAME: Goonberg Data ${{ steps.zip.outputs.date }}
+          CF_NOTES: ${{ steps.zip.outputs.notes }}
+          CF_SLUG: ${{ vars.CF_SLUG }}
+          ZIP: ${{ steps.zip.outputs.file }}
+        run: |
+          if [ -n "$CF_API_KEY" ] && [ -n "$CF_PROJECT_ID" ]; then
+            # Goonberg Data needs the addon (its CurseForge slug, if the variable is set)
+            CF_RELATIONS='[]'
+            [ -z "$CF_SLUG" ] || CF_RELATIONS=$(jq -nc --arg s "$CF_SLUG" '[{slug: $s, type: "requiredDependency"}]')
+            export CF_RELATIONS
+            tools/curseforge_upload.sh "$ZIP" "${{ steps.zip.outputs.date }}"
+          fi
+          python3 tools/prices.py published "$STATE"
+      - name: Keep the history
+        # whatever went wrong: the snapshot is kept, and days past the limit go
+        if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'failure')
+        uses: actions/cache/save@v4
+        with:
+          path: prices-state.json.gz
+          key: prices-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Drop older copies
+        if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ZIP="dist/GoonbergData-${{ steps.pub.outputs.date }}.zip"
-          NOTES="Goonberg Data: daily Auction House prices for every WoW Forever market (all regions and rulesets; Alliance, Horde and the neutral AH), as of $(date -u '+%Y-%m-%d %H:%M UTC'). Unzip into Interface/AddOns next to Goonberg Terminal; only your own market is loaded in game."
-          if gh release view data >/dev/null 2>&1; then
-            for a in $(gh release view data --json assets --jq '.assets[].name'); do gh release delete-asset data "$a" -y; done
-            gh release upload data "$ZIP"
-            gh release edit data --notes "$NOTES"
-          else
-            gh release create data "$ZIP" --title "Goonberg Data (daily prices)" --notes "$NOTES" --latest=false --target main
-          fi
-      - name: Upload Goonberg Data to CurseForge
-        if: steps.keys.outputs.ok == 'true' && steps.pub.outputs.go == 'true' && env.CF_API_KEY != '' && env.CF_DATA_PROJECT_ID != ''
-        env:
-          CF_PROJECT_ID: ${{ vars.CF_DATA_PROJECT_ID }}
-          CF_DISPLAY_NAME: Goonberg Data ${{ steps.pub.outputs.date }}
-          CF_NOTES: Daily Auction House prices for every WoW Forever market, as of ${{ steps.pub.outputs.date }}. Goonberg Terminal loads only your own market.
-          CF_SLUG: ${{ vars.CF_SLUG }}
-        run: |
-          # Goonberg Data needs the addon (its CurseForge slug, if the variable is set)
-          if [ -n "$CF_SLUG" ]; then
-            export CF_RELATIONS=$(jq -nc --arg s "$CF_SLUG" '[{slug: $s, type: "requiredDependency"}]')
-          else
-            export CF_RELATIONS='[]'
-          fi
-          tools/curseforge_upload.sh "dist/GoonbergData-${{ steps.pub.outputs.date }}.zip" "${{ steps.pub.outputs.date }}"
+          gh cache list --key prices- --sort created_at --order desc --limit 100 --json id --jq '.[2:][].id' |
+            while read -r id; do gh cache delete "$id"; done

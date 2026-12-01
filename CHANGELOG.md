@@ -1,5 +1,14 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Goonberg Data's prices sit beside yours now, instead of being saved into your history.** Every price comes from whichever is newest: your scan, a guildmate's, or Blizzard's auction house data. Tooltips and the chart say which.
+- **Nothing from Blizzard is kept or passed on.** Blizzard allows its data to be kept for 30 days, so Goonberg stops using it after 28. It's never written to your saved data, your ledger, guild sync or chat. Prices 0.46.0 saved are removed at the next login (days from Auctionator come back by themselves; older days from guildmates can go with them).
+- **Only your own ruleset's prices.** Your realm's name decides. If it doesn't say, set it once for that realm with `/goon data pvp` (`normal`, `rp`, `rppvp`); without it you get none instead of the wrong ones.
+- **The neutral AH's prices load when you first look at it**, so they cost nothing until then.
+- **`/goon data`** shows how old they are; `/goon data off` goes back to scans only. `/goon market` still works and does the same.
+- Goonberg Data is read every hour and goes back 21 days (it was every 3 hours and 14 days).
+
 ## 0.46.0 - Goonberg Data
 
 - Daily prices for every item on the AH, like Goldwright Data: a separate

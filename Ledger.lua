@@ -223,7 +223,7 @@ function L:RecordCraft(itemID, qty, t, linkName, tries)
   local used = {}
   for i = 1, #rec.r, 2 do
     local id, n = rec.r[i], rec.r[i + 1]
-    local price, source = FI.Crafting:ReagentPrice(id, n)
+    local price, source = FI.Crafting:ReagentPrice(id, n, true) -- (saved, so never Blizzard's)
     local mat = knownName(id)
     if not mat then
       -- can't tell what went in yet: better not guess. Asking for the name (above)
@@ -348,7 +348,7 @@ FI:On("CHAT_MSG_LOOT", function(_, msg)
   if not id then return end
   local name = knownName(id, link)
   if not name then return end
-  local mkt = L:PriceByName(name)
+  local mkt = L:PriceByName(name, true) -- (saved, so never Blizzard's)
   de.out[#de.out + 1] = { name, n, mkt or 0 }
 end)
 
@@ -698,7 +698,8 @@ end
 -- The index is built from names we already keep. It used to ask the game about every
 -- item without one, after every scan (a guildmate's too): for items the game hadn't
 -- loaded, that's a server request each, thousands at once.
-function L:PriceByName(name)
+-- own: leave out Blizzard's prices (for what gets saved: they may not be kept)
+function L:PriceByName(name, own)
   local realm = FI:Realm()
   if not self.nameIndex or self.nameIndexAt ~= realm then
     self.nameIndex, self.nameIndexAt = {}, realm
@@ -712,11 +713,14 @@ function L:PriceByName(name)
     -- looted). Remember a miss until the next scan.
     local _, link = FI.GetItemInfo(name)
     id = FI:ItemIDFromLink(link)
-    if id and not realm.items[id] then id = nil end
+    if id and not FI:Price(id, realm) then id = nil end
     self.nameIndex[name] = id or false
   end
-  local it = id and realm.items[id]
-  return it and it.mkt, id
+  if own then
+    local it = id and realm.items[id]
+    return it and it.mkt, id or nil
+  end
+  return id and FI:Price(id, realm) or nil, id or nil
 end
 
 -- names learned later go straight in (FI:ItemName); a new scan can price a miss
@@ -888,9 +892,9 @@ function L:BankValue(who)
   local realm = FI:Realm()
   local total, list, unpriced = 0, {}, 0
   for id, n in pairs(b.items or {}) do
-    local it = realm.items[id]
-    if it and it.mkt and it.mkt > 0 then
-      local v = it.mkt * n
+    local price = FI:Price(id, realm)
+    if price and price > 0 then
+      local v = price * n
       total = total + v
       list[#list + 1] = { id = id, n = n, value = v }
     else
@@ -921,8 +925,7 @@ function L:BagValue()
     for slot = 1, C_Container.GetContainerNumSlots(bag) do
       local info = C_Container.GetContainerItemInfo(bag, slot)
       if info and info.itemID and not info.isBound then
-        local it = realm.items[info.itemID]
-        if it and it.mkt then total = total + it.mkt * (info.stackCount or 1) end
+        total = total + (FI:Price(info.itemID, realm) or 0) * (info.stackCount or 1)
       end
     end
   end

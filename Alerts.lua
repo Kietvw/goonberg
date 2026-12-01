@@ -193,8 +193,8 @@ end)
 -- ---------------------------------------------------------------------------
 function A:Post(itemID, channel)
   if not itemID then return FI:Print("Usage: /goon post <item> [guild|party|raid|say]") end
-  local it = FI:Realm().items[itemID]
-  if not it or not it.mkt then return FI:Print("No prices for %s yet. Scan the AH first.", FI:ItemName(itemID)) end
+  local it = FI:Realm().items[itemID] -- scans only: Blizzard's prices aren't ours to hand out
+  if not it or not it.mkt then return FI:Print("No scanned prices for %s yet. Scan the AH first.", FI:ItemName(itemID)) end
   local s = FI.History.Stats(it, time())
   local parts = { ("[Goonberg] %s %s"):format(FI:ItemLink(itemID) or FI:ItemName(itemID), FI.Money(it.mkt)) }
   if s.c7 then parts[#parts + 1] = ("%s this week"):format(FI.Percent(s.c7)) end

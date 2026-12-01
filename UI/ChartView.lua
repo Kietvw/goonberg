@@ -218,7 +218,7 @@ function V:SetPreset(name)
 end
 
 function V:Item()
-  return self.itemID and FI:Realm().items[self.itemID]
+  return self.itemID and FI:Item(self.itemID)
 end
 
 -- The whole history's span (for "All" and the zoom-out limit)

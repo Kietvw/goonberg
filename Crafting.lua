@@ -119,7 +119,7 @@ end)
 -- to plan crafting around (the recipe shows "?" until the item is seen again).
 K.MAX_PRICE_AGE = 7 * 86400
 -- where an item's current price came from: "scan" (yours), "guild", or an import
--- ("Auctionator": the lowest listing it saw that day)
+-- ("import": Auctionator's lowest listing that day; "Blizzard": the daily price pack)
 local function priceSource(it)
   if it.imported and it.imported > (it.seen or 0) then return it.src or "import" end
   if it.shared then return "guild" end
@@ -160,9 +160,10 @@ end
 -- Best price to get a reagent: the cheaper of an NPC vendor and buying it on the AH.
 -- qty: how many you need (the AH price depends on it). Returns unit price,
 -- source ("vendor" | "ah"), dataTime, how — or nil when unknown.
-function K:ReagentPrice(itemID, qty)
+-- own: leave out Blizzard's prices (for what gets saved: they may not be kept).
+function K:ReagentPrice(itemID, qty, own)
   local vendor = FI.db.vendor and FI.db.vendor[itemID]
-  local ah, t, how = ahBuyPrice(FI:Realm().items[itemID], qty)
+  local ah, t, how = ahBuyPrice(own and FI:Realm().items[itemID] or not own and FI:Item(itemID) or nil, qty)
   if vendor and (not ah or vendor <= ah) then return vendor, "vendor" end
   if ah then return ah, "ah", t, how end
 end
@@ -174,7 +175,7 @@ end
 ---@param maxAge integer?
 ---@return number?
 function K:SellPrice(itemID, maxAge)
-  local it = FI:Realm().items[itemID]
+  local it = FI:Item(itemID)
   local mkt = freshMarket(it, maxAge)
   if not mkt then return nil end
   if it.min and it.seen and time() - it.seen < 6 * 3600 then return math.min(mkt, it.min) end
@@ -197,14 +198,14 @@ function K:Evaluate(rec)
     local p, src, t, how = self:ReagentPrice(id, qty)
     local g = { id = id, qty = qty, price = p, src = src, t = t, how = how }
     if src == "ah" then
-      g.unlisted = unlisted(realm.items[id], realm)
+      g.unlisted = unlisted(FI:Item(id), realm)
       if t and (not res.oldest or t < res.oldest) then res.oldest = t end
       if g.unlisted then res.unlistedMats = (res.unlistedMats or 0) + 1 end
     end
     res.reagents[#res.reagents + 1] = g
     if p then res.cost = res.cost + p * qty else res.missing = res.missing + 1 end
   end
-  local it = realm.items[rec.o]
+  local it = FI:Item(rec.o)
   local unit = self:SellPrice(rec.o)
   if unit then
     local t = math.max(it.seen or 0, it.imported or 0)
@@ -253,17 +254,16 @@ end
 -- Performance over time: the same maths with prices as they were at time t
 -- ---------------------------------------------------------------------------
 function K:ProfitAt(rec, t)
-  local items = FI:Realm().items
   local cost = 0
   for i = 1, #rec.r, 2 do
     local id, qty = rec.r[i], rec.r[i + 1]
     local vendor = FI.db.vendor and FI.db.vendor[id]
-    local ah = FI.History.PriceAt(items[id], t, 2 * 86400)
+    local ah = FI.History.PriceAt(FI:Item(id), t, 2 * 86400)
     local p = vendor and ah and math.min(vendor, ah) or vendor or ah
     if not p then return nil end
     cost = cost + p * qty
   end
-  local out = FI.History.PriceAt(items[rec.o], t, 2 * 86400)
+  local out = FI.History.PriceAt(FI:Item(rec.o), t, 2 * 86400)
   if not out then return nil end
   local profit = out * rec.n * (1 - self.AH_CUT) - cost
   return profit, cost > 0 and (profit / cost * 100) or nil

@@ -240,7 +240,7 @@ end
 
 -- When a material's price was seen (your scan, a guild scan or an import)
 local function priceTime(id)
-  local it = FI:Realm().items[id]
+  local it = FI:Item(id)
   local t = it and math.max(it.seen or 0, it.imported or 0)
   return t and t > 0 and t or nil
 end
@@ -312,7 +312,7 @@ local salesCache = {}
 local function soldPerDay(id, now)
   local c = salesCache[id]
   if c and now - c.t < 600 then return c.v end
-  local it = FI:Realm().items[id]
+  local it = FI:Item(id)
   local v = it and FI.History.Stats(it, now).soldPerDay or nil
   salesCache[id] = { t = now, v = v }
   return v

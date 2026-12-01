@@ -25,6 +25,8 @@ local function showTooltip(self)
     GameTooltip:AddDoubleLine("Goonberg Index", ("%.1f  %s"):format(level, FI.ColoredPercent(ch)), 0.82, 0.82, 0.82, 1, 1, 1)
   end
   GameTooltip:AddDoubleLine("Last scan", FI.Ago(realm.lastScan), 0.82, 0.82, 0.82, 1, 1, 1)
+  local packT = FI.Pack:Time(realm)
+  if packT then GameTooltip:AddDoubleLine("Blizzard prices", FI.Ago(packT), 0.82, 0.82, 0.82, 1, 1, 1) end
   GameTooltip:AddLine(" ")
   GameTooltip:AddLine("|cff9e998fClick|r open or close the terminal", 1, 1, 1)
   GameTooltip:AddLine("|cff9e998fRight-click|r your P&L", 1, 1, 1)

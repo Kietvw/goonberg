@@ -42,7 +42,7 @@ local function addLines(tooltip, itemID)
   if not FI.db or not FI.settings.tooltip or not itemID then return end
   if tooltip.fiLastItem == itemID and tooltip.fiLastAdded == GetTime() then return end
   local realm = FI:Realm()
-  local it = realm and realm.items[itemID]
+  local it = realm and FI:Item(itemID)
   local market = it and it.mkt
   local vendor = vendorPrice(itemID)
   -- last known material prices, however old (the line says so when they're over a day)
@@ -99,7 +99,9 @@ local function addLines(tooltip, itemID)
 
   -- header: name on the left, how fresh the price is on the right
   local age
-  if it and it.imported and (not it.seen or it.imported > it.seen) then
+  if it and FI.Pack.Is(it) then
+    age = "Blizzard, " .. FI.Ago(it.packT)
+  elseif it and it.imported and (not it.seen or it.imported > it.seen) then
     age = "Auctionator, " .. FI.Ago(it.imported)
   elseif it and it.seen then
     age = "scanned " .. FI.Ago(it.seen)
@@ -126,7 +128,7 @@ local function addLines(tooltip, itemID)
     if it and market and (on.market ~= false or on.marketEach ~= false) then
       local st = FI.History.Stats(it, time())
       if st.min then detail("Lowest now", FI.Coins(st.min))
-      elseif it.seen and it.seen == realm.lastScan then detail("Lowest now", "none listed") end
+      elseif it.seen and it.seen == realm.lastScan and not FI.Pack.Is(it) then detail("Lowest now", "none listed") end
       if st.c7 then detail("7 day change", FI.ColoredPercent(st.c7)) end
       if st.soldPerDay then detail("Est. sold / day", FI.Number(st.soldPerDay)) end
     end

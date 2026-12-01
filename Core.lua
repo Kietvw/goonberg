@@ -404,6 +404,7 @@ end
 ---@field buyMinQty number   the smallest listing the quick-buy key takes (/goon quant); 1 takes any
 ---@field guildSync boolean?
 ---@field importAuctionator boolean?
+---@field pack boolean?         daily Blizzard prices (nil = on)
 ---@field minimapButton boolean?
 ---@field dealAlerts boolean?
 ---@field guildDealAlerts boolean? pop-ups after a guildmate's scan too (off by default)
@@ -412,13 +413,13 @@ end
 ---@field rarePct number?          0.20 = 20% under the usual price
 ---@field rareMinGold integer?     copper
 ---@field rareMinDays integer?
----@field market string?           ruleset picked with /goon market; nil = from the realm name
----@field marketHint boolean?
 ---@field ownMats "free"|"market"|nil  how the P&L values your own materials
 ---@field pnlHideOld boolean?
 
 ---One realm and faction's market.
 ---@class GT.Realm
+---@field packRuleset string?   which kind of realm this is, when its name doesn't say (Pack.lua)
+---@field packHint boolean?     told once that its name doesn't say
 ---@field items table<integer, GT.Item>
 ---@field index number[]                Goonberg Index: flat time, level pairs
 ---@field watch table<integer, GT.Watch>
@@ -433,7 +434,7 @@ end
 ---@field ledger table?                 Ledger.lua
 ---@field partner table?                Partner.lua: per character, the linked guildmate and their trades
 ---@field recipes table?                Crafting.lua, per character
----@field marketBuilt integer?          Seed.lua: Goonberg Data merged (per market)
+---@field marketBuilt integer?          0.46.0 saved Blizzard's prices in this market (Pack.lua removes them)
 ---@field seedBuilt integer?
 
 ---A watched item. Alert levels are in copper; nil means no alert that way.
@@ -616,7 +617,6 @@ local help = {
   "/goon alert <item> clear",
   "/goon post <item> [guild|party|raid|say]  - share a price",
   "/goon loot  - dungeon drops worth selling: where they drop, chance and value",
-  "/goon market  - Goonberg Data (daily prices for every item) for your market  |  /goon market normal|pvp|rp|rppvp|auto",
   "/goon autoscan|dock|sound|tooltip on|off",
   "/goon options  - what Goonberg adds to item tooltips, line by line (also the Options button in the window)",
   "/goon minimap on|off|reset  - the button under the minimap",
@@ -631,6 +631,7 @@ local help = {
   "/goon sell <item> <price each> [x20] [short|medium|long]  - post it at the AH in one press (put it in a macro)",
   "/goon sell save [<item> <price each> [x5]]  - keep a price and stack size: click it on the Quick sell panel at the AH, or /goon sell <item>  |  sell list|remove <item>|panel on|off|reset",
   "/goon buypopup move  - drag a box to where the AH Buy popup should open (reset puts it back)",
+  "/goon data  - Goonberg Data: daily Blizzard prices for your market  |  on|off  |  normal|pvp|rp|rppvp|auto (your realm's kind)",
   "/goon import  - pull price history from Auctionator (also automatic at login; /goon import off)",
   "/goon scale 0.9  |  /goon scale reset  - window size (or drag its corner)",
 }
@@ -639,7 +640,7 @@ SLASH_GOONBERG1 = "/goon"
 SLASH_GOONBERG2 = "/goonberg"
 -- /goon price: every source behind an item's price, so a wrong number can be traced
 function FI:ExplainPrice(id, forgetVendor)
-  local it = self:Realm().items[id]
+  local it = self:Item(id)
   local now = time()
   local function ago(t)
     if not t then return "never" end
@@ -659,7 +660,8 @@ function FI:ExplainPrice(id, forgetVendor)
   else
     local src = self.Crafting.PriceSource and self.Crafting.PriceSource(it) or "?"
     self:Print("  Current market price: %s  (from %s, %s)", self.Money(it.mkt or 0),
-      src == "scan" and "your scan" or src == "guild" and "a guildmate's scan" or (src .. ", the lowest listing it saw that day"),
+      src == "scan" and "your scan" or src == "guild" and "a guildmate's scan"
+        or src == self.Pack.SOURCE and "Blizzard's auction house data" or (src .. ", the lowest listing it saw that day"),
       ago(math.max(it.seen or 0, it.imported or 0)))
     if it.seen then
       self:Print("  Last seen listed: %s  ·  %s listed%s", ago(it.seen), self.Number(it.qty or 0),
@@ -907,15 +909,14 @@ SlashCmdList.GOONBERG = function(msg)
     else
       FI:Print("Sale messages in chat are %s (/goon sales on|off).", FI.settings.saleAlerts == false and "off" or "on")
     end
-  elseif cmd == "market" then
-    -- which market's Goonberg Data (daily prices) you get
-    FI.Seed:Command(rest)
   elseif cmd == "import" then
     if rest:lower() == "off" or rest:lower() == "on" then
       FI.settings.importAuctionator = rest:lower() == "on"
       return FI:Print("Auctionator import at login is now %s.", rest:lower())
     end
     FI.Import:Run(true)
+  elseif cmd == "data" or cmd == "market" then
+    FI.Pack:Command(rest)
   elseif cmd == "minimap" then
     local arg = rest:lower()
     if arg == "reset" then

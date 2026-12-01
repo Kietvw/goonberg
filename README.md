@@ -34,6 +34,8 @@ Only your own scans are sent, nothing is relayed twice, and only guild messages 
 
 **4. Auctionator import.** If you've used Auctionator, Goonberg adds every day of price history it remembers to your charts at each login, so you start with weeks of history.
 
+**5. Daily Blizzard prices (optional, US and EU).** With the free **[Goonberg Data](#goonberg-data-daily-prices)** addon installed, tooltips, charts, crafting, loot and what your bags are worth use Blizzard's own auction house data wherever it's newer than your scans. Each item's price is from whichever is newest: your scan, a guildmate's or Blizzard's, and tooltips say which. These prices are never saved with yours or sent to anyone, and nothing over 28 days old is used.
+
 **About "est. sold":** the game doesn't show sales. Goonberg counts units that disappear between two scans close together, which includes cancelled and expired auctions, so treat it as an estimate. It gets better the more often you (or your guild) scan.
 
 **The Goonberg Index** is one number for your realm's market. It starts at 100 and moves with the average price change of the 25 most-traded trade goods (deep, liquid markets only; no gear), weighted by gold traded, like a stock index.
@@ -140,6 +142,9 @@ Every command starts with `/goon` (or `/goonberg`). Wherever a command takes an 
 |---|---|
 | `/goon loot` | Loot tab: dungeon drops worth selling (where, drop chance, AH value, gold per run) |
 | `/goon scan` | Full Auction House scan now (the AH must be open; once per 15 minutes) |
+| `/goon data` (or `/goon market`) | The daily Blizzard prices: which market, how many items, how old |
+| `/goon data off` / `on` | Stop or restart using them |
+| `/goon data pvp` (`normal`, `rp`, `rppvp`, `auto`) | Say which kind of realm this is, only if its name doesn't. You only ever see your own ruleset's prices |
 | `/goon import` | Pull price history from Auctionator now |
 | `/goon import off` / `on` | Stop or restart the automatic Auctionator import at login |
 | `/goon sync` | Guild sync status: who in your guild runs Goonberg and the last guild scan |
@@ -256,9 +261,19 @@ Neither file ships in the release zip (dotfiles are left out).
 
 ## Goonberg Data (daily prices)
 
-**Goonberg Data** is a separate download with daily prices for every item on every WoW Forever auction house (each ruleset's Alliance, Horde and neutral AH, US and EU), so prices are there without scanning first. Get it on CurseForge (it's offered next to Goonberg Terminal) or as `GoonbergData-<date>.zip` from the [data release](https://github.com/gusnino123/goonberg/releases/tag/data); unzip it into `Interface/AddOns`. Only your own market is loaded in game. `/goon market` shows what you have; if Goonberg can't tell your ruleset from the realm name, set it once with `/goon market normal|pvp|rp|rppvp`.
+**Goonberg Data** is a separate free download with daily prices for every item on every WoW Forever auction house (each ruleset's Alliance, Horde and neutral AH, US and EU), so prices are there without scanning first.
 
-**How it's made (for maintainers):** the "Goonberg Data" workflow (`.github/workflows/prices.yml`) samples every auction house every 3 hours from Blizzard's game data API (`tools/fetch_blizzard.py`), keeps its working data on the `data` branch, and once a day publishes the zip to the `data` release and to the Goonberg Data CurseForge project. It needs, in the repository's Settings > Secrets and variables > Actions:
+- **Get it** on CurseForge, or as `GoonbergData-<date>.zip` from the [data release](https://github.com/gusnino123/goonberg/releases/tag/data): unzip it into `Interface/AddOns` and restart the game. Update it daily; it stops being used after 28 days.
+- **Only your own market is loaded**, the neutral AH's when you first look at it. `/goon data` shows what you have.
+- **Only your own ruleset's prices.** Your realm's name decides. If it doesn't say, set it once for that realm: `/goon data normal`, `pvp`, `rp` or `rppvp`.
+
+The prices come from Blizzard Entertainment's Game Data API. They belong to Blizzard and are provided as is, without any warranty, for your own use with Goonberg Terminal; the addon's GPL license covers its code, not this data. Not affiliated with or endorsed by Blizzard Entertainment. [Privacy](PRIVACY.md).
+
+### How it's made (for maintainers)
+
+The "Goonberg Data" workflow (`.github/workflows/prices.yml`) runs `tools/prices.py` every hour: one snapshot of each auction house, boiled down to a price and a quantity per item, with a day's price being the median of its snapshots. Once a day it publishes the zip to the `data` release and to the Goonberg Data CurseForge project, one load-on-demand folder per market. `Pack.lua` reads it in game.
+
+It needs, in the repository's Settings > Secrets and variables > Actions:
 
 | Name | Kind | What |
 |---|---|---|
@@ -266,9 +281,28 @@ Neither file ships in the release zip (dotfiles are left out).
 | `CF_API_KEY` | secret | the CurseForge API token (already used for the addon) |
 | `CF_DATA_PROJECT_ID` | variable | the Goonberg Data CurseForge project's id (listing text: `tools/curseforge/data-listing.md`) |
 | `CF_SLUG`, `CF_DATA_SLUG` | variables | the two projects' CurseForge slugs, so each lists the other (optional) |
-| `GOONBERG_REGIONS` | variable | regions to fetch, default `us,eu` (optional) |
+| `GOONBERG_REGIONS` | variable | regions to read, default `us,eu`; `kr` and `tw` work too (optional) |
 
-Run it by hand from the Actions tab ("Goonberg Data", tick "Publish") to publish straight away.
+- **Try it first:** run the workflow by hand with **keep_zip** ticked and unzip the result from the run's page into `Interface/AddOns`.
+- **Publish straight away:** run it by hand with **publish** ticked.
+- **Hourly for real:** GitHub's own schedule runs late. An outside timer can start the workflow instead, with a token that can only run this repository's workflows (`POST /repos/<owner>/<repo>/actions/workflows/prices.yml/dispatches` with `{"ref":"main"}`).
+
+### Blizzard's rules (for maintainers)
+
+Read the [API terms](https://www.blizzard.com/en-us/legal/a2989b50-5f16-43b1-abec-2ae17cc09dd6) before turning it on. What the code does about them:
+
+- **Kept 30 days at most:** 21 days are collected and shipped, 28 is the addon's own limit. The history sits in the Actions cache (gone a week after its last use), never in the repository. A `data` release that isn't replaced for a week is deleted.
+- **Only passed to players, through the addon:** nothing from Blizzard goes into SavedVariables, the ledger, guild sync or chat.
+- **Credited:** in the download, its notes, the listings and `/goon data`.
+- **Well under the request limit:** about 50 requests an hour of 36,000.
+
+What you have to do:
+
+- **Register the API client truthfully** (a free price addon; privacy policy: `PRIVACY.md`). Keep the secret out of files, chat and issues. If it leaks, replace it and tell Blizzard within 24 hours.
+- **Keep it free:** no CurseForge reward points, ads, donations or paid tiers on Goonberg Data.
+- **On CurseForge, archive data files as they get old** (30 days at most). The upload API can't do that.
+- **No Blizzard names or logos** in the project's name, address or logo.
+- **When you stop, or Blizzard ends your access:** delete the two Blizzard secrets, the `data` release, the `prices-` caches (Actions > Caches) and the CurseForge files. GitHub also turns off schedules after 60 days without a commit, and then nothing above happens by itself.
 
 ## Shared price history (for maintainers)
 
@@ -279,7 +313,9 @@ To build it, log out of WoW and run:
 python tools/build_seed.py "C:/Program Files (x86)/World of Warcraft/_forever_/WTF/Account/<ACCOUNT>/SavedVariables/GoonbergTerminal.lua"
 ```
 
-Pass several files to combine guildmates' data. Only daily prices and quantities are written;
+Pass everyone's files at once to combine them. They're matched by market (region, ruleset and
+faction), so rulesets never mix; days imported from Auctionator and prices far off the usual are
+left out, and a scan several people share counts once. Only daily prices and quantities are written;
 character names, P&L, alerts and settings are never copied. Commit `Seed/Data.lua`, never the
 SavedVariables file itself.
 

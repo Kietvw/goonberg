@@ -94,7 +94,7 @@ local function buildWatchlist(tab)
     r.bg:SetAlpha(r.on and 1 or 0)
     r.icon:SetTexture(FI:ItemIcon(id))
     r.name:SetText(FI:ItemName(id))
-    local it = FI:Realm().items[id]
+    local it = FI:Item(id)
     if it and it.mkt then
       local s = H.Stats(it, time())
       r.price:SetText(FI.Coins(it.mkt))
@@ -344,12 +344,13 @@ function T:OnChartDrawn(info)
   local tab = self.frame
   local view = tab.view
   self.tf = view.preset
-  local it = self.itemID and FI:Realm().items[self.itemID]
+  local it = self.itemID and FI:Item(self.itemID)
   if not it or not it.mkt then return end
   local label = view.customSpan and ("showing " .. FI.Duration(info.span)) or (PRESET_LABEL[view.preset] or "")
   if info.offset and info.offset > 0 then label = label .. ", ending " .. FI.Duration(info.offset) .. " ago" end
   local fromAtr = it.imported and (not it.seen or it.imported > it.seen)
-  tab.tfLabel:SetText(label .. "  ·  " .. (fromAtr and ("from Auctionator " .. FI.Ago(it.imported)) or ("scanned " .. FI.Ago(it.seen))))
+  tab.tfLabel:SetText(label .. "  ·  " .. (FI.Pack.Is(it) and ("Blizzard data " .. FI.Ago(it.packT))
+    or fromAtr and ("from Auctionator " .. FI.Ago(it.imported)) or ("scanned " .. FI.Ago(it.seen))))
   setChange(tab, info.change)
   tab.stats[1].value:SetText(info.hi and info.hi > -math.huge and FI.Coins(info.hi) or "-")
   tab.stats[2].value:SetText(info.lo and info.lo < math.huge and FI.Coins(info.lo) or "-")
@@ -400,7 +401,7 @@ function T:Refresh()
   -- the watchlist, in the order picked by its headers
   local wrows, now = {}, time()
   for _, wid in ipairs(FI.Alerts:List()) do
-    local wit = realm.items[wid]
+    local wit = FI:Item(wid)
     wrows[#wrows + 1] = { id = wid, name = FI:ItemName(wid), price = wit and wit.mkt,
       c7 = wit and wit.mkt and H.Stats(wit, now).c7 or nil }
   end
@@ -410,8 +411,8 @@ function T:Refresh()
   tab.watchList:SetCount(#self.watch)
   tab.watchEmpty:SetShown(#self.watch == 0)
 
-  if not self.itemID or not realm.items[self.itemID] then
-    self.itemID = self.itemID or defaultItem()
+  if not self.itemID then
+    self.itemID = defaultItem()
   end
   local id = self.itemID
   self:FitChart()
@@ -427,7 +428,7 @@ function T:Refresh()
     self:DrawDepth(nil)
     return
   end
-  local it = realm.items[id]
+  local it = FI:Item(id)
   tab.watchBtn:Show()
   tab.watchBtn:SetOn(FI.Alerts:IsWatched(id))
   tab.icon:SetTexture(FI:ItemIcon(id))

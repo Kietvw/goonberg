@@ -71,8 +71,10 @@ end
 local function fairValue(id, it, now)
   local c = fairCache[id]
   if c and now - c.t < FAIR_TTL then return c.v, c.lt end
-  local v = FI.History.FairValue(it, now)
-  local lt = FI.History.LongTerm(it, now)
+  -- (with a price pack: its days count as well as yours)
+  local full = FI:Item(id) or it
+  local v = FI.History.FairValue(full, now)
+  local lt = FI.History.LongTerm(full, now)
   fairCache[id] = { t = now, v = v, lt = lt }
   return v, lt
 end
@@ -86,10 +88,12 @@ function DL:RareSettings()
   return st.rarePct or 0.20, st.rareMinGold or 50000, st.rareMinDays or 3
 end
 
--- How many days in the last 60 anything was scanned (yours, guild or imported)
+-- How many days in the last 60 anything was scanned (yours, guild, imported or the pack's)
 local function scanDays60(realm, now)
-  local n, today = 0, math.floor(now / 86400)
-  for d in pairs(realm.scanDays or {}) do if today - d <= 60 then n = n + 1 end end
+  local today = math.floor(now / 86400)
+  local days, n = FI.Pack:Days(realm), 0
+  for d in pairs(realm.scanDays or {}) do days[d] = true end
+  for d in pairs(days) do if today - d <= 60 then n = n + 1 end end
   return n
 end
 

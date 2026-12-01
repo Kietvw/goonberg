@@ -229,8 +229,7 @@ function S:Save(id, price, qty, dur)
   FI:Print("Saved: %s at %s each%s, %s. Click it on the Quick sell panel at the AH, or /goon sell %s.",
     FI:ItemLink(id) or FI:ItemName(id), FI.Money(price), qty and (" in stacks of " .. qty) or "",
     DUR_TEXT[dur], FI:ItemName(id))
-  local it = FI:Realm().items[id]
-  local mkt = it and it.mkt
+  local mkt = FI:Price(id)
   if mkt and mkt > 0 and price < mkt * S.LOW_RATIO then
     FI:Print("Careful: that's far under its market price (%s).", FI.Money(mkt))
   end
@@ -305,8 +304,7 @@ function S:PostNow(id, price, qty, dur, checkLow)
   lastPress = now
 
   if checkLow then
-    local it = FI:Realm().items[id]
-    local mkt = it and it.mkt
+    local mkt = FI:Price(id)
     if mkt and mkt > 0 and price < mkt * S.LOW_RATIO then
       local key = id .. ":" .. price
       if not (confirm and confirm.key == key and now - confirm.t <= S.CONFIRM_WINDOW) then

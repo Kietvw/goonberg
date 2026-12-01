@@ -292,7 +292,7 @@ local function bracket(req)
 end
 
 local function priceOf(id)
-  local it = FI:Realm().items[id]
+  local it = FI:Item(id)
   return it and it.mkt, it
 end
 

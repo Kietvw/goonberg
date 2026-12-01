@@ -9,7 +9,7 @@ unused_args = false
 ignore = { "432/self" }
 
 -- Generated data files (rebuilt by the scripts in tools/)
-exclude_files = { "Seed/Data.lua", "Loot/Data.lua", "Disenchant/NoDE.lua", ".luals/", "dist/", "data/" }
+exclude_files = { "Seed/Data.lua", "Loot/Data.lua", "Disenchant/NoDE.lua", ".luals/", "dist/" }
 
 -- Globals the addon creates
 globals = {
@@ -43,7 +43,7 @@ read_globals = {
   "GetNumGuildMembers", "GetGuildRosterInfo", "ChatFrame_AddMessageEventFilter", "C_GuildInfo", "GuildRoster",
 
   -- Player, realm, chat
-  "UnitName", "UnitExists", "UnitGUID", "UnitFactionGroup", "GetRealmName",
+  "UnitName", "UnitExists", "UnitGUID", "UnitFactionGroup", "GetRealmName", "GetCurrentRegion",
   "GetRealZoneText", "GetInstanceInfo", "IsInGuild", "SendChatMessage", "GetTime",
 
   -- Items, bags, cursor, spells

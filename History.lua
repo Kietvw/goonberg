@@ -19,6 +19,8 @@ FI.History = H
 ---@field n string?        cached name
 ---@field imported integer? newest point from Auctionator or seed
 ---@field shared boolean?  the latest price came from a guildmate's scan
+---@field src string?      where an `imported` price came from
+---@field packT integer?   (views only, see Pack.lua) the price is the pack's, from this time
 
 ---@class GT.LongTerm
 ---@field historical number  60-day median of daily prices ("usual price")
@@ -224,7 +226,7 @@ function H.Stats(it, now)
   -- item last seen yesterday shows how it moved up to then. The reference price for
   -- a window of length w is the last point at or before ref - w but no older than
   -- ref - 2w; too old a point would turn a "1h change" into a "3 days change".
-  local ref = it.seen or it.imported or now
+  local ref = it.packT or it.seen or it.imported or now
   s.age = now - ref
   s.stale = s.age > 6 * 3600
 
@@ -249,7 +251,8 @@ function H.Stats(it, now)
       if age <= 900 then sold15 = sold15 + sold end
       if i > STRIDE then
         local gap = t - h[i - STRIDE]
-        if gap <= 12 * 3600 then watched = watched + gap end
+        -- (a price pack's point says nothing about what sold since your scan)
+        if gap <= 12 * 3600 and t ~= it.packT then watched = watched + gap end
       end
     end
     -- windows are sorted shortest first, so only the next unresolved one can match
@@ -427,6 +430,7 @@ end
 
 local function addItem(b, itemID, it)
   local now, realm = b.now, b.realm
+  it = FI.Pack:Walk(realm, itemID, it, now - 16 * DAY) -- Stats looks back 14 days
   local s = H.Stats(it, now)
   -- listed now, sold lately, or (imported) seen within the week
   local recent = (it.seen and now - it.seen < 7 * DAY) or (it.imported and now - it.imported < 7 * DAY)
@@ -436,7 +440,7 @@ local function addItem(b, itemID, it)
     b.rows[#b.rows + 1] = s
     -- "on the AH now": listed in a recent scan. Items that aren't have no
     -- current price to compare, so their changes are blank ("-"), not stale moves.
-    s.onAH = s.qty > 0 and it.seen ~= nil and (realm.lastScan or 0) - it.seen < 3 * 3600
+    s.onAH = s.qty > 0 and (it.packT ~= nil or (it.seen ~= nil and (realm.lastScan or 0) - it.seen < 3 * 3600))
     if s.onAH then
       b.listed = b.listed + s.qty
     else

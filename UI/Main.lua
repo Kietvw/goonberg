@@ -374,6 +374,8 @@ function UI:UpdateStatus()
     text, color = "Waiting for the Auction House...", C.gold
   elseif S.state == "processing" then
     text, color = ("Scanning %d%%"):format(math.floor((S:Progress() or 0) * 100)), C.gold
+  elseif (realm.lastScan or 0) == 0 and FI.Pack:Time(realm) then
+    text, color = "Blizzard prices from " .. FI.Ago(FI.Pack:Time(realm)), C.muted
   elseif FI.market == "neutral" and (realm.lastScan or 0) == 0 then
     text, color = "No Booty Bay scans yet: scan at a neutral AH", C.gold
   else
