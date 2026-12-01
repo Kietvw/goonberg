@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#2e2714"/><stop offset="1" stop-color="#0b0a08"/></radialGradient>
+    <linearGradient id="ear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ccb4b"/><stop offset="1" stop-color="#4f8f2b"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset=".5" stop-color="#ffd100"/><stop offset="1" stop-color="#c98a00"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- goblin ears -->
+  <g fill="url(#ear)" stroke="#1c3310" stroke-width="8" stroke-linejoin="round">
+    <path d="M112 152 C78 112 46 94 14 88 C24 144 46 200 92 232 Z"/>
+    <path d="M288 152 C322 112 354 94 386 88 C376 144 354 200 308 232 Z"/>
+  </g>
+  <path d="M98 166 C76 138 58 122 38 112 C48 148 64 182 90 206 Z" fill="#3c6f20"/>
+  <path d="M302 166 C324 138 342 122 362 112 C352 148 336 182 310 206 Z" fill="#3c6f20"/>
+  <!-- coin with a terminal screen -->
+  <circle cx="200" cy="210" r="138" fill="url(#gold)" stroke="#4a3200" stroke-width="8"/>
+  <circle cx="200" cy="210" r="110" fill="#0d0f0b" stroke="#8a5f00" stroke-width="6"/>
+  <!-- rising candles -->
+  <g transform="translate(200 210) scale(.88)  translate(-200 -210)">
+  <g stroke-width="8" stroke-linecap="round">
+    <path d="M128 216V276" stroke="#ff7366"/><path d="M164 196V284" stroke="#66c761"/><path d="M200 182V256" stroke="#ff7366"/><path d="M236 144V250" stroke="#66c761"/><path d="M272 136V212" stroke="#66c761"/>
+  </g>
+  <rect x="115" y="228" width="26" height="36" rx="4" fill="#ff7366"/>
+  <rect x="151" y="212" width="26" height="56" rx="4" fill="#66c761"/>
+  <rect x="187" y="200" width="26" height="38" rx="4" fill="#ff7366"/>
+  <rect x="223" y="164" width="26" height="68" rx="4" fill="#66c761"/>
+  <rect x="259" y="150" width="26" height="46" rx="4" fill="#66c761"/>
+  </g>
+</svg>

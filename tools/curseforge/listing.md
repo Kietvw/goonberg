@@ -1,0 +1,65 @@
+# CurseForge listing
+
+Copy these into the new project form.
+
+- **Name:** Goonberg Terminal
+- **Summary:** A trading terminal for the Auction House: price charts, deals, alerts, crafting profit, quick buy and quick sell. Built for WoW Forever.
+- **License:** GNU General Public License version 2 (GPLv2)
+- **Class:** Addons
+- **Main category:** Auction & Economy
+- **Logo:** `logo.png` (400 x 400)
+- **Source:** https://github.com/gusnino123/goonberg
+- **Issues:** https://github.com/gusnino123/goonberg/issues
+- **Optional dependency:** Auctionator
+
+## Description
+
+Everything below the line.
+
+---
+
+**Goonberg Terminal turns the Auction House into a trading screen.** Built for World of Warcraft: Forever.
+
+Type **/goon** in game, or click the button on your minimap.
+
+## What it does
+
+- **Charts:** candlestick price charts with zoom, moving averages, market depth and price alerts you can drag.
+- **Overview:** the whole market at a glance, with the biggest gainers and losers and the Goonberg Index.
+- **Deals:** listings priced under what they're worth, to flip, vendor or disenchant. Rare finds get their own pop-up.
+- **Crafting:** what every recipe you know costs to craft, what it sells for and your profit after the AH cut.
+- **Quick buy:** set the most you'll pay for a commodity, then buy with a macro key.
+- **Quick sell:** post your regular items in one click, at the price and stack size you saved.
+- **Auctions:** your auctions, sale alerts and the gold on its way in the mail.
+- **P&L:** your profit for today, 7 days, 30 days or all time, on a card you can share.
+- **Ledger:** link up with one guildmate and see your AH purchases and sales together, and who owes whom.
+- **Loot:** dungeon drops worth selling, where they drop, how often and what a run is worth.
+- **Tooltips:** market, vendor and disenchant value on the items you hover.
+- **Bags and bank:** what they're worth at AH prices.
+
+## Getting started
+
+1. Visit an auctioneer. Goonberg scans the Auction House by itself, then again every 15 minutes while it's open.
+2. Close the AH whenever you like. Charts, tooltips and crafting margins keep working from your saved data.
+3. Charts start empty and fill in with each scan. If you use Auctionator, Goonberg adds the price history it already has.
+
+## Guild sync
+
+Guildmates running Goonberg share their scans over the game's addon channel, so your prices stay fresh when you're away from the AH. Boss loot for the Loot tab is shared too. Turn it off with **/goon sync off**.
+
+- The guild leaderboard is **opt-in**. Your totals stay private until you share them.
+- The Ledger goes only to the partner you link with.
+
+## Good to know
+
+- **Sales are estimates.** The game doesn't show what sold, so Goonberg counts listings that disappear between scans. That includes cancelled and expired auctions.
+- **Deals are as fresh as the last scan.** Someone may have bought them already.
+- **/goon help** lists every command.
+
+## Feedback
+
+Found a bug or have an idea? [Open an issue on GitHub](https://github.com/gusnino123/goonberg/issues).
+
+## Credits
+
+Free software under the GNU GPL v2. Dungeon loot tables come from [Dungeon Codex](https://github.com/dldvlpr-addons-wow/dungeonCodex) (GPL-2.0), with boss loot from [AtlasLootClassic](https://github.com/Hoizame/AtlasLootClassic) (GPL-2.0) and Forever drop chances from [foreverchanges.pro](https://foreverchanges.pro).

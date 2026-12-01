@@ -3,16 +3,27 @@
 # that version yet, build GoonbergTerminal-<version>.zip and publish it (this also
 # creates the v<version> tag). WowUp and similar managers update from these releases.
 # The zip also carries the market data addons (GoonbergData_*) from the `data` branch.
+# The same zip goes to CurseForge once the repository has a secret CF_API_KEY and a
+# variable CF_PROJECT_ID; without them that step is skipped. To send a version that is
+# already released (a failed upload), run this workflow by hand with "curseforge" ticked.
 name: Release
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      curseforge:
+        description: Upload the current version to CurseForge, even if it's already released
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v4
       - name: Read version
@@ -55,3 +66,12 @@ jobs:
           gh release create "v${VERSION}" "dist/GoonbergTerminal-${VERSION}.zip" \
             --target "$GITHUB_SHA" --title "Goonberg Terminal ${VERSION}" \
             --notes "${NOTES:-Goonberg Terminal ${VERSION}}"
+      - name: Upload to CurseForge
+        if: env.CF_API_KEY != '' && env.CF_PROJECT_ID != '' && (steps.exists.outputs.found == 'false' || inputs.curseforge)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ steps.v.outputs.version }}"
+          ZIP="dist/GoonbergTerminal-${VERSION}.zip"
+          [ -f "$ZIP" ] || gh release download "v${VERSION}" --pattern "GoonbergTerminal-${VERSION}.zip" --dir dist
+          tools/curseforge_upload.sh "$ZIP" "$VERSION"
