@@ -1,5 +1,20 @@
 # Goonberg Terminal
 
+## 0.52.0 - Harder to fool
+
+A player's critique, checked claim by claim against the code. What was true is fixed:
+
+- **Walls can't spoof the market price.** It averaged the cheapest 15% of units listed, so 10,000 posted at 50g over 100 at 1g made "the market price" ~47g without a sale, and the Deals tab would then call the 1g listings bargains. It now stops at a jump: a listing over 1.5x the one before it, and everything above, isn't counted (as TSM does).
+- **Booty Bay's 15% cut.** Deals, Resets, crafting, the Lab and tooltips used 5% everywhere; they now use the cut of the market you're looking at, and say which.
+- **Candles after a gap** open at their own first price, not at a close from days before (that drew a body nobody traded).
+- **Market Depth says when it's older than the price** (your last full scan vs. a guildmate's newer price). WoW has no buy orders, so it's listings only.
+- **Quick buy finds the row by its listing** (price and quantity), not by its place in the list: the AH reuses row frames as the list scrolls, so the 3rd frame wasn't always the 3rd listing. No matching row: nothing is clicked.
+- **Guild sync takes whispered data only from guildmates.** While Goonberg waited for an answer, anyone could whisper made-up prices in.
+- **The Strategy Lab tests walk-forward.** "Best day" picks each week's days from the weeks before it only, then trades that week; picking days on all the weeks and grading them on the same weeks made luck look like a pattern. Dips still held are counted at today's price, losses included.
+- **The Goonberg Index** moves by the geometric average of price changes: +25% then -20% is back where it was, where the arithmetic average drifted up on noise. Every index starts again from 100.
+- **Deposits** are shown in Deals and Resets (learned from your own posts): back when it sells, lost if it expires.
+
+What can't change, because WoW doesn't give addons the data: there's no record of actual sales and no buy orders. "Est. sold" counts listings that disappeared between scans (cancelled and expired ones too; a dip that's back within 3 hours isn't counted), so it's an upper bound, and depth shows sellers only.
 ## 0.51.1 - Lua errors on WoW Forever
 
 - **Errors at every vendor** (`Crafting.lua:108`): WoW Forever is a modern client without `GetMerchantItemInfo`. Vendor prices now come from `C_MerchantFrame.GetItemInfo`, so they're recorded again.

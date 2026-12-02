@@ -99,6 +99,9 @@ local function makeRow(parent)
     local m = C.soft
     if res.buyDow then
       GameTooltip:AddLine(("Buy on %s, sell on %s"):format(FI.Lab.DAY_FULL[res.buyDow], FI.Lab.DAY_FULL[res.sellDow]), 1, 0.82, 0)
+      if res.walk then
+        GameTooltip:AddLine("|cff9e998fTested walk-forward: each week's days were picked from the weeks before it only, then that week was traded. These are its latest picks.|r", 1, 1, 1, true)
+      end
     else
       GameTooltip:AddLine(("Buy %d%% under its 14-day median, sell back at it (or after %d days)"):format(res.dip * 100, res.maxHold), 1, 0.82, 0, true)
     end
@@ -106,13 +109,13 @@ local function makeRow(parent)
     for i = #res.trades, math.max(1, #res.trades - 7), -1 do
       local tr = res.trades[i]
       local c = tr.profit > 0 and C.up or C.down
-      GameTooltip:AddDoubleLine(("%s  %s > %s"):format(dayLabel(tr.buyDay), FI.Coins(tr.buy), FI.Coins(tr.sell)),
+      GameTooltip:AddDoubleLine(("%s  %s > %s%s"):format(dayLabel(tr.buyDay), FI.Coins(tr.buy), FI.Coins(tr.sell), tr.open and "  (still held: today's price)" or ""),
         pctText(tr.pct), m[1], m[2], m[3], c[1], c[2], c[3])
     end
     if #res.trades > 8 then GameTooltip:AddLine(("...and %d older"):format(#res.trades - 8), m[1], m[2], m[3]) end
     GameTooltip:AddLine(" ")
     GameTooltip:AddDoubleLine("Won", ("%d of %d"):format(res.wins, res.n), m[1], m[2], m[3], 1, 1, 1)
-    GameTooltip:AddDoubleLine("Average, after the 5% AH cut", pctText(res.pct), m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine("Average, after the " .. FI:CutText() .. " AH cut", pctText(res.pct), m[1], m[2], m[3], 1, 1, 1)
     GameTooltip:AddDoubleLine("Best / worst", pctText(res.best) .. " / " .. pctText(res.worst), m[1], m[2], m[3], 1, 1, 1)
     GameTooltip:AddDoubleLine("Profit a week", ("%s (%d a time)"):format(FI.Coins(x.perWeek), x.units), m[1], m[2], m[3], C.up[1], C.up[2], C.up[3])
     GameTooltip:AddLine(("|cff9e998fUnits a time: a tenth of a day's estimated sales (%s a day), so selling them doesn't crash the price.|r")
@@ -298,8 +301,8 @@ function T:Refresh()
     self.empty:Hide()
   end
   local weeks = math.floor(days / 7)
-  self.footer:SetText(("%s items tested on %d days (%d weeks, since %s), after the 5%% AH cut. Seen 3+ times first; amber = only twice so far.")
-    :format(FI.Number(res.total), days, weeks, first and date("%b %d", first) or "-"))
+  self.footer:SetText(("%s items tested on %d days (%d weeks, since %s), after the %s AH cut. Seen 3+ times first; amber = only twice so far.")
+    :format(FI.Number(res.total), days, weeks, first and date("%b %d", first) or "-", FI:CutText()))
 end
 
 FI:On("FI_LAB_DONE", function()

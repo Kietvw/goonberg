@@ -10,7 +10,8 @@ FI.Crafting = K
 local TS = C_TradeSkillUI
 ---@type fun(v: any): boolean
 local secret = issecretvalue or function() return false end
-K.AH_CUT = 0.05
+K.AH_CUT = 0.05 -- (faction AH; K:Cut() gives the market's own)
+function K:Cut() return FI:CutRate() end
 
 function K:CharData()
   local realm = FI:Realm()
@@ -234,8 +235,8 @@ function K:Evaluate(rec)
     end
     res.unit = unit
     res.ahValue = unit * rec.n
-    res.cut = res.ahValue * self.AH_CUT
-    res.sell = unit * rec.n * (1 - self.AH_CUT)
+    res.cut = res.ahValue * self:Cut()
+    res.sell = unit * rec.n * (1 - self:Cut())
     res.profit = res.sell - res.cost
     if res.cost > 0 then res.margin = res.profit / res.cost * 100 end
     res.soldPerDay = it and FI.History.Stats(it, time()).soldPerDay or nil
@@ -286,7 +287,7 @@ function K:ProfitAt(rec, t)
   end
   local out = FI.History.PriceAt(FI:Item(rec.o), t, 2 * 86400)
   if not out then return nil end
-  local profit = out * rec.n * (1 - self.AH_CUT) - cost
+  local profit = out * rec.n * (1 - self:Cut()) - cost
   return profit, cost > 0 and (profit / cost * 100) or nil
 end
 

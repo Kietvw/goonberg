@@ -115,8 +115,8 @@ local function addLines(tooltip, itemID, link)
   local sell = market and (variant and market or FI.Crafting:SellPrice(itemID) or market)
   local net = {
     vendor = vendor,
-    market = sell and sell * 0.95,
-    de = de and de * 0.95,
+    market = sell and sell * (1 - FI:CutRate()),
+    de = de and de * (1 - FI:CutRate()),
   }
   local best, bestV
   for k, v in pairs(net) do

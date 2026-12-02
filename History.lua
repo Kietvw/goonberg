@@ -107,10 +107,15 @@ end
 ---@param pairsArr number[]  unit price, count pairs, cheapest first
 ---@param totalQty integer
 ---@return integer copper
+-- It stops at a jump: a listing priced over 1.5x the one before it isn't counted, nor
+-- anything above it. Otherwise a wall (10,000 posted at 50g over 100 at 1g) became most
+-- of "the cheapest 15%" and moved the market price to ~47g without a single sale.
+H.MARKET_JUMP = 1.5
 function H.MarketPrice(pairsArr, totalQty)
   local want = math.max(1, math.ceil(totalQty * 0.15))
   local got, sum = 0, 0
   for i = 1, #pairsArr, 2 do
+    if got > 0 and pairsArr[i] > pairsArr[i - 2] * H.MARKET_JUMP then break end
     local take = math.min(pairsArr[i + 1], want - got)
     sum = sum + pairsArr[i] * take
     got = got + take
@@ -366,14 +371,16 @@ function H.CandleSeries(it, slot, tz)
   if not byItem then byItem = {}; seriesCache[it] = byItem end
   local cached = byItem[slot]
   if cached and cached.sig == sig then return cached.list end
-  local list, cur, prev = {}, nil, nil
+  local list, cur, prev, prevT = {}, nil, nil, nil
   for i = 1, #h, STRIDE do
     local t, m, s = h[i], h[i + 1], H.SoldAt(h, i)
     local b = math.floor((t + tz) / slot) * slot - tz
     if not cur or cur.t ~= b then
-      if cur and cur.c then list[#list + 1] = cur; prev = cur.c end
+      if cur and cur.c then list[#list + 1] = cur; prev, prevT = cur.c, cur.t end
       cur = { t = b, v = 0 }
-      if prev then cur.o, cur.hi, cur.lo, cur.c = prev, prev, prev, nil end
+      -- it opens where the candle right before it closed; after a gap with no scans
+      -- it opens at its own first price (a body from a days-old close would be made up)
+      if prev and b - prevT <= slot then cur.o, cur.hi, cur.lo, cur.c = prev, prev, prev, nil end
     end
     cur.v = cur.v + (s or 0)
     if m > 0 and not H.Spike(h, i) then
@@ -381,7 +388,7 @@ function H.CandleSeries(it, slot, tz)
       cur.c = m
       if m > cur.hi then cur.hi = m end
       if m < cur.lo then cur.lo = m end
-    elseif m == 0 and prev and not cur.c then
+    elseif m == 0 and prev and not cur.c and b - prevT <= slot then
       cur.c = prev -- sold out all slot: flat at the last price
     end
   end
@@ -415,14 +422,17 @@ end
 
 -- ---------------------------------------------------------------------------
 -- The Goonberg Index: a chain-linked index of the realm's busiest trade goods,
--- starting at 100. Each scan moves it by the weighted average price change of
--- those items since the previous scan (weights = gold traded over 7 days).
+-- starting at 100. Each scan moves it by the weighted geometric average of those
+-- items' price changes since the previous scan (weights = gold traded over 7 days).
+-- Geometric, not arithmetic: a price going +25% then -20% is back where it was, and
+-- so is the index, where an arithmetic average of 1.25 and 0.8 (1.025) made pure
+-- noise drift it upward a little every scan.
 -- Only deep, liquid markets count (no gear, 20+ listed in both scans, 20+ sold
 -- in a week), and each item's move is capped at -20%/+25% per scan, so a few
 -- one-off listings can't drag the whole index around.
 -- ---------------------------------------------------------------------------
 H.INDEX_SIZE = 25
-H.INDEX_VERSION = 2
+H.INDEX_VERSION = 3
 local INDEX_MIN_QTY, INDEX_MIN_SOLD = 20, 20
 
 -- Units sold in the last 7 days: the same sum H.Stats gives as sold7, without
@@ -462,10 +472,10 @@ function H.UpdateIndex(realm, prevPrices, now)
   local sw, sr = 0, 0
   for i = 1, math.min(H.INDEX_SIZE, #cands) do
     sw = sw + cands[i].w
-    sr = sr + cands[i].w * cands[i].r
+    sr = sr + cands[i].w * math.log(cands[i].r)
   end
   local level = last
-  if sw > 0 then level = last * (sr / sw) end
+  if sw > 0 then level = last * math.exp(sr / sw) end
   idx[#idx + 1] = now
   idx[#idx + 1] = level
   realm.indexAdds = (realm.indexAdds or 0) + 1

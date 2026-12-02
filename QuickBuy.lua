@@ -268,19 +268,35 @@ end
 
 -- the targets a "buy" press clicks: the cheapest row you can buy (sets the quantity
 -- to that listing's) and the Buy button that opens the game's confirmation
+-- The row on screen showing that listing. Found by what it shows (its unit price and
+-- quantity), never by its place: the list reuses its row frames as it scrolls, so the
+-- 3rd frame isn't always the 3rd listing, and clicking by position could pick another
+-- listing. No row showing it: nothing to click.
+local function rowData(r)
+  if not r then return nil end
+  local d = r.rowData
+  if not d and r.GetElementData then
+    local ok, e = pcall(r.GetElementData, r)
+    d = ok and e or nil
+  end
+  return type(d) == "table" and d or nil
+end
 function Q:Targets()
   local f = buyFrame()
   if not f then return nil end
   local id = self:CurrentItem()
-  local _, _, index = self:Cheapest(id)
-  local row = firstRow(f)
-  if index and index > 1 then
-    local box = f.ItemList.ScrollBox
-    local ok, frames = pcall(box.GetFrames, box)
-    row = ok and frames and frames[index] or nil
-  end
+  local price, n = self:Cheapest(id)
   local btn = f.BuyDisplay and f.BuyDisplay.BuyButton
-  return row, btn
+  if not price then return nil, btn end
+  local box = f.ItemList and f.ItemList.ScrollBox
+  local ok, frames = false, nil
+  if box and box.GetFrames then ok, frames = pcall(box.GetFrames, box) end
+  if not ok or not frames then return nil, btn end
+  for _, r in ipairs(frames) do
+    local d = rowData(r)
+    if d and d.unitPrice == price and others(d) == n and (not d.itemID or d.itemID == id) then return r, btn end
+  end
+  return nil, btn
 end
 
 FI:On("COMMODITY_SEARCH_RESULTS_UPDATED", function(_, id)

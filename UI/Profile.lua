@@ -245,7 +245,7 @@ function T:DrawProfile(id)
     local each = e.cost and e.complete and e.cost / (rec.n or 1)
     row = row + 1; m:Set(row, "Craft cost each", each and FI.Coins(each) or "missing prices")
     if each and it and it.mkt then
-      local margin = (it.mkt * 0.95 - each) / each * 100
+      local margin = (it.mkt * (1 - FI:CutRate()) - each) / each * 100
       row = row + 1; m:Set(row, "Crafting margin (after cut)", FI.Percent(margin), pctColor(margin))
     end
     table.sort(crafters)

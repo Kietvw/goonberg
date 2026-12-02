@@ -417,7 +417,7 @@ end
 function T:DrawDepth(it)
   local tab = self.frame
   local id = self.itemID
-  local levels, listed, live = FI.Ladder:Levels(id, it)
+  local levels, listed, live, depthT = FI.Ladder:Levels(id, it)
   self.ladder = levels
   local qmax, wallI = 0, nil
   for i, lv in ipairs(levels) do
@@ -444,7 +444,9 @@ function T:DrawDepth(it)
       r:Hide()
     end
   end
-  tab.listed:SetText((live and "|cff66c761Live|r  ·  " or "") .. (listed and (FI.Number(listed) .. " listed") or ""))
+  -- older than the price shown: say so (WoW has no buy orders, so this is only listings)
+  local age = (not live and depthT and it and it.seen and depthT < it.seen) and ("|cffe8b84afrom your scan " .. FI.Ago(depthT) .. "|r") or nil
+  tab.listed:SetText((live and "|cff66c761Live|r  ·  " or "") .. (age or (listed and (FI.Number(listed) .. " listed") or "")))
   local text
   if wallI and wallI > 1 and qmax >= 20 then
     text = ("Wall: |cffe6e0d1%s|r at %s. Only %s below it."):format(FI.Number(qmax), FI.Coins(levels[wallI].price), FI.Number(below))

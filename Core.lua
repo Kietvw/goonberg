@@ -548,6 +548,15 @@ end
 
 -- Show the other market. Caches that depend on prices are dropped and the open tab
 -- redraws (FI_MARKET_CHANGED).
+-- The AH's cut of a sale: 5% at your faction's auction house, 15% at a neutral one
+-- (Booty Bay). Everything that works out a profit asks for the market it's about.
+function FI:CutRate(market)
+  return (market or self.market) == "neutral" and 0.15 or 0.05
+end
+
+-- "5%" or "15%", for labels
+function FI:CutText(market) return ("%d%%"):format(self:CutRate(market) * 100 + 0.5) end
+
 function FI:SetMarket(which)
   which = which == "neutral" and "neutral" or "home"
   if which == self.market then return end

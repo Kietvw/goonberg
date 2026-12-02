@@ -86,7 +86,10 @@ function L:Levels(id, it)
   if d then
     for i = 1, #d - 1, 2 do levels[#levels + 1] = { price = d[i], qty = d[i + 1], own = 0 } end
   end
-  return levels, it and it.qty, false
+  -- (the depth is from your last full scan: a guildmate's newer price may have come since,
+  -- and then the quantity listed now isn't the depth's; the 4th value says when it's from)
+  local stale = it and it.dt and it.seen and it.dt < it.seen
+  return levels, (not stale) and it and it.qty or nil, false, it and it.dt
 end
 
 -- read the game's current results for this item

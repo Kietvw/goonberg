@@ -72,8 +72,8 @@ end
 -- name list at most every few seconds (it used to be walked for every message of a
 -- long whispered answer, a whole big guild each time).
 local roster, rosterAt = nil, 0
-local function offlineInGuild(name)
-  if not (IsInGuild and IsInGuild()) or not GetNumGuildMembers or not GetGuildRosterInfo then return false end
+local function readRoster()
+  if not (IsInGuild and IsInGuild()) or not GetNumGuildMembers or not GetGuildRosterInfo then return nil end
   if not roster or GetTime() - rosterAt > 5 then
     roster, rosterAt = {}, GetTime()
     for i = 1, GetNumGuildMembers() or 0 do
@@ -81,11 +81,25 @@ local function offlineInGuild(name)
       if full then roster[baseName(full)] = online and true or false end
     end
   end
-  local online = roster[name]
+  return roster
+end
+local function offlineInGuild(name)
+  local list = readRoster()
+  if not list then return false end
+  local online = list[name]
   if online == nil then return false end -- not in the roster we have: let the game decide
   return not online
 end
 FI:On("GUILD_ROSTER_UPDATE", function() roster = nil end)
+-- Whispered price data is only taken from guildmates: anyone can whisper an addon
+-- message, and while we wait for an answer (history, a catch-up, the newest scan) a
+-- stranger could otherwise feed in made-up prices. (No roster loaded yet: allowed.)
+local function fromGuildmate(name)
+  local list = readRoster()
+  if not list or not next(list) then return true end
+  return list[name] ~= nil
+end
+Y.FromGuildmate = fromGuildmate
 -- What we just said to the guild, until we know how addon chat names us (see isMe)
 local recentGuild = {}
 local selfName
@@ -809,6 +823,7 @@ FI:On("CHAT_MSG_ADDON", function(_, prefix, text, channel, from)
       end
     end
   else
+    if not fromGuildmate(who) then return end
     if kind == "H" then onHistory(who, rest)
     elseif kind == "F" then onHistoryDone(who)
     -- the newest scan we asked for at login
