@@ -21,6 +21,8 @@ Everything below the line (with formatting, ready to copy from a browser: `data-
 
 ---
 
+*Made with love ❤️ by the **Clinton Administration** guild on Horde PvP.*
+
 **Daily Auction House prices for Goonberg Terminal.** Install it next to Goonberg Terminal and every item has a price, and up to three weeks of history, without scanning first.
 
 - **Every US and EU WoW Forever auction house:** each ruleset's Alliance, Horde and neutral (Booty Bay, Gadgetzan, Everlook) Auction House.

@@ -18,6 +18,8 @@ Everything below the line.
 
 ---
 
+*Made with love ❤️ by the **Clinton Administration** guild on Horde PvP.*
+
 **Goonberg Terminal turns the Auction House into a trading screen.** Built for World of Warcraft: Forever.
 
 Type **/goon** in game, or click the button on your minimap.
@@ -41,7 +43,7 @@ Type **/goon** in game, or click the button on your minimap.
 
 1. Visit an auctioneer. Goonberg scans the Auction House by itself, then again every 15 minutes while it's open.
 2. Close the AH whenever you like. Charts, tooltips and crafting margins keep working from your saved data.
-3. Charts start empty and fill in with each scan. If you use Auctionator, Goonberg adds the price history it already has.
+3. Charts start empty and fill in with each scan. Goonberg Data, a separate free download, has daily prices for every US and EU Auction House. If you use Auctionator, Goonberg adds the price history it already has.
 
 ## Guild sync
 
