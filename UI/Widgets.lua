@@ -654,6 +654,7 @@ function W.EditBox(parent, width, placeholder, plain)
     e.native = true
     if e.Instructions then
       e.Instructions:SetText(placeholder or "")
+      e.Instructions:SetWordWrap(false) -- one line, cut short with "..." if it must be
     elseif placeholder then
       e.ph = W.Text(e, 12, C.muted)
       e.ph:SetPoint("LEFT", 2, 0)

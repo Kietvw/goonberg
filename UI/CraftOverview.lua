@@ -161,7 +161,7 @@ function K:BuildOverview(tab)
   hf:SetPoint("TOPLEFT", 0, -3)
   hf:SetPoint("TOPRIGHT", 0, -3)
   hf:SetHeight(26)
-  W.SortHeaders(hf, {
+  local profHeads = W.SortHeaders(hf, {
     { key = "known", label = "Recipes", r = -300 }, { key = "profitable", label = "Profitable", r = -220 },
     { key = "medianMargin", label = "Median", r = -140 }, { key = "pool", label = "Pool / Day", r = -14 },
   }, K.profSort, function() K:RefreshOverview() end)
@@ -195,6 +195,19 @@ function K:BuildOverview(tab)
     r:SetScript("OnClick", function(self) K.view = "Recipes"; K.prof = self.prof; K:Refresh() end)
     f.profRows[i] = r
   end
+  -- on a narrow window the title and the columns don't fit on one line: the column
+  -- headers move under the title, and the rows close up a little to make room
+  profs:HookScript("OnSizeChanged", function(_, w)
+    local need = 14 + profs.title:GetStringWidth() + 16 + 300 + profHeads.buttons.known:GetWidth()
+    local narrow = w < need
+    hf:SetPoint("TOPLEFT", 0, narrow and -24 or -3)
+    hf:SetPoint("TOPRIGHT", 0, narrow and -24 or -3)
+    for i, row in ipairs(f.profRows) do
+      row:SetHeight(narrow and 24 or 26)
+      row:SetPoint("TOPLEFT", 1, narrow and (-50 - (i - 1) * 26) or (-34 - (i - 1) * 28))
+    end
+    if f.profEmpty then f.profEmpty:SetPoint("TOPLEFT", 14, narrow and -58 or -40) end
+  end)
   f.profEmpty = W.Text(profs, 12, C.muted)
   f.profEmpty:SetPoint("TOPLEFT", 14, -40)
   f.profEmpty:SetPoint("RIGHT", -14, 0)

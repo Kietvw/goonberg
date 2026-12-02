@@ -34,7 +34,7 @@ local function buildWatchlist(tab)
   local head = W.Heading(side, "Watchlist")
   head:SetPoint("TOPLEFT", 14, -14)
 
-  local add = W.EditBox(side, LEFT_W - 28, "Add item: name or shift-click")
+  local add = W.EditBox(side, LEFT_W - 28, "Add item or shift-click")
   add:SetPoint("TOPLEFT", 14, -34)
   trackFocus(add)
   add:SetScript("OnEnterPressed", function(self)
@@ -125,6 +125,9 @@ local function statBox(parent)
   b:SetHeight(50)
   b.label = W.Heading(b, "")
   b.label:SetPoint("TOPLEFT", 12, -9)
+  b.label:SetPoint("RIGHT", -8, 0) -- never past the box's edge
+  b.label:SetJustifyH("LEFT")
+  b.label:SetWordWrap(false)
   b.value = W.Text(b, 15, C.text, true)
   b.value:SetPoint("BOTTOMLEFT", 12, 9)
   return b
@@ -364,7 +367,6 @@ function T:OnChartDrawn(info)
   setChange(tab, info.change)
   tab.stats[1].value:SetText(info.hi and info.hi > -math.huge and FI.Coins(info.hi) or "-")
   tab.stats[2].value:SetText(info.lo and info.lo < math.huge and FI.Coins(info.lo) or "-")
-  tab.stats[4].label:SetText("Est. Sold (Window)")
   tab.stats[4].value:SetText(info.sold and FI.Number(info.sold) or "-")
 end
 
