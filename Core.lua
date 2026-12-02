@@ -614,6 +614,7 @@ local help = {
   "/goon  - open or close the window",
   "/goon overview  |  /goon chart <item>  |  /goon pnl",
   "/goon deals  - listings under what they're worth  |  /goon deals alert 10 | alert on|off",
+  "/goon des <item>  - the item's profile page  |  /goon lab - test trading strategies on past prices",
   "/goon rare  - rare finds  |  /goon rare 30 (percent)  |  rare min 10 (gold)  |  rare days 4  |  rare on|off",
   "/goon2 (or /goon craft)  - crafting profit for your professions",
   "/goon scan  - full Auction House scan (AH must be open)",
@@ -754,7 +755,15 @@ SlashCmdList.GOONBERG = function(msg)
     FI.Partner:Command(rest)
   elseif cmd == "chart" then
     local id = FI:FindItem(rest)
+    FI.ChartTab.view = "Chart"
     FI.UI:ShowItem(id)
+  elseif cmd == "des" or cmd == "profile" then
+    local id = FI:FindItem(rest)
+    if rest ~= "" and not id then return FI:Print("Couldn't find that item. Shift-click it into the command, or scan the AH first.") end
+    FI.ChartTab.view = "Profile"
+    FI.UI:ShowItem(id)
+  elseif cmd == "lab" then
+    FI.UI:Show("lab")
   elseif cmd == "scan" then
     FI.Scanner:Start(true)
   elseif cmd == "watch" or cmd == "unwatch" then

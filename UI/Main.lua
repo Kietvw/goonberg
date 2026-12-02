@@ -16,7 +16,7 @@ UI.TOP = 60   -- title bar and header row: the sidebar and body start below this
 -- The sidebar, top to bottom: { heading, { { tab, label }, ... } }
 UI.GROUPS = {
   { "Market", { { "overview", "Overview" }, { "chart", "Chart" } } },
-  { "Opportunities", { { "deals", "Deals" }, { "craft", "Crafting" }, { "loot", "Loot" } } },
+  { "Opportunities", { { "deals", "Deals" }, { "craft", "Crafting" }, { "loot", "Loot" }, { "lab", "Lab" } } },
   { "Portfolio", { { "auctions", "Auctions" }, { "pnl", "P&L" }, { "ledger", "Ledger" } } },
 }
 
@@ -302,6 +302,7 @@ function UI:Build()
   self.tabs.overview = FI.OverviewTab:Build(body)
   self.tabs.chart = FI.ChartTab:Build(body)
   self.tabs.deals = FI.DealsTab:Build(body)
+  self.tabs.lab = FI.LabTab:Build(body)
   self.tabs.loot = FI.LootTab:Build(body)
   self.tabs.pnl = FI.PnLTab:Build(body)
   self.tabs.craft = FI.CraftTab:Build(body)
@@ -642,8 +643,9 @@ end
 
 local CHECKS = {
   { "overview" }, { "deals" },
+  { "lab", "Weekly flip", function(v) FI.LabTab.strategy = "weekly" end }, { "lab", "Buy the dip", function(v) FI.LabTab.strategy = "dip" end },
   { "loot", "Items", function(v) FI.LootTab.view = v end }, { "loot", "Dungeons", function(v) FI.LootTab.view = v end },
-  { "chart" },
+  { "chart", "Chart", function(v) FI.ChartTab.view = v end }, { "chart", "Profile", function(v) FI.ChartTab.view = v end },
   { "craft", "Overview", function(v) FI.CraftTab.view = v end }, { "craft", "Recipes", function(v) FI.CraftTab.view = v end },
   { "pnl", "Summary", function(v) FI.PnLTab.view = v end }, { "pnl", "Positions", function(v) FI.PnLTab.view = v end },
   { "ledger", "Trades", function(v) FI.LedgerTab.view = v end }, { "ledger", "By item", function(v) FI.LedgerTab.view = v end },
@@ -656,13 +658,15 @@ function UI:CheckLayout()
   self:Build()
   local f = self.frame
   local w, h, tab = f:GetWidth(), f:GetHeight(), self.current
-  local views = { loot = FI.LootTab.view, craft = FI.CraftTab.view, pnl = FI.PnLTab.view, ledger = FI.LedgerTab.view }
+  local views = { loot = FI.LootTab.view, craft = FI.CraftTab.view, pnl = FI.PnLTab.view, ledger = FI.LedgerTab.view,
+    lab = FI.LabTab.strategy, chart = FI.ChartTab.view }
   FI:Print("Checking the layout of every tab at the smallest window size...")
   self:Show(tab)
   f:SetSize(self.MIN_W, self.MIN_H)
   local found, n, i = {}, 0, 0
   local function finish()
     FI.LootTab.view, FI.CraftTab.view, FI.PnLTab.view, FI.LedgerTab.view = views.loot, views.craft, views.pnl, views.ledger
+    FI.LabTab.strategy, FI.ChartTab.view = views.lab, views.chart
     f:SetSize(w, h)
     self:Show(tab)
     self.checking = nil

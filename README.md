@@ -93,6 +93,22 @@ An interactive chart, TradingView-style:
 
 The chart is only as detailed as the scans: zoomed into an hour you'll see a few candles about 15 minutes apart.
 
+**Profile** (the Chart tab's second view, or `/goon des <item>`): one page per item, like a terminal's description screen.
+- **Price:** market, lowest now, 24h and 7d change, usual price, typical low, 14-day market value.
+- **Trading:** listed now, sold a day, days to sell what's listed, high and low, average daily move.
+- **Week pattern:** how each weekday compares with the week's average, its cheapest and dearest days, and its best weekly flip.
+- **Making it:** craft cost and margin, who in the guild crafts it, vendor and disenchant value. **Used in:** recipes you know that take it.
+- **You:** what you hold in bags and bank, what it's worth, your alerts.
+
+### Lab (`/goon lab`)
+Test trading ideas on past prices, then rank the items they worked on.
+- **Weekly flip:** buy on one weekday, sell on another (Mats on Monday, sell on raid night). Pick the days, or leave **Best day** to use each item's own cheapest and dearest weekdays.
+- **Buy the dip:** buy when it's 10/20/30% under its 14-day median, list it back at that median, or sell after 3/7/14 days.
+- **Baskets:** everything, a category (herbs, ore, enchanting, flasks & elixirs, potions...), your watchlist, or the materials your guild's recipes use.
+- Each row shows how often it **won**, its **average return** after the 5% AH cut, its **worst** trade, and **profit a week** selling about one day's sales at a time. Hover for every trade.
+- To keep luck out: a result needs to have won 60% of 2+ trades and made 3%+ on average; only steadily listed items count; a day priced by one odd listing is left out. Patterns seen 3+ times come first; **amber** ones were seen only twice.
+- History is short for now, so treat results as patterns to watch. They firm up every week the guild scans.
+
 ### Crafting (`/goon2`)
 - **Recipes:** every recipe you know with cost to craft, what it sells for after the 5% AH cut, **profit**, **margin** and how fast it sells. Click a recipe to expand it: each reagent with quantity, price each, where the price came from (AH or vendor) and the line cost, then the total. Filter by profession, show **Profitable only**, sort by profit, margin or sold per day.
 - **Overview:** how all your recipes perform: profitable count, median margin, daily profit pool, crafted items you actually sold, a 14-day margin chart, each profession, and which recipes are getting more or less profitable than last week.
@@ -137,6 +153,8 @@ Every command starts with `/goon` (or `/goonberg`). Wherever a command takes an 
 | `/goon overview` | Market overview |
 | `/goon deals` | Listings priced under what they're worth |
 | `/goon chart <item>` | Price chart for an item |
+| `/goon des <item>` | The item's profile page |
+| `/goon lab` | Strategy Lab: test trading ideas on past prices |
 | `/goon2` or `/goon craft` | Crafting profit for your professions |
 | `/goon pnl` | Your profit and loss card |
 | `/goon ledger` | The ledger you share with a partner |

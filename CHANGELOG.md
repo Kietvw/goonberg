@@ -1,5 +1,14 @@
 # Goonberg Terminal
 
+## 0.50.0 - Item profiles and the Strategy Lab
+
+- **Profile:** the Chart tab now flips between **Chart** and **Profile**. A profile is one page per item: price, trading, its weekly pattern, what it's made from and into, and what you hold. `/goon des <item>` opens it.
+- **Lab** (Opportunities): test trading ideas on past prices and rank the items they worked on.
+  - **Weekly flip:** buy on one day, sell on another (mats on Monday, sell on raid night), on your days or each item's own best days.
+  - **Buy the dip:** buy 10-30% under the 14-day median, list it back there or sell after a few days.
+  - **Baskets:** categories, your watchlist, or your guild's crafting materials.
+  - Results show how often a strategy won, its average and worst return after the 5% AH cut, and profit a week selling about a day's worth. Hover for every trade.
+  - Luck is kept out: 60%+ wins over 2+ trades, a 3%+ average, steadily listed items only, odd one-listing days left out. Patterns seen only twice are amber and listed after the firm ones.
 ## 0.49.1 - Price history from day one
 
 - **US PvP Horde starts with price history:** 7,309 items over 18 days (Nov 13 to Dec 2), from players' scans. It's added to your own history at login, never over days you already have.

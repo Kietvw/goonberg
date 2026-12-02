@@ -2,7 +2,7 @@
 ---@type string, GoonbergTerminal
 local _, FI = ...
 ---@class GT.ChartTab
-local T = { tf = "1W", watchSort = { sort = "name", dir = 1 } }
+local T = { tf = "1W", watchSort = { sort = "name", dir = 1 }, view = "Chart" }
 FI.ChartTab = T
 local W = FI.Widgets
 local C = FI.colors
@@ -171,6 +171,14 @@ local function buildCenter(tab)
   watchBtn:SetPoint("TOPRIGHT", -PAD, -PAD)
   tab.watchBtn = watchBtn
 
+  -- Chart | Profile (UI/Profile.lua)
+  local views = W.Choice(center, { "Chart", "Profile" }, nil, function(v) T.view = v; T:Refresh() end, 26)
+  -- (on the "past 7 days" line, so the item's name keeps the title row)
+  views:SetPoint("TOPRIGHT", -PAD, -64)
+  views:Select(T.view)
+  tab.viewChoice = views
+  tab.tfLabel:SetPoint("RIGHT", views, "LEFT", -12, 0)
+
   -- (timeframes live in the chart's own top bar, so the title row never overlaps)
   tab.name:SetPoint("RIGHT", watchBtn, "LEFT", -12, 0)
 
@@ -208,6 +216,7 @@ local function buildRight(tab)
   side:SetPoint("TOPRIGHT", 0, 0)
   side:SetPoint("BOTTOMRIGHT", 0, 0)
   side:SetWidth(RIGHT_W)
+  tab.side = side
 
   local head = W.Heading(side, "Market Depth")
   head:SetPoint("TOPLEFT", 14, -16)
@@ -299,6 +308,7 @@ function T:Build(parent)
   buildWatchlist(tab)
   buildCenter(tab)
   buildRight(tab)
+  self:BuildProfile(tab)
   tab.Refresh = function() T:Refresh() end
   return tab
 end
@@ -415,6 +425,14 @@ function T:Refresh()
     self.itemID = defaultItem()
   end
   local id = self.itemID
+  -- Chart or Profile: the profile takes the chart's and the depth panel's place
+  local profile = self.view == "Profile"
+  tab.viewChoice:Select(self.view)
+  tab.box:SetShown(not profile)
+  for _, s in ipairs(tab.stats) do s:SetShown(not profile) end
+  tab.side:SetShown(not profile)
+  tab.profile:SetShown(profile)
+  if profile then self:DrawProfile(id) end
   self:FitChart()
   if not id then
     tab.name:SetText("No data yet")
