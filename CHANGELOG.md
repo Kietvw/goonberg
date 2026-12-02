@@ -1,6 +1,6 @@
 # Goonberg Terminal
 
-## Unreleased
+## 0.49.1 - Price history from day one
 
 - **US PvP Horde starts with price history:** 7,309 items over 18 days (Nov 13 to Dec 2), from players' scans. It's added to your own history at login, never over days you already have.
 
