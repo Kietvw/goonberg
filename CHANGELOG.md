@@ -33,10 +33,8 @@ What can't change, because WoW doesn't give addons the data: there's no record o
 - **Resets** (Deals tab, second view): thin markets you could buy out and relist higher. Each full scan checks every item's listings: buy everything under 80% of its usual price (or its last 3 days' price, if lower), relist at that price or just under the cheapest listing left. Shows the cost, the profit if every unit sells, and how many days they'd take to sell back; limit what you spend and how long you'd wait.
 - **Deals show where prices and sales are heading.** A **7d Price** column replaces Margin (still in the hover), in orange on a flip whose price fell 15%+ this week. **Sold/Day** turns green when sales are picking up and red when they're slowing. **Sold/day 1+, 5+, 20+, 50+** replaces "Sells daily".
 - **Arcane Salvager:** its disenchanting boost is measured from your own disenchants there (kept apart from normal ones), shown with `/goon salvager` after 20, and used for disenchant values when you turn on **I disenchant at an Arcane Salvager** in Options.
-- The Chart tab's Chart | Profile switch and the Deals | Resets switch look like Crafting's.
-## Unreleased
-
 - **Price ladder:** with the Auction House open, the Chart tab's Market Depth goes live and tradable for commodities. **Click a price** to buy everything up to it (the game quotes first, and only your **Buy** click buys), **right-click** to post yours 1c under it. Your own listings are marked in gold. `/goon ladder` explains it; `/goon ladder debug` shows what your client allows.
+- The Chart tab's Chart | Profile switch and the Deals | Resets switch look like Crafting's.
 
 ## 0.50.2 - Fits narrow windows
 
