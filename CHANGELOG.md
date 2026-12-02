@@ -1,5 +1,10 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **The window remembers where you put it at the AH.** Move or resize it while the Auction House is open and it opens there on your next visit, instead of jumping beside the AH. Away from the AH it keeps its own spot, as before. `/goon scale reset` puts both back.
+- **`/goon data` says how much history the daily prices have.** Goonberg Data began collecting on December 1 and Blizzard's API only gives today's prices, so its history grows a day at a time, to 21 days around December 22. Until then charts show mostly your own scans.
+
 ## 0.54.0 - Draw on the chart, harder to fool (part two)
 
 - **Draw on the chart:** a **Draw** toggle on the chart's toolbar. Drag to draw trend lines (Shift extends them right), each with its % change. Right-click deletes one, Shift-right-click clears them. Saved per item.

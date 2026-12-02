@@ -21,6 +21,7 @@ local STRIDE, DAY = H.STRIDE, H.DAY
 local FORMATS = { [1] = true, [2] = true }
 P.SOURCE = "Blizzard"
 P.KEEP = 28 * DAY             -- nothing older is used, however old the installed pack is
+P.FULL = 21                   -- days of history a full pack has (tools/prices.py KEEP_DAYS)
 local IMPORT_LOSES = 2 * DAY  -- an imported price must be this much newer to beat the pack's
 local NEAR = 12 * 3600        -- a pack point this close to one of yours adds nothing
 
@@ -359,9 +360,12 @@ function P:Command(arg)
     local pk = packOf(FI:Market(which))
     if pk then
       any = true
-      local n = 0
+      local n, days = 0, 0
       for _ in pairs(pk.data.items) do n = n + 1 end
-      FI:Print("Daily prices for %s: %s items, from %s.", (pk.data.market:gsub("Neutral$", "Neutral AH")), FI.Number(n), FI.Ago(pk.data.t))
+      for _ in pairs(self:Days(FI:Market(which))) do days = days + 1 end
+      FI:Print("Daily prices for %s: %s items, from %s, with %d %s of history%s.",
+        (pk.data.market:gsub("Neutral$", "Neutral AH")), FI.Number(n), FI.Ago(pk.data.t), days, days == 1 and "day" or "days",
+        days < P.FULL and (" so far (it grows a day at a time, up to %d)"):format(P.FULL) or "")
     end
   end
   if not any then return FI:Print("No daily prices: %s.", self.why or "not loaded") end

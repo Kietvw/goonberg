@@ -282,7 +282,7 @@ Prices can be written `3g50s`, `3g 50s 20c`, `75s`, `20c` or just `3.5` (gold).
 | Command | What it does |
 |---|---|
 | `/goon autoscan on` / `off` | Scan automatically when the AH opens and every 15 minutes while it's open |
-| `/goon dock on` / `off` | Open the terminal beside the AH when you visit it |
+| `/goon dock on` / `off` | Open the terminal at the AH when you visit it: beside it, or wherever you last moved it there |
 | `/goon sound on` / `off` | Sound when an alert fires |
 | `/goon tooltip on` / `off` | Goonberg lines in item tooltips |
 | `/goon options` | Pick which lines Goonberg adds to tooltips (also the Options button in the window) |
@@ -357,22 +357,50 @@ It needs, in the repository's Settings > Secrets and variables > Actions:
 - **Publish straight away:** run it by hand with **publish** ticked.
 - **Hourly for real:** GitHub's own schedule runs late. An outside timer can start the workflow instead, with a token that can only run this repository's workflows (`POST /repos/<owner>/<repo>/actions/workflows/prices.yml/dispatches` with `{"ref":"main"}`).
 
+### The goonberg.io feed (for maintainers)
+
+Every hour the workflow also runs `tools/prices.py site`, which writes a small JSON feed for the goonberg.io website, and uploads it to a public Cloudflare R2 bucket:
+
+- `v1/markets.json`: every market with fresh data (key such as `us-normal-horde` or `us-pvp-neutral`, label, last update) and the Blizzard credit line.
+- `v1/market/<key>.json`: that market's top 300 items by gold listed (price x quantity), plus up to 50 big 24-hour movers. Price, lowest price, quantity and the 1-hour, 24-hour and 7-day change. Anything that can't be worked out honestly is `null`: names, categories, sales and gold traded (Blizzard's auction data has no names, item classes or sales).
+- The **Goon 100**, a listings index (not the in-game Goonberg Index, which needs sales): the 100 items with the most gold listed now (20+ listed, at most 5% weight each), chain-linked over the 6-hour slots from 100. It needs 8 slots of history.
+
+The market files go up first and `markets.json` last; files of markets that are gone are deleted. Without the settings below the step does nothing.
+
+| Name | Kind | What |
+|---|---|---|
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | secrets | an R2 API token with **Object Read & Write** on the bucket only (R2 > Manage API tokens) |
+| `R2_ACCOUNT_ID` | variable | your Cloudflare account id (R2's overview page) |
+| `R2_BUCKET` | variable | the bucket's name, default `goonberg-data` (optional) |
+
+Setting up the bucket in the Cloudflare dashboard (R2 > the bucket > Settings):
+
+1. **Make it public through a custom domain:** Custom Domains > Connect Domain > `data.goonberg.io` (the zone must be on the same Cloudflare account). Leave the `r2.dev` address off.
+2. **CORS policy**, so the site can read it:
+   ```json
+   [{"AllowedOrigins": ["https://goonberg.io", "http://localhost:8792"], "AllowedMethods": ["GET"], "AllowedHeaders": ["*"], "MaxAgeSeconds": 3600}]
+   ```
+3. **Lifecycle rule:** delete objects 7 days after upload. Every live file is uploaded again each hour, so this only removes a feed that stopped being updated, well inside Blizzard's 30 days.
+
+The site then reads `https://data.goonberg.io/v1/markets.json` and the market files it lists. Each file is cached for at most a minute.
+
 ### Blizzard's rules (for maintainers)
 
 Read the [API terms](https://www.blizzard.com/en-us/legal/a2989b50-5f16-43b1-abec-2ae17cc09dd6) before turning it on. What the code does about them:
 
-- **Kept 30 days at most:** 21 days are collected and shipped, 28 is the addon's own limit. The history sits in the Actions cache (gone a week after its last use), never in the repository. A `data` release that isn't replaced for a week is deleted.
-- **Only passed to players, through the addon:** nothing from Blizzard goes into SavedVariables, the ledger, guild sync or chat.
-- **Credited:** in the download, its notes, the listings and `/goon data`.
+- **Kept 30 days at most:** 21 days are collected and shipped, 28 is the addon's own limit. The history sits in the Actions cache (gone a week after its last use), never in the repository. A `data` release that isn't replaced for a week is deleted. The site feed holds only the latest snapshot and price changes from up to 7 days back, and the bucket's lifecycle rule deletes any file not replaced for a week.
+- **Only passed to players, for free, through the addon and the goonberg.io website:** nothing from Blizzard goes into SavedVariables, the ledger, guild sync or chat. The website shows it to anyone, with no sign-in, ads or paid tier, and offers no bulk download beyond the feed it reads.
+- **Credited:** in the download, its notes, the listings, `/goon data` and the feed's `credit` field.
 - **Well under the request limit:** about 50 requests an hour of 36,000.
 
 What you have to do:
 
 - **Register the API client truthfully** (a free price addon; privacy policy: `PRIVACY.md`). Keep the secret out of files, chat and issues. If it leaks, replace it and tell Blizzard within 24 hours.
-- **Keep it free:** no CurseForge reward points, ads, donations or paid tiers on Goonberg Data.
+- **Keep it free:** no CurseForge reward points, ads, donations or paid tiers on Goonberg Data or on the website's price pages.
+- **The website must show the credit line** wherever it shows these prices: "Auction data from Blizzard Entertainment's Game Data API" (the feed's `credit` field), plus "Not affiliated with or endorsed by Blizzard Entertainment."
 - **On CurseForge, archive data files as they get old** (30 days at most). The upload API can't do that.
 - **No Blizzard names or logos** in the project's name, address or logo.
-- **When you stop, or Blizzard ends your access:** delete the two Blizzard secrets, the `data` release, the `prices-` caches (Actions > Caches) and the CurseForge files. GitHub also turns off schedules after 60 days without a commit, and then nothing above happens by itself.
+- **When you stop, or Blizzard ends your access:** delete the two Blizzard secrets, the `data` release, the `prices-` caches (Actions > Caches), the CurseForge files and everything in the R2 bucket. GitHub also turns off schedules after 60 days without a commit, and then nothing above happens by itself.
 
 ## Shared price history (for maintainers)
 

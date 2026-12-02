@@ -20,10 +20,14 @@ UI.GROUPS = {
   { "Portfolio", { { "auctions", "Auctions" }, { "pnl", "P&L" }, { "ledger", "Ledger" } } },
 }
 
+-- Two saved spots: where the window goes on its own (db.window) and where it goes while
+-- the Auction House is open (db.ahWindow: wherever you last put it there, else beside
+-- the AH). Saved as its top-left corner, so a window docked to the AH is saved right too.
 local function savePosition(f)
-  if f.docked then return end
-  local point, _, relPoint, x, y = f:GetPoint(1)
-  FI.db.window = { point = point, relPoint = relPoint, x = x, y = y }
+  local left, top = f:GetLeft(), f:GetTop()
+  if not left or not top then return end
+  local spot = { point = "TOPLEFT", relPoint = "BOTTOMLEFT", x = math.floor(left + 0.5), y = math.floor(top + 0.5) }
+  if f.docked then FI.db.ahWindow = spot else FI.db.window = spot end
 end
 
 local function restorePosition(f)
@@ -58,7 +62,7 @@ end
 local function draggable(region, f)
   region:EnableMouse(true)
   region:RegisterForDrag("LeftButton")
-  region:SetScript("OnDragStart", function() f.docked = false; f:StartMoving() end)
+  region:SetScript("OnDragStart", function() f:StartMoving() end)
   region:SetScript("OnDragStop", function() f:StopMovingOrSizing(); savePosition(f) end)
 end
 
@@ -443,7 +447,7 @@ function UI:SetScale(scale)
 end
 
 function UI:ResetSize()
-  FI.db.size, FI.db.scale, FI.db.window = nil, nil, nil
+  FI.db.size, FI.db.scale, FI.db.window, FI.db.ahWindow = nil, nil, nil, nil
   if self.frame then
     self.frame:SetScale(1)
     self.frame:SetSize(math.min(self.WIDTH, (UIParent:GetWidth() or self.WIDTH) - 20), math.min(self.HEIGHT, (UIParent:GetHeight() or self.HEIGHT) - 20))
@@ -481,7 +485,12 @@ FI:On("FI_AH_OPEN", function()
   if not FI.settings.dock then return end
   local f = UI:Build()
   local ah = ahFrame()
-  if ah and ah:GetRight() then
+  local spot = FI.db.ahWindow
+  if spot and spot.point then
+    f:ClearAllPoints()
+    f:SetPoint(spot.point, UIParent, spot.relPoint, spot.x, spot.y)
+    f.docked = true
+  elseif ah and ah:GetRight() then
     local room = (UIParent:GetRight() or 0) - ah:GetRight()
     f:ClearAllPoints()
     if room >= f:GetWidth() * f:GetEffectiveScale() / UIParent:GetEffectiveScale() then
