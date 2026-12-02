@@ -99,6 +99,9 @@ local function makeRow(parent)
     local m = C.soft
     if res.buyDow then
       GameTooltip:AddLine(("Buy on %s, sell on %s"):format(FI.Lab.DAY_FULL[res.buyDow], FI.Lab.DAY_FULL[res.sellDow]), 1, 0.82, 0)
+      if res.walk then
+        GameTooltip:AddLine("|cff9e998fTested walk-forward: each week's days were picked from the weeks before it only, then that week was traded. These are its latest picks.|r", 1, 1, 1, true)
+      end
     else
       GameTooltip:AddLine(("Buy %d%% under its 14-day median, sell back at it (or after %d days)"):format(res.dip * 100, res.maxHold), 1, 0.82, 0, true)
     end
@@ -106,19 +109,21 @@ local function makeRow(parent)
     for i = #res.trades, math.max(1, #res.trades - 7), -1 do
       local tr = res.trades[i]
       local c = tr.profit > 0 and C.up or C.down
-      GameTooltip:AddDoubleLine(("%s  %s > %s"):format(dayLabel(tr.buyDay), FI.Coins(tr.buy), FI.Coins(tr.sell)),
+      GameTooltip:AddDoubleLine(("%s  %s > %s%s"):format(dayLabel(tr.buyDay), FI.Coins(tr.buy), FI.Coins(tr.sell), tr.open and "  (still held: today's price)" or ""),
         pctText(tr.pct), m[1], m[2], m[3], c[1], c[2], c[3])
     end
     if #res.trades > 8 then GameTooltip:AddLine(("...and %d older"):format(#res.trades - 8), m[1], m[2], m[3]) end
     GameTooltip:AddLine(" ")
     GameTooltip:AddDoubleLine("Won", ("%d of %d"):format(res.wins, res.n), m[1], m[2], m[3], 1, 1, 1)
-    GameTooltip:AddDoubleLine("Average, after the 5% AH cut", pctText(res.pct), m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine("Average, after the " .. FI:CutText() .. " AH cut", pctText(res.pct), m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddLine(("|cff9e998fEach sale is counted %d%% under the day's price (you get undercut), less one deposit for a relist.|r")
+      :format(FI.Lab.UNDERCUT * 100), 1, 1, 1, true)
     GameTooltip:AddDoubleLine("Best / worst", pctText(res.best) .. " / " .. pctText(res.worst), m[1], m[2], m[3], 1, 1, 1)
     GameTooltip:AddDoubleLine("Profit a week", ("%s (%d a time)"):format(FI.Coins(x.perWeek), x.units), m[1], m[2], m[3], C.up[1], C.up[2], C.up[3])
     GameTooltip:AddLine(("|cff9e998fUnits a time: a tenth of a day's estimated sales (%s a day), so selling them doesn't crash the price.|r")
       :format(perDay(x.soldPerDay)), 1, 1, 1, true)
     if res.n < FI.Lab.FIRM_TRADES then
-      GameTooltip:AddLine("|cffe8b84aEarly: seen only twice. A pattern to watch, not a sure thing.|r", 1, 1, 1, true)
+      GameTooltip:AddLine(("|cffe8b84aEarly: seen only %d times. A pattern to watch, not a sure thing.|r"):format(res.n), 1, 1, 1, true)
     end
     GameTooltip:AddLine("|cff9e998fClick: profile. Right-click: chart. Shift-click: link.|r")
     GameTooltip:Show()
@@ -147,7 +152,7 @@ local function updateRow(r, i)
   r.name:SetTextColor(FI:ItemQualityColor(x.id))
   r.cells.rule:SetText(ruleText(res))
   setColor(r.cells.rule, C.soft)
-  -- a pattern seen only twice is early: amber
+  -- a pattern seen fewer than FIRM_TRADES times is early: amber
   r.cells.trades:SetText(("%d/%d"):format(res.wins, res.n))
   setColor(r.cells.trades, res.n < FI.Lab.FIRM_TRADES and C.gold or res.wins == res.n and C.text or C.soft)
   r.cells.pct:SetText(pctText(res.pct))
@@ -270,7 +275,7 @@ function T:Refresh()
     x.name = x.name or FI:ItemName(x.id)
     rows[#rows + 1] = x
   end
-  -- firm results (seen 3+ times) first, early ones after: each part in the chosen order
+  -- firm results (seen FIRM_TRADES+ times) first, early ones after: each part in the chosen order
   local st = self.sortState
   local firm, early = {}, {}
   for _, x in ipairs(rows) do
@@ -291,15 +296,15 @@ function T:Refresh()
     self.empty:SetText(("The Lab needs at least %d days of prices to test on; this market has %d so far. Scans add a day at a time."):format(LB.MIN_DAYS, days))
     self.empty:Show()
   elseif #rows == 0 then
-    self.empty:SetText(weekly and "No item in this basket has made money with these days on at least 2 weeks yet. Try 'Best day', another basket, or turn off 'Sells daily'."
-      or "No item in this basket dipped this far at least twice yet. Try a smaller dip or another basket.")
+    self.empty:SetText(weekly and "No item in this basket has made money with these days on at least 3 weeks yet. Try 'Best day', another basket, or turn off 'Sells daily'."
+      or "No item in this basket dipped this far at least 3 times yet. Try a smaller dip or another basket.")
     self.empty:Show()
   else
     self.empty:Hide()
   end
   local weeks = math.floor(days / 7)
-  self.footer:SetText(("%s items tested on %d days (%d weeks, since %s), after the 5%% AH cut. Seen 3+ times first; amber = only twice so far.")
-    :format(FI.Number(res.total), days, weeks, first and date("%b %d", first) or "-"))
+  self.footer:SetText(("%s items tested on %d days (%d weeks, since %s), after the %s AH cut, %d%% undercut and a deposit. Seen %d+ times first; amber = fewer so far.")
+    :format(FI.Number(res.total), days, weeks, first and date("%b %d", first) or "-", FI:CutText(), LB.UNDERCUT * 100, LB.FIRM_TRADES))
 end
 
 FI:On("FI_LAB_DONE", function()

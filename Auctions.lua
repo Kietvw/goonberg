@@ -12,7 +12,6 @@ local A = {}
 FI.Auctions = A
 
 local HOUR = 3600
-local CUT = 0.05
 -- AH money mail arrives an hour after the sale on Classic realms, at once on retail
 A.MAIL_DELAY = (WOW_PROJECT_ID and WOW_PROJECT_MAINLINE and WOW_PROJECT_ID == WOW_PROJECT_MAINLINE) and 0 or HOUR
 -- The owner list says how long an auction has left only as a range (1-4)
@@ -85,7 +84,7 @@ function A:All()
 end
 
 -- The AH cut taken from a sale: 5% at your faction's AH, 15% at a neutral one
-function A.CutRate(market) return market == "neutral" and 0.15 or CUT end
+function A.CutRate(market) return FI:CutRate(market or "home") end
 
 -- What a sale would pay before the cut: the buyout, or the current bid
 local function grossOf(e)
@@ -245,6 +244,29 @@ function A:NotePost(q, buy, dep, stacks)
   end
 end
 
+-- What posting one costs, learned from your own posts: the deposit as a share of the
+-- item's vendor price (the game prices deposits from it), the median over every auction
+-- of yours whose deposit we saw. nil until you've posted something with us watching.
+-- The deposit comes back when it sells; it's lost if it expires.
+function A:DepositEach(itemID, market)
+  local ratios = {}
+  market = market or FI.market
+  for _, d in pairs(FI:Market("home").auctions or {}) do
+    local list = type(d) == "table" and d.lists and d.lists[market]
+    for _, e in ipairs(type(list) == "table" and list or {}) do
+      if type(e) == "table" and e.dep and e.dep > 0 and e.id and e.q and e.q > 0 then
+        local v = select(11, FI.GetItemInfo(e.id))
+        if v and v > 0 then ratios[#ratios + 1] = e.dep / (v * e.q) end
+      end
+    end
+  end
+  if #ratios == 0 then return nil end
+  table.sort(ratios)
+  local v = select(11, FI.GetItemInfo(itemID))
+  if not v or v <= 0 then return 0 end
+  return math.floor(v * ratios[math.floor((#ratios + 1) / 2)] + 0.5)
+end
+
 -- the deposit noted for a newly seen auction, if we posted it moments ago
 function A:TakeDeposit(e)
   local now = time()
@@ -263,7 +285,7 @@ end
 function A:AddPosted(id, q, buy, minBid, dep, stacks)
   if not id or not q then return end
   local name = FI:ItemName(id)
-  if not name and GetItemInfo then name = GetItemInfo(id) end
+  if not name then name = FI.GetItemInfo(id) end
   if not name then return end
   local market = FI.ahMarket or "home"
   local d = self:Data()

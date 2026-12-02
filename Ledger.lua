@@ -312,9 +312,9 @@ local PUSH_MANY = toPattern(_G.LOOT_ITEM_PUSHED_SELF_MULTIPLE or "You receive it
 FI:On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
   if unit ~= "player" then return end
   local isDE = spellID == DISENCHANT
-  if not isDE and GetSpellInfo and spellID then
-    local n = GetSpellInfo(spellID)
-    isDE = n ~= nil and n == GetSpellInfo(DISENCHANT)
+  if not isDE and spellID then
+    local n = FI.SpellName(spellID)
+    isDE = n ~= nil and n == FI.SpellName(DISENCHANT)
   end
   if isDE then L.de = { t = time(), out = {} } end
 end)

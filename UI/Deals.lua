@@ -108,19 +108,19 @@ local function makeRow(parent)
       if d.relist and d.relist < d.ref then
         GameTooltip:AddDoubleLine("Relist at (others list below usual)", FI.Coins(d.relist), muted[1], muted[2], muted[3], 1, 1, 1)
       end
-      GameTooltip:AddDoubleLine("After 5% AH cut", FI.Coins(d.worth), muted[1], muted[2], muted[3], 1, 1, 1)
+      GameTooltip:AddDoubleLine("After " .. FI:CutText() .. " AH cut", FI.Coins(d.worth), muted[1], muted[2], muted[3], 1, 1, 1)
       if d.trendDown then GameTooltip:AddLine("|cffff7366Trending down: its 14-day price is well under its 60-day one.|r") end
     elseif d.kind == "Flip" then
       GameTooltip:AddDoubleLine("Market value (14-day)", FI.Coins(d.ref), muted[1], muted[2], muted[3], 1, 1, 1)
       if d.relist and d.relist < d.ref then
         GameTooltip:AddDoubleLine("Relist at (others list below fair)", FI.Coins(d.relist), muted[1], muted[2], muted[3], 1, 1, 1)
       end
-      GameTooltip:AddDoubleLine("After 5% AH cut", FI.Coins(d.worth), muted[1], muted[2], muted[3], 1, 1, 1)
+      GameTooltip:AddDoubleLine("After " .. FI:CutText() .. " AH cut", FI.Coins(d.worth), muted[1], muted[2], muted[3], 1, 1, 1)
     elseif d.kind == "Vendor" then
       GameTooltip:AddDoubleLine("Vendors pay (no cut)", FI.Coins(d.worth), muted[1], muted[2], muted[3], 1, 1, 1)
     else
       GameTooltip:AddDoubleLine("Disenchants for (estimate)", FI.Coins(d.ref), muted[1], muted[2], muted[3], 1, 1, 1)
-      GameTooltip:AddDoubleLine("After 5% AH cut on the mats", FI.Coins(d.worth), muted[1], muted[2], muted[3], 1, 1, 1)
+      GameTooltip:AddDoubleLine("After " .. FI:CutText() .. " AH cut on the mats", FI.Coins(d.worth), muted[1], muted[2], muted[3], 1, 1, 1)
       -- each material: its chance and how many sell a day; the slowest sets the pace
       if d.mats and d.mats[1] then
         GameTooltip:AddLine(" ")
@@ -165,6 +165,12 @@ local function makeRow(parent)
     end
     if d.suffixName then
       GameTooltip:AddLine("|cff9e998fPriced by this suffix's own 14-day price, not the other suffixes'.|r", 1, 1, 1, true)
+    end
+    if d.kind == "Flip" or d.kind == "Rare" then
+      local dep = FI.Auctions:DepositEach(d.id)
+      if dep and dep > 0 then
+        GameTooltip:AddDoubleLine("Deposit to relist", FI.Coins(dep) .. " each (back when it sells, lost if it expires)", muted[1], muted[2], muted[3], 1, 1, 1)
+      end
     end
     if d.c7 then
       local c = FI.ChangeColor(d.c7)
@@ -376,8 +382,8 @@ function D:Refresh()
   else
     self.empty:Hide()
   end
-  self.footer:SetText(("%d deal%s  ·  |cff66c761+%s|r if you bought every unit  ·  profits are after the 5%% AH cut  ·  scanned %s  ·  click a row to find it on the AH, a header to sort")
-    :format(#rows, #rows == 1 and "" or "s", FI.Coins(total), FI.Ago(realm.lastScan)))
+  self.footer:SetText(("%d deal%s  ·  |cff66c761+%s|r if you bought every unit  ·  profits are after the %s AH cut  ·  scanned %s  ·  click a row to find it on the AH, a header to sort")
+    :format(#rows, #rows == 1 and "" or "s", FI.Coins(total), FI:CutText(), FI.Ago(realm.lastScan)))
 end
 
 FI:On("FI_DEALS_READY", function() if D.frame and D.frame:IsShown() then D:Refresh() end end)

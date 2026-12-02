@@ -39,7 +39,9 @@ H.DAY = DAY
 -- recorded there, unless the next scan, within 3 hours, has (nearly) all of them back.
 -- Such a dip is a scan that missed listings (cut short, or a guildmate's that didn't
 -- see everything), not sales: counted, they made "sold" two to four times too high.
--- What's left still counts listings cancelled or expired as sold: it's an upper bound.
+-- Listings that were about to run out at the previous scan are taken as expired, not
+-- sold (H.Record). What's left still counts cancelled listings, and expiries a scan
+-- couldn't see coming, as sold: it's still an upper bound.
 local REBOUND_WITHIN, REBOUND_SHARE = 3 * 3600, 0.9
 function H.SoldAt(h, i)
   local s = h[i + 3]
@@ -107,10 +109,15 @@ end
 ---@param pairsArr number[]  unit price, count pairs, cheapest first
 ---@param totalQty integer
 ---@return integer copper
+-- It stops at a jump: a listing priced over 1.5x the one before it isn't counted, nor
+-- anything above it. Otherwise a wall (10,000 posted at 50g over 100 at 1g) became most
+-- of "the cheapest 15%" and moved the market price to ~47g without a single sale.
+H.MARKET_JUMP = 1.5
 function H.MarketPrice(pairsArr, totalQty)
   local want = math.max(1, math.ceil(totalQty * 0.15))
   local got, sum = 0, 0
   for i = 1, #pairsArr, 2 do
+    if got > 0 and pairsArr[i] > pairsArr[i - 2] * H.MARKET_JUMP then break end
     local take = math.min(pairsArr[i + 1], want - got)
     sum = sum + pairsArr[i] * take
     got = got + take
@@ -191,9 +198,39 @@ end
 ---@param minPrice integer?
 ---@param qty integer
 ---@param listings integer
+-- Units from an earlier scan that most likely expired by now: soon is { units with under
+-- 30 minutes left, units with 30 minutes to 2 hours left }, gap how long ago that was.
+-- Time left spread evenly within each band.
+function H.Expired(short, medium, gap)
+  local s = (short or 0) * math.min(1, gap / 1800)
+  local m = (medium or 0) * math.max(0, math.min(1, (gap - 1800) / 5400))
+  return math.floor(s + m + 0.5)
+end
+
+-- A market price over 25% above the last one must show in two scans in a row (ours or a
+-- guildmate's) before it counts. A wall priced just under the 1.5x jump still lifts the
+-- cheapest 15%; posted for one scan and pulled, it no longer moves the price. The first
+-- scan keeps the old price, the second takes the lower of the two. Drops count at once.
+H.RISE_CHECK = 1.25
+local function confirmRise(it, mkt, t, prevT)
+  local was = it.mkt
+  if mkt <= 0 or not was or was <= 0 or not it.seen or t - it.seen > 12 * 3600 or mkt <= was * H.RISE_CHECK then
+    it.raw, it.rawT = nil, nil
+    return mkt
+  end
+  if it.raw and it.rawT == prevT and it.raw > was * H.RISE_CHECK then
+    local first = it.raw
+    it.raw, it.rawT = nil, nil
+    return math.min(mkt, first)
+  end
+  it.raw, it.rawT = mkt, t
+  return was
+end
+
 ---@param depth number[]?
+---@param soon number[]? units about to run out, from Scanner.lua
 ---@return GT.Item
-function H.Record(realm, itemID, now, mkt, minPrice, qty, listings, depth)
+function H.Record(realm, itemID, now, mkt, minPrice, qty, listings, depth, soon)
   local it = realm.items[itemID]
   if not it then
     it = { h = {} }
@@ -202,12 +239,19 @@ function H.Record(realm, itemID, now, mkt, minPrice, qty, listings, depth)
   local h = it.h
   local n = #h
   local sold = 0
+  if qty > 0 then mkt = confirmRise(it, mkt, now, n >= STRIDE and h[n - STRIDE + 1] or nil) end
   if n >= STRIDE then
     local prevT, prevQ = h[n - STRIDE + 1], h[n - STRIDE + 3]
     -- Units that vanished since the last scan were bought (or cancelled/expired).
-    -- Only trusted when scans are close together.
-    if now - prevT <= 12 * 3600 and prevQ > qty then sold = prevQ - qty end
+    -- Only trusted when scans are close together. Those that were about to run out
+    -- at the last scan (our own, which read the time left) are taken as expired.
+    if now - prevT <= 12 * 3600 and prevQ > qty then
+      sold = prevQ - qty
+      if it.xt == prevT then sold = math.max(0, sold - H.Expired(it.xs, it.xm, now - prevT)) end
+    end
   end
+  it.xs, it.xm = soon and soon[1] or nil, soon and soon[2] or nil
+  it.xt = soon and now or nil
   h[n + 1] = now
   h[n + 2] = mkt
   h[n + 3] = qty
@@ -366,14 +410,16 @@ function H.CandleSeries(it, slot, tz)
   if not byItem then byItem = {}; seriesCache[it] = byItem end
   local cached = byItem[slot]
   if cached and cached.sig == sig then return cached.list end
-  local list, cur, prev = {}, nil, nil
+  local list, cur, prev, prevT = {}, nil, nil, nil
   for i = 1, #h, STRIDE do
     local t, m, s = h[i], h[i + 1], H.SoldAt(h, i)
     local b = math.floor((t + tz) / slot) * slot - tz
     if not cur or cur.t ~= b then
-      if cur and cur.c then list[#list + 1] = cur; prev = cur.c end
+      if cur and cur.c then list[#list + 1] = cur; prev, prevT = cur.c, cur.t end
       cur = { t = b, v = 0 }
-      if prev then cur.o, cur.hi, cur.lo, cur.c = prev, prev, prev, nil end
+      -- it opens where the candle right before it closed; after a gap with no scans
+      -- it opens at its own first price (a body from a days-old close would be made up)
+      if prev and b - prevT <= slot then cur.o, cur.hi, cur.lo, cur.c = prev, prev, prev, nil end
     end
     cur.v = cur.v + (s or 0)
     if m > 0 and not H.Spike(h, i) then
@@ -381,7 +427,7 @@ function H.CandleSeries(it, slot, tz)
       cur.c = m
       if m > cur.hi then cur.hi = m end
       if m < cur.lo then cur.lo = m end
-    elseif m == 0 and prev and not cur.c then
+    elseif m == 0 and prev and not cur.c and b - prevT <= slot then
       cur.c = prev -- sold out all slot: flat at the last price
     end
   end
@@ -415,14 +461,17 @@ end
 
 -- ---------------------------------------------------------------------------
 -- The Goonberg Index: a chain-linked index of the realm's busiest trade goods,
--- starting at 100. Each scan moves it by the weighted average price change of
--- those items since the previous scan (weights = gold traded over 7 days).
+-- starting at 100. Each scan moves it by the weighted geometric average of those
+-- items' price changes since the previous scan (weights = gold traded over 7 days).
+-- Geometric, not arithmetic: a price going +25% then -20% is back where it was, and
+-- so is the index, where an arithmetic average of 1.25 and 0.8 (1.025) made pure
+-- noise drift it upward a little every scan.
 -- Only deep, liquid markets count (no gear, 20+ listed in both scans, 20+ sold
 -- in a week), and each item's move is capped at -20%/+25% per scan, so a few
 -- one-off listings can't drag the whole index around.
 -- ---------------------------------------------------------------------------
 H.INDEX_SIZE = 25
-H.INDEX_VERSION = 2
+H.INDEX_VERSION = 3
 local INDEX_MIN_QTY, INDEX_MIN_SOLD = 20, 20
 
 -- Units sold in the last 7 days: the same sum H.Stats gives as sold7, without
@@ -462,10 +511,10 @@ function H.UpdateIndex(realm, prevPrices, now)
   local sw, sr = 0, 0
   for i = 1, math.min(H.INDEX_SIZE, #cands) do
     sw = sw + cands[i].w
-    sr = sr + cands[i].w * cands[i].r
+    sr = sr + cands[i].w * math.log(cands[i].r)
   end
   local level = last
-  if sw > 0 then level = last * (sr / sw) end
+  if sw > 0 then level = last * math.exp(sr / sw) end
   idx[#idx + 1] = now
   idx[#idx + 1] = level
   realm.indexAdds = (realm.indexAdds or 0) + 1
@@ -707,6 +756,7 @@ function H.RecordShared(realm, itemID, t, mkt, minPrice, qty, listings)
     return H.Merge(realm, itemID, { { t, mkt, qty } }) > 0
   end
   local sold = 0
+  if qty > 0 then mkt = confirmRise(it, mkt, t, n >= STRIDE and h[n - STRIDE + 1] or nil) end
   if n >= STRIDE then
     local prevT, prevQ = h[n - STRIDE + 1], h[n - STRIDE + 3]
     if t - prevT <= 12 * 3600 and prevQ > qty then sold = prevQ - qty end

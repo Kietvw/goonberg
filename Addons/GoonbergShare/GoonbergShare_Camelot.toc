@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: Goonberg Share
+## Notes: Holds only the price history you choose to share (/goon share): market names, item numbers, times, prices and quantities. Nothing else of yours.
+## Author: Goonberg Terminal
+## Version: 1
+## LoadOnDemand: 1
+## Dependencies: GoonbergTerminal
+## Group: GoonbergTerminal
+## SavedVariables: GoonbergShareDB
+
+Share.lua

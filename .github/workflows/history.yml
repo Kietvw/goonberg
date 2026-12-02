@@ -1,0 +1,91 @@
+# Price history shared by players ("Share price history" issue form): the attached
+# GoonbergShare.lua is checked (tools/contribute.py), its prices are added to the
+# history that ships with Goonberg (tools/build_seed.py), and a pull request shows what
+# it adds. A person merges it: anyone can fill in the form, so nothing goes to every
+# player unseen. The issue gets a comment either way.
+#
+# Nothing from the issue reaches a shell command: its body is handed to Python as a file.
+name: Shared price history
+on:
+  issues:
+    types: [opened, edited]
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+concurrency:
+  group: history-${{ github.event.issue.number }}
+  cancel-in-progress: true
+jobs:
+  add:
+    if: contains(github.event.issue.labels.*.name, 'price-history') && github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      BODY: ${{ github.event.issue.body }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get and check the file
+        id: check
+        run: |
+          printf '%s' "$BODY" > /tmp/body.txt
+          MSG=""
+          if ! FILE=$(python3 tools/contribute.py fetch /tmp/body.txt /tmp/share); then
+            MSG=$FILE
+          elif ! SUMMARY=$(python3 tools/contribute.py check "$FILE"); then
+            MSG=$SUMMARY
+          fi
+          if [ -z "$MSG" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+            echo "file=$FILE" >> "$GITHUB_OUTPUT"
+            echo "$SUMMARY" > /tmp/summary.json
+          else
+            printf 'Thanks! This one couldn'"'"'t be used: %s\n\nYou can edit the issue to attach a new file; it will be checked again.\n' "$MSG" > /tmp/comment.md
+            gh issue comment "$ISSUE" --body-file /tmp/comment.md
+          fi
+      - name: Add it to the shipped history
+        if: steps.check.outputs.ok == 'true'
+        env:
+          FILE: ${{ steps.check.outputs.file }}
+        run: |
+          python3 tools/build_seed.py "$FILE" | tee /tmp/build.txt
+          BRANCH="history/issue-$ISSUE"
+          if git diff --quiet -- Seed; then
+            printf 'Thanks! The file is fine, but it adds nothing the shipped history doesn'"'"'t already have.\n' > /tmp/comment.md
+            gh issue comment "$ISSUE" --body-file /tmp/comment.md
+            exit 0
+          fi
+          git config user.name "goonberg-history[bot]"
+          git config user.email "goonberg-history@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add Seed
+          git commit -q -m "Shared price history from #$ISSUE"
+          git push -q -f origin "$BRANCH"
+          python3 - <<'PY' > /tmp/pr.md
+          import json, os
+          s = json.load(open("/tmp/summary.json"))
+          print("Price history shared in #%s, checked by tools/contribute.py (prices only, every number in range)." % os.environ["ISSUE"])
+          print()
+          print("| Market | Items | Prices | From | To |")
+          print("|---|---|---|---|---|")
+          for k, v in sorted(s.items()):
+              print("| %s | %d | %d | %s | %s |" % (k, v["items"], v["prices"], v["from"], v["to"]))
+          print()
+          print("What build_seed.py did:")
+          print("```")
+          print(open("/tmp/build.txt").read().strip())
+          print("```")
+          print("Merging ships it with the next Goonberg update. Closes #%s" % os.environ["ISSUE"])
+          PY
+          # (opening a pull request needs Settings > Actions > General > "Allow GitHub Actions
+          # to create and approve pull requests"; without it the branch is still pushed)
+          if gh pr view "$BRANCH" >/dev/null 2>&1; then
+            gh pr edit "$BRANCH" --body-file /tmp/pr.md
+          elif ! gh pr create --head "$BRANCH" --base "${{ github.event.repository.default_branch }}" --title "Shared price history (#$ISSUE)" --body-file /tmp/pr.md; then
+            echo "::warning::Couldn't open the pull request: turn on 'Allow GitHub Actions to create and approve pull requests', or open one from the $BRANCH branch."
+          fi
+          printf 'Thanks! The file checks out. Its prices are ready to ship with the next update once a maintainer merges the pull request.\n' > /tmp/comment.md
+          gh issue comment "$ISSUE" --body-file /tmp/comment.md

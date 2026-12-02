@@ -7,7 +7,6 @@ local _, FI = ...
 local T = FI.ChartTab
 local W = FI.Widgets
 local C = FI.colors
-local DAY = 86400
 local ROW_GAP = 19
 
 -- A panel: a heading and label/value rows
@@ -219,7 +218,7 @@ function T:DrawProfile(id)
       local c = best.pct >= 0 and "|cff66c761" or "|cffff7366"
       w.flip:SetText(("Best flip: %s > %s  %s%+.1f%%|r (%d/%d)"):format(LB.DAY_NAMES[best.buyDow], LB.DAY_NAMES[best.sellDow], c, best.pct, best.wins, best.n))
     else
-      w.flip:SetText("|cff9e998fNo weekly flip with 2+ weeks yet.|r")
+      w.flip:SetText("|cff9e998fNo weekly flip with 3+ weeks yet.|r")
     end
   else
     w.note:SetText(("Needs %d days of prices."):format(LB.MIN_DAYS))
@@ -245,7 +244,7 @@ function T:DrawProfile(id)
     local each = e.cost and e.complete and e.cost / (rec.n or 1)
     row = row + 1; m:Set(row, "Craft cost each", each and FI.Coins(each) or "missing prices")
     if each and it and it.mkt then
-      local margin = (it.mkt * 0.95 - each) / each * 100
+      local margin = (it.mkt * (1 - FI:CutRate()) - each) / each * 100
       row = row + 1; m:Set(row, "Crafting margin (after cut)", FI.Percent(margin), pctColor(margin))
     end
     table.sort(crafters)
@@ -287,8 +286,8 @@ function T:DrawProfile(id)
   local y = prof.you
   y:Clear()
   if id then
-    local bags = GetItemCount and GetItemCount(id) or 0
-    local all = GetItemCount and GetItemCount(id, true) or bags
+    local bags = FI.GetItemCount(id) or 0
+    local all = FI.GetItemCount(id, true) or bags
     y:Set(1, "In your bags", FI.Number(bags))
     y:Set(2, "In your bank", FI.Number(all - bags))
     y:Set(3, "Worth (market)", it and it.mkt and all > 0 and FI.Coins(it.mkt * all) or "-")

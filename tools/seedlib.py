@@ -107,7 +107,8 @@ def read_saved(path):
         name = r.take()[1]
         r.take("=")
         out[name] = r.value()
-    return out.get("GoonbergTerminalDB") or {}
+    # (a player's whole save, or the prices-only file /goon share writes)
+    return out.get("GoonbergTerminalDB") or out.get("GoonbergShareDB") or {}
 
 
 def arr(t):

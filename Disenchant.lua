@@ -454,8 +454,8 @@ end
 
 local function isDisenchant(spellID)
   if spellID == DISENCHANT then return true end
-  local name = GetSpellInfo and spellID and GetSpellInfo(spellID)
-  return name ~= nil and name == GetSpellInfo(DISENCHANT)
+  local name = FI.SpellName(spellID)
+  return name ~= nil and name == FI.SpellName(DISENCHANT)
 end
 
 function D:Learn(itemID, can)

@@ -15,7 +15,7 @@ local STRIDE_OF_HISTORY = 4
 ---@class GT.Deals
 local DL = { minMargin = 0.05, alertMargin = 0.10, maxAge = 3600 }
 FI.Deals = DL
-local CUT = 0.05
+local CUT = 0.05 -- the AH's cut: set for the market at the start of each search (FI:CutRate)
 DL.DE_MIN_MARGIN = 0.10      -- disenchant deals: at least this margin, whatever the screen asks
 DL.DE_PRICE_AGE = 24 * 3600  -- materials priced in the last day only
 DL.DE_SELL_DAYS = 2          -- count only as many as the materials' AH sales cover in 2 days
@@ -207,7 +207,7 @@ local function evaluate(id, it, now)
         end
       end
     end
-    consider("Flip", relist * (1 - CUT), fair)                     -- relist: AH takes 5%
+    consider("Flip", relist * (1 - CUT), fair)                     -- relist: the AH takes its cut
     if best and best.kind == "Flip" then best.relist = relist end
   end
   if variants then
@@ -331,6 +331,7 @@ end
 function DL:Find(now)
   now = now or time()
   local realm = FI:Realm()
+  CUT = FI:CutRate()
   self.realmDays = scanDays60(realm, now)
   local raw = {}
   for _, id in ipairs(candidates(realm, now, self.maxAge)) do
@@ -348,6 +349,7 @@ runner:Hide()
 function DL:Run(onDone)
   local realm = FI:Realm()
   local now = time()
+  CUT = FI:CutRate()
   self.realmDays = scanDays60(realm, now)
   self.job = { ids = candidates(realm, now, self.maxAge), i = 0, raw = {}, now = now, scan = realm.lastScan, onDone = onDone }
   runner:Show()

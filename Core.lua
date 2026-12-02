@@ -46,6 +46,13 @@ FI.version = (GetMeta and GetMeta(ADDON, "Version")) or "dev"
 
 FI.GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 FI.GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+-- (WoW Forever is a modern client: these globals live in C_Item / C_Spell there)
+FI.GetItemCount = (C_Item and C_Item.GetItemCount) or GetItemCount or function() return 0 end
+function FI.SpellName(spellID)
+  if not spellID then return nil end
+  if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(spellID) end
+  return GetSpellInfo and (GetSpellInfo(spellID)) or nil
+end
 
 -- Text colors: the game's gold for headings, labels and what's selected; a warm off-white
 -- for values (pure white on black glares over a long session); greys for the rest. Green
@@ -561,6 +568,15 @@ end
 
 -- Show the other market. Caches that depend on prices are dropped and the open tab
 -- redraws (FI_MARKET_CHANGED).
+-- The AH's cut of a sale: 5% at your faction's auction house, 15% at a neutral one
+-- (Booty Bay). Everything that works out a profit asks for the market it's about.
+function FI:CutRate(market)
+  return (market or self.market) == "neutral" and 0.15 or 0.05
+end
+
+-- "5%" or "15%", for labels
+function FI:CutText(market) return ("%d%%"):format(self:CutRate(market) * 100 + 0.5) end
+
 function FI:SetMarket(which)
   which = which == "neutral" and "neutral" or "home"
   if which == self.market then return end
@@ -637,6 +653,7 @@ local help = {
   "/goon deals  - listings under what they're worth  |  /goon deals alert 10 | alert on|off",
   "/goon des <item>  - the item's profile page  |  /goon lab - test trading strategies on past prices",
   "/goon salvager  - the Arcane Salvager's measured disenchanting boost | on|off (use it for values) | here",
+  "/goon share  - share your price history (prices only) so new players on your market start with charts",
   "/goon rare  - rare finds  |  /goon rare 30 (percent)  |  rare min 10 (gold)  |  rare days 4  |  rare on|off",
   "/goon2 (or /goon craft)  - crafting profit for your professions",
   "/goon scan  - full Auction House scan (AH must be open)",
@@ -659,6 +676,8 @@ local help = {
   "/goon sell <item> <price each> [x20] [short|medium|long]  - post it at the AH in one press (put it in a macro)",
   "/goon sell save [<item> <price each> [x5]]  - keep a price and stack size: click it on the Quick sell panel at the AH, or /goon sell <item>  |  sell list|remove <item>|panel on|off|reset",
   "/goon buypopup move  - drag a box to where the AH Buy popup should open (reset puts it back)",
+  "/goon ladder  - buy and post from Market Depth on the Chart tab (AH open)  |  /goon ladder debug",
+  "/goon price <item>  - every source behind its price  |  /goon share on|off  - your P&L totals on the guild leaderboard",
   "/goon data  - Goonberg Data: daily Blizzard prices for your market  |  on|off  |  normal|pvp|rp|rppvp|auto (your realm's kind)",
   "/goon import  - pull price history from Auctionator (also automatic at login; /goon import off)",
   "/goon tsm  - TradeSkillMaster prices on tooltips and in crafting | /goon tsm on|off|<price source>",
@@ -784,6 +803,16 @@ SlashCmdList.GOONBERG = function(msg)
     if rest ~= "" and not id then return FI:Print("Couldn't find that item. Shift-click it into the command, or scan the AH first.") end
     FI.ChartTab.view = "Profile"
     FI.UI:ShowItem(id)
+  elseif cmd == "share" then
+    -- /goon share on|off: the guild leaderboard. /goon share: price history (Share.lua)
+    local arg = rest:lower()
+    if arg == "on" or arg == "off" then
+      FI.Sync:SetSharing(arg == "on")
+      FI:Print(arg == "on" and "You're on your guild's leaderboard: guildmates see your P&L totals (today, 7 and 30 days), nothing else."
+        or "Stopped sharing: your row is gone from your guild's leaderboard.")
+    else
+      FI.Share:Command()
+    end
   elseif cmd == "salvager" then
     local D, arg = FI.Disenchant, (rest or ""):lower()
     if arg == "on" or arg == "off" then
@@ -848,16 +877,6 @@ SlashCmdList.GOONBERG = function(msg)
       local sum = 0
       for _, b in ipairs(banks) do sum = sum + b.total end
       FI:Print("All your banks on this realm: %s (%d characters).", FI.Money(sum), #banks)
-    end
-  elseif cmd == "share" then
-    -- the guild leaderboard: /goon share on|off
-    local arg = rest:lower()
-    if arg == "on" or arg == "off" then
-      FI.Sync:SetSharing(arg == "on")
-      FI:Print(arg == "on" and "You're on your guild's leaderboard: guildmates see your P&L totals (today, 7 and 30 days), nothing else."
-        or "Stopped sharing: your row is gone from your guild's leaderboard.")
-    else
-      FI:Print("Leaderboard sharing is %s. /goon share on|off  (P&L tab > Leaderboard)", FI.Sync:Sharing() and "on" or "off")
     end
   elseif cmd == "price" then
     -- where an item's price comes from: /goon price [item]  (add "forget vendor" to drop a vendor price)

@@ -1,14 +1,57 @@
 # Goonberg Terminal
 
+## 0.54.0 - Draw on the chart, harder to fool (part two)
+
+- **Draw on the chart:** a **Draw** toggle on the chart's toolbar. Drag to draw trend lines (Shift extends them right), each with its % change. Right-click deletes one, Shift-right-click clears them. Saved per item.
+
+Harder to fool, part two: the five points from the critique that 0.52.0 left open.
+
+- **Est. sold counts expiries less:** scans read how long each auction has left. Units that were about to run out and are gone by the next scan are taken as expired, not sold. (Cancelled listings still count; it's still an upper bound.)
+- **Resets show an expected profit:** what sells back in 7 days at its est. sales a day, after the AH cut, minus deposits lost relisting the rest. The old "if every unit sells" number is the best case in the hover.
+- **A wall can't lift the price in one scan:** a market price over 25% above the last must show in two scans in a row before it counts. A wall priced just under the 1.5x jump, posted and pulled, no longer moves it. Drops count at once.
+- **The Lab is stricter:** a result needs 3+ trades (5+ to be firm). Every sale is counted 3% under the day's price and less one deposit.
+- **Guild sync fails closed:** whispered price data before the roster loads is refused unless the sender was heard on the guild channel. One item in a guildmate's scan priced over 3x (or under a third of) yours from the last 2 days, or listed 5x as much, is skipped.
+
+- **The right AH cut on every label:** Crafting, the tooltip's vendor/disenchant note and the P&L said "5%" even at the neutral AH, where the math already used 15%. They now name the cut of the market you're looking at.
+- **`/goon help`** lists `/goon ladder` and `/goon price`.
+- **`/goon share on|off` works again** for the guild leaderboard: 0.53.0's `/goon share` (price history) had taken the whole command. Plain `/goon share` still shares price history.
+
+## 0.53.0 - Fuller charts from day one
+
+- **Goonberg Data keeps 4 prices a day** (every 6 hours) instead of 1: a week's chart from it has 28 candles, not 7. Older one-a-day packs still work.
+- **Goonberg Data now actually runs every hour.** GitHub's own timer had started it only twice in a day, so the pack had two days of prices. Each run now starts the next one itself (the timer stays as a backup). It grows a day at a time from here, up to 21 days: Blizzard's data has no history before it.
+- **`/goon share`: give your market its price history.** It copies only prices (market names, item numbers, times, prices, quantities) into a small separate addon, GoonbergShare, whose saved file holds nothing else of yours. Zip `GoonbergShare.lua` and drop it into the **Share price history** form on GitHub: it's checked, and once merged it ships with Goonberg, so new players on your market start with charts. So far only US PvP Horde has shipped history.
+- The download now has two folders, **GoonbergTerminal** and **GoonbergShare** (only loaded when you share).
+
+## 0.52.0 - Harder to fool
+
+A player's critique, checked claim by claim against the code. What was true is fixed:
+
+- **Walls can't spoof the market price.** It averaged the cheapest 15% of units listed, so 10,000 posted at 50g over 100 at 1g made "the market price" ~47g without a sale, and the Deals tab would then call the 1g listings bargains. It now stops at a jump: a listing over 1.5x the one before it, and everything above, isn't counted (as TSM does).
+- **Booty Bay's 15% cut.** Deals, Resets, crafting, the Lab and tooltips used 5% everywhere; they now use the cut of the market you're looking at, and say which.
+- **Candles after a gap** open at their own first price, not at a close from days before (that drew a body nobody traded).
+- **Market Depth says when it's older than the price** (your last full scan vs. a guildmate's newer price). WoW has no buy orders, so it's listings only.
+- **Quick buy finds the row by its listing** (price and quantity), not by its place in the list: the AH reuses row frames as the list scrolls, so the 3rd frame wasn't always the 3rd listing. No matching row: nothing is clicked.
+- **Guild sync takes whispered data only from guildmates.** While Goonberg waited for an answer, anyone could whisper made-up prices in.
+- **The Strategy Lab tests walk-forward.** "Best day" picks each week's days from the weeks before it only, then trades that week; picking days on all the weeks and grading them on the same weeks made luck look like a pattern. Dips still held are counted at today's price, losses included.
+- **The Goonberg Index** moves by the geometric average of price changes: +25% then -20% is back where it was, where the arithmetic average drifted up on noise. Every index starts again from 100.
+- **Deposits** are shown in Deals and Resets (learned from your own posts): back when it sells, lost if it expires.
+
+What can't change, because WoW doesn't give addons the data: there's no record of actual sales and no buy orders. "Est. sold" counts listings that disappeared between scans (cancelled and expired ones too; a dip that's back within 3 hours isn't counted), so it's an upper bound, and depth shows sellers only.
+## 0.51.1 - Lua errors on WoW Forever
+
+- **Errors at every vendor** (`Crafting.lua:108`): WoW Forever is a modern client without `GetMerchantItemInfo`. Vendor prices now come from `C_MerchantFrame.GetItemInfo`, so they're recorded again.
+- **Errors hovering other addons' buttons** (`Tooltip.lua:23`, e.g. NaowhForever_Professions' recipe list): the stack count only reads real numbers and labels now, and can't throw whatever another addon's buttons look like. Should anything in the tooltip ever fail, it's reported once a session instead of on every hover.
+- **Profile showed 0 held:** item counts use `C_Item.GetItemCount` on WoW Forever.
+- Disenchants are recognised by spell name with `C_Spell` too.
+- Checked every game function Goonberg calls against Blizzard's own WoW Forever 1.60.1 interface code: the rest exist there or are only used when they do.
 ## 0.51.0 - Resets, deal trends and the Arcane Salvager
 
 - **Resets** (Deals tab, second view): thin markets you could buy out and relist higher. Each full scan checks every item's listings: buy everything under 80% of its usual price (or its last 3 days' price, if lower), relist at that price or just under the cheapest listing left. Shows the cost, the profit if every unit sells, and how many days they'd take to sell back; limit what you spend and how long you'd wait.
 - **Deals show where prices and sales are heading.** A **7d Price** column replaces Margin (still in the hover), in orange on a flip whose price fell 15%+ this week. **Sold/Day** turns green when sales are picking up and red when they're slowing. **Sold/day 1+, 5+, 20+, 50+** replaces "Sells daily".
 - **Arcane Salvager:** its disenchanting boost is measured from your own disenchants there (kept apart from normal ones), shown with `/goon salvager` after 20, and used for disenchant values when you turn on **I disenchant at an Arcane Salvager** in Options.
-- The Chart tab's Chart | Profile switch and the Deals | Resets switch look like Crafting's.
-## Unreleased
-
 - **Price ladder:** with the Auction House open, the Chart tab's Market Depth goes live and tradable for commodities. **Click a price** to buy everything up to it (the game quotes first, and only your **Buy** click buys), **right-click** to post yours 1c under it. Your own listings are marked in gold. `/goon ladder` explains it; `/goon ladder debug` shows what your client allows.
+- The Chart tab's Chart | Profile switch and the Deals | Resets switch look like Crafting's.
 
 ## 0.50.2 - Fits narrow windows
 
