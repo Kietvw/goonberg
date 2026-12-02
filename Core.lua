@@ -79,9 +79,21 @@ FI.hex = { gold = "ffffd100", up = "ff66c761", down = "ffff7366", muted = "ff9e9
 -- ---------------------------------------------------------------------------
 local eventFrame = CreateFrame("Frame")
 local handlers = {}
+-- In battlegrounds / instances the client hands out "secret" event payloads
+-- (chat text, names, spell ids). Touching them taints us, and storing one as a
+-- table key makes that whole table unreadable later. None of our features need
+-- that data, so an event carrying any secret argument is simply dropped.
+local issecret = issecretvalue
+local function hasSecret(...)
+  if not issecret then return false end
+  for i = 1, select("#", ...) do
+    if issecret((select(i, ...))) then return true end
+  end
+  return false
+end
 eventFrame:SetScript("OnEvent", function(_, event, ...)
   local list = handlers[event]
-  if list then
+  if list and not hasSecret(...) then
     -- one broken handler must not stop the others (or leave a scan half done)
     for i = 1, #list do
       local ok, err = pcall(list[i], event, ...)
@@ -92,6 +104,14 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
     end
   end
 end)
+
+---True in a dungeon, raid, battleground, arena or scenario. Chat lines there can be
+---secret values, so we leave the chat alone altogether.
+function FI:InInstance()
+  if not IsInInstance then return false end
+  local inside, kind = IsInInstance()
+  return inside and kind ~= "none" or false
+end
 
 ---Listens to a game event, or one of our own (FI_...).
 ---@param event string
