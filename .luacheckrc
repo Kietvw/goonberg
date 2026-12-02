@@ -14,6 +14,7 @@ exclude_files = { "Seed/Data.lua", "Loot/Data.lua", "Disenchant/NoDE.lua", ".lua
 -- Globals the addon creates
 globals = {
   "GoonbergTerminalDB",                       -- SavedVariables
+  "GoonbergShareDB",                          -- GoonbergShare's saved file (/goon share)
   "SLASH_GOONBERG1", "SLASH_GOONBERG2", "SLASH_GOONBERGCRAFT1", "SlashCmdList",
   "GoonbergTerminal_OnAddonCompartmentClick",
 }

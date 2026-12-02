@@ -633,6 +633,7 @@ local help = {
   "/goon deals  - listings under what they're worth  |  /goon deals alert 10 | alert on|off",
   "/goon des <item>  - the item's profile page  |  /goon lab - test trading strategies on past prices",
   "/goon salvager  - the Arcane Salvager's measured disenchanting boost | on|off (use it for values) | here",
+  "/goon share  - share your price history (prices only) so new players on your market start with charts",
   "/goon rare  - rare finds  |  /goon rare 30 (percent)  |  rare min 10 (gold)  |  rare days 4  |  rare on|off",
   "/goon2 (or /goon craft)  - crafting profit for your professions",
   "/goon scan  - full Auction House scan (AH must be open)",
@@ -780,6 +781,8 @@ SlashCmdList.GOONBERG = function(msg)
     if rest ~= "" and not id then return FI:Print("Couldn't find that item. Shift-click it into the command, or scan the AH first.") end
     FI.ChartTab.view = "Profile"
     FI.UI:ShowItem(id)
+  elseif cmd == "share" then
+    FI.Share:Command()
   elseif cmd == "salvager" then
     local D, arg = FI.Disenchant, (rest or ""):lower()
     if arg == "on" or arg == "off" then

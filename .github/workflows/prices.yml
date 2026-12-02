@@ -1,7 +1,11 @@
 # Goonberg Data: WoW Forever auction prices from Blizzard's Game Data API (tools/prices.py).
 #
 # Every hour: a snapshot of every Forever auction house (every ruleset; Alliance, Horde and
-# the neutral Blackwater AH), boiled down to a price and a quantity per item.
+# the neutral Blackwater AH), boiled down to a price and a quantity per item, kept as a
+# price every 6 hours.
+# GitHub's own timer skips most hourly runs on a small repository (it ran 2 of ~20), so
+# each run waits out the rest of its hour and starts the next one itself; the timer is
+# only a backup that restarts the chain if it ever breaks.
 # Once a day (the first run after 06:00 UTC, or by hand): the "Goonberg Data" zip, one
 # load-on-demand addon per market, is published
 #   - to the "data" GitHub release (replaced every day), and
@@ -41,11 +45,13 @@ concurrency:
 jobs:
   prices:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 80
     env:
       STATE: prices-state.json.gz
       REGIONS: ${{ vars.GOONBERG_REGIONS || 'us,eu' }}
     steps:
+      - name: Note the start
+        run: echo "START=$(date +%s)" >> "$GITHUB_ENV"
       - name: Delete a release that stopped being replaced
         # (also without API keys: turning Goonberg Data off must not leave old data up)
         env:
@@ -173,3 +179,21 @@ jobs:
         run: |
           gh cache list --key prices- --sort created_at --order desc --limit 100 --json id --jq '.[2:][].id' |
             while read -r id; do gh cache delete "$id"; done
+      - name: Start the next run, an hour after this one
+        # (a workflow may start itself with its own token). Only when no other run is
+        # waiting or running, so the backup timer never makes a second chain; not after
+        # a "keep the zip" try-out.
+        if: always() && steps.keys.outputs.ok && !inputs.keep_zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          WAIT=$(( START + 3420 - $(date +%s) ))
+          [ "$WAIT" -le 0 ] || sleep "$WAIT"
+          OTHERS=$(gh run list --workflow prices.yml --limit 20 --json databaseId,status \
+            --jq '[.[] | select(.databaseId != ${{ github.run_id }} and (.status | IN("queued", "in_progress", "waiting", "pending", "requested")))] | length')
+          if [ "$OTHERS" = "0" ]; then
+            gh workflow run prices.yml --ref "${{ github.ref_name }}"
+          else
+            echo "Another run is already on its way: not starting one."
+          fi

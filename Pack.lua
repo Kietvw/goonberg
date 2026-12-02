@@ -17,7 +17,8 @@ FI.Pack = P
 
 local H = FI.History
 local STRIDE, DAY = H.STRIDE, H.DAY
-local FORMAT = 1
+-- Pack formats read: 1 = a price a day; 2 = a price per slot (pack.slot seconds: 6 hours)
+local FORMATS = { [1] = true, [2] = true }
 P.SOURCE = "Blizzard"
 P.KEEP = 28 * DAY             -- nothing older is used, however old the installed pack is
 local IMPORT_LOSES = 2 * DAY  -- an imported price must be this much newer to beat the pack's
@@ -54,14 +55,17 @@ P.packs = {}
 -- Takes over a pack's table. Returns true, or nil and why not.
 function P:Use(which, pack, market, now)
   self.packs[which] = nil
-  if type(pack) ~= "table" or pack.v ~= FORMAT or type(pack.items) ~= "table" or not pack.t or not pack.base then
+  if type(pack) ~= "table" or not FORMATS[pack.v] or type(pack.items) ~= "table" or not pack.t or not pack.base then
     return nil, "its format isn't one this version of Goonberg reads: update both addons"
   end
   if pack.market ~= market then return nil, "it's for another market" end
   if now - pack.t > P.KEEP then return nil, "it's over 28 days old: update it" end
+  local slot = tonumber(pack.slot) or DAY -- (format 1: a day)
   self.packs[which] = {
     data = pack,
-    first = math.floor((now - P.KEEP) / DAY) + 1 - pack.base, -- the oldest day still used
+    slot = slot,
+    near = math.min(NEAR, slot / 2), -- a pack point this close to one of yours adds nothing
+    first = math.floor((now - P.KEEP) / slot) + 1 - pack.base, -- the oldest slot still used
     views = setmetatable({}, { __mode = "v" }),
   }
   return true
@@ -148,7 +152,7 @@ local function newest(pk, s)
   d, p = s:match(";(%w+),(%w+),%w+$")
   d = d and n36(d)
   if not d or d < first then return nil end
-  return n36(p), 0, math.min(data.t, (data.base + d) * DAY + DAY / 2)
+  return n36(p), 0, math.min(data.t, (data.base + d) * pk.slot + pk.slot / 2)
 end
 
 -- Your history with the pack's days filled in where you have nothing near them, in time
@@ -157,7 +161,8 @@ local function fill(out, pk, s, h, from)
   local data, first = pk.data, pk.first
   local n, i, nh = 0, 1, #h
   local now, nowQty = s:match("^(%w+),(%w+)")
-  local lastDay = math.floor(data.t / DAY) - data.base
+  local slot, near = pk.slot, pk.near
+  local lastDay = math.floor(data.t / slot) - data.base
   while i <= nh and from and h[i] < from do i = i + STRIDE end
   local prev = h[i - STRIDE] -- time of your newest point before the pack's
   local function own(before)
@@ -166,17 +171,17 @@ local function fill(out, pk, s, h, from)
       n, prev, i = n + STRIDE, h[i], i + STRIDE
     end
   end
-  local function add(t, p, q, near)
+  local function add(t, p, q, closeTo)
     if from and t < from then return end
     own(t)
-    if (prev and t - prev < (i > nh and near or NEAR)) or (i <= nh and h[i] - t < NEAR) then return end
+    if (prev and t - prev < (i > nh and closeTo or near)) or (i <= nh and h[i] - t < near) then return end
     out[n + 1], out[n + 2], out[n + 3], out[n + 4] = t, p, q, 0
     n = n + STRIDE
   end
   for day, p, q in s:gmatch(";(%w+),(%w+),(%w+)") do
     local d = n36(day)
     if d >= first and not (d == lastDay and now ~= "0") then
-      add(math.min(data.t, (data.base + d) * DAY + DAY / 2), n36(p), n36(q))
+      add(math.min(data.t, (data.base + d) * slot + slot / 2), n36(p), n36(q))
     end
   end
   -- (the latest price goes after your last scan however close: it's the current one)
@@ -304,7 +309,7 @@ function P:Days(realm)
   if not pk then return out end
   for day in (pk.data.days or ""):gmatch("%w+") do
     local d = n36(day)
-    if d >= pk.first then out[pk.data.base + d] = true end
+    if d >= pk.first then out[math.floor((pk.data.base + d) * pk.slot / DAY)] = true end
   end
   return out
 end

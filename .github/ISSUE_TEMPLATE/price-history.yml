@@ -1,0 +1,31 @@
+name: Share price history
+description: Give your market's price history to Goonberg, so new players there start with charts.
+title: "Price history: "
+labels: ["price-history"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Goonberg ships with price history for markets players have shared, so charts work from a new player's first login.
+
+        **How:**
+        1. In game, type `/goon share`. It copies **only prices** into a small separate file: market names, item numbers, times, prices and quantities. No character names, trades, gold, guild or settings.
+        2. Log out (or `/reload`).
+        3. Zip this file: `World of Warcraft\_forever_\WTF\Account\<your account>\SavedVariables\GoonbergShare.lua`
+        4. Drag the zip into the box below and submit.
+
+        It's checked automatically, then added to the next update once a maintainer has looked at it. Please don't attach your GoonbergTerminal.lua: that one holds your personal data.
+  - type: input
+    id: market
+    attributes:
+      label: Your market
+      description: Ruleset and faction, e.g. "PvP Horde" or "Normal Alliance". It's in the file too; this just helps.
+    validations:
+      required: false
+  - type: textarea
+    id: file
+    attributes:
+      label: GoonbergShare.lua (zipped)
+      description: Drag the zip here.
+    validations:
+      required: true

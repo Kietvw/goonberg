@@ -1,5 +1,11 @@
 # Goonberg Terminal
 
+## 0.53.0 - Fuller charts from day one
+
+- **Goonberg Data keeps 4 prices a day** (every 6 hours) instead of 1: a week's chart from it has 28 candles, not 7. Older one-a-day packs still work.
+- **Goonberg Data now actually runs every hour.** GitHub's own timer had started it only twice in a day, so the pack had two days of prices. Each run now starts the next one itself (the timer stays as a backup). It grows a day at a time from here, up to 21 days: Blizzard's data has no history before it.
+- **`/goon share`: give your market its price history.** It copies only prices (market names, item numbers, times, prices, quantities) into a small separate addon, GoonbergShare, whose saved file holds nothing else of yours. Zip `GoonbergShare.lua` and drop it into the **Share price history** form on GitHub: it's checked, and once merged it ships with Goonberg, so new players on your market start with charts. So far only US PvP Horde has shipped history.
+- The download now has two folders, **GoonbergTerminal** and **GoonbergShare** (only loaded when you share).
 ## 0.52.0 - Harder to fool
 
 A player's critique, checked claim by claim against the code. What was true is fixed:

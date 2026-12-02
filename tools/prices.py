@@ -35,7 +35,10 @@ from seedlib import DAY, b36, lua_str  # noqa: E402
 
 KEEP_DAYS = 21
 PUBLISH_HOUR = 6  # UTC: before Europe wakes up, after the US goes to bed
-FORMAT = 1        # Pack.lua reads this version
+FORMAT = 2        # Pack.lua reads this version (1: a price a day; 2: a price per SLOT)
+SLOT = 6 * 3600   # a price every 6 hours: 28 candles a week instead of 7
+SLOTS_PER_DAY = DAY // SLOT
+KEEP_SLOTS = KEEP_DAYS * SLOTS_PER_DAY
 # Forever has one set of auction houses per ruleset, with the same ids in every region;
 # the house id alone says which one it is (the ruleset in the URL is ignored). "Neutral" is
 # the Blackwater house (Booty Bay, Gadgetzan, Everlook). A house that calls itself
@@ -197,9 +200,29 @@ def snapshot(region, hid, token, since):
 #   hist    {item: "day,price,qty;day,price,qty"} base36, oldest first
 def load(path):
     if not os.path.exists(path):
-        return {"v": 2, "houses": {}}
+        return {"v": 3, "houses": {}}
     with gzip.open(path, "rt", encoding="utf-8") as f:
-        return json.load(f)
+        state = json.load(f)
+    if state.get("v", 2) < 3:
+        upgrade(state)
+    return state
+
+
+def upgrade(state):
+    """State 2 kept a price a day (entries by day number); 3 keeps one per SLOT. A day
+    becomes its midday slot; the day still being sampled carries on in the current slot."""
+    for house in state["houses"].values():
+        for item, text in list(house.get("hist", {}).items()):
+            out = []
+            for e in text.split(";"):
+                d, p, q = e.split(",")
+                out.append("%s,%s,%s" % (b36(int(d, 36) * SLOTS_PER_DAY + SLOTS_PER_DAY // 2), p, q))
+            house["hist"][item] = ";".join(out)
+        if house.get("t"):
+            house["day"] = house["t"] // SLOT
+        elif house.get("day") is not None:
+            house["day"] = house["day"] * SLOTS_PER_DAY
+    state["v"] = 3
 
 
 def save(path, state):
@@ -217,7 +240,8 @@ def median(values):
 
 
 def day_value(samples):
-    """A day's price is the median of its snapshots, its quantity the average listed."""
+    """A slot's price is the median of its snapshots, its quantity the average listed.
+    (house["day"] and the entries' first field are slot numbers: t // SLOT.)"""
     return int(median(samples[0::2]) + 0.5), max(1, int(sum(samples[1::2]) / (len(samples) / 2) + 0.5))
 
 
@@ -226,8 +250,8 @@ def entry_day(entry):
 
 
 def prune(house, day):
-    """Drops everything older than KEEP_DAYS days (today is one of them)."""
-    first = day - KEEP_DAYS + 1
+    """Drops everything older than KEEP_DAYS days (KEEP_SLOTS slots; this one counts)."""
+    first = day - KEEP_SLOTS + 1
     for item in list(house["hist"]):
         entries = house["hist"][item].split(";")
         if entry_day(entries[0]) >= first:
@@ -249,7 +273,7 @@ def close_day(house):
 
 
 def add_snapshot(house, prices, t, modified):
-    day = t // DAY
+    day = t // SLOT
     if house.get("day") is not None and day != house["day"]:
         close_day(house)
     house["day"] = day
@@ -262,9 +286,9 @@ def add_snapshot(house, prices, t, modified):
 
 def prune_all(state):
     """Every house, also one that Blizzard stopped updating or that isn't read any more."""
-    today = int(time.time()) // DAY
+    today = int(time.time()) // SLOT
     for key, house in state["houses"].items():
-        if house.get("t") and today - house["t"] // DAY >= KEEP_DAYS:
+        if house.get("t") and today - house["t"] // SLOT >= KEEP_SLOTS:
             state["houses"][key] = {"today": {}, "hist": {}, "now": {}}
         else:
             prune(house, today)
@@ -320,7 +344,7 @@ def addon_name(region, ruleset, faction):
 def market_lua(key, house):
     """One market's Lua file. Per item: "price,qty" in the latest snapshot (0,0 when not
     listed), then ";day,price,qty" per day, oldest first. All base36, days from `base`."""
-    first = house["day"] - KEEP_DAYS + 1
+    first = house["day"] - KEEP_SLOTS + 1
     series, days = {}, set()
     for item, text in house["hist"].items():
         for e in text.split(";"):
@@ -343,6 +367,7 @@ def market_lua(key, house):
         "  v = %d," % FORMAT,
         "  market = %s," % lua_str(key),
         "  t = %d," % house["t"],
+        "  slot = %d," % SLOT,
         "  base = %d," % base,
         '  days = "%s",' % " ".join(b36(d - base) for d in sorted(days)),
         "  items = {",

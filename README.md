@@ -220,6 +220,7 @@ Prices can be written `3g50s`, `3g 50s 20c`, `75s`, `20c` or just `3.5` (gold).
 ### Sharing
 | Command | What it does |
 |---|---|
+| `/goon share` | Share your price history so new players on your market start with charts: copies **only prices** into the small GoonbergShare addon's own file. Log out, zip `WTF\Account\<account>\SavedVariables\GoonbergShare.lua` and drop it into the [Share price history](https://github.com/gusnino123/goonberg/issues/new?template=price-history.yml) form |
 | `/goon post <item>` | Post an item's price, weekly change and wall to guild chat |
 | `/goon post <item> party` | Same, to `party`, `raid` or `say` |
 | `/goon partner <guildmate>` | Ask a guildmate to link ledgers: you both see each other's AH purchases and sales on the Ledger tab |

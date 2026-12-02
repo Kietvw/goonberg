@@ -45,9 +45,11 @@ jobs:
         if: steps.exists.outputs.found == 'false'
         run: |
           mkdir -p dist/GoonbergTerminal
-          rsync -a --exclude '.*' --exclude 'dist' --exclude 'tools' ./ dist/GoonbergTerminal/
+          rsync -a --exclude '.*' --exclude 'dist' --exclude 'tools' --exclude 'Addons' ./ dist/GoonbergTerminal/
+          # the small companion addons go next to it (an addon has to be its own folder)
+          cp -r Addons/* dist/
           cd dist
-          zip -qr "GoonbergTerminal-${{ steps.v.outputs.version }}.zip" GoonbergTerminal
+          zip -qr "GoonbergTerminal-${{ steps.v.outputs.version }}.zip" GoonbergTerminal $(cd ../Addons && ls)
       - name: Publish release
         if: steps.exists.outputs.found == 'false'
         env:
