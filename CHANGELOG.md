@@ -1,5 +1,9 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Price ladder:** with the Auction House open, the Chart tab's Market Depth goes live and tradable for commodities. **Click a price** to buy everything up to it (the game quotes first, and only your **Buy** click buys), **right-click** to post yours 1c under it. Your own listings are marked in gold. `/goon ladder` explains it; `/goon ladder debug` shows what your client allows.
+
 ## 0.50.2 - Fits narrow windows
 
 - **Fits narrow windows:** the P&L side panel ("Your own mats count as", Share and Screenshot, "Mail read") stays inside its box, Crafting's By Profession headers no longer run into the title, and on the Chart tab the how-to line under the chart no longer runs into "daily candles" or out of the box, "Est. Sold" fits its card, and the watchlist's "Add item" box stays on one line.

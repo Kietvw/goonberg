@@ -32,6 +32,7 @@ Partner.lua
 Auctions.lua
 QuickBuy.lua
 Sell.lua
+Ladder.lua
 Seed\Data.lua
 Seed.lua
 Pack.lua

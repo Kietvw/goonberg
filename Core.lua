@@ -895,6 +895,12 @@ SlashCmdList.GOONBERG = function(msg)
     FI.QuickBuy:SetCap(rest)
   elseif cmd == "quant" or cmd == "quantity" or cmd == "buyqty" then
     FI.QuickBuy:SetMinQty(rest)
+  elseif cmd == "ladder" then
+    if rest:lower() == "debug" then
+      FI.Ladder:Debug()
+    else
+      FI:Print("The price ladder is Market Depth on the Chart tab. With the Auction House open: click a price to buy everything up to it, right-click to post just under it.")
+    end
   elseif cmd == "quickbuy" then
     if rest:lower() == "debug" then
       FI.QuickBuy:Debug()

@@ -93,6 +93,12 @@ An interactive chart, TradingView-style:
 
 The chart is only as detailed as the scans: zoomed into an hour you'll see a few candles about 15 minutes apart.
 
+**Price ladder** (Market depth, while the Auction House is open): the depth turns live and tradable for commodities (cloth, herbs, flasks and other stackable goods).
+- **Live listings:** every price level, refreshed as you watch. A gold edge marks levels with your own listings.
+- **Click a price** to buy everything listed up to it. The game prices the purchase first; the box that opens shows its quote (amber if it's gone up since), and nothing is bought until you press **Buy**. A quote you leave is cancelled after 20 seconds.
+- **Right-click a price** to post yours 1c under it (at it, if every listing there is yours), with the item's Quick sell stack size and duration if it has them. A price far under the market price asks for a second right-click.
+- Hover a level for what buying up to it costs. Gear is listed one auction at a time, so buy it at the AH itself.
+
 **Profile** (the Chart tab's second view, or `/goon des <item>`): one page per item, like a terminal's description screen.
 - **Price:** market, lowest now, 24h and 7d change, usual price, typical low, 14-day market value.
 - **Trading:** listed now, sold a day, days to sell what's listed, high and low, average daily move.
@@ -231,6 +237,7 @@ Prices can be written `3g50s`, `3g 50s 20c`, `75s`, `20c` or just `3.5` (gold).
 | `/goon sell Linen Cloth` | Post its saved preset (works in a macro too) |
 | `/goon sell list` / `remove <item>` | Your presets; take one off |
 | `/goon sell panel on` / `off` / `reset` | Show, hide or re-place the Quick sell panel |
+| `/goon ladder` | How to trade from the price ladder (`/goon ladder debug` shows what this client allows) |
 
 ### Disenchanting
 | Command | What it does |

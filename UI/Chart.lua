@@ -234,15 +234,27 @@ local function buildRight(tab)
     if c[2] == "LEFT" then fs:SetPoint("TOPLEFT", c[3], -38) else fs:SetPoint("TOPRIGHT", c[3], -38); fs:SetJustifyH("RIGHT") end
   end
 
+  -- the price ladder: click a level to buy up to it, right-click to post under it
+  -- (see Ladder.lua)
   tab.depthRows = {}
   for i = 1, 10 do
-    local r = CreateFrame("Frame", nil, side)
+    local r = CreateFrame("Button", nil, side)
     r:SetSize(RIGHT_W - 28, 22)
     r:SetPoint("TOPLEFT", 14, -52 - (i - 1) * 24)
+    r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    r.index = i
+    r:SetScript("OnClick", function(self, button) T:LadderClick(self.index, button) end)
+    r:SetScript("OnEnter", function(self) T:LadderTip(self) end)
+    r:SetScript("OnLeave", GameTooltip_Hide)
     local bg = W.Tex(r, C.panel, 1, "BACKGROUND")
     bg:SetAllPoints()
+    W.RowHover(r)
     r.bar = W.Tex(r, C.down, 0.22, "BORDER")
     r.bar:SetPoint("TOPLEFT"); r.bar:SetPoint("BOTTOMLEFT")
+    -- a gold edge on levels where some of the listings are yours
+    r.mine = W.Tex(r, C.gold, 1, "ARTWORK")
+    r.mine:SetPoint("TOPLEFT"); r.mine:SetPoint("BOTTOMLEFT")
+    r.mine:SetWidth(3)
     r.price = W.Text(r, 12, C.text, true)
     r.price:SetPoint("LEFT", 8, 0)
     r.qty = W.Text(r, 12, C.text, true)
@@ -253,6 +265,15 @@ local function buildRight(tab)
     r.cum:SetJustifyH("RIGHT")
     tab.depthRows[i] = r
   end
+  -- while the AH is open, redraw every 10 s: keeps the listings loading (every 30 s at
+  -- most) and drops "Live" once they're out of date
+  local since = 0
+  side:HookScript("OnUpdate", function(_, dt)
+    since = since + dt
+    if since < 10 then return end
+    since = 0
+    if FI.ahOpen and T.itemID and T.view ~= "Profile" then T:DrawDepth(FI:Item(T.itemID)) end
+  end)
   tab.wall = W.Text(side, 11, C.soft)
   tab.wall:SetPoint("TOPLEFT", 14, -52 - 10 * 24 - 6)
   tab.wall:SetPoint("RIGHT", -14, 0)
@@ -265,6 +286,27 @@ local function buildRight(tab)
   box:SetHeight(176)
   local ah = W.Heading(box, "Price Alerts")
   ah:SetPoint("TOPLEFT", 12, -12)
+
+  -- a ladder purchase waiting on your click: covers the alerts while it lasts
+  local ob = W.Box(side, C.panel, C.gold)
+  ob:SetAllPoints(box)
+  ob:SetFrameLevel(box:GetFrameLevel() + 10)
+  ob:EnableMouse(true)
+  ob.head = W.Heading(ob, "Buy")
+  ob.head:SetPoint("TOPLEFT", 12, -12)
+  ob.text = W.Text(ob, 12, C.text)
+  ob.text:SetPoint("TOPLEFT", 12, -34)
+  ob.text:SetPoint("RIGHT", -12, 0)
+  ob.text:SetJustifyH("LEFT")
+  ob.text:SetWordWrap(true)
+  ob.buy = W.Button(ob, "Buy", 90, 28, "gold")
+  ob.buy:SetPoint("BOTTOMLEFT", 12, 12)
+  ob.buy:SetScript("OnClick", function() FI.Ladder:Confirm() end)
+  ob.cancel = W.Button(ob, "Cancel", 90, 28, "pill")
+  ob.cancel:SetPoint("LEFT", ob.buy, "RIGHT", 8, 0)
+  ob.cancel:SetScript("OnClick", function() FI.Ladder:Cancel() end)
+  ob:Hide()
+  tab.orderBox = ob
 
   local function alertRow(label, dir, y)
     local fs = W.Text(box, 12, C.text)
@@ -370,40 +412,114 @@ function T:OnChartDrawn(info)
   tab.stats[4].value:SetText(info.sold and FI.Number(info.sold) or "-")
 end
 
+-- Market Depth, as a price ladder: live listings while the AH is open (see Ladder.lua),
+-- the last scan's otherwise
 function T:DrawDepth(it)
   local tab = self.frame
-  local d = it and it.d
+  local id = self.itemID
+  local levels, listed, live = FI.Ladder:Levels(id, it)
+  self.ladder = levels
   local qmax, wallI = 0, nil
-  if d then
-    for i = 2, #d, 2 do if d[i] > qmax then qmax, wallI = d[i], i end end
+  for i, lv in ipairs(levels) do
+    if i > #tab.depthRows then break end
+    if lv.qty > qmax then qmax, wallI = lv.qty, i end
   end
   local cum, below = 0, 0
   for i, r in ipairs(tab.depthRows) do
-    local p, q = d and d[i * 2 - 1], d and d[i * 2]
-    if p then
-      cum = cum + q
-      if wallI and i * 2 < wallI then below = below + q end
-      r.price:SetText(FI.Coins(p))
-      r.qty:SetText(FI.Number(q))
+    local lv = levels[i]
+    if lv then
+      cum = cum + lv.qty
+      if wallI and i < wallI then below = below + lv.qty end
+      r.price:SetText(FI.Coins(lv.price))
+      r.qty:SetText(FI.Number(lv.qty))
       r.cum:SetText(FI.Number(cum))
-      r.bar:SetWidth(math.max(1, q / qmax * r:GetWidth()))
-      local wall = i * 2 == wallI
+      r.bar:SetWidth(math.max(1, lv.qty / qmax * r:GetWidth()))
+      local wall = i == wallI
       r.bar:SetColorTexture(C.down[1], C.down[2], C.down[3], wall and 0.42 or 0.2)
       local qc = wall and C.gold or C.text
       r.qty:SetTextColor(qc[1], qc[2], qc[3])
+      r.mine:SetShown(lv.own > 0)
       r:Show()
     else
       r:Hide()
     end
   end
-  tab.listed:SetText(it and it.qty and (FI.Number(it.qty) .. " listed") or "")
-  if wallI and wallI > 2 and qmax >= 20 then
-    tab.wall:SetText(("Wall: |cffe6e0d1%s|r at %s. Only %s below it."):format(FI.Number(qmax), FI.Coins(d[wallI - 1]), FI.Number(below)))
-  elseif d and d[1] then
-    tab.wall:SetText("No big wall right now.")
+  tab.listed:SetText((live and "|cff66c761Live|r  ·  " or "") .. (listed and (FI.Number(listed) .. " listed") or ""))
+  local text
+  if wallI and wallI > 1 and qmax >= 20 then
+    text = ("Wall: |cffe6e0d1%s|r at %s. Only %s below it."):format(FI.Number(qmax), FI.Coins(levels[wallI].price), FI.Number(below))
+  elseif levels[1] then
+    text = "No big wall right now."
   else
-    tab.wall:SetText("Nothing listed in the last scan.")
+    text = live and "Nothing listed right now." or "Nothing listed in the last scan."
   end
+  if FI.ahOpen and id then
+    text = text .. "\n|cff9e998f" .. (live and "Click a price to buy up to it, right-click to post under it."
+      or "Loading live listings...") .. "|r"
+    FI.Ladder:Load(id, true) -- keeps them current while you watch (every 30 s at most)
+  end
+  tab.wall:SetText(text)
+  self:DrawOrder()
+end
+
+-- the purchase waiting on your click, if any
+function T:DrawOrder()
+  local tab = self.frame
+  local o = FI.Ladder.order
+  local ob = tab.orderBox
+  ob:SetShown(o ~= nil)
+  if not o then return end
+  local name = FI:ItemName(o.id) or ("item " .. o.id)
+  if o.state == "pricing" then
+    ob.text:SetText(("%s x%s, up to %s each.\n|cff9e998fGetting the game's price...|r"):format(name, FI.Number(o.qty), FI.Coins(o.upTo)))
+  elseif o.state == "ready" then
+    local q = o.quote
+    local moved = FI.Ladder.Moved(o) and ("\n|cffffb34dUp %s since the ladder: listings moved.|r"):format(FI.Money(q.total - o.est)) or ""
+    ob.text:SetText(("%s x%s\nfor |cffffffff%s|r (%s each).%s"):format(name, FI.Number(o.qty), FI.Money(q.total), FI.Coins(q.unit), moved))
+  else
+    ob.text:SetText(("%s x%s\n|cff9e998fBuying...|r"):format(name, FI.Number(o.qty)))
+  end
+  if o.state == "ready" then ob.buy:Enable() else ob.buy:Disable() end
+  if o.state == "buying" then ob.cancel:Disable() else ob.cancel:Enable() end
+end
+
+function T:LadderClick(i, button)
+  local id = self.itemID
+  if not id then return end
+  local L = FI.Ladder
+  if not FI.ahOpen then return FI:Print("Open the Auction House to trade from the ladder.") end
+  if not L:Live(id) then
+    L:Load(id)
+    return FI:Print("Loading live listings for %s: click again in a moment.", FI:ItemLink(id) or FI:ItemName(id))
+  end
+  if button == "RightButton" then return L:Post(id, i) end
+  local ok, why = L:Buy(id, i)
+  if not ok and why then FI:Print(why) end
+end
+
+function T:LadderTip(row)
+  local lv = self.ladder and self.ladder[row.index]
+  if not lv then return end
+  local L = FI.Ladder
+  GameTooltip:SetOwner(row, "ANCHOR_LEFT")
+  GameTooltip:AddLine(FI.Money(lv.price) .. " each")
+  GameTooltip:AddDoubleLine("Listed at this price", FI.Number(lv.qty), C.soft[1], C.soft[2], C.soft[3], 1, 1, 1)
+  if lv.own > 0 then GameTooltip:AddDoubleLine("Yours", FI.Number(lv.own), C.soft[1], C.soft[2], C.soft[3], C.gold[1], C.gold[2], C.gold[3]) end
+  local live = L:Live(self.itemID)
+  if live then
+    local qty, cost = L.UpTo(live.levels, row.index)
+    GameTooltip:AddLine(" ")
+    if qty > 0 then
+      GameTooltip:AddLine(("Click: buy all %s up to here for %s (%s each on average)"):format(FI.Number(qty), FI.Money(cost), FI.Money(math.floor(cost / qty + 0.5))), 0.4, 0.78, 0.38, true)
+    end
+    GameTooltip:AddLine(("Right-click: post yours at %s"):format(FI.Money(L.PostPrice(live.levels, row.index))), 0.94, 0.38, 0.23, true)
+    GameTooltip:AddLine("Buying asks the game for its price first; nothing is bought until you click Buy.", 0.55, 0.58, 0.64, true)
+  elseif FI.ahOpen then
+    GameTooltip:AddLine("From the last scan. Click to load live listings.", 0.55, 0.58, 0.64, true)
+  else
+    GameTooltip:AddLine("From the last scan. Open the Auction House to buy and post from this ladder.", 0.55, 0.58, 0.64, true)
+  end
+  GameTooltip:Show()
 end
 
 function T:Refresh()
@@ -487,6 +603,13 @@ function T:Refresh()
 end
 
 FI:On("FI_WATCH_CHANGED", function() if T.frame and T.frame:IsShown() then T:Refresh() end end)
+-- live listings arrived, or a ladder purchase moved on: redraw the ladder only
+FI:On("FI_LADDER", function(_, what)
+  if not (T.frame and T.frame:IsShown() and T.view ~= "Profile") then return end
+  if type(what) == "number" and what ~= T.itemID then return end
+  T:DrawDepth(T.itemID and FI:Item(T.itemID))
+end)
+FI:On("FI_AH_OPEN", function() if T.frame and T.frame:IsShown() then T:DrawDepth(T.itemID and FI:Item(T.itemID)) end end)
 FI:On("FI_ITEM_LOADED", function()
   FI:Debounce("chart", 0.3, function()
     if T.frame and T.frame:IsShown() then T:Refresh() end
