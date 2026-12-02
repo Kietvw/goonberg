@@ -1,5 +1,9 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **US PvP Horde starts with price history:** 7,309 items over 18 days (Nov 13 to Dec 2), from players' scans. It's added to your own history at login, never over days you already have.
+
 ## 0.49.0 - Random suffixes
 
 - **Gear with random suffixes is priced suffix by suffix.** "Bloodwoven Wraps of the Owl" and "...of the Monkey" are one item to the game, but the suffix decides what it's worth, and Goonberg used to mix every suffix into one price. Now each full scan also keeps every suffix's own listings and daily price, and:

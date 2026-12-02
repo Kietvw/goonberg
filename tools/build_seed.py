@@ -155,7 +155,7 @@ def combine(seed, dbs, now, region="US"):
                     n += 1
                     fresh.setdefault(market, {}).setdefault(int(item), []).extend(points)
             print("  %s -> %s: %d items, %d imported days left out (%s)" % (key, market, n, skipped, name))
-            if market == key:
+            if market == key and not ruleset_from(key.rpartition(" - ")[0]):
                 print("    (its ruleset can't be told from its name, so only this exact realm gets these)")
 
     for market, items in fresh.items():
