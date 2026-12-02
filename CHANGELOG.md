@@ -1,6 +1,6 @@
 # Goonberg Terminal
 
-## Unreleased
+## 0.50.2 - Fits narrow windows
 
 - **Fits narrow windows:** the P&L side panel ("Your own mats count as", Share and Screenshot, "Mail read") stays inside its box, Crafting's By Profession headers no longer run into the title, and on the Chart tab the how-to line under the chart no longer runs into "daily candles" or out of the box, "Est. Sold" fits its card, and the watchlist's "Add item" box stays on one line.
 - **P&L:** the note about trades from before 0.25 is gone (it covered the Leaderboard button, and those trades are long past). They always count now; hover one in the trade list, or see Positions, for "quantity may be wrong".
