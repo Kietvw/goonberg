@@ -161,7 +161,7 @@ end)
 -- after we sent them one); for your own typed whispers it still shows.
 if ChatFrame_AddMessageEventFilter then
   ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, msg)
-    if type(msg) ~= "string" then return false end
+    if type(msg) ~= "string" or (issecretvalue and issecretvalue(msg)) or FI:InInstance() then return false end
     local who = NOT_FOUND and msg:match(NOT_FOUND)
     who = who and strip(who)
     if who and whispered[who] and GetTime() - whispered[who] < 10 then return true end
