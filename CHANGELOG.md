@@ -1,5 +1,13 @@
 # Goonberg Terminal
 
+## 0.50.1 - More accurate data
+
+A check of every tab against your real data, recomputed independently. Prices, changes, depth, crafting costs and the P&L all matched; these didn't:
+
+- **Est. sold was 2-4x too high.** A scan that missed listings (cut short, or a guildmate's that didn't see everything) looked like hundreds sold when the next scan had them all back. A dip that's back within 3 hours no longer counts. Est. sold still counts cancelled and expired listings, so it's an upper bound.
+- **Troll prices in the history.** 1 item in 6 had a scan where one leftover listing at 10-400x its price became "the market price", spiking its chart, inflating its market value and making ordinary listings look like deals. A scan with 3 or fewer listed that's 4x off the scans around it is now skipped, and so is a day 4x off the item's median (a new item listed only at 400,000g for its first days). Listings you can buy now are never skipped. Suspicious flip deals went from 89 to 8.
+- **Another AH's scans from guildmates.** A few guild scans of Booty Bay had been saved as the Horde AH's (a tenth of the quantity, priced higher). A guildmate's scan that looks like another auction house's is now ignored, with a note in chat.
+- **Lab profit a week** counts a tenth of a day's estimated sales at a time, not all of them.
 ## 0.50.0 - Item profiles and the Strategy Lab
 
 - **Profile:** the Chart tab now flips between **Chart** and **Profile**. A profile is one page per item: price, trading, its weekly pattern, what it's made from and into, and what you hold. `/goon des <item>` opens it.

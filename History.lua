@@ -35,6 +35,52 @@ local STRIDE = H.STRIDE
 local DAY = 86400
 H.DAY = DAY
 
+-- Units that left the AH at point i of a history (i: the index of its time): the drop
+-- recorded there, unless the next scan, within 3 hours, has (nearly) all of them back.
+-- Such a dip is a scan that missed listings (cut short, or a guildmate's that didn't
+-- see everything), not sales: counted, they made "sold" two to four times too high.
+-- What's left still counts listings cancelled or expired as sold: it's an upper bound.
+local REBOUND_WITHIN, REBOUND_SHARE = 3 * 3600, 0.9
+function H.SoldAt(h, i)
+  local s = h[i + 3]
+  if not s or s <= 0 then return 0 end
+  -- the quantity before the dip, from the drop itself (points merged in later, like
+  -- the shared history's daily ones, may sit between the two scans)
+  local before = h[i + 2] + s
+  local j = i + STRIDE
+  while h[j] and h[j] - h[i] <= REBOUND_WITHIN do
+    if h[j + 2] >= before * REBOUND_SHARE then return 0 end
+    j = j + STRIDE
+  end
+  return s
+end
+
+-- A troll price: a scan that saw 3 or fewer listed whose price is 4x above (or a quarter
+-- of) the scans on both sides of it (within 2 days). One leftover 200g listing of a 50s
+-- item used to become "the market price" for that scan, spike the chart and drag the
+-- 14-day market value up, turning ordinary listings into fake deals (1 item in 6 had
+-- one). History readers skip these prices; what's listed now is never skipped.
+local SPIKE, SPIKE_QTY, SPIKE_NEAR = 4, 3, 2 * DAY
+function H.Spike(h, i)
+  local m, q = h[i + 1], h[i + 2]
+  if m <= 0 or q > SPIKE_QTY then return false end
+  local before, after
+  local j = i - STRIDE
+  while j >= 1 and h[i] - h[j] <= SPIKE_NEAR do
+    if h[j + 1] > 0 then before = h[j + 1]; break end
+    j = j - STRIDE
+  end
+  j = i + STRIDE
+  while h[j] and h[j] - h[i] <= SPIKE_NEAR do
+    if h[j + 1] > 0 then after = h[j + 1]; break end
+    j = j + STRIDE
+  end
+  if not before and not after then return false end
+  local hi = math.max(before or after, after or before)
+  local lo = math.min(before or after, after or before)
+  return m > hi * SPIKE or m * SPIKE < lo
+end
+
 -- Market price: average unit price of the cheapest 15% of units listed (at least 1).
 -- Steadier than the single lowest listing, which one troll posting can swing.
 -- `pairs` is a sorted flat array: unitPrice, count, unitPrice, count...
@@ -251,7 +297,7 @@ function H.Stats(it, now)
   while i >= 1 do
     local t = h[i]
     if t < stopT then break end
-    local m, sold = h[i + 1], h[i + 3]
+    local m, sold = h[i + 1], H.SoldAt(h, i)
     local age = now - t
     if age <= 7 * DAY then
       sold7 = sold7 + sold
@@ -267,7 +313,7 @@ function H.Stats(it, now)
       end
     end
     -- windows are sorted shortest first, so only the next unresolved one can match
-    while nextW <= nWin and m > 0 and t <= ref - WIN_LIST[nextW][2] do
+    while nextW <= nWin and m > 0 and t <= ref - WIN_LIST[nextW][2] and not H.Spike(h, i) do
       local w = WIN_LIST[nextW][2]
       found[WIN_LIST[nextW][1]] = (t >= ref - 2 * w) and m or false
       nextW = nextW + 1
@@ -302,7 +348,7 @@ function H.CandleSeries(it, slot, tz)
   if cached and cached.sig == sig then return cached.list end
   local list, cur, prev = {}, nil, nil
   for i = 1, #h, STRIDE do
-    local t, m, s = h[i], h[i + 1], h[i + 3]
+    local t, m, s = h[i], h[i + 1], H.SoldAt(h, i)
     local b = math.floor((t + tz) / slot) * slot - tz
     if not cur or cur.t ~= b then
       if cur and cur.c then list[#list + 1] = cur; prev = cur.c end
@@ -310,12 +356,12 @@ function H.CandleSeries(it, slot, tz)
       if prev then cur.o, cur.hi, cur.lo, cur.c = prev, prev, prev, nil end
     end
     cur.v = cur.v + (s or 0)
-    if m > 0 then
+    if m > 0 and not H.Spike(h, i) then
       if not cur.o then cur.o, cur.hi, cur.lo = m, m, m end
       cur.c = m
       if m > cur.hi then cur.hi = m end
       if m < cur.lo then cur.lo = m end
-    elseif prev and not cur.c then
+    elseif m == 0 and prev and not cur.c then
       cur.c = prev -- sold out all slot: flat at the last price
     end
   end
@@ -368,7 +414,7 @@ local function sold7(h, now)
   while i >= 1 do
     local t = h[i]
     if t < stop then break end
-    total = total + h[i + 3]
+    total = total + H.SoldAt(h, i)
     i = i - STRIDE
   end
   return total
@@ -667,7 +713,7 @@ local function dailyValues(it, now, days)
   local byDay, order = {}, {}
   for i = 1, #h, STRIDE do
     local t, m = h[i], h[i + 1]
-    if m > 0 and now - t <= days * DAY and t ~= it.seen then
+    if m > 0 and now - t <= days * DAY and t ~= it.seen and not H.Spike(h, i) then
       local d = math.floor(t / DAY)
       local e = byDay[d]
       if not e then
@@ -680,6 +726,19 @@ local function dailyValues(it, now, days)
     end
   end
   for _, e in ipairs(order) do e.value = e.sum / e.n end
+  -- a day 4x above (or a quarter of) the item's median day is left out: a run of troll
+  -- listings (a new item listed only at 400,000g for its first days) isn't its price
+  if #order >= 3 then
+    local vals = {}
+    for i, e in ipairs(order) do vals[i] = e.value end
+    table.sort(vals)
+    local med = vals[math.floor((#vals + 1) / 2)]
+    local kept = {}
+    for _, e in ipairs(order) do
+      if e.value <= med * 4 and e.value * 4 >= med then kept[#kept + 1] = e end
+    end
+    order = kept
+  end
   return order
 end
 

@@ -38,7 +38,7 @@ Only your own scans are sent, nothing is relayed twice, and only guild messages 
 
 **5. Daily Blizzard prices (optional, US and EU).** With the free **[Goonberg Data](#goonberg-data-daily-prices)** addon installed, tooltips, charts, crafting, loot and what your bags are worth use Blizzard's own auction house data wherever it's newer than your scans. Each item's price is from whichever is newest: your scan, a guildmate's or Blizzard's, and tooltips say which. These prices are never saved with yours or sent to anyone, and nothing over 28 days old is used.
 
-**About "est. sold":** the game doesn't show sales. Goonberg counts units that disappear between two scans close together, which includes cancelled and expired auctions, so treat it as an estimate. It gets better the more often you (or your guild) scan.
+**About "est. sold":** the game doesn't show sales. Goonberg counts units that disappear between two scans close together, which includes cancelled and expired auctions, so treat it as an upper bound. A dip that's back by the next scan (within 3 hours) is a scan that missed listings, not sales, and isn't counted. It gets better the more often you (or your guild) scan.
 
 **The Goonberg Index** is one number for your realm's market. It starts at 100 and moves with the average price change of the 25 most-traded trade goods (deep, liquid markets only; no gear), weighted by gold traded, like a stock index.
 
@@ -105,7 +105,7 @@ Test trading ideas on past prices, then rank the items they worked on.
 - **Weekly flip:** buy on one weekday, sell on another (Mats on Monday, sell on raid night). Pick the days, or leave **Best day** to use each item's own cheapest and dearest weekdays.
 - **Buy the dip:** buy when it's 10/20/30% under its 14-day median, list it back at that median, or sell after 3/7/14 days.
 - **Baskets:** everything, a category (herbs, ore, enchanting, flasks & elixirs, potions...), your watchlist, or the materials your guild's recipes use.
-- Each row shows how often it **won**, its **average return** after the 5% AH cut, its **worst** trade, and **profit a week** selling about one day's sales at a time. Hover for every trade.
+- Each row shows how often it **won**, its **average return** after the 5% AH cut, its **worst** trade, and **profit a week** selling a tenth of a day's estimated sales at a time. Hover for every trade.
 - To keep luck out: a result needs to have won 60% of 2+ trades and made 3%+ on average; only steadily listed items count; a day priced by one odd listing is left out. Patterns seen 3+ times come first; **amber** ones were seen only twice.
 - History is short for now, so treat results as patterns to watch. They firm up every week the guild scans.
 
@@ -258,6 +258,8 @@ Prices can be written `3g50s`, `3g 50s 20c`, `75s`, `20c` or just `3.5` (gold).
 
 - **Charts start empty.** Each scan adds a point, so charts fill in over your first days. Guild sync and the Auctionator import fill them much faster.
 - **Changes need real history.** A "24h %" is only shown when there's a price from 24 to 48 hours earlier (the same for every timeframe). With shorter history you see "-" rather than a number measured over the wrong period.
+- **Troll prices are skipped in history:** a scan that saw 3 or fewer listed at 4x off the scans around it, or a day 4x off the item's median, doesn't count toward charts, market value or usual price. What's listed now always shows.
+- **Guildmates' scans that look like another AH's** (far less listed, priced higher) are ignored.
 - **Est. sold per day** only counts time actually covered by scans (yours or your guild's) no more than 12 hours apart, so gaps don't drag it down.
 - **Alerts only fire on live scans** (yours or a guildmate's), never on catch-up or imported data, which can be out of date.
 - **Auctionator is optional.** Goonberg does its own scanning; Auctionator only adds history you already have.

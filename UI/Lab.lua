@@ -115,7 +115,7 @@ local function makeRow(parent)
     GameTooltip:AddDoubleLine("Average, after the 5% AH cut", pctText(res.pct), m[1], m[2], m[3], 1, 1, 1)
     GameTooltip:AddDoubleLine("Best / worst", pctText(res.best) .. " / " .. pctText(res.worst), m[1], m[2], m[3], 1, 1, 1)
     GameTooltip:AddDoubleLine("Profit a week", ("%s (%d a time)"):format(FI.Coins(x.perWeek), x.units), m[1], m[2], m[3], C.up[1], C.up[2], C.up[3])
-    GameTooltip:AddLine(("|cff9e998fUnits a time: about one day's sales (%s a day), so selling them doesn't crash the price.|r")
+    GameTooltip:AddLine(("|cff9e998fUnits a time: a tenth of a day's estimated sales (%s a day), so selling them doesn't crash the price.|r")
       :format(perDay(x.soldPerDay)), 1, 1, 1, true)
     if res.n < FI.Lab.FIRM_TRADES then
       GameTooltip:AddLine("|cffe8b84aEarly: seen only twice. A pattern to watch, not a sure thing.|r", 1, 1, 1, true)

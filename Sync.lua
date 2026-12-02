@@ -383,46 +383,86 @@ local function onStart(key, rest, reply, market)
   Y.sessions[key] = { t = t, prev = {}, prevScan = realm.lastScan, items = 0, reply = reply, market = market or "home" }
 end
 
+-- A scan's items are held until its end, then checked and saved together (onEnd)
 local function onBatch(key, rest)
   local tt, body = rest:match("^(%w+):(.*)$")
   local s = Y.sessions[key]
   if not s or not tt or n36(tt) ~= s.t then return end
-  local realm = FI:Market(s.market)
+  s.buf = s.buf or {}
   for entry in body:gmatch("[^;]+") do
     local a, b, c, d, e = entry:match("^(%w+),(%w+),(%w+),(%w+),(%w+)$")
     local id, mkt, mn, qty, cnt = n36(a), n36(b), n36(c), n36(d), n36(e)
-    if id and mkt and mkt > 0 and qty then
-      local old = realm.items[id]
-      if old and old.mkt and old.seen == s.prevScan and s.prev[id] == nil then s.prev[id] = old.mkt end
-      local ok = H.RecordShared(realm, id, s.t, mkt, mn, qty, cnt)
-      local it = realm.items[id]
-      if not ok and s.reply and it and (it.seen or 0) <= s.t then
-        -- the catch-up got here first with this point: add the listings it lacked
-        it.mkt, it.min, it.qty, it.cnt, it.seen, it.shared, it.src = mkt, mn, qty, cnt, s.t, true, nil
-        ok = true
-      end
-      if ok then s.items = s.items + 1 end
-    end
+    if id and mkt and mkt > 0 and qty then s.buf[#s.buf + 1] = { id, mkt, mn, qty, cnt } end
   end
 end
 
--- What the scan found gone from the AH
+-- What the scan found gone from the AH (saved with the rest, at its end)
 local function onGone(key, rest)
   local tt, body = rest:match("^(%w+):(.*)$")
   local s = Y.sessions[key]
   if not s or not tt or n36(tt) ~= s.t then return end
-  local realm = FI:Market(s.market)
+  s.goneBuf = s.goneBuf or {}
   for v in body:gmatch("%w+") do
     local id = n36(v)
-    if id and H.RecordGone(realm, id, s.t) then s.gone = (s.gone or 0) + 1 end
+    if id then s.goneBuf[#s.goneBuf + 1] = id end
+  end
+end
+
+-- Is this scan another auction house's? Booty Bay's scans saved as a faction AH's
+-- (a guildmate's client that took one for the other) brought prices 1.2-1.6x too
+-- high on a tenth of the quantity into the history of 1 scan in 50. Compared with
+-- what we hold: 100+ items with under 30% of their listed quantity, priced higher.
+local FOREIGN_MIN, FOREIGN_QTY, FOREIGN_PRICE = 100, 0.3, 1.1
+function Y.LooksForeign(realm, entries)
+  local q, p = {}, {}
+  for _, e in ipairs(entries) do
+    local it = realm.items[e[1]]
+    if it and (it.qty or 0) > 0 and it.mkt and it.mkt > 0 then
+      q[#q + 1] = e[4] / it.qty
+      p[#p + 1] = e[2] / it.mkt
+    end
+  end
+  if #q < FOREIGN_MIN then return false end
+  table.sort(q); table.sort(p)
+  local mid = math.floor((#q + 1) / 2)
+  return q[mid] < FOREIGN_QTY and p[mid] > FOREIGN_PRICE
+end
+
+local function save(s)
+  local realm = FI:Market(s.market)
+  for _, e in ipairs(s.buf or {}) do
+    local id, mkt, mn, qty, cnt = e[1], e[2], e[3], e[4], e[5]
+    local old = realm.items[id]
+    if old and old.mkt and old.seen == s.prevScan and s.prev[id] == nil then s.prev[id] = old.mkt end
+    local ok = H.RecordShared(realm, id, s.t, mkt, mn, qty, cnt)
+    local it = realm.items[id]
+    if not ok and s.reply and it and (it.seen or 0) <= s.t then
+      -- the catch-up got here first with this point: add the listings it lacked
+      it.mkt, it.min, it.qty, it.cnt, it.seen, it.shared, it.src = mkt, mn, qty, cnt, s.t, true, nil
+      ok = true
+    end
+    if ok then s.items = s.items + 1 end
+  end
+  for _, id in ipairs(s.goneBuf or {}) do
+    if H.RecordGone(realm, id, s.t) then s.gone = (s.gone or 0) + 1 end
   end
 end
 
 local function onEnd(key, from, rest)
   local s = Y.sessions[key]
   Y.sessions[key] = nil
-  if not s or n36(rest) ~= s.t or (s.items == 0 and not s.gone) then return end
+  if not s or n36(rest) ~= s.t then return end
   local realm = FI:Market(s.market)
+  if s.buf and Y.LooksForeign(realm, s.buf) then
+    Y.foreign = (Y.foreign or 0) + 1
+    if not Y.toldForeign then
+      Y.toldForeign = true
+      FI:Print("Ignored a scan from %s: it looks like another auction house's (much less listed, priced higher). Is their Goonberg up to date?", (from or "?"):gsub("%-.*", ""))
+    end
+    return
+  end
+  save(s)
+  if s.items == 0 and not s.gone then return end
   local newer = s.t > (realm.lastScan or 0)
   if newer then
     realm.lastScan = s.t

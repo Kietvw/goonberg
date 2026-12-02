@@ -97,6 +97,7 @@ end
 LB.MIN_EDGE = 3           -- % average return a result needs, after the cut
 LB.MIN_LISTED = 0.75      -- share of days in its span an item must have a price on
 LB.FIRM_TRADES = 3        -- fewer trades than this: shown as early
+LB.SHARE = 0.1            -- of a day's estimated sales, what one player can sell at a time
 
 ---The weekly flip for an item. With a day left as nil ("best"), the day comes from
 ---its weekly pattern (buy on its cheapest weekday, sell on its dearest), not from
@@ -253,8 +254,9 @@ local function testItem(opts, id, now)
   local st = it and FI.History.Stats(it, now)
   local spd = st and st.soldPerDay
   if opts.daily and not (spd and spd >= 1) then return nil end
-  -- a week's worth: as many units as sell in a day (at least 1); a dip trade at most once a week
-  local units = math.max(1, math.floor(spd or 1))
+  -- a week's worth: a tenth of a day's estimated sales at a time (at least 1). Est. sold
+  -- also counts listings cancelled or expired, and you're one seller of many.
+  local units = math.max(1, math.floor((spd or 0) * LB.SHARE))
   local perTrade = r.profit * units
   local perWeek = opts.strategy == "dip" and perTrade * math.min(1, r.n / math.max(1, (s.days[#s.days] - s.days[1]) / 7)) or perTrade
   return { id = id, r = r, soldPerDay = spd, units = units, perWeek = perWeek, price = it and it.mkt, days = #s.days }
