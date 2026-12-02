@@ -118,7 +118,7 @@ local function buildOptions(f, level)
     if hint then
       t:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine(hint, 1, 1, 1, true)
+        GameTooltip:AddLine(type(hint) == "function" and hint() or hint, 1, 1, 1, true)
         GameTooltip:Show()
       end)
       t:HookScript("OnLeave", GameTooltip_Hide)
@@ -142,6 +142,16 @@ local function buildOptions(f, level)
         FI.settings.tooltipLines[line.key] = on
       end, OPT_INDENT)
   end
+  y = y - 8
+  width = math.max(width, row(W.Heading(panel, "Disenchanting")))
+  y = y - 22
+  toggle("I disenchant at an Arcane Salvager", function()
+      local boost, n = FI.Disenchant:SalvagerBoost()
+      return boost and ("Disenchant values count the Salvager's boost: %+d%% materials, measured on %d of your disenchants there."):format(math.floor((boost - 1) * 100 + 0.5), n)
+        or ("The Salvager's boost isn't known yet: %d of %d disenchants there measured. Disenchant at one and Goonberg works it out; values stay normal until then."):format(n, FI.Disenchant.SALVAGER_MIN)
+    end,
+    function() return FI.settings.deSalvager and true or false end,
+    function(on) FI.settings.deSalvager = on; FI.Disenchant:ForgetCache(); FI.Deals:Run() end)
   panel:SetSize(math.ceil(width) + OPT_PAD * 2, -y + OPT_PAD - 2)
 
   -- shows what's saved each time it opens (a slash command may have changed it)
@@ -642,7 +652,7 @@ function UI:FindLayoutProblems(root)
 end
 
 local CHECKS = {
-  { "overview" }, { "deals" },
+  { "overview" }, { "deals", "Deals", function(v) FI.DealsTab.view = v end }, { "deals", "Resets", function(v) FI.DealsTab.view = v end },
   { "lab", "Weekly flip", function(v) FI.LabTab.strategy = "weekly" end }, { "lab", "Buy the dip", function(v) FI.LabTab.strategy = "dip" end },
   { "loot", "Items", function(v) FI.LootTab.view = v end }, { "loot", "Dungeons", function(v) FI.LootTab.view = v end },
   { "chart", "Chart", function(v) FI.ChartTab.view = v end }, { "chart", "Profile", function(v) FI.ChartTab.view = v end },
@@ -659,14 +669,14 @@ function UI:CheckLayout()
   local f = self.frame
   local w, h, tab = f:GetWidth(), f:GetHeight(), self.current
   local views = { loot = FI.LootTab.view, craft = FI.CraftTab.view, pnl = FI.PnLTab.view, ledger = FI.LedgerTab.view,
-    lab = FI.LabTab.strategy, chart = FI.ChartTab.view }
+    lab = FI.LabTab.strategy, chart = FI.ChartTab.view, deals = FI.DealsTab.view }
   FI:Print("Checking the layout of every tab at the smallest window size...")
   self:Show(tab)
   f:SetSize(self.MIN_W, self.MIN_H)
   local found, n, i = {}, 0, 0
   local function finish()
     FI.LootTab.view, FI.CraftTab.view, FI.PnLTab.view, FI.LedgerTab.view = views.loot, views.craft, views.pnl, views.ledger
-    FI.LabTab.strategy, FI.ChartTab.view = views.lab, views.chart
+    FI.LabTab.strategy, FI.ChartTab.view, FI.DealsTab.view = views.lab, views.chart, views.deals
     f:SetSize(w, h)
     self:Show(tab)
     self.checking = nil

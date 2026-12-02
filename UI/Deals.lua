@@ -2,7 +2,7 @@
 ---@type string, GoonbergTerminal
 local _, FI = ...
 ---@class GT.DealsTab
-local D = { kind = "All", margin = "5%", liquid = false, search = "", sortState = { sort = "profit", dir = -1 } }
+local D = { view = "Deals", kind = "All", margin = "5%", minSold = "Any", search = "", sortState = { sort = "profit", dir = -1 } }
 FI.DealsTab = D
 local W = FI.Widgets
 local C = FI.colors
@@ -17,7 +17,7 @@ local COLS = {
   { key = "price", label = "Buy at", r = -498 },
   { key = "worth", label = "Sell for", r = -402 },
   { key = "perItem", label = "Profit Each", r = -310 },
-  { key = "margin", label = "Margin", r = -246 },
+  { key = "trend", label = "7d Price", r = -246 },
   { key = "units", label = "Units", r = -186 },
   { key = "profit", label = "Total Profit", r = -86 },
   { key = "sold", label = "Sold/Day", r = -16 },
@@ -27,11 +27,14 @@ local NAME_RIGHT = -690
 local SORT_GET = {
   worth = function(d) return d.worth end,
   sold = function(d) return d.soldPerDay end,
+  trend = function(d) return d.c7 end,
   kind = function(d) return d.kind end,
 }
 -- money columns (each lines its amounts up across the rows)
 local MONEY = { price = W.MoneyColumn(), worth = W.MoneyColumn(), perItem = W.MoneyColumn(), profit = W.MoneyColumn() }
 local MARGINS = { ["5%"] = 0.05, ["10%"] = 0.10, ["20%"] = 0.20, ["50%"] = 0.50 }
+local MIN_SOLD = { Any = 0, ["1+"] = 1, ["5+"] = 5, ["20+"] = 20, ["50+"] = 50 }
+D.FALLING = -15 -- a flip whose price fell this much (%) in 7 days may just be a falling price
 
 -- Type the item into the Auction House search, when the AH is open
 function D:FindOnAH(itemID, fromDeal)
@@ -163,6 +166,19 @@ local function makeRow(parent)
     if d.suffixName then
       GameTooltip:AddLine("|cff9e998fPriced by this suffix's own 14-day price, not the other suffixes'.|r", 1, 1, 1, true)
     end
+    if d.c7 then
+      local c = FI.ChangeColor(d.c7)
+      GameTooltip:AddDoubleLine("Price, last 7 days", ("%+.1f%%"):format(d.c7), muted[1], muted[2], muted[3], c[1], c[2], c[3])
+    end
+    if d.volTrend then
+      local v = d.volTrend
+      local word = v >= 1.25 and "picking up" or v <= 0.8 and "slowing down" or "steady"
+      local c = v >= 1.25 and C.up or v <= 0.8 and C.down or FI.colors.text
+      GameTooltip:AddDoubleLine("Sales, last 3 days", ("%s (%+d%%)"):format(word, math.floor((v - 1) * 100 + 0.5)), muted[1], muted[2], muted[3], c[1], c[2], c[3])
+    end
+    if d.kind == "Flip" and d.c7 and d.c7 <= D.FALLING then
+      GameTooltip:AddLine(("|cffff7366Its price fell %d%% this week: this may be a falling price, not a bargain.|r"):format(-math.floor(d.c7)), 1, 1, 1, true)
+    end
     GameTooltip:AddLine(("|cff9e998fSeen %s.|r"):format(FI.Ago(d.seen)))
     if not d.qtyKnown then GameTooltip:AddLine("|cff9e998fFrom a guild scan: only the lowest price is known.|r") end
     GameTooltip:AddLine("|cff9e998fClick: find it on the AH. Right-click: chart. Shift-click: link.|r")
@@ -207,8 +223,14 @@ local function updateRow(r, i)
   -- one green per row (the total): the eye goes straight to it
   r.cells.perItem:SetMoney(d.perItem, true)
   setColor(r.cells.perItem, C.text)
-  r.cells.margin:SetText(("%d%%"):format(math.floor(d.margin + 0.5)))
-  setColor(r.cells.margin, C.text)
+  -- its price over 7 days: a flip on a falling price is flagged in orange
+  if d.c7 then
+    r.cells.trend:SetText(("%s%d%%"):format(d.c7 >= 0 and "+" or "", math.floor(d.c7 + (d.c7 >= 0 and 0.5 or -0.5))))
+    setColor(r.cells.trend, (d.kind == "Flip" and d.c7 <= D.FALLING) and C.down or FI.ChangeColor(d.c7))
+  else
+    r.cells.trend:SetText("-")
+    setColor(r.cells.trend, C.muted)
+  end
   -- disenchant deals capped by how fast the mats sell: counted / listed, in orange
   if d.qtyKnown and d.listed and d.listed > d.units then
     r.cells.units:SetText(FI.Number(d.units) .. "/" .. FI.Number(d.listed))
@@ -220,6 +242,9 @@ local function updateRow(r, i)
   r.cells.profit:SetMoney(d.profit, true)
   setColor(r.cells.profit, C.up)
   r.cells.sold:SetText(d.soldPerDay and perDay(d.soldPerDay) or "-")
+  -- sales picking up (green) or drying up (red), last 3 days against the week before
+  local v = d.volTrend
+  setColor(r.cells.sold, not v and C.text or v >= 1.25 and C.up or v <= 0.8 and C.down or C.text)
 end
 
 function D:Build(parent)
@@ -228,28 +253,30 @@ function D:Build(parent)
   self.frame = tab
   self.rows = {}
 
-  local kinds = W.Dropdown(tab, { { "All deals", "All" }, "Rare", "Flip", "Vendor", "Disenchant" }, function(v) D.kind = v; D:Refresh() end, 130, "Type")
+  -- Deals | Resets (UI/Resets.lua): the deals live in their own frame
+  local views = W.Choice(tab, { "Deals", "Resets" }, "seg", function(v) D.view = v; D:Refresh() end, 26)
+  views:SetPoint("TOPLEFT", 16, -16)
+  views:Select(self.view)
+  self.viewChoice = views
+  local outer = tab
+  tab = CreateFrame("Frame", nil, outer)
+  tab:SetAllPoints()
+  self.dealsFrame = tab
+
+  local kinds = W.Dropdown(tab, { { "All deals", "All" }, "Rare", "Flip", "Vendor", "Disenchant" }, function(v) D.kind = v; D:Refresh() end, 120, "Type")
   self.kindChoice = kinds
-  kinds:SetPoint("TOPLEFT", 16, -16)
+  kinds:SetPoint("LEFT", views, "RIGHT", 20, 0)
   kinds:Select(self.kind)
 
-  local search = W.EditBox(tab, 220, "Search deals")
+  local search = W.EditBox(tab, 160, "Search deals")
   search:SetPoint("TOPRIGHT", -16, -16)
-  local liquid = W.Button(tab, "Sells daily", nil, 26, "pill")
-  liquid:SetPoint("RIGHT", search, "LEFT", -10, 0)
-  liquid:SetScript("OnClick", function(self) D.liquid = not D.liquid; self:SetSelected(D.liquid); D:Refresh() end)
-  liquid:SetScript("OnEnter", function(self)
-    self:Refresh()
-    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("Sells daily")
-    GameTooltip:AddLine("Only items with at least 1 estimated sale a day, so you can sell them again.", 0.82, 0.82, 0.82, true)
-    GameTooltip:AddLine("Disenchants: the AH takes the mats from at least 1 item a day.", 0.82, 0.82, 0.82, true)
-    GameTooltip:Show()
-  end)
-  liquid:SetScript("OnLeave", function(self) self:Refresh(); GameTooltip_Hide() end)
+  -- how many must sell a day (est.): thin items are hard to judge and to sell again
+  local sold = W.Dropdown(tab, { "Any", "1+", "5+", "20+", "50+" }, function(v) D.minSold = v; D:Refresh() end, 64, "Sold/day")
+  sold:SetPoint("RIGHT", search, "LEFT", -12, 0)
+  sold:Select(self.minSold)
 
-  local disc = W.Dropdown(tab, { "5%", "10%", "20%", "50%" }, function(v) D.margin = v; D:Refresh() end, 80, "Minimum margin")
-  disc:SetPoint("LEFT", kinds, "RIGHT", 24, 0)
+  local disc = W.Dropdown(tab, { "5%", "10%", "20%", "50%" }, function(v) D.margin = v; D:Refresh() end, 70, "Min margin")
+  disc:SetPoint("LEFT", kinds, "RIGHT", 16, 0)
   disc:Select(self.margin)
   search:HookScript("OnTextChanged", function(self)
     D.search = self:GetText():lower()
@@ -282,12 +309,18 @@ function D:Build(parent)
   self.footer:SetPoint("BOTTOMLEFT", 12, 8)
   self.footer:SetPoint("RIGHT", -12, 0)
 
-  tab.Refresh = function() D:Refresh() end
-  return tab
+  self:BuildResets(outer)
+  outer.Refresh = function() D:Refresh() end
+  return outer
 end
 
 function D:Refresh()
   if not self.frame then return end
+  local resets = self.view == "Resets"
+  self.viewChoice:Select(self.view)
+  self.dealsFrame:SetShown(not resets)
+  self.resetsFrame:SetShown(resets)
+  if resets then return self:RefreshResets() end
   if self.kindChoice then self.kindChoice:Select(self.kind) end
   -- Deals are found once per scan (in the background); here we only filter them
   local raw = FI.Deals:Latest()
@@ -317,7 +350,8 @@ function D:Refresh()
   local rows, total = {}, 0
   for _, d in ipairs(all) do
     local ok = self.kind == "All" or d.kind == self.kind
-    if ok and self.liquid then ok = d.soldPerDay and d.soldPerDay >= 1 end
+    local floor = MIN_SOLD[self.minSold] or 0
+    if ok and floor > 0 then ok = d.soldPerDay and d.soldPerDay >= floor end
     if ok and self.search ~= "" then ok = d.name:lower():find(self.search, 1, true) ~= nil end
     if ok then
       rows[#rows + 1] = d
@@ -328,7 +362,7 @@ function D:Refresh()
   W.SortRows(rows, st.sort, st.dir, SORT_GET[st.sort])
   self.rows = rows
   for k, col in pairs(MONEY) do col:Fit(rows, k) end
-  local fkey = self.kind .. self.margin .. tostring(self.liquid) .. self.search .. st.sort .. st.dir
+  local fkey = self.kind .. self.margin .. self.minSold .. self.search .. st.sort .. st.dir
   if fkey ~= self.lastFilter then self.list.offset = 0; self.lastFilter = fkey end
   self.list:SetCount(#rows)
 

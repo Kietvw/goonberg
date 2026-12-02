@@ -205,7 +205,60 @@ function D:ComputeResults(itemID)
   else
     r = { { NEXUS, 1, level >= 56 and 1.5 or 1 } }
   end
-  return blend(r, FI.db and FI.db.deYields and FI.db.deYields[b.key]), true
+  local yields = FI.db and FI.db.deYields
+  r = blend(r, yields and yields[b.key])
+  -- at an Arcane Salvager (Options): more materials, by the boost measured on your own
+  -- disenchants there, then refined by that kind of gear's own Salvager disenchants
+  if FI.settings and FI.settings.deSalvager then
+    local boost = self:SalvagerBoost()
+    if boost then
+      local scaled = {}
+      for i, x in ipairs(r) do scaled[i] = { x[1], x[2], x[3] * boost } end
+      r = blend(scaled, yields and yields[b.key .. "|S"])
+    end
+  end
+  return r, true
+end
+
+-- ---------------------------------------------------------------------------
+-- Arcane Salvager (WoW Forever): a campsite station for "more efficient disenchanting".
+-- Nobody has published how much more, so Goonberg measures it: disenchants done at one
+-- are kept apart (row key .. "|S"), each with what a normal one of that item gives on
+-- average; the boost is what they got over that. Recorded always; only used for
+-- disenchant values when you turn it on in Options (you disenchant there).
+-- ---------------------------------------------------------------------------
+D.SALVAGER_MIN = 20 -- disenchants at a Salvager before its boost is shown and used
+
+-- At a Salvager now? Its aura (any with "Salvager" in its name), or /goon salvager here
+function D:AtSalvager()
+  if FI.db and FI.db.salvagerUntil and time() < FI.db.salvagerUntil then return true end
+  for i = 1, 40 do
+    local name
+    if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+      local a = C_UnitAuras.GetAuraDataByIndex("player", i, "HELPFUL")
+      name = a and a.name
+    elseif UnitBuff then
+      name = UnitBuff("player", i)
+    end
+    if not name then break end
+    if name:find("Salvager") then return true end
+  end
+  return false
+end
+
+---The boost measured at a Salvager (1.3 = 30% more materials), or nil before SALVAGER_MIN
+---@return number? boost
+---@return integer n   disenchants at a Salvager
+function D:SalvagerBoost()
+  local got, expected, n = 0, 0, 0
+  for key, row in pairs(FI.db and FI.db.deYields or {}) do
+    if key:sub(-2) == "|S" and row.e then
+      n, expected = n + row.n, expected + row.e
+      for _, s in pairs(row.out) do got = got + s.q end
+    end
+  end
+  if n < self.SALVAGER_MIN or expected <= 0 then return nil, n end
+  return got / expected, n
 end
 
 -- How many of your own disenchants back an item's numbers (0 = the table alone)
@@ -418,12 +471,14 @@ end
 -- (account-wide: disenchanting works the same on every realm)
 ---@param key string  GT.DEBand.key
 ---@param got table<integer, integer>  material itemID -> quantity
-function D:Record(key, got)
+function D:Record(key, got, expected)
   if not FI.db or not next(got) then return end
   FI.db.deYields = FI.db.deYields or {}
   local row = FI.db.deYields[key] or { n = 0, out = {} }
   FI.db.deYields[key] = row
   row.n = row.n + 1
+  -- (Salvager rows: materials a normal disenchant of these items gives, on average)
+  if expected then row.e = (row.e or 0) + expected end
   for id, q in pairs(got) do
     local s = row.out[id] or { h = 0, q = 0 }
     row.out[id] = s
@@ -435,7 +490,7 @@ end
 
 local current -- the disenchant whose materials are arriving: { key, got, t }
 local function finishCurrent()
-  if current then D:Record(current.key, current.got) end
+  if current then D:Record(current.key, current.got, current.expected) end
   current = nil
 end
 
@@ -447,6 +502,16 @@ FI:On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
     local b = D:Band(target.id)
     if b then
       local mine = { key = b.key, got = {}, t = GetTime() }
+      -- at an Arcane Salvager: kept apart, with what a normal disenchant gives
+      if D:AtSalvager() then
+        local was = FI.settings.deSalvager
+        FI.settings.deSalvager = false
+        local base = D:ComputeResults(target.id)
+        FI.settings.deSalvager = was
+        local e = 0
+        for _, x in ipairs(base or {}) do e = e + x[2] * x[3] end
+        mine.key, mine.expected = b.key .. "|S", e
+      end
       current = mine
       C_Timer.After(LOOT_WINDOW, function() if current == mine then finishCurrent() end end)
     end

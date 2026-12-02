@@ -175,7 +175,7 @@ local function buildCenter(tab)
   tab.watchBtn = watchBtn
 
   -- Chart | Profile (UI/Profile.lua)
-  local views = W.Choice(center, { "Chart", "Profile" }, nil, function(v) T.view = v; T:Refresh() end, 26)
+  local views = W.Choice(center, { "Chart", "Profile" }, "seg", function(v) T.view = v; T:Refresh() end, 26)
   -- (on the "past 7 days" line, so the item's name keeps the title row)
   views:SetPoint("TOPRIGHT", -PAD, -64)
   views:Select(T.view)

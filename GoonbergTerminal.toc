@@ -2,7 +2,7 @@
 ## Title: Goonberg Terminal
 ## Notes: A trading terminal for the Auction House: price history, market depth, alerts and a market overview.
 ## Author: Goonberg Terminal
-## Version: 0.50.2
+## Version: 0.51.0
 ## X-License: GPL-2.0
 ## Category: Auction
 ## IconTexture: Interface\AddOns\GoonbergTerminal\Textures\Icon
@@ -14,6 +14,7 @@ Core.lua
 History.lua
 Markets.lua
 Suffix.lua
+Resets.lua
 Scanner.lua
 Alerts.lua
 Disenchant\NoDE.lua
@@ -42,6 +43,7 @@ UI\ChartView.lua
 UI\Chart.lua
 UI\Profile.lua
 UI\Deals.lua
+UI\Resets.lua
 UI\Lab.lua
 UI\Loot.lua
 UI\Overview.lua

@@ -407,6 +407,7 @@ end
 ---@field buyMinQty number   the smallest listing the quick-buy key takes (/goon quant); 1 takes any
 ---@field guildSync boolean?
 ---@field importAuctionator boolean?
+---@field deSalvager boolean?  Disenchant.lua: values count the Arcane Salvager's measured boost
 ---@field tsm boolean?   TSM.lua: false turns TradeSkillMaster prices off
 ---@field tsmSource string?   TSM.lua: the TSM price used (default DBMarket)
 ---@field pack boolean?         daily Blizzard prices (nil = on)
@@ -615,6 +616,7 @@ local help = {
   "/goon overview  |  /goon chart <item>  |  /goon pnl",
   "/goon deals  - listings under what they're worth  |  /goon deals alert 10 | alert on|off",
   "/goon des <item>  - the item's profile page  |  /goon lab - test trading strategies on past prices",
+  "/goon salvager  - the Arcane Salvager's measured disenchanting boost | on|off (use it for values) | here",
   "/goon rare  - rare finds  |  /goon rare 30 (percent)  |  rare min 10 (gold)  |  rare days 4  |  rare on|off",
   "/goon2 (or /goon craft)  - crafting profit for your professions",
   "/goon scan  - full Auction House scan (AH must be open)",
@@ -762,6 +764,24 @@ SlashCmdList.GOONBERG = function(msg)
     if rest ~= "" and not id then return FI:Print("Couldn't find that item. Shift-click it into the command, or scan the AH first.") end
     FI.ChartTab.view = "Profile"
     FI.UI:ShowItem(id)
+  elseif cmd == "salvager" then
+    local D, arg = FI.Disenchant, (rest or ""):lower()
+    if arg == "on" or arg == "off" then
+      FI.settings.deSalvager = arg == "on"
+      D:ForgetCache()
+      FI:Print("Disenchant values %s.", arg == "on" and "now count the Arcane Salvager's boost (once measured)" or "are for normal disenchanting")
+    elseif arg == "here" then
+      FI.db.salvagerUntil = time() + 15 * 60
+      FI:Print("Counting your disenchants in the next 15 minutes as at an Arcane Salvager.")
+    end
+    local boost, n = D:SalvagerBoost()
+    if boost then
+      FI:Print("Arcane Salvager: %+d%% materials, from %d of your disenchants there. Used for values: %s.",
+        math.floor((boost - 1) * 100 + 0.5), n, FI.settings.deSalvager and "yes" or "no (/goon salvager on)")
+    else
+      FI:Print("Arcane Salvager: %d of %d disenchants there measured so far. Disenchant at one and Goonberg works out its boost.%s",
+        n, D.SALVAGER_MIN, D:AtSalvager() and "" or " (Not at one now; if it isn't noticed, /goon salvager here.)")
+    end
   elseif cmd == "lab" then
     FI.UI:Show("lab")
   elseif cmd == "scan" then

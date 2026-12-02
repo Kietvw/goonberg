@@ -81,6 +81,26 @@ function H.Spike(h, i)
   return m > hi * SPIKE or m * SPIKE < lo
 end
 
+-- Are sales rising or falling? Est. sold per watched hour over the last 3 days against
+-- the 7 days before them (1 = steady, 2 = twice as many). nil without scans in both.
+function H.VolumeTrend(it, now)
+  local h = it and it.h
+  if not h then return nil end
+  local soldA, watchA, soldB, watchB = 0, 0, 0, 0
+  local split, from = now - 3 * DAY, now - 10 * DAY
+  for i = #h - STRIDE + 1, STRIDE + 1, -STRIDE do
+    local t = h[i]
+    if t < from then break end
+    local gap = t - h[i - STRIDE]
+    if gap <= 12 * 3600 then
+      if t >= split then soldA, watchA = soldA + H.SoldAt(h, i), watchA + gap
+      else soldB, watchB = soldB + H.SoldAt(h, i), watchB + gap end
+    end
+  end
+  if watchA < 6 * 3600 or watchB < 12 * 3600 or soldB <= 0 then return nil end
+  return (soldA / watchA) / (soldB / watchB)
+end
+
 -- Market price: average unit price of the cheapest 15% of units listed (at least 1).
 -- Steadier than the single lowest listing, which one troll posting can swing.
 -- `pairs` is a sorted flat array: unitPrice, count, unitPrice, count...
@@ -756,6 +776,17 @@ end
 ---@param it GT.Item
 ---@param now integer
 ---@return number? copper
+-- Its price lately: the median of its daily prices over the last `days` (3 by default)
+function H.RecentValue(it, now, days)
+  if not it or not it.h then return nil end
+  local list = dailyValues(it, now, days or 3)
+  if #list == 0 then return nil end
+  local v = {}
+  for i, e in ipairs(list) do v[i] = e.value end
+  table.sort(v)
+  return v[math.floor((#v + 1) / 2)]
+end
+
 function H.FairValue(it, now)
   local h = it.h
   if not h then return nil end

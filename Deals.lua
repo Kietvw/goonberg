@@ -40,6 +40,8 @@ DL.DE_SELL_DAYS = 2          -- count only as many as the materials' AH sales co
 ---@field suffixName string?  its full name ("Bloodwoven Wraps of the Owl")
 ---@field name string?       set when the search finishes
 ---@field soldPerDay number?
+---@field c7 number?        its price change over 7 days, %
+---@field volTrend number?  sales over the last 3 days against the week before (1 = steady)
 ---@field relist number?     Flip and Rare: the price to relist at
 ---@field typicalLow number? Rare
 ---@field days integer?      Rare
@@ -293,6 +295,12 @@ local function finish(d, now)
   else
     local it = FI:Realm().items[d.id]
     d.soldPerDay = it and FI.History.Stats(it, now).soldPerDay
+  end
+  -- which way it's heading: its price over 7 days, and its sales (Deals tab columns)
+  local it = FI:Realm().items[d.id]
+  if it then
+    d.c7 = FI.History.Stats(it, now).c7
+    d.volTrend = FI.History.VolumeTrend(it, now)
   end
   d.name, d.loading = FI:ItemName(d.id)
   if d.suffixName then d.name = d.suffixName end

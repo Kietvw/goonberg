@@ -122,7 +122,7 @@ local function startFinish()
   S.acc = nil
   local job = { realm = realm, market = market, now = time(), lastScan = realm.lastScan, acc = acc,
     sacc = S.sacc or {}, snames = S.snames or {},
-    ids = {}, gone = {}, prev = {}, i = 0, auctions = 0, phase = "record" }
+    ids = {}, gone = {}, prev = {}, i = 0, auctions = 0, phase = "record", resets = {} }
   local lately = 0 -- (saved data from before fullItems existed)
   for itemID, it in pairs(realm.items) do
     if it.seen and (it.qty or 0) > 0 then
@@ -160,6 +160,8 @@ local function recordItem(job, itemID)
   -- its price in the previous scan, for the Goonberg Index
   local it = job.realm.items[itemID]
   if it and it.mkt and it.seen == job.lastScan then job.prev[itemID] = it.mkt end
+  -- could it be bought out and relisted higher? (Resets.lua; judged on its history before this scan)
+  FI.Resets.Consider(job, itemID, flat)
   H.Record(job.realm, itemID, job.now, H.MarketPrice(flat, qty), flat[1], qty, k, H.Depth(flat, 10))
   job.auctions = job.auctions + k
 end
@@ -199,6 +201,7 @@ local function finishStep()
   local now = job.now
   -- each random suffix's own prices (Suffix.lua); a cut-off scan doesn't mark any gone
   FI.Suffix:Save(realm, job.sacc, job.snames, now, not job.cutOff)
+  if not job.cutOff then FI.Resets.Save(job) end
   S.sacc, S.snames = nil, nil
   realm.lastScan = now
   realm.scans = (realm.scans or 0) + 1

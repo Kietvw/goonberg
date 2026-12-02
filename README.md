@@ -62,9 +62,13 @@ Listings in the latest scan you can buy and make money on:
 
 **Gear with random suffixes** ("of the Owl", "of the Monkey"...) is priced suffix by suffix: each full scan keeps every suffix's own listings and daily price. A flip on suffixed gear is judged only against that suffix's usual price (its 14-day median, once it's been listed on 3+ days), shows the suffix in its name, and counts only that suffix's listings. Suffixes Goonberg hasn't seen long enough get no flip, and suffixed gear gets no rare finds. Tooltips show the hovered suffix's own market price ("Market of the Owl"), or say "(any suffix)" when that suffix hasn't been seen yet. Only your own full scans record suffixes; guild sync doesn't carry them.
 
-Each deal shows **Buy at** (the cheapest listing), **Sell for** (what you'd get per item: after the 5% AH cut when you relist on the AH, or the full price from a vendor), **profit per item**, **margin** (profit ÷ what you pay), how many **units** are listed under the deal price and the **total** profit on all of them, plus how fast it sells.
+Each deal shows **Buy at** (the cheapest listing), **Sell for** (what you'd get per item: after the 5% AH cut when you relist on the AH, or the full price from a vendor), **profit per item**, its **7d price** (orange on a flip whose price fell 15%+ this week: maybe a falling price, not a bargain), how many **units** are listed under the deal price and the **total** profit on all of them, plus how fast it sells (green when sales are picking up, red when they're slowing). Hover for the margin and the full math.
 
-Pick a minimum margin of **5%, 10%, 20% or 50%** after the AH cut (5% shows everything worth doing). Turn on **Sells daily** to skip things nobody buys. Sort by total, per item, margin or sales. **Click** a deal to search for it on the open Auction House, **right-click** for its chart, hover for the full math.
+Pick a minimum margin of **5%, 10%, 20% or 50%** after the AH cut (5% shows everything worth doing). Set **Sold/day** to 1+, 5+, 20+ or 50+ to skip thin items that are hard to judge and to sell again. Sort by total, per item, margin or sales. **Click** a deal to search for it on the open Auction House, **right-click** for its chart, hover for the full math.
+
+**Resets** (the Deals tab's second view): thin markets you could buy out and relist higher, found during each full scan from every listing. Goonberg buys (on paper) everything under 80% of the item's usual price (its 14-day price, or its last 3 days' if lower, so a crash doesn't look like a bargain), relists at that price or just under the cheapest listing left, and shows the **cost**, **profit if every unit sells** after the 5% cut, and how many **days** they'd take to sell back. Limit what you spend and how long you'd wait. Est. sold counts cancelled and expired listings, so selling back can take longer than shown; others may relist cheap.
+
+**Arcane Salvager:** WoW Forever's enchanting station gives "more efficient disenchanting", but nobody has published how much. Goonberg measures it: disenchants done at one (noticed from its buff, or `/goon salvager here`) are kept apart from normal ones, and after 20 of them `/goon salvager` shows the boost. Turn on **I disenchant at an Arcane Salvager** in Options and disenchant values use it.
 
 After every live scan you get a pop-up when new deals with a 10%+ margin add up to 5g or more (change it with `/goon deals alert 10`).
 
@@ -161,6 +165,7 @@ Every command starts with `/goon` (or `/goonberg`). Wherever a command takes an 
 | `/goon chart <item>` | Price chart for an item |
 | `/goon des <item>` | The item's profile page |
 | `/goon lab` | Strategy Lab: test trading ideas on past prices |
+| `/goon salvager` | The Arcane Salvager's measured disenchanting boost (`on`/`off` to use it for values, `here` if its buff isn't noticed) |
 | `/goon2` or `/goon craft` | Crafting profit for your professions |
 | `/goon pnl` | Your profit and loss card |
 | `/goon ledger` | The ledger you share with a partner |
