@@ -159,7 +159,7 @@ function UI:Build()
   elseif f.SetMinResize then
     f:SetMinResize(self.MIN_W, self.MIN_H)
   end
-  f:SetFrameStrata("HIGH")
+  f:SetFrameStrata("MEDIUM")
   f:SetToplevel(true)
   f:SetClampedToScreen(true)
   f:SetMovable(true)
