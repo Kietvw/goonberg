@@ -1006,19 +1006,38 @@ A.SOLD_ALL = patterns(_G.ERR_AUCTION_SOLD_S, "A buyer has been found for your au
 A.EXPIRED_ALL = patterns(_G.ERR_AUCTION_EXPIRED_S, "Your auction of %s has expired.")
 A.SOLD, A.EXPIRED = A.SOLD_ALL[1], A.EXPIRED_ALL[1]
 
+local function isSecret(v)
+  return issecretvalue and issecretvalue(v)
+end
+
 -- the item name in one of the game's sentences (colour codes, links and stray spaces aside)
 local function clean(msg)
+  if type(msg) ~= "string" or isSecret(msg) then
+    return msg
+  end
   return (msg:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h%[?(.-)%]?|h", "%1")
     :gsub("^%s+", ""):gsub("%s+$", ""))
 end
+
 local function matchAny(msg, list)
+  if type(msg) ~= "string" or isSecret(msg) then
+    return nil
+  end
   for _, p in ipairs(list) do
     local name = msg:match(p)
     if name then return name end
   end
 end
-function A.SoldName(msg) return matchAny(clean(msg), A.SOLD_ALL) end
-function A.ExpiredName(msg) return matchAny(clean(msg), A.EXPIRED_ALL) end
+
+function A.SoldName(msg)
+  if type(msg) ~= "string" or isSecret(msg) then return nil end
+  return matchAny(clean(msg), A.SOLD_ALL)
+end
+
+function A.ExpiredName(msg)
+  if type(msg) ~= "string" or isSecret(msg) then return nil end
+  return matchAny(clean(msg), A.EXPIRED_ALL)
+end
 
 -- Every line printed in every chat window comes past here (the combat log too), and
 -- nearly none is an auction notice. Each sentence's longest plain stretch of words
@@ -1063,7 +1082,7 @@ end
 -- Records a sold or expired notice once. Returns the line to show instead of the
 -- game's for a sale (nil for anything else).
 function A:HandleLine(msg, source)
-  if not FI.Readable(msg) or not FI.db then return nil end -- (secret lines: see FI.Readable)
+  if not FI.Readable(msg) or not FI.db or FI:InInstance() then return nil end -- (secret lines: see FI.Readable)
   if not mayBeNotice(msg) then return nil end
   local sold = A.SoldName(msg)
   local expired = not sold and A.ExpiredName(msg)
@@ -1139,7 +1158,7 @@ function A:HookChatFrames()
       hooked[cf] = true
       local source = "print:" .. i
       hooksecurefunc(cf, "AddMessage", function(frame, msg, ...)
-        if echoing or not FI.db or not FI.Readable(msg) then return end
+        if echoing or not FI.db or not FI.Readable(msg) or FI:InInstance() then return end
         -- (most lines stop here: plain-text checks, no patterns, no pcall)
         if not mayBeNotice(msg) and not FI.settings.salesDebug then return end
         pcall(printed, frame, msg, source, ...)

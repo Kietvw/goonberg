@@ -214,7 +214,7 @@ if ChatFrame_AddMessageEventFilter then
   -- start prints dozens). Lines we can't read pass untouched, and so does any line
   -- our check fails on.
   ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, msg)
-    if not FI.Readable(msg) then return false end
+    if not FI.Readable(msg) or FI:InInstance() then return false end
     local ok, hide = pcall(ownWhisperNotice, msg)
     return ok and hide == true
   end)
