@@ -1,5 +1,12 @@
 # Goonberg Terminal
 
+## 0.51.1 - Lua errors on WoW Forever
+
+- **Errors at every vendor** (`Crafting.lua:108`): WoW Forever is a modern client without `GetMerchantItemInfo`. Vendor prices now come from `C_MerchantFrame.GetItemInfo`, so they're recorded again.
+- **Errors hovering other addons' buttons** (`Tooltip.lua:23`, e.g. NaowhForever_Professions' recipe list): the stack count only reads real numbers and labels now, and can't throw whatever another addon's buttons look like. Should anything in the tooltip ever fail, it's reported once a session instead of on every hover.
+- **Profile showed 0 held:** item counts use `C_Item.GetItemCount` on WoW Forever.
+- Disenchants are recognised by spell name with `C_Spell` too.
+- Checked every game function Goonberg calls against Blizzard's own WoW Forever 1.60.1 interface code: the rest exist there or are only used when they do.
 ## 0.51.0 - Resets, deal trends and the Arcane Salvager
 
 - **Resets** (Deals tab, second view): thin markets you could buy out and relist higher. Each full scan checks every item's listings: buy everything under 80% of its usual price (or its last 3 days' price, if lower), relist at that price or just under the cheapest listing left. Shows the cost, the profit if every unit sells, and how many days they'd take to sell back; limit what you spend and how long you'd wait.

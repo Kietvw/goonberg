@@ -263,7 +263,7 @@ end
 function A:AddPosted(id, q, buy, minBid, dep, stacks)
   if not id or not q then return end
   local name = FI:ItemName(id)
-  if not name and GetItemInfo then name = GetItemInfo(id) end
+  if not name then name = FI.GetItemInfo(id) end
   if not name then return end
   local market = FI.ahMarket or "home"
   local d = self:Data()

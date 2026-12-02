@@ -287,8 +287,8 @@ function T:DrawProfile(id)
   local y = prof.you
   y:Clear()
   if id then
-    local bags = GetItemCount and GetItemCount(id) or 0
-    local all = GetItemCount and GetItemCount(id, true) or bags
+    local bags = FI.GetItemCount(id) or 0
+    local all = FI.GetItemCount(id, true) or bags
     y:Set(1, "In your bags", FI.Number(bags))
     y:Set(2, "In your bank", FI.Number(all - bags))
     y:Set(3, "Worth (market)", it and it.mkt and all > 0 and FI.Coins(it.mkt * all) or "-")

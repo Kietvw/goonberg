@@ -105,8 +105,17 @@ FI:On("MERCHANT_SHOW", function()
   if not GetMerchantNumItems then return end
   FI.db.vendor = FI.db.vendor or {}
   for i = 1, GetMerchantNumItems() do
-    local _, _, price, qty, available, _, _, extended = GetMerchantItemInfo(i)
-    local id = FI:ItemIDFromLink(GetMerchantItemLink(i))
+    -- WoW Forever (a modern client) has C_MerchantFrame.GetItemInfo, a table; the old
+    -- GetMerchantItemInfo is gone there (calling it was an error at every vendor)
+    local price, qty, available, extended
+    local info = C_MerchantFrame and C_MerchantFrame.GetItemInfo and C_MerchantFrame.GetItemInfo(i)
+    if info then
+      price, qty, available, extended = info.price, info.stackCount, info.numAvailable, info.hasExtendedCost
+    elseif GetMerchantItemInfo then
+      local _
+      _, _, price, qty, available, _, _, extended = GetMerchantItemInfo(i)
+    end
+    local id = GetMerchantItemLink and FI:ItemIDFromLink(GetMerchantItemLink(i))
     if id and price and price > 0 and not extended and available == -1 then
       FI.db.vendor[id] = math.floor(price / math.max(1, qty or 1) + 0.5)
     end

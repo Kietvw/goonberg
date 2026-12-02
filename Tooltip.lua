@@ -7,20 +7,27 @@ local function vendorPrice(itemID)
   return sell and sell > 0 and sell or nil
 end
 
--- How many are in the hovered stack, when the tooltip is for a bag slot
+-- How many are in the hovered stack, when the tooltip is for a bag slot. The owner
+-- can be any addon's button, with fields of any type under these names (a text label
+-- called "count", a function called "Count"...): only numbers and real labels are
+-- read, and nothing here may throw.
+local function readCount(owner)
+  if type(owner.count) == "number" then return owner.count end
+  if owner.GetBagID and owner.GetID and C_Container and C_Container.GetContainerItemInfo then
+    local info = C_Container.GetContainerItemInfo(owner:GetBagID(), owner:GetID())
+    if type(info) == "table" and type(info.stackCount) == "number" then return info.stackCount end
+  end
+  local label = owner.Count
+  if type(label) == "table" and type(label.GetText) == "function" then
+    return tonumber(label:GetText() or "")
+  end
+end
 local function stackCount(tooltip)
   local owner = tooltip.GetOwner and tooltip:GetOwner()
-  if not owner then return 1 end
-  local count
-  if owner.count then count = owner.count end
-  if not count and owner.GetBagID and owner.GetID and C_Container and C_Container.GetContainerItemInfo then
-    local ok, info = pcall(C_Container.GetContainerItemInfo, owner:GetBagID(), owner:GetID())
-    if ok and info then count = info.stackCount end
-  end
-  if not count and owner.Count and owner.Count.GetText then
-    count = tonumber(owner.Count:GetText() or "")
-  end
-  return (count and count > 1) and count or 1
+  if type(owner) ~= "table" then return 1 end
+  local ok, count = pcall(readCount, owner)
+  count = ok and tonumber(count) or nil
+  return (count and count > 1) and math.floor(count) or 1
 end
 
 -- The lines you can turn on and off (Options in the Goonberg window), in the order
@@ -188,16 +195,27 @@ local function itemFromTooltip(tooltip, data)
   return FI:ItemIDFromLink(link), link
 end
 
+-- This runs on every hover, with any addon's tooltip owners: a mistake here used to be
+-- an error on every hover (99 in one session). It's caught and reported once a session.
+local reported
+local function safeAdd(tooltip, data)
+  local ok, err = pcall(function() addLines(tooltip, itemFromTooltip(tooltip, data)) end)
+  if not ok and not reported then
+    reported = true
+    geterrorhandler()(err)
+  end
+end
+
 FI:On("PLAYER_LOGIN", function()
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
       if tooltip == GameTooltip or tooltip == ItemRefTooltip or tooltip == ShoppingTooltip1 then
-        addLines(tooltip, itemFromTooltip(tooltip, data))
+        safeAdd(tooltip, data)
       end
     end)
   else
     for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
-      tip:HookScript("OnTooltipSetItem", function(self) addLines(self, itemFromTooltip(self)) end)
+      tip:HookScript("OnTooltipSetItem", function(self) safeAdd(self) end)
     end
   end
 end)

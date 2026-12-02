@@ -46,6 +46,13 @@ FI.version = (GetMeta and GetMeta(ADDON, "Version")) or "dev"
 
 FI.GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 FI.GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+-- (WoW Forever is a modern client: these globals live in C_Item / C_Spell there)
+FI.GetItemCount = (C_Item and C_Item.GetItemCount) or GetItemCount or function() return 0 end
+function FI.SpellName(spellID)
+  if not spellID then return nil end
+  if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(spellID) end
+  return GetSpellInfo and (GetSpellInfo(spellID)) or nil
+end
 
 -- Text colors: the game's gold for headings, labels and what's selected; a warm off-white
 -- for values (pure white on black glares over a long session); greys for the rest. Green
