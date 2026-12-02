@@ -90,6 +90,9 @@ local function readLegacy(i)
   local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID = GetAuctionItemInfo("list", i)
   return count, buyout, itemID
 end
+-- an auction's link, for gear: its random suffix ("of the Owl") is only in the link
+local function linkReplicate(i) return C_AuctionHouse.GetReplicateItemLink and C_AuctionHouse.GetReplicateItemLink(i) end
+local function linkLegacy(i) return GetAuctionItemLink and GetAuctionItemLink("list", i) end
 
 local worker = CreateFrame("Frame")
 worker:Hide()
@@ -118,6 +121,7 @@ local function startFinish()
   local acc = S.acc
   S.acc = nil
   local job = { realm = realm, market = market, now = time(), lastScan = realm.lastScan, acc = acc,
+    sacc = S.sacc or {}, snames = S.snames or {},
     ids = {}, gone = {}, prev = {}, i = 0, auctions = 0, phase = "record" }
   local lately = 0 -- (saved data from before fullItems existed)
   for itemID, it in pairs(realm.items) do
@@ -193,6 +197,9 @@ local function finishStep()
   end
 
   local now = job.now
+  -- each random suffix's own prices (Suffix.lua); a cut-off scan doesn't mark any gone
+  FI.Suffix:Save(realm, job.sacc, job.snames, now, not job.cutOff)
+  S.sacc, S.snames = nil, nil
   realm.lastScan = now
   realm.scans = (realm.scans or 0) + 1
   -- (a cut-off scan barely lowers what the next one is measured against)
@@ -213,6 +220,9 @@ end
 
 local function step()
   local read = S.mode == "replicate" and readReplicate or readLegacy
+  local linkOf = S.mode == "replicate" and linkReplicate or linkLegacy
+  local SX = FI.Suffix
+  local sacc, snames = S.sacc, S.snames
   local acc = S.acc
   local total = S.total
   local n = S.done
@@ -225,8 +235,13 @@ local function step()
     if ok and type(itemID) == "number" and count and count > 0 and buyout and buyout > 0 then
       local e = acc[itemID]
       if not e then e = {}; acc[itemID] = e end
-      e[#e + 1] = math.floor(buyout / count + 0.5)
+      local unit = math.floor(buyout / count + 0.5)
+      e[#e + 1] = unit
       e[#e + 1] = count
+      if SX.CanHave(itemID) then
+        local okL, link = pcall(linkOf, n + offset)
+        if okL then SX.Read(sacc, snames, itemID, link, unit, count) end
+      end
     end
     if n % 200 == 0 and clock() > stopAt then break end
   end
@@ -250,6 +265,7 @@ local function begin(total)
   S.total = total or 0
   S.done = 0
   S.acc = {}
+  S.sacc, S.snames = {}, {}
   S.market = FI.ahMarket or FI.market -- which auction house this scan belongs to
   setState("processing")
   if S.total == 0 then

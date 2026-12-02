@@ -160,6 +160,9 @@ local function makeRow(parent)
       GameTooltip:AddLine(("|cff9e998fDisenchant deals need a %d%%+ margin and mats priced in the last day.|r")
         :format(FI.Deals.DE_MIN_MARGIN * 100), 1, 1, 1, true)
     end
+    if d.suffixName then
+      GameTooltip:AddLine("|cff9e998fPriced by this suffix's own 14-day price, not the other suffixes'.|r", 1, 1, 1, true)
+    end
     GameTooltip:AddLine(("|cff9e998fSeen %s.|r"):format(FI.Ago(d.seen)))
     if not d.qtyKnown then GameTooltip:AddLine("|cff9e998fFrom a guild scan: only the lowest price is known.|r") end
     GameTooltip:AddLine("|cff9e998fClick: find it on the AH. Right-click: chart. Shift-click: link.|r")
@@ -175,7 +178,10 @@ local function makeRow(parent)
     elseif button == "RightButton" then
       FI.UI:ShowItem(d.id)
     else
-      D:FindOnAH(d.id, true)
+      if D:FindOnAH(d.id, true) and d.suffixName then
+        -- the search shows every suffix: this deal is only the one
+        FI:Print("The deal is on |cffffd100%s|r only: other suffixes are priced differently.", d.suffixName)
+      end
     end
   end)
   return r
@@ -302,7 +308,10 @@ function D:Refresh()
   end
   -- names the game hadn't loaded when the deals were found
   for _, d in ipairs(raw) do
-    if d.loading then d.name, d.loading = FI:ItemName(d.id) end
+    if d.loading then
+      d.name, d.loading = FI:ItemName(d.id)
+      if d.suffixName then d.name = d.suffixName end
+    end
   end
   local all = FI.Deals:Filter(raw, MARGINS[self.margin] or 0.05)
   local rows, total = {}, 0

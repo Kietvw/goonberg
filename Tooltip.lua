@@ -39,12 +39,24 @@ FI.TOOLTIP_LINES = {
 -- A few clean lines: Vendor, Market, Disenchant (for the whole stack), the price of
 -- one on a stack, and your buy cap. The one that pays most is green. Hold Shift for
 -- the details.
-local function addLines(tooltip, itemID)
+local function addLines(tooltip, itemID, link)
   if not FI.db or not FI.settings.tooltip or not itemID then return end
   if tooltip.fiLastItem == itemID and tooltip.fiLastAdded == GetTime() then return end
   local realm = FI:Realm()
   local it = realm and FI:Item(itemID)
   local market = it and it.mkt
+  -- gear with random suffixes: this suffix's own price ("of the Owl"), not the mix of
+  -- every suffix; when this suffix hasn't been seen, say the price is for any suffix
+  local variants = realm and FI.Suffix:Variants(realm, itemID)
+  local suffix = variants and FI.Suffix.FromLink(link)
+  local variant = suffix and variants[suffix]
+  local marketLabel = "Market"
+  if variant then
+    market = variant.mkt
+    marketLabel = "Market |cff9e998f" .. (FI.Suffix:Label(itemID, variant) or "this suffix") .. "|r"
+  elseif variants then
+    marketLabel = "Market |cff9e998f(any suffix)|r"
+  end
   local vendor = vendorPrice(itemID)
   -- last known material prices, however old (the line says so when they're over a day)
   local de, deComplete, deParts = FI.Disenchant:Value(itemID, FI.Disenchant.LAST_KNOWN)
@@ -70,7 +82,7 @@ local function addLines(tooltip, itemID)
   end
   add("vendor", "Vendor", "vendor", vendor)
   if stack and vendor then add("vendorEach", "Vendor (ea)", "vendor", vendor, nil, true) end
-  add("market", "Market", "market", market)
+  add("market", marketLabel, "market", market)
   if stack and market then add("marketEach", "Market (ea)", "market", market, nil, true) end
   if tsm then
     local src = FI.TSM:Source()
@@ -93,7 +105,7 @@ local function addLines(tooltip, itemID)
 
   -- what each way actually pays you: the vendor pays in full, the AH pays what
   -- you'd sell for (cheapest listing or market, whichever is lower) minus its 5% cut
-  local sell = market and (FI.Crafting:SellPrice(itemID) or market)
+  local sell = market and (variant and market or FI.Crafting:SellPrice(itemID) or market)
   local net = {
     vendor = vendor,
     market = sell and sell * 0.95,
@@ -106,7 +118,9 @@ local function addLines(tooltip, itemID)
 
   -- header: name on the left, how fresh the price is on the right
   local age
-  if it and FI.Pack.Is(it) then
+  if variant then
+    age = "scanned " .. FI.Ago(variant.seen)
+  elseif it and FI.Pack.Is(it) then
     age = "Blizzard, " .. FI.Ago(it.packT)
   elseif it and it.imported and (not it.seen or it.imported > it.seen) then
     age = "Auctionator, " .. FI.Ago(it.imported)
@@ -132,7 +146,12 @@ local function addLines(tooltip, itemID)
     local function detail(label, value)
       tooltip:AddDoubleLine("   " .. label, value, soft[1], soft[2], soft[3], soft[1], soft[2], soft[3])
     end
-    if it and market and (on.market ~= false or on.marketEach ~= false) then
+    if variant and (on.market ~= false or on.marketEach ~= false) then
+      detail("Lowest now", (variant.qty or 0) > 0 and variant.min and FI.Coins(variant.min) or "none listed")
+      local usual = FI.Suffix:Value(variant, time())
+      if usual then detail("Usual (14 days)", FI.Coins(usual)) end
+      detail("Priced by this suffix only", "")
+    elseif it and market and (on.market ~= false or on.marketEach ~= false) then
       local st = FI.History.Stats(it, time())
       if st.min then detail("Lowest now", FI.Coins(st.min))
       elseif it.seen and it.seen == realm.lastScan and not FI.Pack.Is(it) then detail("Lowest now", "none listed") end
@@ -157,12 +176,16 @@ local function addLines(tooltip, itemID)
   tooltip:Show()
 end
 
+-- the item and its link (the link carries a random suffix)
 local function itemFromTooltip(tooltip, data)
-  if data and data.id then return data.id end
+  local link
   if tooltip.GetItem then
-    local _, link = tooltip:GetItem()
-    return FI:ItemIDFromLink(link)
+    local ok, _, l = pcall(tooltip.GetItem, tooltip)
+    if ok then link = l end
   end
+  if not link and data and type(data.hyperlink) == "string" then link = data.hyperlink end
+  if data and data.id then return data.id, link end
+  return FI:ItemIDFromLink(link), link
 end
 
 FI:On("PLAYER_LOGIN", function()

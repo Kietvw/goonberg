@@ -36,6 +36,8 @@ DL.DE_SELL_DAYS = 2          -- count only as many as the materials' AH sales co
 ---@field qtyKnown boolean   false for guild scans: only the lowest price is known
 ---@field levels number[]    the depth it was judged on: flat price, quantity pairs
 ---@field seen integer
+---@field suffix integer?     a random suffix: the deal is on that suffix only, judged by its own price
+---@field suffixName string?  its full name ("Bloodwoven Wraps of the Owl")
 ---@field name string?       set when the search finishes
 ---@field soldPerDay number?
 ---@field relist number?     Flip and Rare: the price to relist at
@@ -162,10 +164,13 @@ local function evaluate(id, it, now)
     end
   end
   local fair, lt = fairValue(id, it, now)
+  -- gear with random suffixes: its price mixes every suffix, so flips and rare finds
+  -- are judged per suffix further down, each against that suffix's own price
+  local variants = FI.Suffix:Variants(FI:Realm(), id)
 
   -- Rare find?
   local rarePct, rareMin, rareDays = DL:RareSettings()
-  if lt and lt.historical and lt.days >= rareDays and lt.historical >= rareMin
+  if not variants and lt and lt.historical and lt.days >= rareDays and lt.historical >= rareMin
     and isRare(it, lt, DL.realmDays or 0)
     and cheapest <= lt.historical * (1 - rarePct) and cheapest < lt.typicalLow then
     local relist = lt.historical
@@ -187,7 +192,7 @@ local function evaluate(id, it, now)
     end
   end
 
-  if fair and not best then
+  if fair and not best and not variants then
     -- Realistic relist price: fair value, unless other sellers are already listed
     -- below it (after the cheap ones you'd buy out). Then you'd have to undercut them.
     local relist = fair
@@ -202,6 +207,29 @@ local function evaluate(id, it, now)
     end
     consider("Flip", relist * (1 - CUT), fair)                     -- relist: AH takes 5%
     if best and best.kind == "Flip" then best.relist = relist end
+  end
+  if variants then
+    -- each suffix listed in this scan, against its own usual price (14-day median)
+    for suffix, v in pairs(variants) do
+      local vl = v.d
+      local vfair = vl and vl[1] and v.seen and now - v.seen <= DL.maxAge and FI.Suffix:Value(v, now)
+      if vfair then
+        local relist = vfair
+        local dealLine = vfair * (1 - CUT) / (1 + DL.FLOOR)
+        for i = 1, #vl, 2 do
+          if vl[i] >= dealLine then relist = math.min(vfair, vl[i] - 1); break end
+        end
+        local worth = relist * (1 - CUT)
+        local cutoff = cutoffFor(worth, DL.FLOOR)
+        if vl[1] < cutoff then
+          local units, profit = judge(vl, worth, cutoff)
+          if profit >= MIN_PROFIT and (not best or profit > best.profit) then
+            best = { kind = "Flip", worth = worth, ref = vfair, units = units, profit = profit, relist = relist,
+              suffix = suffix, suffixName = v.n, vPrice = vl[1], vLevels = vl, vSeen = v.seen }
+          end
+        end
+      end
+    end
   end
   local vendor = not (best and best.kind == "Rare") and vendorPrice(id)
   if vendor then consider("Vendor", vendor, vendor) end             -- NPC pays in full
@@ -222,6 +250,14 @@ local function evaluate(id, it, now)
   end
   if not best then return nil end
   best.id = id
+  local kindBefore = best.kind
+  if best.suffix and kindBefore == "Flip" then
+    -- one suffix's listings, not the whole item's
+    cheapest, levels, qtyKnown = best.vPrice, best.vLevels, true
+  else
+    best.suffix, best.suffixName = nil, nil
+  end
+  best.vPrice, best.vLevels, best.vSeen = nil, nil, nil
   best.price = cheapest
   best.discount = (best.ref - cheapest) / best.ref * 100
   best.perItem = best.worth - cheapest                    -- on the cheapest one
@@ -259,6 +295,7 @@ local function finish(d, now)
     d.soldPerDay = it and FI.History.Stats(it, now).soldPerDay
   end
   d.name, d.loading = FI:ItemName(d.id)
+  if d.suffixName then d.name = d.suffixName end
 end
 
 local function candidates(realm, now, maxAge)

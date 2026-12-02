@@ -1,5 +1,12 @@
 # Goonberg Terminal
 
+## 0.49.0 - Random suffixes
+
+- **Gear with random suffixes is priced suffix by suffix.** "Bloodwoven Wraps of the Owl" and "...of the Monkey" are one item to the game, but the suffix decides what it's worth, and Goonberg used to mix every suffix into one price. Now each full scan also keeps every suffix's own listings and daily price, and:
+  - **Deals** judge suffixed gear only against that suffix's usual price (its 14-day median, once listed on 3+ days), name the suffix, and count only its listings. A suffix seen too little gets no flip, and suffixed gear gets no rare finds or pop-ups, so a cheap bad suffix no longer looks like a bargain.
+  - **Tooltips** show the hovered suffix's own price ("Market of the Owl"; Shift: lowest now and its usual price), or "(any suffix)" until that suffix has been seen.
+  - Only your own full scans record suffixes (guild sync doesn't carry them yet). Suffixes not listed for 45 days are dropped.
+
 ## 0.48.0 - TradeSkillMaster prices
 
 - **TradeSkillMaster prices.** With TSM installed, tooltips show its market value beside Goonberg's, and crafting uses it for any material or crafted item Goonberg has no recent price for. Recipes using it say "TSM price", and the material shows "TSM". Your own and your guild's scans always come first. TSM's prices are only read in game: never saved or sent to anyone. `/goon tsm` picks which TSM price (DBMarket by default) or turns it off, and the TSM line can be hidden in Options.
