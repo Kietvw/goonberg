@@ -164,15 +164,6 @@ function L:RepairQuantity(inv, howMany)
   end
 end
 
--- trades saved before 0.25 that couldn't be repaired: their quantity is unknown
-function L:LegacyCount()
-  local n = 0
-  for _, e in ipairs(self:Data().entries) do
-    if not e.v and (e.k == "buy" or e.k == "sale") then n = n + 1 end
-  end
-  return n
-end
-
 -- ---------------------------------------------------------------------------
 -- Crafting: "You create: [item]" in chat. The recipe (from the Crafting tab's scan)
 -- says what went in; the P&L then moves the cost of those materials onto what you
@@ -497,7 +488,6 @@ FI:On("MAIL_SHOW", function() L:ReadInbox() end)
 -- and neither are purchases you haven't sold yet ("holding").
 function L:Summary(since)
   local d = self:Data()
-  local hideOld = FI.settings and FI.settings.pnlHideOld
   local s = { income = 0, fees = 0, spent = 0, sales = 0, buys = 0, items = {},
     farmed = 0, farmedSales = 0, holding = 0, holdingUnits = 0, flipOf = {} }
 
@@ -505,7 +495,7 @@ function L:Summary(since)
   -- the period: a sale this week can use stock bought last month
   local list = {}
   for _, e in ipairs(d.entries) do
-    if e.i and not (hideOld and not e.v and (e.k == "buy" or e.k == "sale")) then list[#list + 1] = e end
+    if e.i then list[#list + 1] = e end
   end
   local ORDER = { buy = 1, craft = 2, de = 2, use = 3, sale = 4, vendor = 4 }
   table.sort(list, function(x, y)

@@ -419,7 +419,6 @@ end
 ---@field rareMinGold integer?     copper
 ---@field rareMinDays integer?
 ---@field ownMats "free"|"market"|nil  how the P&L values your own materials
----@field pnlHideOld boolean?
 
 ---One realm and faction's market.
 ---@class GT.Realm
@@ -574,6 +573,7 @@ FI:On("ADDON_LOADED", function(_, name)
   fill(GoonbergTerminalDB, defaults)
   FI.db = GoonbergTerminalDB
   FI.settings = FI.db.settings
+  FI.settings.pnlHideOld = nil -- the "leave out trades from before 0.25" toggle is gone: they always count
 end)
 
 FI:On("PLAYER_LOGIN", function()

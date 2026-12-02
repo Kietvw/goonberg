@@ -1,5 +1,9 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **P&L:** the note about trades from before 0.25 is gone (it covered the Leaderboard button, and those trades are long past). They always count now; hover one in the trade list, or see Positions, for "quantity may be wrong".
+
 ## 0.50.1 - More accurate data
 
 A check of every tab against your real data, recomputed independently. Prices, changes, depth, crafting costs and the P&L all matched; these didn't:

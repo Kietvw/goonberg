@@ -131,7 +131,6 @@ local function hasFile(path)
   return GetFileIDFromPath(path) ~= nil
 end
 local GOLD_EDGE = "Interface\\DialogFrame\\UI-DialogBox-Gold-Border"
-local ALERT_ICON = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew"
 
 local function buildCard(tab)
   local card = W.Box(tab, C.side, C.gold)
@@ -378,38 +377,6 @@ function P:Build(parent)
     GameTooltip:Show()
   end)
   fresh:SetScript("OnLeave", GameTooltip_Hide)
-  -- trades saved before the quantity fix
-  -- an alert icon and a line of text, like the game's own warnings
-  local note = CreateFrame("Frame", nil, summary)
-  note:SetPoint("TOPLEFT", 200, -12)
-  note:SetHeight(30)
-  if hasFile(ALERT_ICON) then
-    note.icon = note:CreateTexture(nil, "ARTWORK")
-    note.icon:SetTexture(ALERT_ICON)
-  else
-    note.icon = W.Text(note, 16, C.down)
-    note.icon:SetText("!")
-  end
-  note.icon:SetSize(18, 18)
-  note.icon:SetPoint("LEFT", 0, 0)
-  note.text = W.Text(note, 11, C.text)
-  note.text:SetPoint("LEFT", note.icon, "RIGHT", 6, 0)
-  note.hide = W.Button(note, "Leave them out", nil, 22, "pill")
-  note.hide:SetPoint("LEFT", note.text, "RIGHT", 10, 0)
-  note.hide:SetScript("OnClick", function()
-    FI.settings.pnlHideOld = not FI.settings.pnlHideOld or nil
-    FI:Fire("FI_LEDGER_CHANGED")
-    P:Refresh()
-  end)
-  note.hide:HookScript("OnEnter", function(b)
-    GameTooltip:SetOwner(b, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("Trades saved before version 0.25")
-    GameTooltip:AddLine("Older versions read the wrong number from the AH mail, so these stacks were saved as 1 item. Their profit can be wrong. Mail still in your mailbox gets fixed automatically.", 0.82, 0.82, 0.82, true)
-    GameTooltip:AddLine("Leaving them out hides them from every P&L number (they aren't deleted; click again to bring them back).", 0.55, 0.58, 0.64, true)
-    GameTooltip:Show()
-  end)
-  note.hide:HookScript("OnLeave", GameTooltip_Hide)
-  self.oldNote = note
   self.positionsFrame = FI.PositionsView:Build(tab)
   self.boardFrame = FI.LeaderboardView:Build(tab)
   -- the card shrinks a little on narrow windows; the trade list takes the rest
@@ -523,17 +490,6 @@ function P:Refresh()
     return
   end
   self.periodChoice:Select(self.period)
-  local old = FI.Ledger:LegacyCount()
-  local note = self.oldNote
-  note:SetShown(old > 0)
-  if old > 0 then
-    note.text:SetText(FI.settings.pnlHideOld
-      and ("%d trade%s from before 0.25 left out (their quantities may be wrong)"):format(old, old == 1 and "" or "s")
-      or ("%d trade%s from before 0.25 may have the wrong quantity"):format(old, old == 1 and "" or "s"))
-    note.hide:SetLabel(FI.settings.pnlHideOld and "Show them" or "Leave them out")
-    note.hide:SetWidth(note.hide.label:GetStringWidth() + 24)
-    note:SetWidth(18 + 6 + note.text:GetStringWidth() + 10 + note.hide:GetWidth())
-  end
   local last = FI.Ledger:Data().lastInbox
   if last then
     local ago = time() - last
