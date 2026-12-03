@@ -21,6 +21,7 @@ release, a feed file) to be thrown away; and the addon itself stops using anythi
 28 days old. Snapshots are never stored: each one is boiled down to a price and a
 quantity per item (and, for the site, its lowest price and the previous snapshot's price).
 """
+import calendar
 import base64
 import datetime
 import email.utils
@@ -495,6 +496,12 @@ OUTLIER_DAYS = 7    # ...the usual price being the median of its last week of 6-
 OUTLIER_MIN_POINTS = 3
 
 
+# Until 2 December 2026 the collector kept one price a day, by an older rule; upgrade() set
+# each at its day's midday slot. Some are 10-20x under every 6-hour price since, so the feed
+# doesn't work out a change or a usual price from them. (They age out of the history anyway.)
+DAILY_UNTIL = calendar.timegm((2026, 12, 2, 12, 0, 0)) // SLOT
+
+
 def usual_price(entries, t):
     """The item's usual price: the median of its 6-hour slots of the last OUTLIER_DAYS
     days (the current slot not counted), or None with under OUTLIER_MIN_POINTS of them."""
@@ -606,6 +613,7 @@ def market_json(key, label, house, seed=None):
     hist = {}
     for item, text in house["hist"].items():
         hist[item] = [(int(d, 36), int(p, 36), int(q, 36)) for d, p, q in (e.split(",") for e in text.split(";")) if int(d, 36) >= first]
+    daily = {(item, d) for item, entries in hist.items() for d, _, _ in entries if d <= DAILY_UNTIL}
     filled = backfill(hist, seed, first)
     lows, prev = house.get("low") or {}, house.get("prev") or {}
     hour_ok = house.get("pt") and 1800 <= t - house["pt"] <= 2 * 3600
@@ -614,7 +622,7 @@ def market_json(key, label, house, seed=None):
         if p <= 0 or q <= 0:
             continue
         listed += q
-        h = hist.get(item, [])
+        h = [e for e in hist.get(item, []) if (item, e[0]) not in daily]
         # A price far from the item's usual one (a troll auction, or a few stragglers under
         # a wall selling out) is marked, and no change is worked out from or to it.
         usual = usual_price(h, t)
