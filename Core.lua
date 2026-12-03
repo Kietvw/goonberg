@@ -409,7 +409,6 @@ end
 ---@field deLearned table<integer, boolean>? found out in game: true = can be disenchanted, false = can't
 ---@field deYields table<string, {n: integer, out: table<integer, {h: integer, q: integer}>}>?  your disenchants by table row (GT.DEBand.key): n done, and per material how often it came (h) and how many in all (q)
 ---@field loot table?                        Loot.lua
----@field importSeen table<string, integer>   Import.lua: newest Auctionator day imported per item (created by the first import)
 ---@field lastImport integer?
 ---@field lastScanRequest integer?
 ---@field indexVersion integer?

@@ -1,5 +1,16 @@
 # Goonberg Terminal
 
+## 0.57.1 - Data fixes
+
+- **A scan is saved only to the auction house it was asked at.** Walk from Orgrimmar's AH to Booty Bay's (or close it) while a full scan is on its way and it was saved as the wrong market's prices. A scan the AH refused no longer starts the 15-minute wait either.
+- **Your auctions are never wiped by a bad read.** When the game hadn't loaded an item or didn't answer, the list Goonberg kept of your auctions could be replaced by a partial (or empty) one, so auctions looked sold or gone. It now keeps what it had and reads again later. On the modern AH each auction is matched by its own number, so a stack that sold in part keeps when it was posted and its deposit.
+- **Goonberg Data's prices follow the addon's rule:** the cheapest 15% stops at a jump over 1.5x, so one cheap listing under a wall no longer averages the wall into the pack's price.
+- **A sold-out item shows as sold out** when your scan that found none is newer than Goonberg Data's last count.
+- **The Strategy Lab can't see the future.** An odd day was judged against the whole period's median, so a crash later on decided which earlier days counted. Each day is now judged only against the two weeks before it. The Lab also tests items that only Goonberg Data has prices for.
+- **Auctionator imports are noted per market**, so a market you haven't imported into still gets its days, and a day is only marked done once it's actually added.
+- **Positions value what you hold at the market's own cut** (15% at Booty Bay, not always 5%).
+- Deposit estimates are worked out once instead of for every row (faster Deals, Resets and Lab).
+
 ## 0.57.0 - The Flight Path Casino
 
 - **The Flight Path Casino.** Take a flight path and a small banner offers the casino (Play opens it, X closes the banner): **Goon Slots** (three reels of AH icons; three Black Lotus pays 400x) and **Blackjack**, played for **Goon Chips**: play money only, never gold, nothing to buy or trade. 1,000 chips to start, saved between flights and logins; under 10 chips, reset to 1,000. The banner and the casino fold away when you land (a hand still on stands on what you have). Blackjack has **Solo** and a public **Table**: up to 5 Goonberg players at one table, wherever they are, each betting their own chips. Sounds from the game itself: the reels spin and clunk to a stop, wins jingle, big wins and blackjacks get the epic loot sound, and three Black Lotus plays the legendary one while the reels flash gold ("Casino sounds" in Options mutes them). Turn the casino off in Options or with `/goon casino off`; `/goon casino` opens it any time.

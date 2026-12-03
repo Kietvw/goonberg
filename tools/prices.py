@@ -142,20 +142,28 @@ def same_ruleset(x, ruleset):
 
 
 # --- one snapshot ------------------------------------------------------------------
+MARKET_JUMP = 1.5  # History.MARKET_JUMP
+
+
 def market_price(units):
     """units: [(unit price, quantity)]. The addon's own rule (History.MarketPrice): the
-    average unit price of the cheapest 15% of units, at least one."""
+    average unit price of the cheapest 15% of units, at least one, stopping at a price
+    jump over 1.5x (so one cheap listing under a wall doesn't average in the wall)."""
     units.sort()
     total = sum(q for _, q in units)
     want = max(1, math.ceil(total * 0.15))
     got = s = 0
+    last = None
     for p, q in units:
+        if got > 0 and p > last * MARKET_JUMP:
+            break
+        last = p
         take = min(q, want - got)
         s += p * take
         got += take
         if got >= want:
             break
-    return int(s / got + 0.5), total
+    return (int(s / got + 0.5) if got else 0), total
 
 
 def add_listings(listings, units):
@@ -165,7 +173,8 @@ def add_listings(listings, units):
         qty = a.get("quantity") or 1
         unit = a.get("unit_price") or (a.get("buyout") or 0) / qty  # a bid-only auction has no price
         if item and qty > 0 and unit > 0:
-            units.setdefault(int(item), []).append((unit, qty))
+            # whole copper, as the game lists them (a buyout split over a stack can leave a fraction)
+            units.setdefault(int(item), []).append((math.floor(unit + 0.5), qty))
 
 
 def snapshot(region, hid, token, since):
