@@ -1,5 +1,5 @@
 -- Goonberg Terminal: Goblin cards for the Flight Path Casino. Casino play earns Goon
--- Points; 100 points opens a case with one of 20 goblins in six rarities. Each card is
+-- Points; 500 points opens a case with one of 20 goblins in six rarities. Each card is
 -- the game's own 3D goblin model (UI/Goblins.lua draws them), saved with a mint ID.
 -- Cards and points are play items: no gold, nothing to buy with money.
 --
@@ -11,7 +11,7 @@ local _, FI = ...
 local GB = {}
 FI.Goblins = GB
 
-GB.CASE_PRICE = 100
+GB.CASE_PRICE = 500
 GB.SUPPLY = 10000          -- goblins that can ever be minted on a realm and faction (best known)
 GB.POINTS_PER_CHIPS = 10   -- 1 point for every 10 chips bet
 GB.JACKPOT_BONUS, GB.BLACKJACK_BONUS = 25, 5

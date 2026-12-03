@@ -13,7 +13,7 @@
 
 ## Unreleased
 
-- **Goblin cards in the Flight Path Casino.** A new **Goblins** tab: every bet earns **Goon Points** (1 per 10 chips, +25 for a slots jackpot, +5 for a blackjack). 100 points opens a case: a strip of cards spins and lands on one of **20 goblins** in six rarities (Basic, Uncommon, Rare, Epic, Legendary and a shining **Foil**). Cards show the game's own 3D goblin models.
+- **Goblin cards in the Flight Path Casino.** A new **Goblins** tab: every bet earns **Goon Points** (1 per 10 chips, +25 for a slots jackpot, +5 for a blackjack). 500 points opens a case: a strip of cards spins and lands on one of **20 goblins** in six rarities (Basic, Uncommon, Rare, Epic, Legendary and a shining **Foil**). Cards show the game's own 3D goblin models.
   - **Collection:** every goblin you own with its mint ID, sorted by rarity, newest or name; click one to see it up close and list it for sale.
   - **Market:** buy and sell goblins for points with everyone with Goonberg on your realm and faction, while you're both online. The card changes hands only when the seller's game confirms; your points are held until then and come back if it doesn't.
   - **Supply:** only 10,000 goblins can be minted per realm and faction. Games share their counts on the casino channel (a best-known total); when it's full, cases close and the Market is the only way to get one.
