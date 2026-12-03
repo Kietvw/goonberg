@@ -166,20 +166,38 @@ function A:Update(market, list, fresh)
   local now = time()
   local old = d.lists[market] or {}
   -- each auction read, and what we knew of it before. The modern list numbers every
-  -- auction: the same number is the same auction, whatever else changed (a stack that
-  -- sold in part, two identical stacks posted minutes apart).
-  local prevOf, byID, used = {}, {}, {}
-  for _, p in ipairs(old) do if p.aid then byID[p.aid] = p end end
+  -- auction, but a number isn't one line: a stack of commodities that sells in parts
+  -- (x20, then x46, then x85...) lists every sold part under the stack's number, next
+  -- to what's still up. So: first the same number AND the same line (size, price, sold
+  -- or not); then, for what's still up, the same number alone (part of it sold).
+  -- (Matching by number alone, every read took those parts for new sales and added
+  -- them to Mail on the way again: 0.57.1 to 0.59.1.)
+  local prevOf, used = {}, {}
+  local exact, live = {}, {}
+  for _, p in ipairs(old) do
+    if p.aid then
+      local k = p.aid .. "|" .. key(p) .. "|" .. (p.sold and "s" or "u")
+      exact[k] = exact[k] or {}
+      table.insert(exact[k], p)
+      if not p.sold then live[p.aid] = live[p.aid] or {}; table.insert(live[p.aid], p) end
+    end
+  end
   for _, e in ipairs(list) do
-    local p = e.aid and byID[e.aid]
-    if p then
-      byID[e.aid], used[p] = nil, true
-      if (e.q or 0) < (p.q or 0) then
-        -- part of it sold: the rest keeps when it was posted and ends, and the
-        -- deposit stays with what's still up
-        prevOf[e] = { posted = p.posted, expLo = p.expLo, expHi = p.expHi, dep = not e.sold and p.dep or nil }
-      else
-        prevOf[e] = p
+    local same = e.aid and exact[e.aid .. "|" .. key(e) .. "|" .. (e.sold and "s" or "u")]
+    local p = same and table.remove(same, 1)
+    if p then used[p] = true; prevOf[e] = p end
+  end
+  for _, e in ipairs(list) do
+    if not prevOf[e] and e.aid and not e.sold then
+      for i, p in ipairs(live[e.aid] or {}) do
+        if not used[p] and (e.q or 0) < (p.q or 0) then
+          -- part of it sold: the rest keeps when it was posted and ends, and the
+          -- deposit stays with what's still up
+          used[p] = true
+          table.remove(live[e.aid], i)
+          prevOf[e] = { posted = p.posted, expLo = p.expLo, expHi = p.expHi, dep = p.dep }
+          break
+        end
       end
     end
   end
@@ -203,7 +221,7 @@ function A:Update(market, list, fresh)
         local same = pool[key(e)] or {}
         for i, p in ipairs(same) do
           -- (two numbered auctions with different numbers are never the same one)
-          if not (e.aid and p.aid) and (pass == 2 or sameSold(e, p)) then
+          if not (e.aid and p.aid and e.aid ~= p.aid) and (pass == 2 or sameSold(e, p)) then
             prevOf[e] = table.remove(same, i)
             break
           end
@@ -217,7 +235,7 @@ function A:Update(market, list, fresh)
     if not prevOf[e] and not e.sold and (e.buy or 0) > 0 then
       for _, same in pairs(pool) do
         for i, p in ipairs(same) do
-          if not (e.aid and p.aid) and p.id == e.id and p.n == e.n and (p.q or 0) > (e.q or 0) and (p.buy or 0) > 0
+          if not (e.aid and p.aid and e.aid ~= p.aid) and p.id == e.id and p.n == e.n and (p.q or 0) > (e.q or 0) and (p.buy or 0) > 0
             and math.abs(unitPrice(p) - unitPrice(e)) < 0.5 then
             prevOf[e] = { expLo = p.expLo, expHi = p.expHi, posted = p.posted }
             table.remove(same, i)
@@ -262,7 +280,35 @@ function A:Update(market, list, fresh)
   end
   d.lists[market] = list
   d.seen[market] = now
+  A.DropDoubledMail(d, market, list, now)
   FI:Fire("FI_AUCTIONS_CHANGED")
+end
+
+-- The list is the truth about sales whose mail hasn't come yet: each sold line is one
+-- mail. Mail on the way holding more of a sale (same item, size and amount) than the
+-- list shows sold is doubled: 0.57.1 to 0.59.1 added the parts of a stack that sold
+-- in parts again on every read. The extras go (the oldest copy stays).
+function A.DropDoubledMail(d, market, list, now)
+  local listed = {}
+  for _, e in ipairs(list) do
+    if e.sold then
+      local k = (e.id or e.n) .. ":" .. (e.q or 0) .. ":" .. (grossOf(e) or 0)
+      listed[k] = (listed[k] or 0) + 1
+    end
+  end
+  local seenK, keep = {}, {}
+  for _, m in ipairs(d.incoming or {}) do
+    local drop = false
+    if not m.expired and not m.guess and (m.m or market) == market and (m.due or 0) > now then
+      local k = (m.id or m.n) .. ":" .. (m.q or 0) .. ":" .. (m.gross or 0)
+      if listed[k] then
+        seenK[k] = (seenK[k] or 0) + 1
+        drop = seenK[k] > listed[k]
+      end
+    end
+    if not drop then keep[#keep + 1] = m end
+  end
+  if #keep < #(d.incoming or {}) then d.incoming = keep end
 end
 
 -- Deposits. The game never lists what you paid to post, so we note it as you post
