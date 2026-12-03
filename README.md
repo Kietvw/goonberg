@@ -378,9 +378,9 @@ Setting up the bucket in the Cloudflare dashboard (R2 > the bucket > Settings):
 1. **Make it public through a custom domain:** Custom Domains > Connect Domain > `data.goonberg.io` (the zone must be on the same Cloudflare account). Leave the `r2.dev` address off.
 2. **CORS policy**, so the site can read it:
    ```json
-   [{"AllowedOrigins": ["https://goonberg.io", "http://localhost:8792"], "AllowedMethods": ["GET"], "AllowedHeaders": ["*"], "MaxAgeSeconds": 3600}]
+   [{"AllowedOrigins": ["https://goonberg.io", "https://www.goonberg.io", "http://localhost:8792"], "AllowedMethods": ["GET", "HEAD"], "AllowedHeaders": ["*"], "MaxAgeSeconds": 3600}]
    ```
-3. **Lifecycle rule:** delete objects 7 days after upload. Every live file is uploaded again each hour, so this only removes a feed that stopped being updated, well inside Blizzard's 30 days.
+3. **Lifecycle rules:** delete objects 7 days after upload, and abort unfinished multipart uploads after 1 day. Every live file is uploaded again each hour, so this only removes a feed that stopped being updated, well inside Blizzard's 30 days.
 
 The site then reads `https://data.goonberg.io/v1/markets.json` and the market files it lists. Each file is cached for at most a minute.
 
