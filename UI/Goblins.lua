@@ -165,7 +165,7 @@ function G:Build(parent)
   self.result = W.Text(open, 14, C.text)
   self.result:SetPoint("TOP", strip, "BOTTOM", 0, -10)
   self.result:SetJustifyH("CENTER")
-  local get = W.Button(open, ("Get Goblin  ·  %d points"):format(GB.CASE_PRICE), 190, 30, "gold")
+  local get = W.Button(open, ("Get Goblin  ·  %s chips"):format(FI.Number(GB.CASE_PRICE)), 200, 30, "gold")
   get:SetPoint("TOP", self.result, "BOTTOM", 0, -8)
   get:SetScript("OnClick", function() G:Spin() end)
   self.getBtn = get
@@ -178,7 +178,7 @@ function G:Build(parent)
   for _, r in ipairs(GB.RARITY) do
     parts[#parts + 1] = ("|cff%s%s|r %s%%"):format(hex(r.color), r.name, (tostring(r.odds / 10):gsub("%.0$", "")))
   end
-  odds:SetText(table.concat(parts, "  ·  ") .. "\nEarn points by playing: 1 per 10 chips bet, +25 for a jackpot, +5 for a blackjack.")
+  odds:SetText(table.concat(parts, "  ·  ") .. ("\nA case costs %s Goon Chips: win them at the slots and the tables."):format(FI.Number(GB.CASE_PRICE)))
 
   -- Collection
   local col = CreateFrame("Frame", nil, f)
@@ -217,7 +217,7 @@ function G:Build(parent)
   self.pageText:SetPoint("LEFT", nextP, "RIGHT", 8, 0)
   self.emptyCol = W.Text(col, 12, C.muted)
   self.emptyCol:SetPoint("CENTER", 0, 10)
-  self.emptyCol:SetText("No goblins yet. Earn points at the slots and the tables, then open a case!")
+  self.emptyCol:SetText("No goblins yet. Win chips at the slots and the tables, then open a case!")
 
   -- A card up close (over the collection)
   local det = W.Box(f, C.bg, C.gold, 1)
@@ -242,7 +242,7 @@ function G:Build(parent)
   self.priceBox = priceBox
   local pl = W.Text(det, 11, C.muted)
   pl:SetPoint("BOTTOMLEFT", priceBox, "TOPLEFT", -4, 2)
-  pl:SetText("Price in points")
+  pl:SetText("Price in chips")
   local list = W.Button(det, "List for sale", 110, 22, "gold")
   list:SetPoint("LEFT", priceBox, "RIGHT", 8, 0)
   list:SetScript("OnClick", function() G:ListSelected() end)
@@ -355,7 +355,7 @@ function G:Spin()
     if c == "soldout" then
       self.result:SetText(("|cffff6060All %s goblins on your market are minted. Buy one on the Market!|r"):format(FI.Number(GB.SUPPLY)))
     else
-      self.result:SetText(("|cffff6060Not enough points: a case costs %d.|r"):format(GB.CASE_PRICE))
+      self.result:SetText(("|cffff6060Not enough chips: a case costs %s.|r"):format(FI.Number(GB.CASE_PRICE)))
     end
     return
   end
@@ -409,7 +409,7 @@ function G:Detail(entry)
     entry.how == "bought" and "Bought" or "Opened", date("%b %d %H:%M", entry.t), c.from))
   self.priceBox:SetText(listed and tostring(listed) or "")
   self.listBtn:SetLabel(listed and "Unlist" or "List for sale")
-  self.detNote:SetText(listed and ("Listed for %s points: players on your market can buy it while you're online."):format(FI.Number(listed)) or "")
+  self.detNote:SetText(listed and ("Listed for %s chips: players on your market can buy it while you're online."):format(FI.Number(listed)) or "")
   self.detail:Show()
 end
 
@@ -484,7 +484,9 @@ end
 
 function G:RefreshHeader()
   if not self.frame then return end
-  self.points:SetText(("Goon Points: |c" .. FI.hex.gold .. "%s|r"):format(FI.Number(GB:Points())))
+  self.points:SetText("")
+  -- (the casino's balance at the top is the one currency: keep it current)
+  if CUI.frame and CUI.chips and CUI.ChipsText then CUI.chips:SetText(CUI.ChipsText()) end
   local supply = GB:Supply()
   self.supply:SetText(("Minted: %s / %s%s"):format(FI.Number(math.min(supply, GB.SUPPLY)), FI.Number(GB.SUPPLY),
     supply >= GB.SUPPLY and "  |cffff6060sold out|r" or ""))
@@ -545,7 +547,7 @@ function G:Refresh()
       r.swatch:SetColorTexture(col[1], col[2], col[3], 1)
       r.name:SetText(cardName(l.card))
       r.seller:SetText(l.mine and "|cff66c761you|r" or l.seller)
-      r.price:SetText(FI.Number(l.price) .. " pts")
+      r.price:SetText(FI.Number(l.price) .. " chips")
       r.btn:SetLabel(l.mine and "Unlist" or "Buy")
       r.btn:SetEnabled(l.mine or GB:Points() >= l.price)
       r:Show()
@@ -608,8 +610,8 @@ end
 
 -- ---------------------------------------------------------------------------
 -- /goon admin (admin characters only: Goblins.lua GB.ADMINS)
---   /goon admin points <n>          give yourself n Goon Points
---   /goon admin give <player> <n>   give a player n points (they must be online with Goonberg)
+--   /goon admin chips <n>           give yourself n Goon Chips
+--   /goon admin give <player> <n>   give a player n chips (they must be online with Goonberg)
 --   /goon admin log                 what's been given
 -- ---------------------------------------------------------------------------
 function G:Admin(rest)
@@ -618,17 +620,17 @@ function G:Admin(rest)
   rest = rest or ""
   local cmd, args = rest:match("^(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()
-  if cmd == "points" then
+  if cmd == "chips" or cmd == "points" then
     local n = tonumber(args)
-    if not n or n < 1 or n > GB.MAX_GRANT or n ~= math.floor(n) then return FI:Print("Usage: /goon admin points <1 to 1,000,000>") end
+    if not n or n < 1 or n > GB.MAX_GRANT or n ~= math.floor(n) then return FI:Print("Usage: /goon admin chips <1 to 1,000,000>") end
     GB:AddPoints(n)
     GB.LogGrant(me, me, n)
-    FI:Print("Gave yourself %s Goon Points (now %s).", FI.Number(n), FI.Number(GB:Points()))
+    FI:Print("Gave yourself %s Goon Chips (now %s).", FI.Number(n), FI.Number(GB:Points()))
   elseif cmd == "give" then
     local who, n = args:match("^(.-)%s+(%d+)$")
     n = tonumber(n)
-    if not who or who == "" or not n then return FI:Print("Usage: /goon admin give <player name> <points>") end
-    -- the points travel on the casino channel: join it (if not on it) and send once ready
+    if not who or who == "" or not n then return FI:Print("Usage: /goon admin give <player name> <chips>") end
+    -- the chips travel on the casino channel: join it (if not on it) and send once ready
     CUI:Build()
     local market = self.frame and self:EnsureMarket() or nil
     if not market then
@@ -638,7 +640,7 @@ function G:Admin(rest)
     CUI.Channel.WhenReady(function()
       local ok, why = market:Grant(who, n)
       if ok then
-        FI:Print("Sent %s Goon Points to %s. They get them if they're online with Goonberg (it's in your /goon admin log).", FI.Number(n), who)
+        FI:Print("Sent %s Goon Chips to %s. They get them if they're online with Goonberg (it's in your /goon admin log).", FI.Number(n), who)
       else
         FI:Print(why)
       end
@@ -649,13 +651,13 @@ function G:Admin(rest)
     end)
   elseif cmd == "log" then
     local log = GB.Data().adminLog or {}
-    if #log == 0 then return FI:Print("No points given yet.") end
-    FI:Print("Goon Points given (latest last):")
+    if #log == 0 then return FI:Print("No chips given yet.") end
+    FI:Print("Goon Chips given (latest last):")
     for i = math.max(1, #log - 14), #log do
       local e = log[i]
       FI:Print("  %s  %s -> %s: %s", date("%b %d %H:%M", e.t), e.from, e.to, FI.Number(e.n))
     end
   else
-    FI:Print("Admin: /goon admin points <n>  ·  /goon admin give <player> <n>  ·  /goon admin log")
+    FI:Print("Admin: /goon admin chips <n>  ·  /goon admin give <player> <n>  ·  /goon admin log")
   end
 end

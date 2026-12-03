@@ -45,6 +45,7 @@ local function chipsText()
   return ("Goon Chips: |c" .. FI.hex.gold .. "%s|r%s"):format(FI.Number(shown),
     gain and ("  |c" .. (FI.hex.up or "ff66c761") .. "+%s|r"):format(FI.Number(gain)) or "")
 end
+UI.ChipsText = chipsText
 
 -- ---------------------------------------------------------------------------
 -- Building

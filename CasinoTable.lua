@@ -287,7 +287,6 @@ function settleMine(self)
   if p > 21 then back, result = 0, "Bust"
   elseif pBJ and not dBJ then
     back, result = math.floor(mine.bet * 2.5), "Blackjack!"
-    if FI.Goblins then FI.Goblins:AddPoints(FI.Goblins.BLACKJACK_BONUS) end
   elseif dBJ and not pBJ then back, result = 0, "Dealer blackjack"
   elseif d > 21 then back, result = mine.bet * 2, "Dealer busts: you win"
   elseif p > d then back, result = mine.bet * 2, "You win"

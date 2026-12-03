@@ -1,7 +1,7 @@
--- Goonberg Terminal: Goblin cards for the Flight Path Casino. Casino play earns Goon
--- Points; 500 points opens a case with one of 20 goblins in six rarities. Each card is
+-- Goonberg Terminal: Goblin cards for the Flight Path Casino. 5,000 Goon Chips opens
+-- a case with one of 20 goblins in six rarities. Each card is
 -- the game's own 3D goblin model (UI/Goblins.lua draws them), saved with a mint ID.
--- Cards and points are play items: no gold, nothing to buy with money.
+-- Cards and chips are play items: no gold, nothing to buy with money.
 --
 -- The market (GM, below) runs player to player over the casino's channel, so everyone
 -- with Goonberg on your realm and faction sees the same listings while they're online.
@@ -11,14 +11,12 @@ local _, FI = ...
 local GB = {}
 FI.Goblins = GB
 
-GB.CASE_PRICE = 500
+GB.CASE_PRICE = 5000       -- Goon Chips (cases, the market and admin grants all use chips)
 -- Admin characters (WoW stamps every addon message with the sender's real name, so
--- these can't be faked): they can give themselves and others Goon Points for testing.
+-- these can't be faked): they can give themselves and others Goon Chips for testing.
 GB.ADMINS = { ["yoit bert"] = true }
 GB.MAX_GRANT = 1000000
 GB.SUPPLY = 10000          -- goblins that can ever be minted on a market: ruleset and faction (best known)
-GB.POINTS_PER_CHIPS = 10   -- 1 point for every 10 chips bet
-GB.JACKPOT_BONUS, GB.BLACKJACK_BONUS = 25, 5
 
 -- Rarities, commonest first: name, colour, chance in a case (out of 1000)
 GB.RARITY = {
@@ -62,7 +60,7 @@ for i, c in ipairs(GB.CARDS) do
 end
 
 -- ---------------------------------------------------------------------------
--- Points and your collection (FI.db.casino: points, goblins = { {m = mint, g = card, t = when} })
+-- Your chips and collection (FI.db.casino: chips, goblins = { {m = mint, g = card, t = when} })
 -- ---------------------------------------------------------------------------
 local CS = FI.Casino
 local function data()
@@ -74,31 +72,37 @@ local function data()
 end
 GB.Data = data
 
-function GB:Points() return data().points end
+-- Everything is in Goon Chips, the casino's one currency. (0.58 had separate Goon
+-- Points: any left over become chips, 10 each, the rate they were earned at.)
+local function convertPoints()
+  local d = data()
+  if (d.points or 0) > 0 then
+    d.chips = (d.chips or 0) + d.points * 10
+    d.points = 0
+  end
+end
+GB.ConvertPoints = convertPoints
+
+function GB:Points()
+  convertPoints()
+  return CS:Chips()
+end
 function GB:AddPoints(n)
   if type(n) ~= "number" or n <= 0 then return end
+  convertPoints()
   local d = data()
-  d.points = d.points + math.floor(n)
+  d.chips = (d.chips or 0) + math.floor(n)
   if self.onPoints then self.onPoints() end
 end
 local function spend(n)
+  convertPoints()
   local d = data()
-  if d.points < n then return false end
-  d.points = d.points - n
+  if (d.chips or 0) < n then return false end
+  d.chips = d.chips - n
+  if GB.onPoints then GB.onPoints() end
   return true
 end
 GB.Spend = function(_, n) return spend(n) end
-
--- points for what you bet: chips add up across bets until they make a point
-function GB:Wagered(chips)
-  local d = data()
-  d.toPoint = (d.toPoint or 0) + (chips or 0)
-  local p = math.floor(d.toPoint / self.POINTS_PER_CHIPS)
-  if p > 0 then
-    d.toPoint = d.toPoint - p * self.POINTS_PER_CHIPS
-    self:AddPoints(p)
-  end
-end
 
 local function me() return (UnitName and UnitName("player") or "Me"):gsub("%-.*", "") end
 
@@ -199,7 +203,7 @@ function GB.Roll()
   return list[math.random(#list)]
 end
 
----Open a case: spends the points, returns the card and its mint (nil if too few points)
+---Open a case: spends the chips, returns the card and its mint (nil if too few chips)
 function GB:Open()
   if self:SoldOut() then return nil, "soldout" end
   if not spend(self.CASE_PRICE) then return nil end
@@ -248,7 +252,7 @@ end
 --   LQ                         who's selling? (sellers answer with their listings)
 --   LS:<mint>:<card>:<price>   for sale
 --   LC:<mint>                  no longer for sale
---   BY:<mint>:<price>:<nonce>  I'll buy it (the buyer's points are held meanwhile)
+--   BY:<mint>:<price>:<nonce>  I'll buy it (the buyer's chips are held meanwhile)
 --   SD:<mint>:<buyer>:<nonce>  sold to them (the seller hands it over)
 -- A card changes hands only when its seller's game says so; the buyer pays only then.
 -- ---------------------------------------------------------------------------
@@ -259,7 +263,7 @@ GB.Market = GM
 
 GM.MAX_PRICE = 1000000
 GM.MAX_LISTINGS = 20       -- per seller
-GM.HOLD_SECS = 20          -- a buy not answered by then gives the points back
+GM.HOLD_SECS = 20          -- a buy not answered by then gives the chips back
 GM.SPAM = 40               -- messages from one player in 10 seconds
 
 local function short(n) return (tostring(n or ""):gsub("%-[^%-]*$", "")) end
@@ -318,7 +322,7 @@ end
 
 function GM:Close()
   self.open = false
-  -- holds still waiting: points back
+  -- holds still waiting: chips back
   for nonce, h in pairs(self.holds) do GB:AddPoints(h.price); self.holds[nonce] = nil end
 end
 
@@ -326,7 +330,7 @@ end
 function GM:List(mint, price)
   local c = GB:Owned(mint)
   if not c then return false, "You don't own that goblin." end
-  if not validPrice(price) then return false, "Price must be 1 to 1,000,000 points." end
+  if not validPrice(price) then return false, "Price must be 1 to 1,000,000 chips." end
   local n = 0
   for _ in pairs(myListings()) do n = n + 1 end
   if n >= GM.MAX_LISTINGS and not myListings()[mint] then return false, "You can list up to 20 goblins at once." end
@@ -343,14 +347,14 @@ function GM:Unlist(mint)
   changed(self)
 end
 
----Buy a listing. The points are held until the seller's game confirms.
+---Buy a listing. The chips are held until the seller's game confirms.
 function GM:Buy(mint)
   local l = self.listings[mint]
   if not l then return false, "That listing is gone." end
   if l.seller == self.me then return false, "That's your own." end
   if GB:Owned(mint) then return false, "You already own it." end
   for _, h in pairs(self.holds) do if h.mint == mint then return false, "Already buying it..." end end
-  if not GB:Spend(l.price) then return false, "Not enough Goon Points." end
+  if not GB:Spend(l.price) then return false, "Not enough Goon Chips." end
   local nonce = ("%06x"):format(math.random(0, 16777215))
   self.holds[nonce] = { mint = mint, price = l.price, seller = l.seller, card = l.card, at = self:Now() }
   self.send(("BY:%s:%d:%s"):format(mint, l.price, nonce))
@@ -372,7 +376,7 @@ function GM:Tick()
     if now - h.at > GM.HOLD_SECS then
       self.holds[nonce] = nil
       GB:AddPoints(h.price)
-      changed(self, "No answer from " .. h.seller .. ": your points came back.")
+      changed(self, "No answer from " .. h.seller .. ": your chips came back.")
     end
   end
   -- listings from sellers not heard from in 30 minutes are dropped (they've gone)
@@ -395,7 +399,7 @@ function GM:OnMessage(from, text)
   for part in (rest .. ":"):gmatch("([^:]*):") do f[#f + 1] = part end
 
   if kind == "GP" then
-    -- Goon Points from an admin: GP:<player>:<amount>:<nonce>
+    -- Goon Chips from an admin: GP:<player>:<amount>:<nonce>
     local to, n, nonce = f[1], tonumber(f[2]), f[3]
     if not GB.IsAdmin(from) or not to or to:lower() ~= self.me:lower() then return end
     if not n or n < 1 or n > GB.MAX_GRANT or n ~= math.floor(n) or not nonce or #nonce > 8 then return end
@@ -404,7 +408,7 @@ function GM:OnMessage(from, text)
     self.grants[nonce] = true
     GB:AddPoints(n)
     logGrant(from, self.me, n)
-    FI:Print("%s (Goonberg admin) gave you %s Goon Points for testing.", from, FI.Number(n))
+    FI:Print("%s (Goonberg admin) gave you %s Goon Chips for testing.", from, FI.Number(n))
     changed(self)
     return
   elseif kind == "MQ" then
@@ -452,14 +456,14 @@ function GM:OnMessage(from, text)
     if not asked or price ~= asked or not nonce or not nonce:match("^%x+$") or #nonce > 8 then return end
     local card = GB:Owned(mint)
     if not card then myListings()[mint] = nil; return end
-    -- first buyer wins: the card leaves, the points come in
+    -- first buyer wins: the card leaves, the chips come in
     myListings()[mint] = nil
     GB:Remove(mint)
     GB:AddPoints(price)
     self.send(("SD:%s:%s:%s"):format(mint, from, nonce))
     local d = data()
     d.sold = (d.sold or 0) + 1
-    changed(self, ("Sold %s to %s for %s points."):format(GB.CARDS[card.g].name, from, FI.Number(price)))
+    changed(self, ("Sold %s to %s for %s chips."):format(GB.CARDS[card.g].name, from, FI.Number(price)))
   elseif kind == "SD" then
     local mint, buyer, nonce = f[1], f[2], f[3]
     local l = self.listings[mint]
@@ -478,11 +482,11 @@ function GM:OnMessage(from, text)
   end
 end
 
----Admin: send Goon Points to a player on the channel. false, why if not allowed.
+---Admin: send Goon Chips to a player on the channel. false, why if not allowed.
 function GM:Grant(to, n)
   if not GB.IsAdmin(self.me) then return false, "You're not a Goonberg admin." end
-  if not validName(to) then return false, "Who? Usage: /goon admin give <player name> <points>" end
-  if not n or n < 1 or n > GB.MAX_GRANT or n ~= math.floor(n) then return false, "Points must be 1 to 1,000,000." end
+  if not validName(to) then return false, "Who? Usage: /goon admin give <player name> <chips>" end
+  if not n or n < 1 or n > GB.MAX_GRANT or n ~= math.floor(n) then return false, "Chips must be 1 to 1,000,000." end
   self.send(("GP:%s:%d:%06x"):format(to, n, math.random(0, 16777215)))
   logGrant(self.me, to, n)
   return true
