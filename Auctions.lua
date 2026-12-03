@@ -703,31 +703,41 @@ if ChatFrame_AddMessageEventFilter then
   end)
 end
 
--- Chat windows themselves, for notices the client prints without an event
-local function printed(frame, orig, msg, source)
-  if FI.settings.salesDebug and msg:lower():find("auction", 1, true) then
-    orig(frame, "|cffffd100Goonberg debug:|r " .. msg:gsub("|", "||") .. (A.SoldName(msg) and "  (sold: matched)" or ""))
-  end
-  return replacement(msg, source)
-end
+-- Chat windows themselves, for notices the client prints without an event.
+-- Watched with hooksecurefunc, after the game has printed the line: Goonberg used to
+-- put its own function in place of each chat window's AddMessage, and since all of
+-- the game's chat goes through it, that tainted the game's own code far beyond chat,
+-- and WoW could then blame Goonberg for an action it blocked anywhere (a player
+-- placing a sleeping bag got "only available to the Blizzard UI"). A watcher
+-- can't change or hold back the line, so on these clients the game's line stays and
+-- ours follows it. It still runs inside the game's chat code, so like the filter it
+-- skips lines it can't read and never lets an error out.
 local hooked = {}
+local echoing -- a line we're adding from inside the watcher: not looked at again
+local function addOwn(frame, text, ...)
+  echoing = true
+  pcall(frame.AddMessage, frame, text, ...)
+  echoing = false
+end
+-- what a printed line gets after it: the sales debug echo, and our sale line
+local function printed(frame, msg, source, ...)
+  if FI.settings.salesDebug and msg:lower():find("auction", 1, true) then
+    addOwn(frame, "|cffffd100Goonberg debug:|r " .. msg:gsub("|", "||") .. (A.SoldName(msg) and "  (sold: matched)" or ""))
+  end
+  local text = replacement(msg, source)
+  if text and text ~= A.HIDE then addOwn(frame, text, ...) end
+end
 function A:HookChatFrames()
+  if not hooksecurefunc then return end
   for i = 1, (NUM_CHAT_WINDOWS or 10) do
     local cf = _G["ChatFrame" .. i]
     if cf and not hooked[cf] and cf.AddMessage then
       hooked[cf] = true
-      local orig = cf.AddMessage
       local source = "print:" .. i
-      cf.AddMessage = function(frame, msg, ...)
-        if FI.db and FI.Readable(msg) then
-          local ok, text = pcall(printed, frame, orig, msg, source)
-          if ok and text then
-            if text == A.HIDE then return end
-            msg = text
-          end
-        end
-        return orig(frame, msg, ...)
-      end
+      hooksecurefunc(cf, "AddMessage", function(frame, msg, ...)
+        if echoing or not FI.db or not FI.Readable(msg) then return end
+        pcall(printed, frame, msg, source, ...)
+      end)
     end
   end
 end
