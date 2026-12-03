@@ -120,6 +120,17 @@ function FI:Fire(event, ...)
   end
 end
 
+-- Chat text an addon may read. In battlegrounds (the "has joined the battle" lines at
+-- the start, for one) and other instances, this client hands addons some chat lines as
+-- "secret" values: they can be passed on to the chat window, but reading, comparing or
+-- using one as a table key is an error. Goonberg leaves those lines alone.
+---@param msg any
+---@return boolean
+function FI.Readable(msg)
+  if issecretvalue and issecretvalue(msg) then return false end
+  return type(msg) == "string"
+end
+
 -- Runs fn once after `delay` seconds, however many times it is asked for meanwhile
 local pending = {}
 function FI:Pending(key) return pending[key] == true end

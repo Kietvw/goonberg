@@ -241,7 +241,7 @@ end
 local CREATED_ONE = toPattern(_G.LOOT_ITEM_CREATED_SELF or "You create: %s.")
 local CREATED_MANY = toPattern(_G.LOOT_ITEM_CREATED_SELF_MULTIPLE or "You create: %sx%d.")
 FI:On("CHAT_MSG_LOOT", function(_, msg)
-  if type(msg) ~= "string" then return end
+  if not FI.Readable(msg) then return end
   local link, n = msg:match(CREATED_MANY)
   if not link then link = msg:match(CREATED_ONE) end
   local id = link and tonumber(link:match("item:(%d+)"))
@@ -327,7 +327,7 @@ end)
 ---@return integer qty
 ---@return string? link
 function L.LootFromChat(msg)
-  if type(msg) ~= "string" then return nil, 0 end
+  if not FI.Readable(msg) then return nil, 0 end -- (secret lines in instances: see FI.Readable)
   local link, n = msg:match(LOOT_MANY)
   if not link then link, n = msg:match(PUSH_MANY) end
   if not link then link = msg:match(LOOT_ONE) or msg:match(PUSH_ONE) end
@@ -336,7 +336,7 @@ function L.LootFromChat(msg)
 end
 FI:On("CHAT_MSG_LOOT", function(_, msg)
   local de = L.de
-  if not de or type(msg) ~= "string" or time() - de.t > 6 then return end
+  if not de or not FI.Readable(msg) or time() - de.t > 6 then return end
   local id, n, link = L.LootFromChat(msg)
   if not id then return end
   local name = knownName(id, link)
