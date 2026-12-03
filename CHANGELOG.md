@@ -1,5 +1,12 @@
 # Goonberg Terminal
 
+## 0.57.2 - No more doubled sales in Mail on the way
+
+- **Fixed: one sale showing twice in Mail on the way.** Three ways it happened, all fixed:
+  - **Visiting a mailbox before the money arrived.** A sale Goonberg hadn't seen the notice for (you were offline) was dropped from its copy of your auctions at any mailbox, though the AH still lists it until the money comes; the next AH visit counted it again. Sold auctions now stay until their mail is due.
+  - **A sale notice for an auction Goonberg never saw** (posted before it could) added one entry, and the next AH visit added a second. The AH visit now fills in the first: how many sold and for how much.
+  - **Identical stacks.** Several stacks of the same item at the same price were matched to Goonberg's copy by position, so a sold one could pair with one still up: that stack showed as sold and the sale was counted twice. Sold stacks now match sold ones first.
+
 ## 0.57.1 - Data fixes
 
 - **A scan is saved only to the auction house it was asked at.** Walk from Orgrimmar's AH to Booty Bay's (or close it) while a full scan is on its way and it was saved as the wrong market's prices. A scan the AH refused no longer starts the 15-minute wait either.
