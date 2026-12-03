@@ -471,27 +471,24 @@ def pct(ref, cur):
     return round((cur - ref) / ref * 100, 1) if ref and ref > 0 and cur > 0 else None
 
 
-CHANGE_MIN_QTY = 5  # a change needs this many listed, then and now...
-CHANGE_MAX = 3.0    # ...and a price that didn't go up or down more than threefold: the market
-                    # price follows the cheapest 15%, so a few cheap stragglers selling out (or
-                    # being posted) under a wall swings it 10x or 100x with nothing really moving
+CHANGE_MIN_QTY = 5  # a change needs this many listed, then and now: under that, one troll auction
+                    # stands in for the market. (No cap on the size of a move: most moves over
+                    # threefold hold at the new price. A price that isn't the market's is an outlier.)
 
 
 def change(then, price, qty):
     """The % change from an earlier (price, quantity) to now, or None when it would only
     measure a mislisting: one troll auction standing in for the market at either end
-    (under CHANGE_MIN_QTY listed), or a jump no real market makes (over CHANGE_MAX times)."""
+    (under CHANGE_MIN_QTY listed)."""
     if not then or qty < CHANGE_MIN_QTY:
         return None
     ref, ref_qty = then
     if ref <= 0 or price <= 0 or (ref_qty is not None and ref_qty < CHANGE_MIN_QTY):
         return None
-    if not 1 / CHANGE_MAX <= price / ref <= CHANGE_MAX:
-        return None
     return pct(ref, price)
 
 
-OUTLIER = 3.0       # a price over 3x away from the item's usual price is an outlier
+OUTLIER = 10.0      # a price over 10x away from the item's usual price is an outlier
 OUTLIER_DAYS = 7    # ...the usual price being the median of its last week of 6-hour slots
 OUTLIER_MIN_POINTS = 3
 
