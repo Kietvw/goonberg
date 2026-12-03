@@ -501,9 +501,12 @@ DAILY_UNTIL = calendar.timegm((2026, 12, 2, 12, 0, 0)) // SLOT
 
 def usual_price(entries, t):
     """The item's usual price: the median of its 6-hour slots of the last OUTLIER_DAYS
-    days (the current slot not counted), or None with under OUTLIER_MIN_POINTS of them."""
+    days (the current slot not counted) that had CHANGE_MIN_QTY or more listed, or None with
+    under OUTLIER_MIN_POINTS of them. A slot with fewer listed isn't a price: when the cheap
+    ones sell out, what's left is one or two listings at 100x (Sturdy Lunchbox read as
+    "usually 250g" on one faction while selling at 4g on the other)."""
     first = t // SLOT - OUTLIER_DAYS * SLOTS_PER_DAY
-    prices = [p for d, p, _ in entries if first <= d < t // SLOT]
+    prices = [p for d, p, q in entries if first <= d < t // SLOT and q >= CHANGE_MIN_QTY]
     return int(median(prices) + 0.5) if len(prices) >= OUTLIER_MIN_POINTS else None
 
 
