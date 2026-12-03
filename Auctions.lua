@@ -692,28 +692,36 @@ if ChatFrame_AddMessageEventFilter then
   end)
 end
 
--- Chat windows themselves, for notices the client prints without an event
+-- Chat windows themselves, for notices the client prints without an event.
+-- Watched with hooksecurefunc, after the game has printed the line: Goonberg used to
+-- put its own function in place of each chat window's AddMessage, and since all of
+-- the game's chat goes through it, that tainted the game's own code far beyond chat,
+-- and WoW could then blame Goonberg for an action it blocked anywhere (a player
+-- placing a sleeping bag got "only available to the Blizzard UI"). A watcher
+-- can't change or hold back the line, so on these clients the game's line stays and
+-- ours follows it.
 local hooked = {}
+local echoing -- a line we're adding from inside the watcher: not looked at again
+local function addOwn(frame, text, ...)
+  echoing = true
+  pcall(frame.AddMessage, frame, text, ...)
+  echoing = false
+end
 function A:HookChatFrames()
+  if not hooksecurefunc then return end
   for i = 1, (NUM_CHAT_WINDOWS or 10) do
     local cf = _G["ChatFrame" .. i]
     if cf and not hooked[cf] and cf.AddMessage then
       hooked[cf] = true
-      local orig = cf.AddMessage
       local source = "print:" .. i
-      cf.AddMessage = function(frame, msg, ...)
-        if type(msg) == "string" and FI.db then
-          if FI.settings.salesDebug and msg:lower():find("auction", 1, true) then
-            orig(frame, "|cffffd100Goonberg debug:|r " .. msg:gsub("|", "||") .. (A.SoldName(msg) and "  (sold: matched)" or ""))
-          end
-          local text = A:HandleLine(msg, source)
-          if text and alertsOn() then
-            if text == A.HIDE then return end
-            msg = text
-          end
+      hooksecurefunc(cf, "AddMessage", function(frame, msg, ...)
+        if echoing or type(msg) ~= "string" or not FI.db then return end
+        if FI.settings.salesDebug and msg:lower():find("auction", 1, true) then
+          addOwn(frame, "|cffffd100Goonberg debug:|r " .. msg:gsub("|", "||") .. (A.SoldName(msg) and "  (sold: matched)" or ""))
         end
-        return orig(frame, msg, ...)
-      end
+        local text = A:HandleLine(msg, source)
+        if text and text ~= A.HIDE and alertsOn() then addOwn(frame, text, ...) end
+      end)
     end
   end
 end

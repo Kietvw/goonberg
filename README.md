@@ -135,7 +135,7 @@ Test trading ideas on past prices, then rank the items they worked on.
 - Recipes are learned when you open each profession window once. Vendor prices (vials, thread...) are learned when you open a vendor, so reagents use the cheaper of the vendor and the AH.
 
 ### Auctions
-Everything you have up, with prices, bids and when each auction ends, even after you leave the AH. **Mail on the way** lists the gold and returned items heading to your mailbox and when they arrive. When one of your auctions sells, the game's chat line says how many and for how much (`/goon sales off` to stop).
+Everything you have up, with prices, bids and when each auction ends, even after you leave the AH. **Mail on the way** lists the gold and returned items heading to your mailbox and when they arrive. When one of your auctions sells, chat says how many went and for how much: in place of the game's line, or right after it where the game prints its line straight to chat (`/goon sales off` to stop).
 
 ### P&L
 A shareable profit card for **Today, 7 days, 30 days or All time**: net profit, ROI (when you flip), sold, bought, the AH cut, your best item and what your bags are worth, with a goblin on a pile of gold. **Share in chat** posts it to your guild; **Screenshot** saves the screen. Trades are read from your AH mail invoices, so open a mailbox to update it.
