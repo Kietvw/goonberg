@@ -168,10 +168,23 @@ function A:Update(market, list, fresh)
     table.insert(pool[k], e)
   end
   -- each auction read, and what we knew of it before
+  -- Identical stacks (same item, size and price) can't be told apart, so a sold one
+  -- is matched to a copy we already have as sold, an unsold one to an unsold copy.
+  -- Pairing them across that (the game's order isn't ours) marked a stack still up as
+  -- sold and counted the same sale twice.
   local prevOf = {}
   for _, e in ipairs(list) do
     local same = pool[key(e)]
-    prevOf[e] = same and table.remove(same, 1) or nil
+    for i, p in ipairs(same or {}) do
+      if (p.sold and true or false) == (e.sold and true or false) then
+        prevOf[e] = table.remove(same, i)
+        break
+      end
+    end
+  end
+  for _, e in ipairs(list) do
+    local same = pool[key(e)]
+    if not prevOf[e] and same and same[1] then prevOf[e] = table.remove(same, 1) end
   end
   -- What's left of a stack that sold in part is the same auction, smaller: the same
   -- item at the same price each, fewer of them. It keeps when it was posted and ends.
@@ -193,7 +206,7 @@ function A:Update(market, list, fresh)
   for _, e in ipairs(list) do
     local prev = prevOf[e]
     if prev then
-      e.expLo, e.expHi, e.posted, e.soldAt, e.dep = prev.expLo, prev.expHi, prev.posted, prev.soldAt, prev.dep
+      e.expLo, e.expHi, e.posted, e.soldAt, e.dep, e.due = prev.expLo, prev.expHi, prev.posted, prev.soldAt, prev.dep, prev.due
     else
       if fresh and e.tl and POSTED_FOR[e.tl] then
         e.posted = now
@@ -502,11 +515,13 @@ function A:Confirm(e, market, whole)
       local m = self:AddIncoming(e, nil)
       -- where the list says when a sold auction's mail arrives, that's exact
       if e.mailAt and e.expHi then m.due, m.approx = e.expHi, nil end
+      e.due = m.due
     end
     return
   end
   guess.guess = nil
   e.soldAt = e.soldAt or guess.soldAt
+  e.due = guess.due
   if not whole then
     -- The list knows what went: how many, and what was paid for them. Without an
     -- amount, a part of the stack is its share of the stack's price.
@@ -557,6 +572,7 @@ function A:OnSold(name, now)
   if e then
     e.sold, e.soldAt, e.guessSold = true, now, true
     local m = self:AddIncoming(e, now)
+    e.due = m.due
     m.guess = true
     -- several different stacks of it up: we can't tell which one went
     local unsure = false
@@ -588,7 +604,9 @@ function A:OnSold(name, now)
     end
   else
     -- not in our copy: put up before Goonberg last read your auctions
-    self:AddIncoming({ n = name }, now)
+    -- a guess too: when the list is next read, the auction it names fills it in
+    -- (how many, the price) instead of counting the sale a second time
+    self:AddIncoming({ n = name }, now).guess = true
     text = ("Sold %s. Open your auctions at the Auction House once and Goonberg will know their prices."):format(name)
   end
   FI:Fire("FI_AUCTIONS_CHANGED")
@@ -752,11 +770,12 @@ FI:On("MAIL_SHOW", function()
   for i = #d.incoming, 1, -1 do
     if d.incoming[i].due <= now then table.remove(d.incoming, i); changed = true end
   end
-  -- sold auctions whose money has arrived are done (the AH drops them then too)
+  -- sold auctions whose money has arrived are done (the AH drops them then too).
+  -- Not before: the AH still lists them, and the next read would count them again.
   for _, list in pairs(d.lists) do
     for i = #list, 1, -1 do
       local e = list[i]
-      if e.sold and (e.soldAt or 0) + A.MAIL_DELAY <= now then table.remove(list, i); changed = true end
+      if e.sold and (e.due or ((e.soldAt or 0) + A.MAIL_DELAY)) <= now then table.remove(list, i); changed = true end
     end
   end
   if changed then FI:Fire("FI_AUCTIONS_CHANGED") end
