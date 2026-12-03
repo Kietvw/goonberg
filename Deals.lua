@@ -73,15 +73,22 @@ local function vendorPrice(id)
   return sell and sell > 0 and sell or nil
 end
 
+-- recent: the last 3 days' price (not counting this scan), and how many days it's from.
+-- A 14-day value lags a falling market: an item that lost 70% this week still had a
+-- "usual" price three times what it sells for now, and showed up as a huge flip.
 local function fairValue(id, it, now)
   local c = fairCache[id]
-  if c and now - c.t < FAIR_TTL then return c.v, c.lt end
+  if c and now - c.t < FAIR_TTL then return c.v, c.lt, c.r, c.rn end
   -- (with a price pack: its days count as well as yours)
   local full = FI:Item(id) or it
   local v = FI.History.FairValue(full, now)
   local lt = FI.History.LongTerm(full, now)
-  fairCache[id] = { t = now, v = v, lt = lt }
-  return v, lt
+  local r, rn = FI.History.RecentValue(full, now, 3)
+  -- and the last day's, for items falling by the hour (a new market finding its level)
+  local d1 = FI.History.RecentValue(full, now, 1)
+  if d1 and r and d1 < r then r = d1 end
+  fairCache[id] = { t = now, v = v, lt = lt, r = r, rn = rn }
+  return v, lt, r, rn
 end
 
 -- ---------------------------------------------------------------------------
@@ -166,7 +173,19 @@ local function evaluate(id, it, now)
       best = { kind = kind, worth = worth, ref = ref, units = units, profit = profit, cap = cap }
     end
   end
-  local fair, lt = fairValue(id, it, now)
+  local fair, lt, recent, recentDays = fairValue(id, it, now)
+  -- never resell above what it went for in the last few days: a falling item is worth
+  -- its recent price, not its 14-day one (rising items keep the lower 14-day value)
+  if fair and recent and recent < fair then fair = recent end
+  -- nor above the scan before this one: an item sliding all day (43g this morning, 17g
+  -- at the last scan, 8g now) is worth 17g at most, not its morning price
+  local h = it.h
+  for i = #h - 3, 1, -STRIDE_OF_HISTORY do
+    if h[i] < it.seen and h[i + 1] > 0 then
+      if fair and now - h[i] <= 12 * 3600 and h[i + 1] < fair then fair = h[i + 1] end
+      break
+    end
+  end
   -- gear with random suffixes: its price mixes every suffix, so flips and rare finds
   -- are judged per suffix further down, each against that suffix's own price
   local variants = FI.Suffix:Variants(FI:Realm(), id)
@@ -175,8 +194,11 @@ local function evaluate(id, it, now)
   local rarePct, rareMin, rareDays = DL:RareSettings()
   if not variants and lt and lt.historical and lt.days >= rareDays and lt.historical >= rareMin
     and isRare(it, lt, DL.realmDays or 0)
-    and cheapest <= lt.historical * (1 - rarePct) and cheapest < lt.typicalLow then
+    and cheapest <= lt.historical * (1 - rarePct) and cheapest < lt.typicalLow
+    -- seen on 2+ of the last 3 days, it's not rare right now: judged by that price
+    and not (recent and (recentDays or 0) >= 2 and cheapest > recent * (1 - rarePct)) then
     local relist = lt.historical
+    if recent and (recentDays or 0) >= 2 then relist = math.min(relist, recent) end
     if qtyKnown then
       for i = 1, #levels, 2 do
         if levels[i] >= lt.typicalLow then relist = math.min(relist, levels[i] - 1); break end

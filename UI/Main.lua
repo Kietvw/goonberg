@@ -156,6 +156,33 @@ local function buildOptions(f, level)
     end,
     function() return FI.settings.deSalvager and true or false end,
     function(on) FI.settings.deSalvager = on; FI.Disenchant:ForgetCache(); FI.Deals:Run() end)
+  y = y - 8
+  width = math.max(width, row(W.Heading(panel, "Price History")))
+  y = y - 22
+  toggle("Import Auctionator's history at login", function()
+      if not FI.Import:Available() then return "Auctionator isn't loaded. With it installed, Goonberg adds every day of prices it remembers to your charts." end
+      local last = FI.db.lastImport
+      return "Adds every day of prices Auctionator remembers to your charts, never over a day you scanned yourself."
+        .. (last and ("\n\nLast import: %s."):format(FI.Ago(last)) or "")
+    end,
+    function() return FI.settings.importAuctionator ~= false end,
+    function(on) FI.settings.importAuctionator = on end)
+  local function action(label, hint, onClick)
+    local b = W.Button(panel, label, nil, 20)
+    width = math.max(width, row(b))
+    y = y - 26
+    b:SetScript("OnClick", onClick)
+    b:HookScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:AddLine(hint, 1, 1, 1, true)
+      GameTooltip:Show()
+    end)
+    b:HookScript("OnLeave", GameTooltip_Hide)
+  end
+  action("Import from Auctionator now", "Reads Auctionator's price history again, every item (/goon import).",
+    function() FI.Import:Run(true) end)
+  action("Import a shared history file", "Fills your charts from someone else's history on your market.\n\n1. They type /goon share and log out.\n2. They send you WTF\\Account\\<account>\\SavedVariables\\GoonbergShare.lua.\n3. With the game closed, put it in that folder on your PC (replacing yours).\n4. Log in and click this (/goon import file).\n\nOnly prices for your market are read. Your own scans and current prices are kept.",
+    function() FI.Import:RunFile() end)
   panel:SetSize(math.ceil(width) + OPT_PAD * 2, -y + OPT_PAD - 2)
 
   -- shows what's saved each time it opens (a slash command may have changed it)
