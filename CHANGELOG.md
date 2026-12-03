@@ -1,5 +1,9 @@
 # Goonberg Terminal
 
+## 0.56.1 - Positions tab fix
+
+- **Fixed: the Positions tab's Show dropdown covered the Leaderboard button.** It now sits right of the Summary / Positions / Leaderboard buttons.
+
 ## 0.56.0 - Net Worth, and a P&L that matches what you have
 
 - **Net Worth:** a new tab at the top of Portfolio. What you own across all your characters on this faction: gold, plus what your bags, bank, auctions up and mail on the way would bring at market price, less the AH cut. Auctions count at the market price of the AH they're on, not your asking price.
