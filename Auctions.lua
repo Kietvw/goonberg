@@ -661,7 +661,7 @@ end
 -- Records a sold or expired notice once. Returns the line to show instead of the
 -- game's for a sale (nil for anything else).
 function A:HandleLine(msg, source)
-  if type(msg) ~= "string" or not FI.db then return nil end
+  if not FI.Readable(msg) or not FI.db then return nil end -- (secret lines: see FI.Readable)
   local sold = A.SoldName(msg)
   local expired = not sold and A.ExpiredName(msg)
   if not sold and not expired then return nil end
@@ -677,14 +677,25 @@ end
 
 local function alertsOn() return FI.settings.saleAlerts ~= false end
 
+-- What to show instead of a chat line: our sale line, A.HIDE, or nil for the game's own
+local function replacement(msg, source)
+  local text = A:HandleLine(msg, source)
+  if text and alertsOn() then return text end
+end
+
 FI:On("CHAT_MSG_SYSTEM", function(_, msg) A:HandleLine(msg, "event") end)
 
 -- The game's "A buyer has been found..." line becomes ours: what sold, how many, for
 -- how much. With sale alerts off the game's line shows as it is.
+-- The filter and the chat window hook below run inside the game's own chat code,
+-- unprotected: an error in them loses the line and pops an error for every system line
+-- (a battleground's start prints dozens of "has joined the battle"). So lines we can't
+-- read pass untouched, and if reading one fails anyway the game's line still shows.
 if ChatFrame_AddMessageEventFilter then
   ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(frame, _, msg, ...)
-    local text = A:HandleLine(msg, "filter:" .. tostring(frame))
-    if text and alertsOn() then
+    if not FI.Readable(msg) then return false end
+    local ok, text = pcall(replacement, msg, "filter:" .. tostring(frame))
+    if ok and text then
       if text == A.HIDE then return true end
       return false, text, ...
     end
@@ -693,6 +704,12 @@ if ChatFrame_AddMessageEventFilter then
 end
 
 -- Chat windows themselves, for notices the client prints without an event
+local function printed(frame, orig, msg, source)
+  if FI.settings.salesDebug and msg:lower():find("auction", 1, true) then
+    orig(frame, "|cffffd100Goonberg debug:|r " .. msg:gsub("|", "||") .. (A.SoldName(msg) and "  (sold: matched)" or ""))
+  end
+  return replacement(msg, source)
+end
 local hooked = {}
 function A:HookChatFrames()
   for i = 1, (NUM_CHAT_WINDOWS or 10) do
@@ -702,12 +719,9 @@ function A:HookChatFrames()
       local orig = cf.AddMessage
       local source = "print:" .. i
       cf.AddMessage = function(frame, msg, ...)
-        if type(msg) == "string" and FI.db then
-          if FI.settings.salesDebug and msg:lower():find("auction", 1, true) then
-            orig(frame, "|cffffd100Goonberg debug:|r " .. msg:gsub("|", "||") .. (A.SoldName(msg) and "  (sold: matched)" or ""))
-          end
-          local text = A:HandleLine(msg, source)
-          if text and alertsOn() then
+        if FI.db and FI.Readable(msg) then
+          local ok, text = pcall(printed, frame, orig, msg, source)
+          if ok and text then
             if text == A.HIDE then return end
             msg = text
           end
