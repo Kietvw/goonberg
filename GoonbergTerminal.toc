@@ -24,6 +24,7 @@ Deals.lua
 Lab.lua
 Casino.lua
 CasinoTable.lua
+Goblins.lua
 Loot\Data.lua
 Loot.lua
 Tooltip.lua
@@ -50,6 +51,7 @@ UI\Deals.lua
 UI\Resets.lua
 UI\Lab.lua
 UI\Casino.lua
+UI\Goblins.lua
 UI\Loot.lua
 UI\Overview.lua
 UI\Positions.lua

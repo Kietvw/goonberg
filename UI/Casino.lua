@@ -10,7 +10,7 @@ local CS = FI.Casino
 local UI = { tab = "Slots", bet = 10 }
 FI.CasinoUI = UI
 
-local WIDTH, HEIGHT = 440, 360
+local WIDTH, HEIGHT = 440, 400
 local REEL = 76
 local RED = { 0.85, 0.15, 0.15 }
 local INK = { 0.08, 0.08, 0.08 }
@@ -112,12 +112,16 @@ function UI:Build()
   slotsBtn:SetPoint("TOPLEFT", 12, -38)
   local bjBtn = W.Button(f, "Blackjack", 110, 24, "pill")
   bjBtn:SetPoint("LEFT", slotsBtn, "RIGHT", 6, 0)
+  local gobBtn = W.Button(f, "Goblins", 110, 24, "pill")
+  gobBtn:SetPoint("LEFT", bjBtn, "RIGHT", 6, 0)
   slotsBtn:SetScript("OnClick", function() UI.tab = "Slots"; UI:Refresh() end)
   bjBtn:SetScript("OnClick", function() UI.tab = "Blackjack"; UI:Refresh() end)
-  self.tabBtns = { Slots = slotsBtn, Blackjack = bjBtn }
+  gobBtn:SetScript("OnClick", function() UI.tab = "Goblins"; UI:Refresh() end)
+  self.tabBtns = { Slots = slotsBtn, Blackjack = bjBtn, Goblins = gobBtn }
 
   -- the bet
   local betLabel = W.Text(f, 12, C.muted)
+  self.betLabel = betLabel
   betLabel:SetPoint("TOPLEFT", 14, -74)
   betLabel:SetText("Bet")
   self.betBtns = {}
@@ -244,7 +248,7 @@ function UI:Build()
 
   -- broke (under 10 chips): back to 1,000
   local refill = W.Button(f, "Reset to " .. FI.Number(CS.START), 120, 22, "gold")
-  refill:SetPoint("TOPRIGHT", -12, -38)
+  refill:SetPoint("TOPRIGHT", -12, -72)
   refill:SetScript("OnClick", function() CS:Refill(); UI:Refresh() end)
   self.refillBtn = refill
 
@@ -356,14 +360,23 @@ function UI:Refresh()
   self.refillBtn:SetShown(CS:CanRefill() and not busy)
   self.slots:SetShown(self.tab == "Slots")
   self.bjFrame:SetShown(self.tab == "Blackjack")
+  -- the Goblins tab (UI/Goblins.lua) has no bet
+  local goblins = self.tab == "Goblins"
+  FI.GoblinsUI:Build(self.frame)
+  for _, b in ipairs(self.betBtns) do b:SetShown(not goblins) end
+  self.betLabel:SetShown(not goblins)
+  if goblins then self.refillBtn:Hide() end
+  FI.GoblinsUI:Show(goblins)
   self.mode = self.mode or "Solo"
   for name, b in pairs(self.modeBtns) do b:SetSelected(name == self.mode) end
   self.solo:SetShown(self.mode == "Solo")
   self.tableView:SetShown(self.mode == "Table")
   self.modeBtns.Table:SetEnabled(bj.state ~= "play")
   self:RefreshTable()
-  self.tabBtns.Slots:SetEnabled(bj.state ~= "play")
-  self.tabBtns.Blackjack:SetEnabled(not self.spinning)
+  local gobSpin = FI.GoblinsUI.spin ~= nil
+  self.tabBtns.Slots:SetEnabled(bj.state ~= "play" and not gobSpin)
+  self.tabBtns.Blackjack:SetEnabled(not self.spinning and not gobSpin)
+  self.tabBtns.Goblins:SetEnabled(bj.state ~= "play" and not self.spinning)
   self.spinBtn:SetEnabled(not self.spinning and CS:Chips() >= self.bet)
 
   -- the table
@@ -423,18 +436,58 @@ local function hideChannel()
   end
 end
 
+-- Messages wait here until the channel is joined. Each is { prefix, text }: the table
+-- and the goblin market (UI/Goblins.lua) share the channel with their own prefixes.
 local outbox = {}
 local function flush()
   local id = channelId()
   if not id or not (CI and CI.SendAddonMessage) then return end
   while #outbox > 0 do
-    pcall(CI.SendAddonMessage, PREFIX, table.remove(outbox, 1), "CHANNEL", tostring(id))
+    local m = table.remove(outbox, 1)
+    pcall(CI.SendAddonMessage, m[1], m[2], "CHANNEL", tostring(id))
   end
 end
-local function send(text)
-  outbox[#outbox + 1] = text
-  if #outbox > 50 then table.remove(outbox, 1) end
+local function sendWith(prefix, text)
+  outbox[#outbox + 1] = { prefix, text }
+  if #outbox > 60 then table.remove(outbox, 1) end
   flush()
+end
+local function send(text) sendWith(PREFIX, text) end
+
+-- Who's using the channel ("table", "market"): it's joined for the first and left
+-- after the last.
+local users = {}
+local Channel = { Send = sendWith, Flush = flush, Id = channelId }
+UI.Channel = Channel
+function Channel.Join(who, prefix)
+  if CI and CI.RegisterAddonMessagePrefix then pcall(CI.RegisterAddonMessagePrefix, prefix or PREFIX) end
+  local first = next(users) == nil
+  users[who] = true
+  if first then
+    -- (a temporary channel where the client has them; WoW Forever's own UI joins with
+    -- JoinPermanentChannel, and the casino leaves it again when you get up)
+    local join = _G.JoinTemporaryChannel or _G.JoinPermanentChannel
+    if join then pcall(join, CHANNEL) end
+  end
+  hideChannel()
+end
+function Channel.Leave(who)
+  if not users[who] then return end
+  users[who] = nil
+  flush()
+  if next(users) == nil then
+    wipe(outbox)
+    if LeaveChannelByName then pcall(LeaveChannelByName, CHANNEL) end
+  end
+end
+-- once the channel is joined (it takes a moment): fn() (gives up after 5 seconds)
+function Channel.WhenReady(fn)
+  local tries = 0
+  local function check()
+    tries = tries + 1
+    if channelId() or tries > 10 then hideChannel(); flush(); fn() else C_Timer.After(0.5, check) end
+  end
+  check()
 end
 
 function UI:SetMode(mode)
@@ -447,12 +500,7 @@ end
 
 function UI:JoinTable()
   if self.table then return end
-  if CI and CI.RegisterAddonMessagePrefix then pcall(CI.RegisterAddonMessagePrefix, PREFIX) end
-  -- (a temporary channel where the client has them; WoW Forever's own UI joins with
-  -- JoinPermanentChannel, and the casino leaves it again when you get up)
-  local join = _G.JoinTemporaryChannel or _G.JoinPermanentChannel
-  if join then pcall(join, CHANNEL) end
-  hideChannel()
+  Channel.Join("table", PREFIX)
   local me = UnitName and UnitName("player") or "You"
   self.table = FI.CasinoTable.New(me, send)
   self.table.onChange = function() UI:RefreshTable() end
@@ -460,19 +508,7 @@ function UI:JoinTable()
     if result == "Blackjack!" then sound("UI_EPICLOOT_TOAST") elseif net > 0 then sound("LOOT_WINDOW_COIN_SOUND") end
   end
   -- the channel takes a moment to join: say hello once it has
-  local tries = 0
-  local function hello()
-    tries = tries + 1
-    if not self.table then return end
-    if channelId() or tries > 10 then
-      hideChannel()
-      flush()
-      self.table:Open()
-    else
-      C_Timer.After(0.5, hello)
-    end
-  end
-  hello()
+  Channel.WhenReady(function() if self.table then self.table:Open() end end)
 end
 
 function UI:LeaveTable()
@@ -480,8 +516,7 @@ function UI:LeaveTable()
   self.table:Close()
   flush()
   self.table = nil
-  wipe(outbox)
-  if LeaveChannelByName then pcall(LeaveChannelByName, CHANNEL) end
+  Channel.Leave("table")
 end
 
 FI:On("CHAT_MSG_ADDON", function(_, prefix, text, channel, sender)
@@ -567,6 +602,7 @@ end
 
 function UI:Hide()
   if not self.frame then return end
+  FI.GoblinsUI:Closed()
   if self.spinning then
     -- landing mid-spin: the reels stop where they were going to (the chips are already paid)
     stopSound(self.spinning.loop)
@@ -654,6 +690,7 @@ function UI:Command(rest)
     FI.settings.casino = rest == "on"
     return FI:Print("The Flight Path Casino %s.", rest == "on" and "is offered on flight paths again" or "won't be offered on flight paths (/goon casino still opens it)")
   end
+  if rest == "goblins" or rest == "goblins preview" or rest == "preview" then return FI.GoblinsUI:Preview() end
   if self.frame and self.frame:IsShown() then return self:Hide() end
   self:Show(false)
 end
