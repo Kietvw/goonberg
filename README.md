@@ -363,7 +363,8 @@ Every hour the workflow also runs `tools/prices.py site`, which writes a small J
 
 - `v1/markets.json`: every market with fresh data (key such as `us-normal-horde` or `us-pvp-neutral`, label, last update) and the Blizzard credit line.
 - `v1/market/<key>.json`: that market's top 300 items by gold listed (price x quantity), plus up to 50 big 24-hour movers. Price, lowest price, quantity and the 1-hour, 24-hour and 7-day change. Anything that can't be worked out honestly is `null`: names, categories, sales and gold traded (Blizzard's auction data has no names, item classes or sales).
-- The **Goonberg Index**, worked out the way the addon does: from 100, each 6-hour step moves it by the weighted geometric mean of the price changes of the 25 busiest items (20+ listed in both slots, each move capped at -20%/+25%). The addon weighs by gold sold; Blizzard's data has no sales, so the feed weighs by gold listed (at most 10% each). It needs 8 slots of history.
+- The **Goonberg Index**, worked out the way the addon does: from 100, each 6-hour step moves it by the weighted geometric mean of the price changes of the 25 busiest items (20+ listed in both slots, each move capped at -20%/+25%). The addon weighs by gold sold; Blizzard's data has no sales, so the feed weighs by gold listed in both slots (at most 10% each). It needs 8 slots of history.
+- **Backfill:** for the days before Blizzard's data starts, a market's history comes from the addon's seed (`Seed/Data.lua`, players' own scans, one price a day), so its 7-day changes and index work from day one. It's only used in the feed's files, never saved with Blizzard's history, and the market file says so in `backfill` (`source`, and `until`: when Blizzard's data takes over). Markets without seed data have `backfill: null`.
 
 The market files go up first and `markets.json` last; files of markets that are gone are deleted. Without the settings below the step does nothing.
 

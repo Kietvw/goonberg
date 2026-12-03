@@ -471,12 +471,14 @@ def pct(ref, cur):
 
 
 def price_back(entries, t, back):
-    """The price of the last 6-hour slot that ended by t - back, or the slot before it: a
-    real price from at least that long ago, never a later one standing in."""
+    """The price of the last 6-hour slot that ended by t - back, or the slot before it (for
+    a week back, any of that day's slots: the backfill has one a day): a real price from
+    at least that long ago, never a later one standing in."""
     want = (t - back) // SLOT - 1
+    reach = SLOTS_PER_DAY if back >= 7 * DAY else 2
     found = None
     for d, p, _ in entries:
-        if want - 1 <= d <= want:
+        if want - reach < d <= want:
             found = p
     return found
 
@@ -494,7 +496,8 @@ def goonberg_index(house, hist):
     6-hour slots: it starts at 100, and each step moves it by the weighted geometric
     mean of the price changes of the 25 busiest items priced in both slots (20+ listed
     in both, each move capped at -20%/+25%). The addon weighs by gold sold in a week;
-    Blizzard's data has no sales, so here it's gold listed (at most 10% each). The last
+    Blizzard's data has no sales, so here it's gold listed, taken from both slots so the
+    basket doesn't lean toward items that were briefly overpriced (at most 10% each). The last
     point is the current slot so far. None with fewer than INDEX_MIN_POINTS points."""
     series = {item: {d: (p, q) for d, p, q in entries} for item, entries in hist.items()}
     day = house.get("day")
@@ -512,7 +515,7 @@ def goonberg_index(house, hist):
         for item, s in series.items():
             pa, pb = s.get(a), s.get(b)
             if pa and pb and pa[0] > 0 and pb[0] > 0 and pa[1] >= INDEX_MIN_QTY and pb[1] >= INDEX_MIN_QTY:
-                cands.append((pa[0] * pa[1], int(item), pb[0] / pa[0]))
+                cands.append((math.sqrt(pa[0] * pa[1] * pb[0] * pb[1]), int(item), pb[0] / pa[0]))  # (both slots: no lean)
         cands.sort(key=lambda c: (-c[0], c[1]))
         cands = cands[:INDEX_SIZE]
         members = len(cands)
@@ -534,12 +537,39 @@ def goonberg_index(house, hist):
     }
 
 
-def market_json(key, label, house):
+SEED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Seed", "Data.lua")
+BACKFILL_SOURCE = "Goonberg players' own scans"
+
+
+def seed_name(region, ruleset, faction):
+    """The addon's name for a market ("US PvP - Horde", "US PvP - Neutral AH")."""
+    return "%s %s - %s" % (region.upper(), ruleset, "Neutral AH" if faction == "Neutral" else faction)
+
+
+def backfill(hist, seed, first):
+    """Fills the days before Blizzard's data starts with the addon's seed: players' own
+    scans, one price a day, set in the middle slot of its day. Only for the feed's files:
+    it's never saved with the collected history. -> the first collected slot, or None."""
+    start = min((d for entries in hist.values() for d, _, _ in entries), default=None)
+    if not seed or start is None:
+        return None
+    added = False
+    for item, days in seed.items():
+        old = [(d * SLOTS_PER_DAY + 2, p, q) for d, (p, q) in sorted(days.items())
+               if p > 0 and first <= d * SLOTS_PER_DAY + 2 < start]
+        if old:
+            hist[str(item)] = old + hist.get(str(item), [])
+            added = True
+    return start if added else None
+
+
+def market_json(key, label, house, seed=None):
     t = house["t"]
     first = t // SLOT - KEEP_SLOTS + 1  # (never anything over KEEP_DAYS old)
     hist = {}
     for item, text in house["hist"].items():
         hist[item] = [(int(d, 36), int(p, 36), int(q, 36)) for d, p, q in (e.split(",") for e in text.split(";")) if int(d, 36) >= first]
+    filled = backfill(hist, seed, first)
     lows, prev = house.get("low") or {}, house.get("prev") or {}
     hour_ok = house.get("pt") and 1800 <= t - house["pt"] <= 2 * 3600
     rows, listed = [], 0
@@ -563,6 +593,7 @@ def market_json(key, label, house):
     return {
         "format": SITE_FORMAT, "key": key, "label": label, "updated": iso(t),
         "index": goonberg_index(house, hist),
+        "backfill": {"source": BACKFILL_SOURCE, "until": iso(filled * SLOT)} if filled else None,
         "summary": {"listed": listed, "traded": None},
         "items": keep,
     }
@@ -570,6 +601,8 @@ def market_json(key, label, house):
 
 def site(path, out_dir):
     state, now, entries = load(path), time.time(), []
+    import seedlib
+    seeds = seedlib.read_seed(SEED)
     folder = os.path.join(out_dir, "v1", "market")
     os.makedirs(folder, exist_ok=True)
     for state_key, region, _, ruleset, faction in markets(regions()):
@@ -577,7 +610,7 @@ def site(path, out_dir):
         key, label = site_key(region, ruleset, faction), site_label(region, ruleset, faction)
         if not house.get("t") or now - house["t"] > 2 * DAY or not house.get("now"):
             continue  # (the upload deletes its old file)
-        doc = market_json(key, label, house)
+        doc = market_json(key, label, house, seeds.get(seed_name(region, ruleset, faction)))
         with open(os.path.join(folder, key + ".json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump(doc, f, separators=(",", ":"), ensure_ascii=False)
         entries.append({"key": key, "region": region, "ruleset": ruleset.lower().replace(" ", "-"),
