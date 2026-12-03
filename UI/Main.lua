@@ -157,6 +157,15 @@ local function buildOptions(f, level)
     function() return FI.settings.deSalvager and true or false end,
     function(on) FI.settings.deSalvager = on; FI.Disenchant:ForgetCache(); FI.Deals:Run() end)
   y = y - 8
+  width = math.max(width, row(W.Heading(panel, "Flight Path Casino")))
+  y = y - 22
+  toggle("Offer the casino on flight paths", "A small banner when you take a flight path: Play opens Goon Slots and Blackjack (Goon Chips: play money only, never gold), X closes it. It goes away when you land. /goon casino opens it any time.",
+    function() return FI.settings.casino ~= false end,
+    function(on) FI.settings.casino = on end)
+  toggle("Casino sounds", "The reels, wins and the jackpot use the game's own sounds, at its volume. Off: the casino is silent.",
+    function() return FI.settings.casinoSound ~= false end,
+    function(on) FI.settings.casinoSound = on end, OPT_INDENT)
+  y = y - 8
   width = math.max(width, row(W.Heading(panel, "Price History")))
   y = y - 22
   toggle("Import Auctionator's history at login", function()

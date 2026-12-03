@@ -1,5 +1,9 @@
 # Goonberg Terminal
 
+## 0.57.0 - The Flight Path Casino
+
+- **The Flight Path Casino.** Take a flight path and a small banner offers the casino (Play opens it, X closes the banner): **Goon Slots** (three reels of AH icons; three Black Lotus pays 400x) and **Blackjack**, played for **Goon Chips**: play money only, never gold, nothing to buy or trade. 1,000 chips to start, saved between flights and logins; under 10 chips, reset to 1,000. The banner and the casino fold away when you land (a hand still on stands on what you have). Blackjack has **Solo** and a public **Table**: up to 5 Goonberg players at one table, wherever they are, each betting their own chips. Sounds from the game itself: the reels spin and clunk to a stop, wins jingle, big wins and blackjacks get the epic loot sound, and three Black Lotus plays the legendary one while the reels flash gold ("Casino sounds" in Options mutes them). Turn the casino off in Options or with `/goon casino off`; `/goon casino` opens it any time.
+
 ## 0.56.1 - Positions tab fix
 
 - **Fixed: the Positions tab's Show dropdown covered the Leaderboard button.** It now sits right of the Summary / Positions / Leaderboard buttons.
