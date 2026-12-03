@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Fixed: a slots win didn't show when the reels stopped.** The payout went onto your balance the moment you spun (so the number jumped before the reels showed anything, and nothing changed when you won). The balance now holds the win back until the reels stop, then shows it with a green "+amount" for a few seconds. Checked every way chips move: spins, solo and table blackjack, the reset, closing mid-spin, and goblin points.
 - **Fixed: Mail on the way growing with every look at your auctions.** A stack of commodities that sells in parts (x20, then x46, then x85) lists every sold part under the stack's one auction number. Since 0.57.1 Goonberg matched auctions by number alone, so those parts looked like new sales on every read and were added again: one player's 32g on the way showed as 198g. Auctions now match by number and line, and the next visit to the AH removes the doubled mail (each sold line in the list is one mail).
 
 ## 0.59.1 - Harder to fool, part three

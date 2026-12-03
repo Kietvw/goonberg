@@ -36,7 +36,15 @@ local function winSound(mult, jackpot)
   elseif mult > 1 then sound("LOOT_WINDOW_COIN_SOUND") end
 end
 
-local function chipsText() return ("Goon Chips: |c" .. FI.hex.gold .. "%s|r"):format(FI.Number(CS:Chips())) end
+-- A spin's payout is added to your chips the moment you spin (so landing mid-spin
+-- can't lose it), but the balance shown holds it back until the reels stop: showing it
+-- at once gave the result away, and then nothing changed when you won.
+local function chipsText()
+  local shown = CS:Chips() - (UI.pendingWin or 0)
+  local gain = UI.gainUntil and GetTime() < UI.gainUntil and UI.gain or nil
+  return ("Goon Chips: |c" .. FI.hex.gold .. "%s|r%s"):format(FI.Number(shown),
+    gain and ("  |c" .. (FI.hex.up or "ff66c761") .. "+%s|r"):format(FI.Number(gain)) or "")
+end
 
 -- ---------------------------------------------------------------------------
 -- Building
@@ -276,6 +284,7 @@ function UI:Spin()
     return
   end
   self.spinning = { reels = reels, back = back, why = why, t = 0, stopped = 0 }
+  self.pendingWin = back > 0 and back or nil
   sound("UI_BONUS_LOOT_ROLL_START")
   self.spinning.loop = sound("UI_BONUS_LOOT_ROLL_LOOP")
   self:Flash(false)
@@ -305,6 +314,8 @@ function UI:Animate(elapsed)
   end
   if s.stopped == 3 then
     self.spinning = nil
+    self.pendingWin = nil
+    if s.back > 0 then self:ShowGain(s.back) end
     if s.back > 0 then
       local jackpot = s.reels[1] == 1 and s.reels[2] == 1 and s.reels[3] == 1
       self.slotResult:SetText(("|cff%s%s: +%s chips|r"):format(jackpot and FI.hex.gold:sub(3) or "66c761", jackpot and "JACKPOT! " .. s.why or s.why, FI.Number(s.back)))
@@ -328,6 +339,12 @@ function UI:Act(what)
     if bj.result == "Blackjack!" then sound("UI_EPICLOOT_TOAST") else sound("LOOT_WINDOW_COIN_SOUND") end
   end
   self:Refresh()
+end
+
+-- a win shows next to your balance for a few seconds
+function UI:ShowGain(n)
+  self.gain, self.gainUntil = n, GetTime() + 3
+  C_Timer.After(3.1, function() if UI.frame and UI.frame:IsShown() then UI.chips:SetText(chipsText()) end end)
 end
 
 -- the jackpot: the reels' borders flash gold for a few seconds
@@ -607,6 +624,7 @@ function UI:Hide()
     -- landing mid-spin: the reels stop where they were going to (the chips are already paid)
     stopSound(self.spinning.loop)
     self.spinning = nil
+    self.pendingWin = nil
   end
   CS:Finish()
   if self.table then self:LeaveTable(); self.mode = "Solo" end
