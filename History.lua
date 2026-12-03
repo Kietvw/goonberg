@@ -463,7 +463,7 @@ function H.Span(it, now)
 end
 
 -- ---------------------------------------------------------------------------
--- The Goonberg Index: a chain-linked index of the realm's busiest trade goods,
+-- The Goonberg Index: a chain-linked index of the market's busiest trade goods,
 -- starting at 100. Each scan moves it by the weighted geometric average of those
 -- items' price changes since the previous scan (weights = gold traded over 7 days).
 -- Geometric, not arithmetic: a price going +25% then -20% is back where it was, and

@@ -669,7 +669,7 @@ local help = {
   "/goon buypopup move  - drag a box to where the AH Buy popup should open (reset puts it back)",
   "/goon ladder  - buy and post from Market Depth on the Chart tab (AH open)  |  /goon ladder debug",
   "/goon price <item>  - every source behind its price  |  /goon share on|off  - your P&L totals on the guild leaderboard",
-  "/goon data  - Goonberg Data: daily Blizzard prices for your market  |  on|off  |  normal|pvp|rp|rppvp|auto (your realm's kind)",
+  "/goon data  - Goonberg Data: daily Blizzard prices for your market  |  on|off  |  normal|pvp|rp|rppvp|auto (your ruleset)",
   "/goon import  - pull price history from Auctionator (also automatic at login; /goon import off)",
   "/goon import file  - add the price history in a shared file (someone's GoonbergShare.lua)",
   "/goon casino  - the Flight Path Casino: Goon Slots and Blackjack for play chips (/goon casino off: not on flights)",
@@ -878,7 +878,7 @@ SlashCmdList.GOONBERG = function(msg)
     if #banks > 1 then
       local sum = 0
       for _, b in ipairs(banks) do sum = sum + b.total end
-      FI:Print("All your banks on this realm: %s (%d characters).", FI.Money(sum), #banks)
+      FI:Print("All your banks on this faction: %s (%d characters).", FI.Money(sum), #banks)
     end
   elseif cmd == "price" then
     -- where an item's price comes from: /goon price [item]  (add "forget vendor" to drop a vendor price)

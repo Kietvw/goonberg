@@ -2,7 +2,7 @@
 
 **A trading terminal for the Auction House.** Built for World of Warcraft: Forever.
 
-Goonberg Terminal turns the Auction House into a stock market screen: candlestick price charts, market depth, price alerts, a market overview with the realm's biggest movers, a deal finder, crafting profit for your professions, a P&L card for your trading, and AH value on every item you hover. Your guild shares its scans, so prices stay fresh even when you're nowhere near an auctioneer.
+Goonberg Terminal turns the Auction House into a stock market screen: candlestick price charts, market depth, price alerts, a market overview with the biggest movers, a deal finder, crafting profit for your professions, a P&L card for your trading, and AH value on every item you hover. Your guild shares its scans, so prices stay fresh even when you're nowhere near an auctioneer.
 
 Type **`/goon`** in game to open it, or click the gold coin button on your minimap.
 
@@ -42,7 +42,7 @@ Only your own scans are sent, nothing is relayed twice, and price data is only a
 
 **About "est. sold":** the game doesn't show sales. Goonberg counts units that disappear between two scans close together. Your scans read how long each auction has left, so units that were about to run out are taken as expired, not sold. A dip that's back by the next scan (within 3 hours) is a scan that missed listings, not sales, and isn't counted, and a listing cancelled and reposted between two scans counts nothing. Cancelled listings still count, and so do expiries between guildmates' scans (they don't send time left), so treat it as an upper bound.
 
-**The Goonberg Index** is one number for your realm's market. It starts at 100 and moves with the average price change of the 25 most-traded trade goods (deep, liquid markets only; no gear), weighted by gold traded, like a stock index. It uses the geometric average, so +25% then -20% lands back where it started instead of drifting up on noise.
+**The Goonberg Index** is one number for your market (your region, ruleset and faction, or the neutral AH). It starts at 100 and moves with the average price change of the 25 most-traded trade goods (deep, liquid markets only; no gear), weighted by gold traded, like a stock index. It uses the geometric average, so +25% then -20% lands back where it started instead of drifting up on noise.
 
 **The market price** is the average of the cheapest 15% of units listed, but it stops at a jump: a listing over 1.5x the one before it, and everything above it, isn't counted. So a wall of overpriced listings can't push the price up without anything selling. A wall priced just under that jump still could, so a rise of over 25% has to show in two scans in a row (yours or a guildmate's) before it counts: a wall posted for one scan and pulled doesn't move the price. Drops count at once.
 
@@ -192,8 +192,8 @@ Every command starts with `/goon` (or `/goonberg`). Wherever a command takes an 
 | `/goon scan` | Full Auction House scan now (the AH must be open; once per 15 minutes) |
 | `/goon data` (or `/goon market`) | The daily Blizzard prices: which market, how many items, how old |
 | `/goon data off` / `on` | Stop or restart using them |
-| `/goon data pvp` (`normal`, `rp`, `rppvp`, `auto`) | Say which kind of realm this character is on, only if the game doesn't. You only ever see your own ruleset's prices |
-| `/goon data claim` | Use prices saved after Nov 20 (before this was fixed), set aside because they could be from more than one kind of realm. Only if all your characters of this faction are on one |
+| `/goon data pvp` (`normal`, `rp`, `rppvp`, `auto`) | Say which ruleset this character is on, only if the game doesn't. You only ever see your own ruleset's prices |
+| `/goon data claim` | Use prices saved after Nov 20 (before this was fixed), set aside because they could be from more than one ruleset. Only if all your characters of this faction are on one |
 | `/goon import` | Pull price history from Auctionator now |
 | `/goon import off` / `on` | Stop or restart the automatic Auctionator import at login |
 | `/goon tsm` | TradeSkillMaster prices: on or off, and which one is used |
@@ -305,7 +305,7 @@ Prices can be written `3g50s`, `3g 50s 20c`, `75s`, `20c` or just `3.5` (gold).
 - **Alerts only fire on live scans** (yours or a guildmate's), never on catch-up or imported data, which can be out of date.
 - **Auctionator is optional.** Goonberg does its own scanning; Auctionator only adds history you already have.
 - **TSM is optional too.** TSM keeps one current price per item, not a history, so it fills gaps but doesn't add to charts. Its auction prices come from the TSM desktop app; without it, TSM only knows vendor prices and its own scans.
-- Data is saved per realm and faction, and the P&L per character.
+- Prices are saved per market (region, ruleset and faction; the neutral AH apart), and the P&L per character.
 
 ## Feedback
 
@@ -363,7 +363,7 @@ Every hour the workflow also runs `tools/prices.py site`, which writes a small J
 
 - `v1/markets.json`: every market with fresh data (key such as `us-normal-horde` or `us-pvp-neutral`, label, last update) and the Blizzard credit line.
 - `v1/market/<key>.json`: that market's top 300 items by gold listed (price x quantity), plus up to 50 big 24-hour movers. Price, lowest price, quantity and the 1-hour, 24-hour and 7-day change. Anything that can't be worked out honestly is `null`: names, categories, sales and gold traded (Blizzard's auction data has no names, item classes or sales).
-- The **Goon 100**, a listings index (not the in-game Goonberg Index, which needs sales): the 100 items with the most gold listed now (20+ listed, at most 5% weight each), chain-linked over the 6-hour slots from 100. It needs 8 slots of history.
+- The **Goonberg Index**, worked out the way the addon does: from 100, each 6-hour step moves it by the weighted geometric mean of the price changes of the 25 busiest items (20+ listed in both slots, each move capped at -20%/+25%). The addon weighs by gold sold; Blizzard's data has no sales, so the feed weighs by gold listed (at most 10% each). It needs 8 slots of history.
 
 The market files go up first and `markets.json` last; files of markets that are gone are deleted. Without the settings below the step does nothing.
 

@@ -1,5 +1,9 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Says ruleset and market, not realm.** WoW Forever has no realms you pick, so `/goon data` and its messages now talk about your ruleset (Normal, PvP, RP, RP-PvP) and your market.
+
 ## 0.57.2 - No more doubled sales in Mail on the way
 
 - **Fixed: one sale showing twice in Mail on the way.** Three ways it happened, all fixed:

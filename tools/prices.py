@@ -475,55 +475,54 @@ def price_back(entries, t, back):
     real price from at least that long ago, never a later one standing in."""
     want = (t - back) // SLOT - 1
     found = None
-    for d, p in entries:
+    for d, p, _ in entries:
         if want - 1 <= d <= want:
             found = p
     return found
 
 
-INDEX_NAME = "Goon 100"
-INDEX_SIZE = 100       # the items with the most gold listed now...
-INDEX_MIN_QTY = 20     # ...with at least this many listed
-INDEX_CLAMP = (0.5, 2.0)  # one item's step can't move more than this (a troll listing)
-INDEX_MAX_WEIGHT = 0.05   # nor can one item weigh more than this share of the basket
+INDEX_NAME = "Goonberg Index"
+INDEX_SIZE = 25        # the same basket size as in game (History.lua)...
+INDEX_MIN_QTY = 20     # ...each with 20+ listed in both slots
+INDEX_CLAMP = (0.8, 1.25)  # one item's step is capped at -20%/+25%, as in game
+INDEX_MAX_WEIGHT = 0.10    # and here no item weighs more than 10% of a step
 INDEX_MIN_POINTS = 8
 
 
-def goon_index(house, hist):
-    """A listings index: the 100 items with the most gold listed now, weighted by their
-    share of it (at most 5% each), chain-linked over the 6-hour slots (weighted geometric mean of each step's
-    price ratios, over the items priced in both slots). The last point is the current slot
-    so far. Starts at 100. None with fewer than INDEX_MIN_POINTS points."""
-    now = [(item, p * q) for item, (p, q) in house["now"].items() if p > 0 and q >= INDEX_MIN_QTY]
-    now.sort(key=lambda x: (-x[1], int(x[0])))
-    basket = dict(now[:INDEX_SIZE])
-    if not basket:
-        return None
-    cap = sum(basket.values()) * INDEX_MAX_WEIGHT
-    basket = {item: min(w, cap) for item, w in basket.items()}
-    prices, slots = {}, set()
-    for item in basket:
-        series = dict(hist.get(item, []))
-        samples = house["today"].get(item)
-        if samples and house.get("day") is not None:
-            series[house["day"]] = day_value(samples)[0]  # (the current slot so far)
-        prices[item] = series
-        slots.update(series)
-    slots = sorted(slots)
+def goonberg_index(house, hist):
+    """The Goonberg Index, worked out the way the addon does (History.lua), from the
+    6-hour slots: it starts at 100, and each step moves it by the weighted geometric
+    mean of the price changes of the 25 busiest items priced in both slots (20+ listed
+    in both, each move capped at -20%/+25%). The addon weighs by gold sold in a week;
+    Blizzard's data has no sales, so here it's gold listed (at most 10% each). The last
+    point is the current slot so far. None with fewer than INDEX_MIN_POINTS points."""
+    series = {item: {d: (p, q) for d, p, q in entries} for item, entries in hist.items()}
+    day = house.get("day")
+    if day is not None:
+        for item, samples in house["today"].items():
+            if samples:
+                series.setdefault(item, {})[day] = day_value(samples)
+    slots = sorted({d for s in series.values() for d in s})
     if len(slots) < INDEX_MIN_POINTS:
         return None
     lo, hi = INDEX_CLAMP
     value, points, members = 100.0, [[slots[0] * SLOT, 100.0]], 0
     for a, b in zip(slots, slots[1:]):
-        num = den = 0.0
-        members = 0
-        for item, w in basket.items():
-            pa, pb = prices[item].get(a), prices[item].get(b)
-            if pa and pb and pa > 0 and pb > 0:
-                num += w * math.log(min(hi, max(lo, pb / pa)))
+        cands = []
+        for item, s in series.items():
+            pa, pb = s.get(a), s.get(b)
+            if pa and pb and pa[0] > 0 and pb[0] > 0 and pa[1] >= INDEX_MIN_QTY and pb[1] >= INDEX_MIN_QTY:
+                cands.append((pa[0] * pa[1], int(item), pb[0] / pa[0]))
+        cands.sort(key=lambda c: (-c[0], c[1]))
+        cands = cands[:INDEX_SIZE]
+        members = len(cands)
+        if cands:
+            cap = sum(w for w, _, _ in cands) * INDEX_MAX_WEIGHT
+            num = den = 0.0
+            for w, _, r in cands:
+                w = min(w, cap)
+                num += w * math.log(min(hi, max(lo, r)))
                 den += w
-                members += 1
-        if den > 0:
             value *= math.exp(num / den)
         points.append([b * SLOT, round(value, 2)])
     back = {s: v for (s, v) in zip(slots, (p[1] for p in points))}
@@ -540,7 +539,7 @@ def market_json(key, label, house):
     first = t // SLOT - KEEP_SLOTS + 1  # (never anything over KEEP_DAYS old)
     hist = {}
     for item, text in house["hist"].items():
-        hist[item] = [(int(d, 36), int(p, 36)) for d, p, _ in (e.split(",") for e in text.split(";")) if int(d, 36) >= first]
+        hist[item] = [(int(d, 36), int(p, 36), int(q, 36)) for d, p, q in (e.split(",") for e in text.split(";")) if int(d, 36) >= first]
     lows, prev = house.get("low") or {}, house.get("prev") or {}
     hour_ok = house.get("pt") and 1800 <= t - house["pt"] <= 2 * 3600
     rows, listed = [], 0
@@ -563,7 +562,7 @@ def market_json(key, label, house):
     keep += movers[:SITE_MOVERS]
     return {
         "format": SITE_FORMAT, "key": key, "label": label, "updated": iso(t),
-        "index": goon_index(house, hist),  # (not the in-game Goonberg Index: that needs sales and item classes)
+        "index": goonberg_index(house, hist),
         "summary": {"listed": listed, "traded": None},
         "items": keep,
     }

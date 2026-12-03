@@ -106,11 +106,11 @@ function P:Load(which)
     if REGIONS[GetCurrentRegion and GetCurrentRegion() or 0] and not FI.Markets.Ruleset() and anyInstalled() then
       if not home.packHint then
         home.packHint = true
-        FI:Print("Goonberg Data is installed, but the game doesn't say what kind of realm this is. Set it once: /goon data normal, pvp, rp or rppvp.")
+        FI:Print("Goonberg Data is installed, but the game doesn't say which ruleset you're on. Set it once: /goon data normal, pvp, rp or rppvp.")
       end
-      return no("the game doesn't say what kind of realm this is (/goon data normal, pvp, rp or rppvp)")
+      return no("the game doesn't say which ruleset you're on (/goon data normal, pvp, rp or rppvp)")
     end
-    return no("there are none for this realm yet")
+    return no("there are none for this market yet")
   end
   local pack = self.packs[which] and self.packs[which].data
   if not pack then
@@ -360,7 +360,7 @@ function P:Command(arg)
   elseif arg == "auto" or RULESETS[arg] then
     local named = FI.Markets.Told()
     if named and RULESETS[arg] and RULESETS[arg] ~= named then
-      return FI:Print("This is a %s realm, so it only shows %s prices.", named, named)
+      return FI:Print("You're on %s, so it only shows %s prices.", named, named)
     end
     if not named then
       FI.db.rulesets = FI.db.rulesets or {}
@@ -368,12 +368,12 @@ function P:Command(arg)
     end
     if self.packs.home and self:Market() ~= self.market then
       -- the other ruleset's prices go at once, not at the next /reload
-      self:Drop("the realm's kind changed (/reload loads its prices)")
+      self:Drop("your ruleset changed (/reload loads its prices)")
     end
   elseif arg == "claim" then
     return FI.Markets:Claim()
   elseif arg ~= "" then
-    return FI:Print("/goon data  |  on  |  off  |  claim  |  auto, pvp, normal, rp, rppvp (your realm's kind)")
+    return FI:Print("/goon data  |  on  |  off  |  claim  |  auto, pvp, normal, rp, rppvp (your ruleset)")
   end
   if arg == "off" then
     -- dropped from memory too: /goon data on needs a /reload to bring it back
