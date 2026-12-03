@@ -490,21 +490,34 @@ def change(then, price, qty):
     return pct(ref, price)
 
 
-SMOOTH = 3  # a change compares the median of this many 6-hour slots, then and now
+OUTLIER = 3.0       # a price over 3x away from the item's usual price is an outlier
+OUTLIER_DAYS = 7    # ...the usual price being the median of its last week of 6-hour slots
+OUTLIER_MIN_POINTS = 3
+
+
+def usual_price(entries, t):
+    """The item's usual price: the median of its 6-hour slots of the last OUTLIER_DAYS
+    days (the current slot not counted), or None with under OUTLIER_MIN_POINTS of them."""
+    first = t // SLOT - OUTLIER_DAYS * SLOTS_PER_DAY
+    prices = [p for d, p, _ in entries if first <= d < t // SLOT]
+    return int(median(prices) + 0.5) if len(prices) >= OUTLIER_MIN_POINTS else None
+
+
+def is_outlier(price, usual):
+    return bool(usual) and not 1 / OUTLIER <= price / usual <= OUTLIER
 
 
 def price_back(entries, t, back):
-    """The (price, quantity) from `back` ago: the medians of the last SMOOTH 6-hour slots
-    that ended by t - back (for a week back, of that day's slots: the backfill has one a
-    day). Real prices from at least that long ago, never later ones standing in; a median,
-    so a price that jumped for one slot (a few cheap stragglers under a wall) isn't the
-    market. back=0: the latest SMOOTH slots, the current one included."""
-    want = (t - back) // SLOT - (1 if back else 0)
-    reach = SLOTS_PER_DAY if back >= 7 * DAY else SMOOTH
-    found = [(p, q) for d, p, q in entries if want - reach < d <= want]
-    if not found:
-        return None
-    return median([p for p, _ in found]), median([q for _, q in found])
+    """The (price, quantity) of the last 6-hour slot that ended by t - back, or the slot before it (for
+    a week back, any of that day's slots: the backfill has one a day): a real price from
+    at least that long ago, never a later one standing in."""
+    want = (t - back) // SLOT - 1
+    reach = SLOTS_PER_DAY if back >= 7 * DAY else 2
+    found = None
+    for d, p, q in entries:
+        if want - reach < d <= want:
+            found = (p, q)
+    return found
 
 
 INDEX_NAME = "Goonberg Index"
@@ -602,16 +615,26 @@ def market_json(key, label, house, seed=None):
             continue
         listed += q
         h = hist.get(item, [])
-        # (the current slot so far counts as the latest point, as in the index)
-        smooth = price_back(h + [(t // SLOT, p, q)], t, 0)
+        # A price far from the item's usual one (a troll auction, or a few stragglers under
+        # a wall selling out) is marked, and no change is worked out from or to it.
+        usual = usual_price(h, t)
+        odd = is_outlier(p, usual)
+
+        def since(back):
+            then = price_back(h, t, back)
+            return None if odd or not then or is_outlier(then[0], usual) else change(then, p, q)
+
         rows.append({
             "id": int(item), "name": None, "cat": None, "price": p, "low": lows.get(item), "qty": q,
-            "c1": change((prev.get(item), None), p, q) if hour_ok and prev.get(item) else None,
-            "c24": change(price_back(h, t, DAY), *smooth),
-            "c7": change(price_back(h, t, 7 * DAY), *smooth),
+            "usual": usual, "outlier": odd,
+            "c1": change((prev.get(item), None), p, q) if hour_ok and prev.get(item) and not odd else None,
+            "c24": since(DAY),
+            "c7": since(7 * DAY),
             "sold": None,
         })
-    rows.sort(key=lambda r: (-r["price"] * r["qty"], r["id"]))
+    # (an outlier ranks by its usual price, so one 400g troll auction isn't a deep market)
+    gold = lambda r: (r["usual"] if r["outlier"] else r["price"]) * r["qty"]
+    rows.sort(key=lambda r: (-gold(r), r["id"]))
     keep = rows[:SITE_ITEMS]
     movers = sorted((r for r in rows[SITE_ITEMS:] if r["c24"] is not None and r["qty"] >= MOVER_MIN_QTY),
                     key=lambda r: (-abs(r["c24"]), r["id"]))
