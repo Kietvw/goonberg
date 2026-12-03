@@ -1,4 +1,4 @@
--- Goonberg Terminal: Goblin cards for the Flight Path Casino. 5,000 Goon Chips opens
+-- Goonberg Terminal: Goblin cards for the Flight Path Casino. 2,000 Goon Chips opens
 -- a case with one of 20 goblins in six rarities. Each card is
 -- the game's own 3D goblin model (UI/Goblins.lua draws them), saved with a mint ID.
 -- Cards and chips are play items: no gold, nothing to buy with money.
@@ -11,7 +11,7 @@ local _, FI = ...
 local GB = {}
 FI.Goblins = GB
 
-GB.CASE_PRICE = 5000       -- Goon Chips (cases, the market and admin grants all use chips)
+GB.CASE_PRICE = 2000       -- Goon Chips (cases, the market and admin grants all use chips)
 -- Admin characters (WoW stamps every addon message with the sender's real name, so
 -- these can't be faked): they can give themselves and others Goon Chips for testing.
 GB.ADMINS = { ["yoit"] = true }

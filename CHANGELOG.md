@@ -1,5 +1,9 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Goblin cases cost 2,000 chips** (were 5,000).
+
 ## 0.59.3 - Names without the realm
 
 - **Fixed: admins, goblin purchases and the Blackjack table with WoW Forever's names.** Players show as "Name Realm" ("Lou Bert" is Lou of Bert), but your own game calls you just "Lou". Goonberg compared the two as different players: the admin was told they weren't one, a goblin bought from someone could fail to arrive, and the table could lose track of your seat. Names are now compared without the realm everywhere in the casino. `/goon admin give Lou Bert 500` and `/goon admin give Lou 500` both work.
