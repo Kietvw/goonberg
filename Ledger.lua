@@ -9,9 +9,11 @@ FI.Ledger = L
 local DAY = 86400
 local MAIL_DAYS = 30 -- AH mail lasts 30 days, so daysLeft tells us roughly when it was sent
 
-function L:Data()
+-- who: another of your characters (the Net Worth tab reads every character's
+-- positions); nil means the one you're playing
+function L:Data(who)
   local realm = FI:Realm()
-  local who = UnitName("player") or "?"
+  who = who or UnitName("player") or "?"
   realm.ledger = realm.ledger or {}
   local d = realm.ledger[who]
   if not d then
@@ -486,8 +488,8 @@ FI:On("MAIL_SHOW", function() L:ReadInbox() end)
 -- first, and its profit is what you got (after the AH cut) minus what those units
 -- cost. Units you never bought on the AH (farmed, crafted, looted) aren't counted,
 -- and neither are purchases you haven't sold yet ("holding").
-function L:Summary(since)
-  local d = self:Data()
+function L:Summary(since, who)
+  local d = self:Data(who)
   local s = { income = 0, fees = 0, spent = 0, sales = 0, buys = 0, items = {},
     farmed = 0, farmedSales = 0, holding = 0, holdingUnits = 0, flipOf = {} }
 
@@ -732,9 +734,9 @@ FI:On("FI_DATA_MERGED", forgetMisses)
 -- Returns a list of { steps, cost, proceeds, soldCost, usedCost, realized, roi,
 -- openUnits, openCost, openValue, opened, closed, last, status, name, deal }
 local AH_CUT = 0.05
-function L:Positions(since)
+function L:Positions(since, who)
   since = since or 0
-  local s = self:Summary(0)
+  local s = self:Summary(0, who)
   local find, groups, order = s.find, {}, {}
   for _, st in ipairs(s.steps) do
     local r = find(st.root)

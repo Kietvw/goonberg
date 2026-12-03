@@ -32,6 +32,7 @@ TSM.lua
 Sync.lua
 Partner.lua
 Auctions.lua
+Portfolio.lua
 QuickBuy.lua
 Sell.lua
 Ladder.lua
@@ -56,6 +57,7 @@ UI\BagValue.lua
 UI\Craft.lua
 UI\CraftOverview.lua
 UI\Auctions.lua
+UI\Portfolio.lua
 UI\Ledger.lua
 UI\AuctionPopups.lua
 UI\QuickBuy.lua

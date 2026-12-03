@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Net Worth:** a new tab at the top of Portfolio. What you own across all your characters on this faction: gold, plus what your bags, bank, auctions up and mail on the way would bring at market price, less the AH cut. Auctions count at the market price of the AH they're on, not your asking price.
+  - **Every character:** a table of each one's gold, bags, bank, auctions and mail, or pick one from the dropdown. An alt's gold and bags are saved as you play them, so log in on each once after updating; their bank, when you open it.
+  - **Unrealized gains:** what you've bought or crafted and not sold yet, at today's price against what it cost you (from the P&L). What you hold with no purchase behind it (looted, gathered, from before Goonberg) shows apart as farmed value.
+  - **Net worth over time:** a line of your total, one point an hour you play (one a day after two weeks), with your change this week. It starts today.
+  - **Holdings:** every item you own, where it is (bags, bank, AH, mail) and what it's worth.
 - **The window remembers where you put it at the AH.** Move or resize it while the Auction House is open and it opens there on your next visit, instead of jumping beside the AH. Away from the AH it keeps its own spot, as before. `/goon scale reset` puts both back.
 - **`/goon data` says how much history the daily prices have.** Goonberg Data began collecting on December 1 and Blizzard's API only gives today's prices, so its history grows a day at a time, to 21 days around December 22. Until then charts show mostly your own scans.
 
