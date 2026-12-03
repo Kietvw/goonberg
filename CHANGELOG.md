@@ -1,5 +1,9 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **The Goonberg skin.** `/goon skin goonberg` (or Options > Look) dresses the window like the site: black, IBM Plex Mono at one size, amber labels, numbered blue panel bands, an amber block on the sorted column, a green Scan key, dark-red selected rows, square everything. `/goon skin classic` puts the game's own look back, and it stays the default. The change shows after a `/reload`. IBM Plex Mono ships in `Fonts/` under the SIL Open Font License.
+
 ## 0.58.1 - Goblin market fix, admin points
 
 - **Fixed: the goblin market ignored two-part names.** WoW Forever names like "Lou Bert" have a space, which 0.58.0 didn't allow: those players' listings, sales and minted counts were dropped. They work now.
@@ -14,7 +18,6 @@
   - `/goon goblins` shows all 20 at once.
   - Points, cards and the market are play items only: no gold and no real money.
 
-- **The Goonberg skin.** `/goon skin goonberg` (or Options > Look) dresses the window like the site: black, IBM Plex Mono at one size, amber labels, numbered blue panel bands, an amber block on the sorted column, a green Scan key, dark-red selected rows, square everything. `/goon skin classic` puts the game's own look back, and it stays the default. The change shows after a `/reload`. IBM Plex Mono ships in `Fonts/` under the SIL Open Font License.
 - **Says ruleset and market, not realm.** WoW Forever has no realms you pick, so `/goon data` and its messages now talk about your ruleset (Normal, PvP, RP, RP-PvP) and your market.
 
 ## 0.57.2 - No more doubled sales in Mail on the way

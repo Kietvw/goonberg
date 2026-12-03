@@ -484,7 +484,7 @@ end
 
 function G:RefreshHeader()
   if not self.frame then return end
-  self.points:SetText(("Goon Points: |cffffd100%s|r"):format(FI.Number(GB:Points())))
+  self.points:SetText(("Goon Points: |c" .. FI.hex.gold .. "%s|r"):format(FI.Number(GB:Points())))
   local supply = GB:Supply()
   self.supply:SetText(("Minted: %s / %s%s"):format(FI.Number(math.min(supply, GB.SUPPLY)), FI.Number(GB.SUPPLY),
     supply >= GB.SUPPLY and "  |cffff6060sold out|r" or ""))
