@@ -15,6 +15,7 @@ FI.History = H
 ---@field d number[]?      market depth: flat price, quantity pairs, cheapest first
 ---@field dt integer?      when `d` was taken; only trusted when it equals `seen`
 ---@field seen integer?    last time it was listed
+---@field goneAt integer?  the scan after that which found none listed (Pack.lua: pack counts older than it don't count)
 ---@field adds integer?    points added since the history was last compacted
 ---@field n string?        cached name
 ---@field imported integer? newest point from Auctionator or seed
@@ -266,6 +267,8 @@ function H.Record(realm, itemID, now, mkt, minPrice, qty, listings, depth, soon)
     it.min = nil
   end
   it.qty = qty
+  -- seen is the last scan that saw it listed; goneAt the scan that found none since
+  it.goneAt = qty == 0 and now or nil
   it.cnt = listings
   it.d = depth
   it.dt = depth and now or nil -- depth is only trusted from the scan that made it

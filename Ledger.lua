@@ -992,7 +992,6 @@ FI:On("FI_DATA_MERGED", forgetMisses)
 -- one position; a position is closed once none of its units are left.
 -- Returns a list of { steps, cost, proceeds, soldCost, usedCost, realized, roi,
 -- openUnits, openCost, openValue, opened, closed, last, status, name, deal }
-local AH_CUT = 0.05
 function L:Positions(since, who)
   since = since or 0
   local s = self:Summary(0, who)
@@ -1042,7 +1041,7 @@ function L:Positions(since, who)
         g.openUnits = g.openUnits + lot[1]
         g.openCost = g.openCost + lot[1] * lot[2]
         local mkt = self:PriceByName(name)
-        if mkt then g.openValue = g.openValue + lot[1] * mkt * (1 - AH_CUT) else g.unpriced = g.unpriced + lot[1] end
+        if mkt then g.openValue = g.openValue + lot[1] * mkt * (1 - FI:CutRate()) else g.unpriced = g.unpriced + lot[1] end
         g.held = g.held or {}
         g.held[name] = (g.held[name] or 0) + lot[1]
       end

@@ -112,7 +112,8 @@ A.UnitPrice = unitPrice
 -- readable (an item the game hasn't loaded yet comes back without a name).
 local function readLegacy()
   local out, complete = {}, true
-  local n = GetNumAuctionItems("owner") or 0
+  local n = GetNumAuctionItems("owner")
+  if not n then return out, false end -- (no answer isn't "no auctions")
   for i = 1, n do
     local name, _, count, _, _, _, _, minBid, _, buyout, bidAmount, _, _, _, _, saleStatus, itemID = GetAuctionItemInfo("owner", i)
     if name and itemID then
@@ -140,7 +141,7 @@ local function readModern()
     local id = a.itemKey and a.itemKey.itemID
     if id then
       local name, loading = FI:ItemName(id)
-      if loading then complete = false end
+      if loading or not name then complete = false end
       local q = a.quantity or 1
       local sold = a.status == 1
       local amount = a.buyoutAmount or 0
@@ -148,6 +149,8 @@ local function readModern()
         id = id, n = name, q = q, aid = a.auctionID, buy = sold and amount or amount * q, bid = a.bidAmount or 0, minBid = 0,
         secs = a.timeLeftSeconds, sold = sold or nil, mailAt = sold and a.timeLeftSeconds and true or nil,
       }
+    else
+      complete = false -- an auction we couldn't read is still yours
     end
   end
   return out, complete
@@ -161,30 +164,52 @@ local function key(e) return (e.id or e.n) .. ":" .. (e.q or 0) .. ":" .. (e.buy
 function A:Update(market, list, fresh)
   local d = self:Data()
   local now = time()
-  local pool = {}
-  for _, e in ipairs(d.lists[market] or {}) do
-    local k = key(e)
-    pool[k] = pool[k] or {}
-    table.insert(pool[k], e)
-  end
-  -- each auction read, and what we knew of it before
-  -- Identical stacks (same item, size and price) can't be told apart, so a sold one
-  -- is matched to a copy we already have as sold, an unsold one to an unsold copy.
-  -- Pairing them across that (the game's order isn't ours) marked a stack still up as
-  -- sold and counted the same sale twice.
-  local prevOf = {}
+  local old = d.lists[market] or {}
+  -- each auction read, and what we knew of it before. The modern list numbers every
+  -- auction: the same number is the same auction, whatever else changed (a stack that
+  -- sold in part, two identical stacks posted minutes apart).
+  local prevOf, byID, used = {}, {}, {}
+  for _, p in ipairs(old) do if p.aid then byID[p.aid] = p end end
   for _, e in ipairs(list) do
-    local same = pool[key(e)]
-    for i, p in ipairs(same or {}) do
-      if (p.sold and true or false) == (e.sold and true or false) then
-        prevOf[e] = table.remove(same, i)
-        break
+    local p = e.aid and byID[e.aid]
+    if p then
+      byID[e.aid], used[p] = nil, true
+      if (e.q or 0) < (p.q or 0) then
+        -- part of it sold: the rest keeps when it was posted and ends, and the
+        -- deposit stays with what's still up
+        prevOf[e] = { posted = p.posted, expLo = p.expLo, expHi = p.expHi, dep = not e.sold and p.dep or nil }
+      else
+        prevOf[e] = p
       end
     end
   end
-  for _, e in ipairs(list) do
-    local same = pool[key(e)]
-    if not prevOf[e] and same and same[1] then prevOf[e] = table.remove(same, 1) end
+  -- the rest (the classic list has no numbers) by item, size and price
+  local pool = {}
+  for _, p in ipairs(old) do
+    if not used[p] then
+      local k = key(p)
+      pool[k] = pool[k] or {}
+      table.insert(pool[k], p)
+    end
+  end
+  -- Identical stacks (same item, size and price) can't be told apart, so a sold one
+  -- is matched to a copy we already have as sold, an unsold one to an unsold copy,
+  -- before any other. Pairing them across that (the game's order isn't ours) marked
+  -- a stack still up as sold and counted the same sale twice.
+  local function sameSold(e, p) return (e.sold and true or false) == (p.sold and true or false) end
+  for pass = 1, 2 do
+    for _, e in ipairs(list) do
+      if not prevOf[e] then
+        local same = pool[key(e)] or {}
+        for i, p in ipairs(same) do
+          -- (two numbered auctions with different numbers are never the same one)
+          if not (e.aid and p.aid) and (pass == 2 or sameSold(e, p)) then
+            prevOf[e] = table.remove(same, i)
+            break
+          end
+        end
+      end
+    end
   end
   -- What's left of a stack that sold in part is the same auction, smaller: the same
   -- item at the same price each, fewer of them. It keeps when it was posted and ends.
@@ -192,7 +217,7 @@ function A:Update(market, list, fresh)
     if not prevOf[e] and not e.sold and (e.buy or 0) > 0 then
       for _, same in pairs(pool) do
         for i, p in ipairs(same) do
-          if p.id == e.id and p.n == e.n and (p.q or 0) > (e.q or 0) and (p.buy or 0) > 0
+          if not (e.aid and p.aid) and p.id == e.id and p.n == e.n and (p.q or 0) > (e.q or 0) and (p.buy or 0) > 0
             and math.abs(unitPrice(p) - unitPrice(e)) < 0.5 then
             prevOf[e] = { expLo = p.expLo, expHi = p.expHi, posted = p.posted }
             table.remove(same, i)
@@ -261,23 +286,46 @@ end
 -- item's vendor price (the game prices deposits from it), the median over every auction
 -- of yours whose deposit we saw. nil until you've posted something with us watching.
 -- The deposit comes back when it sells; it's lost if it expires.
-function A:DepositEach(itemID, market)
+-- The rate is worked out once per market and kept until your auctions change (Deals,
+-- Resets and the Lab ask for every item: going over all your auctions each time was slow).
+local depositRates, depositFrom = {}, nil
+local waitingVendor = {} -- items whose vendor price hadn't loaded when the rate was worked out
+local function forgetRates() depositRates, waitingVendor = {}, {} end
+FI:On("FI_AUCTIONS_CHANGED", forgetRates)
+FI:On("GET_ITEM_INFO_RECEIVED", function(_, id, success)
+  if success ~= false and waitingVendor[id] then forgetRates() end
+end)
+
+local function depositRate(auctions, market)
   local ratios = {}
-  market = market or FI.market
-  for _, d in pairs(FI:Market("home").auctions or {}) do
+  for _, d in pairs(auctions or {}) do
     local list = type(d) == "table" and d.lists and d.lists[market]
     for _, e in ipairs(type(list) == "table" and list or {}) do
       if type(e) == "table" and e.dep and e.dep > 0 and e.id and e.q and e.q > 0 then
         local v = select(11, FI.GetItemInfo(e.id))
-        if v and v > 0 then ratios[#ratios + 1] = e.dep / (v * e.q) end
+        if not v then waitingVendor[e.id] = true
+        elseif v > 0 then ratios[#ratios + 1] = e.dep / (v * e.q) end
       end
     end
   end
-  if #ratios == 0 then return nil end
+  if #ratios == 0 then return false end
   table.sort(ratios)
+  return ratios[math.floor((#ratios + 1) / 2)]
+end
+
+function A:DepositEach(itemID, market)
+  market = market or FI.market or "home"
+  local auctions = FI:Market("home").auctions
+  if auctions ~= depositFrom then forgetRates(); depositFrom = auctions end
+  local rate = depositRates[market]
+  if rate == nil then
+    rate = depositRate(auctions, market)
+    depositRates[market] = rate
+  end
+  if not rate then return nil end
   local v = select(11, FI.GetItemInfo(itemID))
   if not v or v <= 0 then return 0 end
-  return math.floor(v * ratios[math.floor((#ratios + 1) / 2)] + 0.5)
+  return math.floor(v * rate + 0.5)
 end
 
 -- the deposit noted for a newly seen auction, if we posted it moments ago
@@ -378,27 +426,41 @@ if hooksecurefunc and CA and CA.PostItem then
     A:AddPosted(id, quantity or 1, buyout or 0, bid or 0, dep, 1)
   end)
 end
-local tries = 0
+local tries, retry = 0, nil
 function A:Read()
   if not FI.ahOpen then return end
-  local list, complete
+  local read
   -- the classic owner list when the client has it: its prices are per auction, as
   -- the game's Auctions tab shows them. (Some clients also have the modern list, but
   -- there its buyout can already be the whole auction's, which counted it twice.)
   if GetNumAuctionItems and GetAuctionItemInfo then
-    list, complete = readLegacy()
+    read = readLegacy
   elseif C_AuctionHouse and C_AuctionHouse.GetOwnedAuctions then
-    list, complete = readModern()
+    read = readModern
   else
     return
   end
-  -- a few items still loading: read again in a moment rather than lose them
-  if not complete and tries < 3 then
-    tries = tries + 1
-    C_Timer.After(1, function() A:Read() end)
+  -- A few items still loading: read again in a moment. A list that still isn't whole
+  -- after that is NOT saved: the auctions it missed would look sold or gone (an empty
+  -- answer would have wiped them all). The next update of your list tries again.
+  local ok, list, complete = pcall(read)
+  if not ok or not complete then
+    if retry then return end -- (one retry at a time, however many updates come)
+    if tries < 3 then
+      tries = tries + 1
+      local token = {}
+      retry = token
+      C_Timer.After(1, function()
+        if retry ~= token then return end
+        retry = nil
+        A:Read()
+      end)
+    else
+      tries = 0
+    end
     return
   end
-  tries = 0
+  tries, retry = 0, nil
   self:Update(FI.ahMarket or "home", list, self.readThisVisit)
   self.readThisVisit = true
 end
@@ -420,6 +482,7 @@ FI:On("FI_AH_OPEN", function()
   C_Timer.After(2, function() A:Query() end)
 end)
 FI:On("FI_AH_CLOSED", function()
+  tries, retry = 0, nil
   A.readThisVisit = false
   A:FlushAwaiting(true) -- the list can't be read any more: say the held lines now
 end)
