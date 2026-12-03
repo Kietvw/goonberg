@@ -490,17 +490,21 @@ def change(then, price, qty):
     return pct(ref, price)
 
 
+SMOOTH = 3  # a change compares the median of this many 6-hour slots, then and now
+
+
 def price_back(entries, t, back):
-    """The (price, quantity) of the last 6-hour slot that ended by t - back, or the slot before it (for
-    a week back, any of that day's slots: the backfill has one a day): a real price from
-    at least that long ago, never a later one standing in."""
-    want = (t - back) // SLOT - 1
-    reach = SLOTS_PER_DAY if back >= 7 * DAY else 2
-    found = None
-    for d, p, q in entries:
-        if want - reach < d <= want:
-            found = (p, q)
-    return found
+    """The (price, quantity) from `back` ago: the medians of the last SMOOTH 6-hour slots
+    that ended by t - back (for a week back, of that day's slots: the backfill has one a
+    day). Real prices from at least that long ago, never later ones standing in; a median,
+    so a price that jumped for one slot (a few cheap stragglers under a wall) isn't the
+    market. back=0: the latest SMOOTH slots, the current one included."""
+    want = (t - back) // SLOT - (1 if back else 0)
+    reach = SLOTS_PER_DAY if back >= 7 * DAY else SMOOTH
+    found = [(p, q) for d, p, q in entries if want - reach < d <= want]
+    if not found:
+        return None
+    return median([p for p, _ in found]), median([q for _, q in found])
 
 
 INDEX_NAME = "Goonberg Index"
@@ -598,11 +602,13 @@ def market_json(key, label, house, seed=None):
             continue
         listed += q
         h = hist.get(item, [])
+        # (the current slot so far counts as the latest point, as in the index)
+        smooth = price_back(h + [(t // SLOT, p, q)], t, 0)
         rows.append({
             "id": int(item), "name": None, "cat": None, "price": p, "low": lows.get(item), "qty": q,
             "c1": change((prev.get(item), None), p, q) if hour_ok and prev.get(item) else None,
-            "c24": change(price_back(h, t, DAY), p, q),
-            "c7": change(price_back(h, t, 7 * DAY), p, q),
+            "c24": change(price_back(h, t, DAY), *smooth),
+            "c7": change(price_back(h, t, 7 * DAY), *smooth),
             "sold": None,
         })
     rows.sort(key=lambda r: (-r["price"] * r["qty"], r["id"]))
