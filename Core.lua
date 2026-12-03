@@ -437,6 +437,7 @@ end
 ---@field rarePct number?          0.20 = 20% under the usual price
 ---@field rareMinGold integer?     copper
 ---@field rareMinDays integer?
+---@field dealCategory string?     the Deals tab's Category filter: a FI.Deals:Category key (nil = all)
 ---@field ownMats "free"|"market"|nil  how the P&L values your own materials
 
 ---One realm and faction's market.
