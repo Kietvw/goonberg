@@ -12,6 +12,10 @@ local GB = {}
 FI.Goblins = GB
 
 GB.CASE_PRICE = 500
+-- Admin characters (WoW stamps every addon message with the sender's real name, so
+-- these can't be faked): they can give themselves and others Goon Points for testing.
+GB.ADMINS = { ["yoit bert"] = true }
+GB.MAX_GRANT = 1000000
 GB.SUPPLY = 10000          -- goblins that can ever be minted on a market: ruleset and faction (best known)
 GB.POINTS_PER_CHIPS = 10   -- 1 point for every 10 chips bet
 GB.JACKPOT_BONUS, GB.BLACKJACK_BONUS = 25, 5
@@ -105,8 +109,9 @@ local function newMint()
   d.minted = d.minted + 1
   return ("%s-%d-%04x"):format(me(), d.minted, math.random(0, 65535))
 end
+-- (WoW Forever names can have two parts, "Lou Bert": a space is fine, the separators aren't)
 GB.ValidMint = function(m)
-  return type(m) == "string" and #m <= 40 and m:match("^[^%-:,%s]+%-%d+%-%x%x%x%x$") ~= nil
+  return type(m) == "string" and #m <= 48 and m:match("^[^%-:,=%s][^%-:,=]*%-%d+%-%x%x%x%x$") ~= nil
 end
 
 -- ---------------------------------------------------------------------------
@@ -134,7 +139,7 @@ GB.ParseMint = parseMint
 
 ---Note a minter's count (from a mint ID or another player's report). true if it rose.
 function GB:NoteMinter(who, n)
-  if type(who) ~= "string" or #who < 2 or #who > 24 or who:find("[:,=%s]") then return false end
+  if type(who) ~= "string" or #who < 2 or #who > 30 or who:find("[:,=]") or who:match("^%s") or who:match("%s$") then return false end
   if type(n) ~= "number" or n < 1 or n > self.SUPPLY or n ~= math.floor(n) then return false end
   local t = supplyTable()
   if (t[who] or 0) >= n then return false end
@@ -153,6 +158,18 @@ function GB:Supply()
   return total
 end
 function GB:SoldOut() return self:Supply() >= self.SUPPLY end
+
+function GB.IsAdmin(name) return type(name) == "string" and GB.ADMINS[name:lower()] == true end
+function GB:Me() return me() end
+
+-- every grant is written down: who gave how many to whom, and when
+local function logGrant(from, to, n)
+  local d = data()
+  d.adminLog = d.adminLog or {}
+  table.insert(d.adminLog, { t = time(), from = from, to = to, n = n })
+  if #d.adminLog > 200 then table.remove(d.adminLog, 1) end
+end
+GB.LogGrant = logGrant
 
 function GB:Owned(mint)
   for i, c in ipairs(data().goblins) do if c.m == mint then return c, i end end
@@ -246,7 +263,9 @@ GM.HOLD_SECS = 20          -- a buy not answered by then gives the points back
 GM.SPAM = 40               -- messages from one player in 10 seconds
 
 local function short(n) return (tostring(n or ""):gsub("%-[^%-]*$", "")) end
-local function validName(n) return type(n) == "string" and #n >= 2 and #n <= 24 and not n:find("[:,%s]") end
+local function validName(n)
+  return type(n) == "string" and #n >= 2 and #n <= 30 and not n:find("[:,=]") and not n:match("^%s") and not n:match("%s$")
+end
 local function validPrice(p) return type(p) == "number" and p >= 1 and p <= GM.MAX_PRICE and p == math.floor(p) end
 
 function GM.New(myName, send, clock)
@@ -375,7 +394,20 @@ function GM:OnMessage(from, text)
   local f = {}
   for part in (rest .. ":"):gmatch("([^:]*):") do f[#f + 1] = part end
 
-  if kind == "MQ" then
+  if kind == "GP" then
+    -- Goon Points from an admin: GP:<player>:<amount>:<nonce>
+    local to, n, nonce = f[1], tonumber(f[2]), f[3]
+    if not GB.IsAdmin(from) or not to or to:lower() ~= self.me:lower() then return end
+    if not n or n < 1 or n > GB.MAX_GRANT or n ~= math.floor(n) or not nonce or #nonce > 8 then return end
+    self.grants = self.grants or {}
+    if self.grants[nonce] then return end
+    self.grants[nonce] = true
+    GB:AddPoints(n)
+    logGrant(from, self.me, n)
+    FI:Print("%s (Goonberg admin) gave you %s Goon Points for testing.", from, FI.Number(n))
+    changed(self)
+    return
+  elseif kind == "MQ" then
     -- someone asks what the realm has minted: one answer is enough, so wait a moment
     -- and skip it if another player answers first
     if not self.open then return end
@@ -444,6 +476,16 @@ function GM:OnMessage(from, text)
     end
     changed(self)
   end
+end
+
+---Admin: send Goon Points to a player on the channel. false, why if not allowed.
+function GM:Grant(to, n)
+  if not GB.IsAdmin(self.me) then return false, "You're not a Goonberg admin." end
+  if not validName(to) then return false, "Who? Usage: /goon admin give <player name> <points>" end
+  if not n or n < 1 or n > GB.MAX_GRANT or n ~= math.floor(n) then return false, "Points must be 1 to 1,000,000." end
+  self.send(("GP:%s:%d:%06x"):format(to, n, math.random(0, 16777215)))
+  logGrant(self.me, to, n)
+  return true
 end
 
 -- Listings to show: { mint, card, price, seller }, sorted

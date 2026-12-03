@@ -1,5 +1,10 @@
 # Goonberg Terminal
 
+## 0.58.1 - Goblin market fix, admin points
+
+- **Fixed: the goblin market ignored two-part names.** WoW Forever names like "Lou Bert" have a space, which 0.58.0 didn't allow: those players' listings, sales and minted counts were dropped. They work now.
+- **Admin test points:** admin characters can give Goon Points for testing. `/goon admin points <n>` gives yourself points, `/goon admin give <player> <n>` sends them to a player online with Goonberg, and `/goon admin log` lists every grant. Only admin characters can do this: WoW stamps every addon message with the sender's real name, so it can't be faked.
+
 ## 0.58.0 - Goblin cards
 
 - **Goblin cards in the Flight Path Casino.** A new **Goblins** tab: every bet earns **Goon Points** (1 per 10 chips, +25 for a slots jackpot, +5 for a blackjack). 500 points opens a case: a strip of cards spins and lands on one of **20 goblins** in six rarities (Basic, Uncommon, Rare, Epic, Legendary and a shining **Foil**). Cards show the game's own 3D goblin models.

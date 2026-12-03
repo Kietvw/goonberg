@@ -605,3 +605,57 @@ function G:Preview()
   for i, c in ipairs(p.cards) do setCard(c, i) end
   p:Show()
 end
+
+-- ---------------------------------------------------------------------------
+-- /goon admin (admin characters only: Goblins.lua GB.ADMINS)
+--   /goon admin points <n>          give yourself n Goon Points
+--   /goon admin give <player> <n>   give a player n points (they must be online with Goonberg)
+--   /goon admin log                 what's been given
+-- ---------------------------------------------------------------------------
+function G:Admin(rest)
+  local me = GB:Me()
+  if not GB.IsAdmin(me) then return FI:Print("You're not a Goonberg admin.") end
+  rest = rest or ""
+  local cmd, args = rest:match("^(%S*)%s*(.-)%s*$")
+  cmd = (cmd or ""):lower()
+  if cmd == "points" then
+    local n = tonumber(args)
+    if not n or n < 1 or n > GB.MAX_GRANT or n ~= math.floor(n) then return FI:Print("Usage: /goon admin points <1 to 1,000,000>") end
+    GB:AddPoints(n)
+    GB.LogGrant(me, me, n)
+    FI:Print("Gave yourself %s Goon Points (now %s).", FI.Number(n), FI.Number(GB:Points()))
+  elseif cmd == "give" then
+    local who, n = args:match("^(.-)%s+(%d+)$")
+    n = tonumber(n)
+    if not who or who == "" or not n then return FI:Print("Usage: /goon admin give <player name> <points>") end
+    -- the points travel on the casino channel: join it (if not on it) and send once ready
+    CUI:Build()
+    local market = self.frame and self:EnsureMarket() or nil
+    if not market then
+      self:Build(CUI.frame)
+      market = self:EnsureMarket()
+    end
+    CUI.Channel.WhenReady(function()
+      local ok, why = market:Grant(who, n)
+      if ok then
+        FI:Print("Sent %s Goon Points to %s. They get them if they're online with Goonberg (it's in your /goon admin log).", FI.Number(n), who)
+      else
+        FI:Print(why)
+      end
+      -- off the channel again unless the casino is open
+      C_Timer.After(5, function()
+        if not (CUI.frame and CUI.frame:IsShown()) then G:LeaveMarket() end
+      end)
+    end)
+  elseif cmd == "log" then
+    local log = GB.Data().adminLog or {}
+    if #log == 0 then return FI:Print("No points given yet.") end
+    FI:Print("Goon Points given (latest last):")
+    for i = math.max(1, #log - 14), #log do
+      local e = log[i]
+      FI:Print("  %s  %s -> %s: %s", date("%b %d %H:%M", e.t), e.from, e.to, FI.Number(e.n))
+    end
+  else
+    FI:Print("Admin: /goon admin points <n>  ·  /goon admin give <player> <n>  ·  /goon admin log")
+  end
+end

@@ -998,6 +998,8 @@ SlashCmdList.GOONBERG = function(msg)
     FI.CasinoUI:Command(rest)
   elseif cmd == "goblins" then
     FI.CasinoUI:Command("goblins")
+  elseif cmd == "admin" then
+    FI.GoblinsUI:Admin(rest)
   elseif cmd == "tsm" then
     FI.TSM:Command(rest)
   elseif cmd == "import" then

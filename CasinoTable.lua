@@ -49,7 +49,7 @@ end
 TB.encode, TB.decode, TB.decodeAll = encode, decode, decodeAll
 
 local function short(name) return (tostring(name or ""):gsub("%-.*", "")) end
-local function validName(n) return type(n) == "string" and #n >= 2 and #n <= 24 and not n:find("[:,=]") end
+local function validName(n) return type(n) == "string" and #n >= 2 and #n <= 30 and not n:find("[:,=]") end
 
 ---@param me string    your character's name
 ---@param send fun(text: string)  broadcast to the table
