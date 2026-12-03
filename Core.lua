@@ -787,6 +787,7 @@ local help = {
   "/goon data  - Goonberg Data: daily Blizzard prices for your market  |  on|off  |  normal|pvp|rp|rppvp|auto (your ruleset)",
   "/goon import  - pull price history from Auctionator (also automatic at login; /goon import off)",
   "/goon import file  - add the price history in a shared file (someone's GoonbergShare.lua)",
+  "/goon goblins  - preview all 20 goblin cards (Flight Path Casino > Goblins)",
   "/goon casino  - the Flight Path Casino: Goon Slots and Blackjack for play chips (/goon casino off: not on flights)",
   "/goon tsm  - TradeSkillMaster prices on tooltips and in crafting | /goon tsm on|off|<price source>",
   "/goon scale 0.9  |  /goon scale reset  - window size (or drag its corner)",
@@ -1111,6 +1112,10 @@ SlashCmdList.GOONBERG = function(msg)
     end
   elseif cmd == "casino" then
     FI.CasinoUI:Command(rest)
+  elseif cmd == "goblins" then
+    FI.CasinoUI:Command("goblins")
+  elseif cmd == "admin" then
+    FI.GoblinsUI:Admin(rest)
   elseif cmd == "tsm" then
     FI.TSM:Command(rest)
   elseif cmd == "import" then

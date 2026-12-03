@@ -1,6 +1,18 @@
 # Goonberg Terminal
 
-## Unreleased
+## 0.58.1 - Goblin market fix, admin points
+
+- **Fixed: the goblin market ignored two-part names.** WoW Forever names like "Lou Bert" have a space, which 0.58.0 didn't allow: those players' listings, sales and minted counts were dropped. They work now.
+- **Admin test points:** admin characters can give Goon Points for testing. `/goon admin points <n>` gives yourself points, `/goon admin give <player> <n>` sends them to a player online with Goonberg, and `/goon admin log` lists every grant. Only admin characters can do this: WoW stamps every addon message with the sender's real name, so it can't be faked.
+
+## 0.58.0 - Goblin cards
+
+- **Goblin cards in the Flight Path Casino.** A new **Goblins** tab: every bet earns **Goon Points** (1 per 10 chips, +25 for a slots jackpot, +5 for a blackjack). 500 points opens a case: a strip of cards spins and lands on one of **20 goblins** in six rarities (Basic, Uncommon, Rare, Epic, Legendary and a shining **Foil**). Cards show the game's own 3D goblin models.
+  - **Collection:** every goblin you own with its mint ID, sorted by rarity, newest or name; click one to see it up close and list it for sale.
+  - **Market:** buy and sell goblins for points with everyone with Goonberg on your market (ruleset and faction), while you're both online. The card changes hands only when the seller's game confirms; your points are held until then and come back if it doesn't.
+  - **Supply:** only 10,000 goblins can be minted per market (ruleset and faction). Games share their counts on the casino channel (a best-known total); when it's full, cases close and the Market is the only way to get one.
+  - `/goon goblins` shows all 20 at once.
+  - Points, cards and the market are play items only: no gold and no real money.
 
 - **The Goonberg skin.** `/goon skin goonberg` (or Options > Look) dresses the window like the site: black, IBM Plex Mono at one size, amber labels, numbered blue panel bands, an amber block on the sorted column, a green Scan key, dark-red selected rows, square everything. `/goon skin classic` puts the game's own look back, and it stays the default. The change shows after a `/reload`. IBM Plex Mono ships in `Fonts/` under the SIL Open Font License.
 - **Says ruleset and market, not realm.** WoW Forever has no realms you pick, so `/goon data` and its messages now talk about your ruleset (Normal, PvP, RP, RP-PvP) and your market.

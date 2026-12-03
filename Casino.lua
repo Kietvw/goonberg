@@ -38,6 +38,8 @@ local function take(bet)
   local d = CS:Data()
   if type(bet) ~= "number" or bet <= 0 or bet > d.chips then return false end
   d.chips = d.chips - bet
+  -- every bet earns Goon Points toward goblin cases (Goblins.lua)
+  if FI.Goblins then FI.Goblins:Wagered(bet) end
   return true
 end
 
@@ -94,6 +96,7 @@ function CS:Spin(bet)
   local mult, why = CS.SlotsPays(reels[1], reels[2], reels[3])
   local back = math.floor(bet * mult)
   if back > 0 then pay(back, bet) end
+  if reels[1] == 1 and reels[2] == 1 and reels[3] == 1 and FI.Goblins then FI.Goblins:AddPoints(FI.Goblins.JACKPOT_BONUS) end
   local d = self:Data()
   d.spins = (d.spins or 0) + 1
   return reels, back, why
@@ -156,7 +159,9 @@ local function settle(bj)
   local d, dBJ = CS.Total(bj.dealer), blackjack(bj.dealer)
   local back, result
   if p > 21 then back, result = 0, "Bust"
-  elseif pBJ and not dBJ then back, result = math.floor(bj.bet * 2.5), "Blackjack!"
+  elseif pBJ and not dBJ then
+    back, result = math.floor(bj.bet * 2.5), "Blackjack!"
+    if FI.Goblins then FI.Goblins:AddPoints(FI.Goblins.BLACKJACK_BONUS) end
   elseif dBJ and not pBJ then back, result = 0, "Dealer blackjack"
   elseif d > 21 then back, result = bj.bet * 2, "Dealer busts: you win"
   elseif p > d then back, result = bj.bet * 2, "You win"

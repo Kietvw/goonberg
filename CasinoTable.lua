@@ -49,7 +49,7 @@ end
 TB.encode, TB.decode, TB.decodeAll = encode, decode, decodeAll
 
 local function short(name) return (tostring(name or ""):gsub("%-.*", "")) end
-local function validName(n) return type(n) == "string" and #n >= 2 and #n <= 24 and not n:find("[:,=]") end
+local function validName(n) return type(n) == "string" and #n >= 2 and #n <= 30 and not n:find("[:,=]") end
 
 ---@param me string    your character's name
 ---@param send fun(text: string)  broadcast to the table
@@ -285,7 +285,9 @@ function settleMine(self)
   local d, dBJ = CS.Total(self.dealer), blackjack(self.dealer)
   local back, result
   if p > 21 then back, result = 0, "Bust"
-  elseif pBJ and not dBJ then back, result = math.floor(mine.bet * 2.5), "Blackjack!"
+  elseif pBJ and not dBJ then
+    back, result = math.floor(mine.bet * 2.5), "Blackjack!"
+    if FI.Goblins then FI.Goblins:AddPoints(FI.Goblins.BLACKJACK_BONUS) end
   elseif dBJ and not pBJ then back, result = 0, "Dealer blackjack"
   elseif d > 21 then back, result = mine.bet * 2, "Dealer busts: you win"
   elseif p > d then back, result = mine.bet * 2, "You win"
