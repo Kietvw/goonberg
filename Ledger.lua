@@ -571,6 +571,10 @@ function L:SnapshotMail(allowEmpty)
   self:Data().mailbox = { t = time(), items = box, complete = (total or shown) <= shown }
 end
 FI:On("MAIL_CLOSED", function()
+  -- only when this visit didn't already record it (after closing, the game may no
+  -- longer show what's in the mailbox)
+  local box = L:Data().mailbox
+  if box and box.t >= (L.mailShownAt or 0) then return end
   L:SnapshotMail(time() - (L.mailShownAt or time()) >= 1.5)
 end)
 
@@ -650,27 +654,35 @@ end
 
 -- A window where things move in or out of your bags (asked of the game itself: our
 -- own open/closed notes can miss a close, and then the check would never run)
-local WINDOWS = { "MailFrame", "BankFrame", "MerchantFrame", "TradeFrame", "GuildBankFrame", "AuctionHouseFrame", "AuctionFrame" }
+-- (The mailbox isn't one: it's counted as it is, right then.)
+local WINDOWS = { BankFrame = "bank", MerchantFrame = "vendor", TradeFrame = "trade", GuildBankFrame = "guild bank",
+  AuctionHouseFrame = "auction house", AuctionFrame = "auction house" }
 local function windowOpen()
-  for _, name in ipairs(WINDOWS) do
+  for name, what in pairs(WINDOWS) do
     local w = _G[name]
-    if w and w.IsShown and w:IsShown() then return name end
+    if w and w.IsVisible and w:IsVisible() then return what end
   end
 end
 
 -- Returns how many items were written off, or nil and why it couldn't check
-function L:Reconcile()
+local function reconcile(self)
   if not FI.db then return nil, "not loaded yet" end
   local open = windowOpen()
-  if open then return nil, "close the mailbox, bank, vendor, trade and the AH first" end
+  if open then return nil, "close the " .. open .. " first" end
   if CursorHasItem and CursorHasItem() then return nil, "put down the item on your cursor first" end
   if InCombatLockdown and InCombatLockdown() then return nil, "not in combat" end
+  local d = self:Data()
+  local mailFrame = _G.MailFrame
+  if mailFrame and mailFrame.IsVisible and mailFrame:IsVisible() then
+    -- the mailbox is open: count it as it is now
+    self:SnapshotMail(time() - (self.mailShownAt or time()) >= 2)
+    if not (d.mailbox and d.mailbox.t >= (self.mailShownAt or 0)) then return nil, "your mailbox is still loading: try again in a moment" end
+  end
   self:RepairDisenchants()
   local who = UnitName("player") or "?"
   local ok, have, why = pcall(onHand, who)
   if not ok then return nil, "error: " .. tostring(have) end
   if not have then return nil, why end
-  local d = self:Data()
   open = self:Summary(0).open
   -- each write-off goes just after the last thing that happened to that item, so it
   -- can't take units a later sale or craft used
@@ -693,7 +705,17 @@ function L:Reconcile()
   if added > 0 then FI:Fire("FI_LEDGER_CHANGED") end
   return added
 end
-local function reconcileSoon() FI:Debounce("ledgerReconcile", 3, function() L:Reconcile() end) end
+-- (the last reason it couldn't run is kept, so it can be read back from the saved file)
+function L:Reconcile(announce)
+  local added, why = reconcile(self)
+  local d = FI.db and self:Data()
+  if d then d.reconcileWhy = (not added) and { t = time(), why = why } or nil end
+  if added and added > 0 and announce then
+    FI:Print("P&L: wrote off %d item%s you no longer have (not in your bags, bank, mail or auctions).", added, added == 1 and "" or "s")
+  end
+  return added, why
+end
+local function reconcileSoon() FI:Debounce("ledgerReconcile", 3, function() L:Reconcile(true) end) end
 FI:On("MAIL_CLOSED", reconcileSoon)
 FI:On("BANKFRAME_CLOSED", reconcileSoon)
 FI:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(15, reconcileSoon) end)
