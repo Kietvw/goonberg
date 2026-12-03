@@ -1,5 +1,13 @@
 # Goonberg Terminal
 
+## 0.59.1 - Harder to fool, part three
+
+Harder to fool, part three (ArtudSharp's latest):
+
+- **Fake volume no longer counts as sales.** Est. sold now reads both scans' order books: buyers take the cheapest listings first, so only units gone from the cheap end count as sold. A seller posting stock above the market and cancelling it, scan after scan, used to look like hundreds sold a day; now it's none.
+- **No "deals" on prices nobody pays.** A seller can set an item's usual price just by keeping listings up, then list a few cheaper as bait. Flips now need buyers: an item with no sales in the last week (seen across enough scans to be sure) isn't offered as a flip.
+- **A warning before you dump.** Posting well under an item's usual price while its market price has just crashed asks for a second press first: that crash can be one seller's cheap listing, there to get you to sell yours low.
+
 ## 0.59.0 - The Goonberg skin
 
 - **The Goonberg skin.** `/goon skin goonberg` (or Options > Look) dresses the window like the site: black, IBM Plex Mono at one size, amber labels, numbered blue panel bands, an amber block on the sorted column, a green Scan key, dark-red selected rows, square everything. `/goon skin classic` puts the game's own look back, and it stays the default. The change shows after a `/reload`. IBM Plex Mono ships in `Fonts/` under the SIL Open Font License.

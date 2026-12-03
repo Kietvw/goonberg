@@ -228,6 +228,35 @@ local function confirmRise(it, mkt, t, prevT)
   return was
 end
 
+-- Units that most likely SOLD between two full scans, from the order books (price,
+-- qty, ... cheapest first). Buyers buy the cheapest first, so a purchase takes units
+-- off the bottom of the book. Units gone from levels priced ABOVE what's now the
+-- cheapest listing weren't bought (a buyer would have taken the cheaper ones): they
+-- were cancelled or expired. Counting those as sales let a seller fake volume by
+-- posting and cancelling stock above the market, so they no longer count.
+-- nil when the books can't say (no depth from both scans).
+function H.BoughtFromDepth(prevD, prevQ, newD, qty)
+  if type(prevD) ~= "table" or not prevD[1] then return nil end
+  if qty == 0 then return prevQ end -- all gone: no cheaper listing stayed to say otherwise
+  if type(newD) ~= "table" or not newD[1] then return nil end
+  local floor = newD[1]
+  local now = {}
+  for i = 1, #newD, 2 do now[newD[i]] = (now[newD[i]] or 0) + newD[i + 1] end
+  local bought, covered, top = 0, 0, 0
+  for i = 1, #prevD, 2 do
+    local p, q = prevD[i], prevD[i + 1]
+    covered, top = covered + q, p
+    local gone = q - (now[p] or 0)
+    if gone > 0 and p <= floor then bought = bought + gone end
+  end
+  -- units beyond the 10 levels we keep: bought only if the whole book we saw is gone
+  -- (the cheapest listing now is above all of it)
+  if floor > top and prevQ > covered then
+    bought = bought + math.max(0, math.min(prevQ - covered, prevQ - qty - bought))
+  end
+  return math.min(bought, prevQ)
+end
+
 ---@param depth number[]?
 ---@param soon number[]? units about to run out, from Scanner.lua
 ---@return GT.Item
@@ -246,9 +275,15 @@ function H.Record(realm, itemID, now, mkt, minPrice, qty, listings, depth, soon)
     -- Units that vanished since the last scan were bought (or cancelled/expired).
     -- Only trusted when scans are close together. Those that were about to run out
     -- at the last scan (our own, which read the time left) are taken as expired.
-    if now - prevT <= 12 * 3600 and prevQ > qty then
-      sold = prevQ - qty
-      if it.xt == prevT then sold = math.max(0, sold - H.Expired(it.xs, it.xm, now - prevT)) end
+    if now - prevT <= 12 * 3600 then
+      -- with both scans' books: only units gone from the cheap end count as sold
+      local fromBook = it.dt == prevT and H.BoughtFromDepth(it.d, prevQ, depth, qty) or nil
+      if fromBook then
+        sold = fromBook
+      elseif prevQ > qty then
+        sold = prevQ - qty
+      end
+      if sold > 0 and it.xt == prevT then sold = math.max(0, sold - H.Expired(it.xs, it.xm, now - prevT)) end
     end
   end
   it.xs, it.xm = soon and soon[1] or nil, soon and soon[2] or nil
