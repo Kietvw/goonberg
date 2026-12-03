@@ -1,5 +1,9 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Fixed: admins, goblin purchases and the Blackjack table with WoW Forever's names.** Players show as "Name Realm" ("Lou Bert" is Lou of Bert), but your own game calls you just "Lou". Goonberg compared the two as different players: the admin was told they weren't one, a goblin bought from someone could fail to arrive, and the table could lose track of your seat. Names are now compared without the realm everywhere in the casino. `/goon admin give Lou Bert 500` and `/goon admin give Lou 500` both work.
+
 ## 0.59.2 - Mail on the way, slots wins, one currency
 
 - **One currency: Goon Chips.** Goblin cases, the goblin market and admin grants now use Goon Chips, the same as the slots and blackjack; Goon Points are gone. A case costs **5,000 chips**. Any points you had became chips, 10 each (the rate they were earned at). Admins: `/goon admin chips <n>` (`points` still works) and `/goon admin give <player> <n>` now give chips.

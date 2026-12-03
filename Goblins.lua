@@ -14,7 +14,7 @@ FI.Goblins = GB
 GB.CASE_PRICE = 5000       -- Goon Chips (cases, the market and admin grants all use chips)
 -- Admin characters (WoW stamps every addon message with the sender's real name, so
 -- these can't be faked): they can give themselves and others Goon Chips for testing.
-GB.ADMINS = { ["yoit bert"] = true }
+GB.ADMINS = { ["yoit"] = true }
 GB.MAX_GRANT = 1000000
 GB.SUPPLY = 10000          -- goblins that can ever be minted on a market: ruleset and faction (best known)
 
@@ -104,7 +104,15 @@ local function spend(n)
 end
 GB.Spend = function(_, n) return spend(n) end
 
-local function me() return (UnitName and UnitName("player") or "Me"):gsub("%-.*", "") end
+-- A character's own name, without its realm. WoW Forever shows players as "Name
+-- Realm" ("Lou Bert" is Lou of Bert): addon messages arrive as "Lou-Bert" or
+-- "Lou Bert", while UnitName("player") is just "Lou". Character names have no spaces,
+-- so the first word is the name, and that's what's compared everywhere.
+local function baseName(n)
+  return (tostring(n or ""):match("^[^%s%-]+")) or ""
+end
+GB.BaseName = baseName
+local function me() return baseName(UnitName and UnitName("player") or "Me") end
 
 -- A mint ID: who minted it, their running count, and a random tag. Unique enough that
 -- the market can tell any two cards apart.
@@ -163,7 +171,7 @@ function GB:Supply()
 end
 function GB:SoldOut() return self:Supply() >= self.SUPPLY end
 
-function GB.IsAdmin(name) return type(name) == "string" and GB.ADMINS[name:lower()] == true end
+function GB.IsAdmin(name) return type(name) == "string" and GB.ADMINS[baseName(name):lower()] == true end
 function GB:Me() return me() end
 
 -- every grant is written down: who gave how many to whom, and when
@@ -266,7 +274,7 @@ GM.MAX_LISTINGS = 20       -- per seller
 GM.HOLD_SECS = 20          -- a buy not answered by then gives the chips back
 GM.SPAM = 40               -- messages from one player in 10 seconds
 
-local function short(n) return (tostring(n or ""):gsub("%-[^%-]*$", "")) end
+local function short(n) return baseName(n) end
 local function validName(n)
   return type(n) == "string" and #n >= 2 and #n <= 30 and not n:find("[:,=]") and not n:match("^%s") and not n:match("%s$")
 end
@@ -401,7 +409,7 @@ function GM:OnMessage(from, text)
   if kind == "GP" then
     -- Goon Chips from an admin: GP:<player>:<amount>:<nonce>
     local to, n, nonce = f[1], tonumber(f[2]), f[3]
-    if not GB.IsAdmin(from) or not to or to:lower() ~= self.me:lower() then return end
+    if not GB.IsAdmin(from) or not to or baseName(to):lower() ~= self.me:lower() then return end
     if not n or n < 1 or n > GB.MAX_GRANT or n ~= math.floor(n) or not nonce or #nonce > 8 then return end
     self.grants = self.grants or {}
     if self.grants[nonce] then return end
@@ -468,7 +476,7 @@ function GM:OnMessage(from, text)
     local mint, buyer, nonce = f[1], f[2], f[3]
     local l = self.listings[mint]
     if l and l.seller == from then self.listings[mint] = nil end
-    if buyer == self.me and nonce then
+    if buyer and baseName(buyer):lower() == self.me:lower() and nonce then
       local h = self.holds[nonce]
       if h and h.mint == mint and h.seller == from then
         self.holds[nonce] = nil
@@ -487,6 +495,7 @@ function GM:Grant(to, n)
   if not GB.IsAdmin(self.me) then return false, "You're not a Goonberg admin." end
   if not validName(to) then return false, "Who? Usage: /goon admin give <player name> <chips>" end
   if not n or n < 1 or n > GB.MAX_GRANT or n ~= math.floor(n) then return false, "Chips must be 1 to 1,000,000." end
+  to = baseName(to)
   self.send(("GP:%s:%d:%06x"):format(to, n, math.random(0, 16777215)))
   logGrant(self.me, to, n)
   return true

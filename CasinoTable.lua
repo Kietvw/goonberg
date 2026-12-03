@@ -48,7 +48,8 @@ local function encodeAll(cards)
 end
 TB.encode, TB.decode, TB.decodeAll = encode, decode, decodeAll
 
-local function short(name) return (tostring(name or ""):gsub("%-.*", "")) end
+-- the character's name without its realm ("Lou-Bert" and "Lou Bert" are Lou of Bert)
+local function short(name) return (tostring(name or ""):match("^[^%s%-]+")) or "" end
 local function validName(n) return type(n) == "string" and #n >= 2 and #n <= 30 and not n:find("[:,=]") end
 
 ---@param me string    your character's name
