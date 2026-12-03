@@ -660,6 +660,7 @@ local help = {
   "/goon price <item>  - every source behind its price  |  /goon share on|off  - your P&L totals on the guild leaderboard",
   "/goon data  - Goonberg Data: daily Blizzard prices for your market  |  on|off  |  normal|pvp|rp|rppvp|auto (your realm's kind)",
   "/goon import  - pull price history from Auctionator (also automatic at login; /goon import off)",
+  "/goon import file  - add the price history in a shared file (someone's GoonbergShare.lua)",
   "/goon tsm  - TradeSkillMaster prices on tooltips and in crafting | /goon tsm on|off|<price source>",
   "/goon scale 0.9  |  /goon scale reset  - window size (or drag its corner)",
 }
@@ -978,6 +979,7 @@ SlashCmdList.GOONBERG = function(msg)
       FI.settings.importAuctionator = rest:lower() == "on"
       return FI:Print("Auctionator import at login is now %s.", rest:lower())
     end
+    if rest:lower() == "file" then return FI.Import:RunFile() end
     FI.Import:Run(true)
   elseif cmd == "data" or cmd == "market" then
     FI.Pack:Command(rest)

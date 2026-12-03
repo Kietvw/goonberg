@@ -834,7 +834,7 @@ function H.RecentValue(it, now, days)
   local v = {}
   for i, e in ipairs(list) do v[i] = e.value end
   table.sort(v)
-  return v[math.floor((#v + 1) / 2)]
+  return v[math.floor((#v + 1) / 2)], #v -- (and how many days it's from)
 end
 
 function H.FairValue(it, now)

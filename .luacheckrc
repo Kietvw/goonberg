@@ -35,7 +35,7 @@ read_globals = {
   -- Frames
   "CreateFrame", "UIParent", "Minimap", "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1",
   "DEFAULT_CHAT_FRAME", "UISpecialFrames", "GameTooltip_Hide", "ChatEdit_InsertLink",
-  "GetCursorPosition", "IsMouseButtonDown", "IsModifiedClick", "IsShiftKeyDown",
+  "GetCursorPosition", "IsMouseButtonDown", "IsModifiedClick", "IsShiftKeyDown", "IsControlKeyDown",
   "InCombatLockdown", "PlaySound", "Screenshot",
 
   -- Blizzard templates and their helpers (the native look)
