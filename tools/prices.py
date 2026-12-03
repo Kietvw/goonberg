@@ -470,16 +470,34 @@ def pct(ref, cur):
     return round((cur - ref) / ref * 100, 1) if ref and ref > 0 and cur > 0 else None
 
 
+CHANGE_MIN_QTY = 5  # a change needs this many listed, then and now...
+CHANGE_MAX = 10.0   # ...and a price that didn't go up or down more than tenfold
+
+
+def change(then, price, qty):
+    """The % change from an earlier (price, quantity) to now, or None when it would only
+    measure a mislisting: one troll auction standing in for the market at either end
+    (under CHANGE_MIN_QTY listed), or a jump no real market makes (over CHANGE_MAX times)."""
+    if not then or qty < CHANGE_MIN_QTY:
+        return None
+    ref, ref_qty = then
+    if ref <= 0 or price <= 0 or (ref_qty is not None and ref_qty < CHANGE_MIN_QTY):
+        return None
+    if not 1 / CHANGE_MAX <= price / ref <= CHANGE_MAX:
+        return None
+    return pct(ref, price)
+
+
 def price_back(entries, t, back):
-    """The price of the last 6-hour slot that ended by t - back, or the slot before it (for
+    """The (price, quantity) of the last 6-hour slot that ended by t - back, or the slot before it (for
     a week back, any of that day's slots: the backfill has one a day): a real price from
     at least that long ago, never a later one standing in."""
     want = (t - back) // SLOT - 1
     reach = SLOTS_PER_DAY if back >= 7 * DAY else 2
     found = None
-    for d, p, _ in entries:
+    for d, p, q in entries:
         if want - reach < d <= want:
-            found = p
+            found = (p, q)
     return found
 
 
@@ -580,9 +598,9 @@ def market_json(key, label, house, seed=None):
         h = hist.get(item, [])
         rows.append({
             "id": int(item), "name": None, "cat": None, "price": p, "low": lows.get(item), "qty": q,
-            "c1": pct(prev.get(item), p) if hour_ok else None,
-            "c24": pct(price_back(h, t, DAY), p),
-            "c7": pct(price_back(h, t, 7 * DAY), p),
+            "c1": change((prev.get(item), None), p, q) if hour_ok and prev.get(item) else None,
+            "c24": change(price_back(h, t, DAY), p, q),
+            "c7": change(price_back(h, t, 7 * DAY), p, q),
             "sold": None,
         })
     rows.sort(key=lambda r: (-r["price"] * r["qty"], r["id"]))
