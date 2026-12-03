@@ -53,6 +53,7 @@ DL.DE_SELL_DAYS = 2          -- count only as many as the materials' AH sales co
 ---@field slowest integer?   Disenchant: the material that sets that pace
 ---@field mats GT.DEMatSales[]? Disenchant: each material and how fast it sells
 ---@field sdEach number?     Disenchant: spread of one item's value after the cut (std. deviation)
+---@field cat string         its category for the Deals tab's filter (DL:Category)
 
 local MIN_PROFIT = 100 -- 1s: ignore crumbs
 
@@ -288,7 +289,84 @@ function DL:At(d, minMargin)
   return units, profit, listed
 end
 
+-- ---------------------------------------------------------------------------
+-- Categories, for the Deals tab's Category filter. They come from the game's own
+-- item classes (GetItemInfoInstant knows them without asking the server), named in
+-- the game's language. Trade goods are split by what they are, since that's what
+-- people shop for: herbs, cooking meat, cloth, ore and so on. Each category has a key
+-- that doesn't depend on the language ("7:9" for herbs, "0" for consumables), so the
+-- one you picked is kept between sessions and survives a change of game language.
+-- ---------------------------------------------------------------------------
+local TRADE_GOODS = 7
+-- the trade goods kinds that get their own category, in the order the list shows them
+-- (English names in case the game has none); the rest stay under "Trade Goods"
+local TRADE_SPLIT = {
+  { 9, "Herb" }, { 8, "Cooking" }, { 5, "Cloth" }, { 6, "Leather" }, { 7, "Metal & Stone" },
+  { 10, "Elemental" }, { 12, "Enchanting" }, { 1, "Parts" }, { 2, "Explosives" }, { 3, "Devices" },
+}
+local CLASS_NAMES = {
+  [0] = "Consumable", [1] = "Container", [2] = "Weapon", [3] = "Gem", [4] = "Armor", [5] = "Reagent",
+  [6] = "Projectile", [7] = "Trade Goods", [9] = "Recipe", [11] = "Quiver", [12] = "Quest", [13] = "Key",
+  [15] = "Miscellaneous",
+}
+-- after the trade goods kinds: the rest of trade goods, then the other classes in this order
+local CLASS_ORDER = { 7, 0, 9, 5, 3, 4, 2, 6, 11, 1, 15, 12, 13 }
+
+local catOrder = {}
+for i, s in ipairs(TRADE_SPLIT) do catOrder[TRADE_GOODS .. ":" .. s[1]] = i end
+for i, classID in ipairs(CLASS_ORDER) do catOrder[tostring(classID)] = 20 + i end
+local splitName = {}
+for _, s in ipairs(TRADE_SPLIT) do splitName[s[1]] = s[2] end
+
+local GetClassInfo = (C_Item and C_Item.GetItemClassInfo) or GetItemClassInfo
+local GetSubClassInfo = (C_Item and C_Item.GetItemSubClassInfo) or GetItemSubClassInfo
+local catCache, catNames = {}, {}
+
+-- An item's category key. Disenchant deals are filed under the item's own class
+-- (Armor, Weapon), not under their materials: the row is the piece of gear you buy,
+-- and it's what you'd search the AH for. So "Enchanting" lists the dust and essences
+-- themselves, not gear to disenchant (pick Type: Disenchant for those).
+---@param id integer
+---@return string
+function DL:Category(id)
+  local k = catCache[id]
+  if k then return k end
+  local _, _, _, _, _, classID, subID = FI.GetItemInfoInstant(id)
+  if not classID then return "other" end -- not known to this client (not cached: it may be later)
+  if classID == TRADE_GOODS and splitName[subID] then k = TRADE_GOODS .. ":" .. subID else k = tostring(classID) end
+  catCache[id] = k
+  return k
+end
+
+-- A category's name in the game's language (English when the game has none)
+---@param key string
+---@return string
+function DL:CategoryName(key)
+  local n = catNames[key]
+  if n then return n end
+  local classID, subID = key:match("^(%d+):(%d+)$")
+  if classID then
+    classID, subID = tonumber(classID), tonumber(subID)
+    n = GetSubClassInfo and (GetSubClassInfo(classID, subID)) -- (its 2nd value: is it armor)
+    if not n or n == "" then n = splitName[subID] or "Trade Goods" end
+  elseif tonumber(key) then
+    classID = tonumber(key)
+    n = GetClassInfo and (GetClassInfo(classID))
+    if not n or n == "" then n = CLASS_NAMES[classID] or "Other" end
+  else
+    n = "Other"
+  end
+  catNames[key] = n
+  return n
+end
+
+-- Where a category goes in the list: trade goods kinds first, then the classes
+function DL:CategoryOrder(key)
+  return catOrder[key] or (tonumber(key) and 100 + tonumber(key)) or 999
+end
+
 local function finish(d, now)
+  d.cat = DL:Category(d.id)
   if d.kind == "Disenchant" then
     -- what matters is selling the materials: items' worth of them sold a day
     d.soldPerDay = d.pace
@@ -390,6 +468,13 @@ end
 -- ---------------------------------------------------------------------------
 -- Deal alerts: after a live scan, a pop-up when new deals add up to enough gold
 -- ---------------------------------------------------------------------------
+-- Clicking a pop-up opens the Deals tab: a Category filter that would hide the deal
+-- it names is cleared, so the deal is there to see
+local function reveal(d)
+  local cat = FI.settings.dealCategory
+  if cat and cat ~= d.cat then FI.settings.dealCategory = nil end
+end
+
 local function alert(raw)
   if FI.settings.dealAlerts == false then return end
   local threshold = FI.settings.dealAlertGold or 50000 -- 5g
@@ -423,7 +508,7 @@ local function alert(raw)
       FI.Alerts:Toast(bestRare.id,
         ("Rare find: %s"):format(bestRare.name),
         ("%s, %d%% under its usual %s (seen %d days). Click to view."):format(FI.Coins(bestRare.price), math.floor(bestRare.under), FI.Coins(bestRare.ref), bestRare.days),
-        function() FI.DealsTab.kind = "Rare"; FI.UI:Show("deals") end)
+        function() FI.DealsTab.kind = "Rare"; reveal(bestRare); FI.UI:Show("deals") end)
       return
     end
   end
@@ -431,7 +516,7 @@ local function alert(raw)
     FI.Alerts:Toast(top.id,
       ("%d new deal%s worth %s"):format(fresh, fresh == 1 and "" or "s", FI.Coins(total)),
       ("Best: %s, +%s each (%d%% margin). Click to view."):format(top.name, FI.Coins(top.perItem), math.floor(top.margin)),
-      function() FI.UI:Show("deals") end)
+      function() reveal(top); FI.UI:Show("deals") end)
   end
 end
 
