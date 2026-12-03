@@ -157,6 +157,12 @@ local function buildOptions(f, level)
     function() return FI:SkinName() == "goonberg" end,
     function(on) FI:SetSkin(on and "goonberg" or "classic") end)
   y = y - 8
+  width = math.max(width, row(W.Heading(panel, "Auction House")))
+  y = y - 22
+  toggle("Scan automatically when the AH opens", "On: Goonberg scans when you open the Auction House, and again whenever Blizzard's 15-minute limit allows while it stays open.\n\nOff: it only scans when you click Scan (the same as /goon autoscan off).",
+    function() return FI.settings.autoScan and true or false end,
+    function(on) FI.settings.autoScan = on end)
+  y = y - 8
   width = math.max(width, row(W.Heading(panel, "Item Tooltip")))
   y = y - 22
   toggle("Show Goonberg prices on item tooltips", "Off: Goonberg adds nothing to tooltips (the same as /goon tooltip off).",
