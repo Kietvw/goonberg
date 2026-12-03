@@ -471,7 +471,9 @@ def pct(ref, cur):
 
 
 CHANGE_MIN_QTY = 5  # a change needs this many listed, then and now...
-CHANGE_MAX = 10.0   # ...and a price that didn't go up or down more than tenfold
+CHANGE_MAX = 3.0    # ...and a price that didn't go up or down more than threefold: the market
+                    # price follows the cheapest 15%, so a few cheap stragglers selling out (or
+                    # being posted) under a wall swings it 10x or 100x with nothing really moving
 
 
 def change(then, price, qty):
