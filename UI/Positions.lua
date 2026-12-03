@@ -242,7 +242,9 @@ function V:Build(parent)
   self.frame = f
 
   local show = W.Dropdown(f, { { "All positions", "All" }, "Open", "Closed" }, function(v) V.show = v; V:Refresh() end, 130, "Show")
-  show:SetPoint("TOPLEFT", 200, -14)
+  -- just right of the P&L's view buttons (Summary, Positions, Leaderboard), however wide
+  local views = FI.PnLTab and FI.PnLTab.viewChoice
+  if views then show:SetPoint("LEFT", views, "RIGHT", 16, 0) else show:SetPoint("TOPLEFT", 300, -14) end
   show:Select(self.show)
   local periods = W.Dropdown(f, FI.PnLTab.PERIODS, function(v)
     FI.PnLTab.period = v
