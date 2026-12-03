@@ -1,6 +1,6 @@
 # Goonberg Terminal
 
-## Unreleased
+## 0.59.2 - Mail on the way, slots wins, one currency
 
 - **One currency: Goon Chips.** Goblin cases, the goblin market and admin grants now use Goon Chips, the same as the slots and blackjack; Goon Points are gone. A case costs **5,000 chips**. Any points you had became chips, 10 each (the rate they were earned at). Admins: `/goon admin chips <n>` (`points` still works) and `/goon admin give <player> <n>` now give chips.
 - **Fixed: a slots win didn't show when the reels stopped.** The payout went onto your balance the moment you spun (so the number jumped before the reels showed anything, and nothing changed when you won). The balance now holds the win back until the reels stop, then shows it with a green "+amount" for a few seconds. Checked every way chips move: spins, solo and table blackjack, the reset, closing mid-spin, and goblin points.
