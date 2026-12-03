@@ -1,11 +1,6 @@
 # Goonberg Terminal
 
-## 0.55.0 - Honest deals, readable charts, import your history
-
-- **Deals no longer chase falling prices.** A flip's resale price was its 14-day value, so an item that lost 70-90% this week (much of the AH right now) showed up as a huge "deal" at three times what it sells for. Now it's never above the last 3 days', the last day's, or the previous scan's price, whichever is lowest. Rare finds use the recent price too when the item has been listed most days lately. On a real save: 2,818 "deals" down to 382 real ones.
-- **Candles where the data is thin:** the candle size now grows to the usual gap between prices in view. A week of daily prices (Goonberg Data, Auctionator) draws 7 daily candles instead of one lone candle among empty hours. Dense scans keep their fine candles.
-- **Zoom prices separately from time:** scroll on the price axis (or Ctrl-scroll on the chart) to zoom prices, drag the axis up or down to move them, double-click it to fit the candles again. A double-click on the chart resets both.
-- **Price History in Options:** the Auctionator import at login has a switch, an **Import from Auctionator now** button, and **Import a shared history file**: put someone's `GoonbergShare.lua` (from `/goon share`) in your SavedVariables folder, log in and click it (`/goon import file`). Only prices for your markets are read; your own scans and current prices are kept.
+## 0.56.0 - Net Worth, and a P&L that matches what you have
 
 - **Net Worth:** a new tab at the top of Portfolio. What you own across all your characters on this faction: gold, plus what your bags, bank, auctions up and mail on the way would bring at market price, less the AH cut. Auctions count at the market price of the AH they're on, not your asking price.
   - **Every character:** a table of each one's gold, bags, bank, auctions and mail, or pick one from the dropdown. An alt's gold and bags are saved as you play them, so log in on each once after updating; their bank, when you open it.
@@ -20,6 +15,14 @@
 - **Filter deals by category:** a **Category** dropdown on the Deals tab (Herb, Cooking, Cloth, Metal & Stone, Consumable, Armor...), named in your game's language. It lists only the categories today's deals are in, with how many, and remembers your pick. Disenchant deals sit under their gear's category, not their mats.
 - **Fixed: Goonberg blamed when you use items.** Placing WoW Forever's sleeping bag could fail with "Goonberg Terminal has been blocked from an action only available to the Blizzard UI". Goonberg no longer replaces the chat windows' message function or watches the game's bag item-use functions. On clients that print the sold notice straight to chat, Goonberg's sale line now comes right after the game's instead of replacing it.
 - **Fixed: errors at the start of a battleground.** The burst of "has joined the battle" lines (and other chat the game won't let addons read in battlegrounds and instances) no longer trips Goonberg's chat handling: those lines pass through untouched, and if Goonberg ever fails to read a chat line, the game's line still shows.
+
+## 0.55.0 - Honest deals, readable charts, import your history
+
+- **Deals no longer chase falling prices.** A flip's resale price was its 14-day value, so an item that lost 70-90% this week (much of the AH right now) showed up as a huge "deal" at three times what it sells for. Now it's never above the last 3 days', the last day's, or the previous scan's price, whichever is lowest. Rare finds use the recent price too when the item has been listed most days lately. On a real save: 2,818 "deals" down to 382 real ones.
+- **Candles where the data is thin:** the candle size now grows to the usual gap between prices in view. A week of daily prices (Goonberg Data, Auctionator) draws 7 daily candles instead of one lone candle among empty hours. Dense scans keep their fine candles.
+- **Zoom prices separately from time:** scroll on the price axis (or Ctrl-scroll on the chart) to zoom prices, drag the axis up or down to move them, double-click it to fit the candles again. A double-click on the chart resets both.
+- **Price History in Options:** the Auctionator import at login has a switch, an **Import from Auctionator now** button, and **Import a shared history file**: put someone's `GoonbergShare.lua` (from `/goon share`) in your SavedVariables folder, log in and click it (`/goon import file`). Only prices for your markets are read; your own scans and current prices are kept.
+
 - **The window remembers where you put it at the AH.** Move or resize it while the Auction House is open and it opens there on your next visit, instead of jumping beside the AH. Away from the AH it keeps its own spot, as before. `/goon scale reset` puts both back.
 - **`/goon data` says how much history the daily prices have.** Goonberg Data began collecting on December 1 and Blizzard's API only gives today's prices, so its history grows a day at a time, to 21 days around December 22. Until then charts show mostly your own scans.
 
