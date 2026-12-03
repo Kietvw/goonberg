@@ -12,7 +12,7 @@ local GB = {}
 FI.Goblins = GB
 
 GB.CASE_PRICE = 500
-GB.SUPPLY = 10000          -- goblins that can ever be minted on a realm and faction (best known)
+GB.SUPPLY = 10000          -- goblins that can ever be minted on a market: ruleset and faction (best known)
 GB.POINTS_PER_CHIPS = 10   -- 1 point for every 10 chips bet
 GB.JACKPOT_BONUS, GB.BLACKJACK_BONUS = 25, 5
 

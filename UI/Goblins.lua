@@ -132,8 +132,8 @@ function G:Build(parent)
   hover:EnableMouse(true)
   hover:SetScript("OnEnter", function(s)
     GameTooltip:SetOwner(s, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("The realm's goblin supply", 1, 0.82, 0)
-    GameTooltip:AddLine(("Only %s goblins can be minted on your realm and faction. The count is what Goonberg players' games have shared with each other on the casino channel, so it's the best known total, not an exact one. When it's full, cases close and the Market is the only way to get goblins."):format(FI.Number(GB.SUPPLY)), 1, 1, 1, true)
+    GameTooltip:AddLine("Your market's goblin supply", 1, 0.82, 0)
+    GameTooltip:AddLine(("Only %s goblins can be minted on your market (your ruleset and faction). The count is what Goonberg players' games have shared with each other on the casino channel, so it's the best known total, not an exact one. When it's full, cases close and the Market is the only way to get goblins."):format(FI.Number(GB.SUPPLY)), 1, 1, 1, true)
     GameTooltip:Show()
   end)
   hover:SetScript("OnLeave", GameTooltip_Hide)
@@ -353,7 +353,7 @@ function G:Spin()
   local card, c = GB:Open()
   if not card then
     if c == "soldout" then
-      self.result:SetText(("|cffff6060All %s goblins on your realm are minted. Buy one on the Market!|r"):format(FI.Number(GB.SUPPLY)))
+      self.result:SetText(("|cffff6060All %s goblins on your market are minted. Buy one on the Market!|r"):format(FI.Number(GB.SUPPLY)))
     else
       self.result:SetText(("|cffff6060Not enough points: a case costs %d.|r"):format(GB.CASE_PRICE))
     end
@@ -409,7 +409,7 @@ function G:Detail(entry)
     entry.how == "bought" and "Bought" or "Opened", date("%b %d %H:%M", entry.t), c.from))
   self.priceBox:SetText(listed and tostring(listed) or "")
   self.listBtn:SetLabel(listed and "Unlist" or "List for sale")
-  self.detNote:SetText(listed and ("Listed for %s points: players on your realm can buy it while you're online."):format(FI.Number(listed)) or "")
+  self.detNote:SetText(listed and ("Listed for %s points: players on your market can buy it while you're online."):format(FI.Number(listed)) or "")
   self.detail:Show()
 end
 
@@ -486,7 +486,7 @@ function G:RefreshHeader()
   if not self.frame then return end
   self.points:SetText(("Goon Points: |cffffd100%s|r"):format(FI.Number(GB:Points())))
   local supply = GB:Supply()
-  self.supply:SetText(("Realm minted: %s / %s%s"):format(FI.Number(math.min(supply, GB.SUPPLY)), FI.Number(GB.SUPPLY),
+  self.supply:SetText(("Minted: %s / %s%s"):format(FI.Number(math.min(supply, GB.SUPPLY)), FI.Number(GB.SUPPLY),
     supply >= GB.SUPPLY and "  |cffff6060sold out|r" or ""))
 end
 
@@ -536,7 +536,7 @@ function G:Refresh()
   local mpages = math.max(1, math.ceil(#rows / MPER_PAGE))
   self.mpage = math.min(self.mpage, mpages)
   self.mpageText:SetText(("Page %d / %d"):format(self.mpage, mpages))
-  self.mktCount:SetText(("%d for sale on your realm"):format(#rows))
+  self.mktCount:SetText(("%d for sale on your market"):format(#rows))
   for i, r in ipairs(self.rows) do
     local l = rows[(self.mpage - 1) * MPER_PAGE + i]
     r.listing = l
