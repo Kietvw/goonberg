@@ -779,6 +779,15 @@ SlashCmdList.GOONBERG = function(msg)
     FI.UI:Show("deals")
   elseif cmd == "craft" or cmd == "crafting" then
     FI.UI:Show("craft")
+  elseif cmd == "pnl" and rest:lower() == "check" then
+    -- count what you have now and write off what the P&L holds beyond it
+    local n, why = FI.Ledger:Reconcile(true)
+    if n then
+      FI:Print(n > 0 and ("P&L check: wrote off %d item%s you no longer have."):format(n, n == 1 and "" or "s")
+        or "P&L check: everything the P&L holds is in your bags, bank, mail or auctions.")
+    else
+      FI:Print("P&L check couldn't run: %s", why or "unknown")
+    end
   elseif cmd == "pnl" then
     FI.UI:Show("pnl")
   elseif cmd == "ledger" then

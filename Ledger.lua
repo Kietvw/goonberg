@@ -95,7 +95,12 @@ function L:ReadInbox()
       grp.n = grp.n + 1
     end
   end
-  if n == 0 then return end -- nothing loaded (yet): never a reason to change anything
+  if n == 0 then
+    -- nothing loaded (yet): never a reason to change anything. But an empty mailbox
+    -- that's had time to load is a mailbox with nothing in it.
+    self:SnapshotMail(time() - (self.mailShownAt or time()) >= 2)
+    return
+  end
 
   d.seen = d.seen or {}
   -- moving from the old way of remembering mail: what it had counted is counted
@@ -566,7 +571,7 @@ function L:SnapshotMail(allowEmpty)
   self:Data().mailbox = { t = time(), items = box, complete = (total or shown) <= shown }
 end
 FI:On("MAIL_CLOSED", function()
-  L:SnapshotMail(time() - (L.mailShownAt or time()) >= 3)
+  L:SnapshotMail(time() - (L.mailShownAt or time()) >= 1.5)
 end)
 
 -- Old disenchants, logged as "used" before 0.55: an enchanter "using" a piece of gear
@@ -598,12 +603,14 @@ end
 
 -- What this character has, by name; nil when any of it can't be counted yet
 local function onHand(who)
-  if not (C_Container and C_Container.GetContainerNumSlots) or (C_Container.GetContainerNumSlots(0) or 0) == 0 then return nil end
+  if not (C_Container and C_Container.GetContainerNumSlots) or (C_Container.GetContainerNumSlots(0) or 0) == 0 then return nil, "your bags haven't loaded yet" end
   local home = FI:Market("home")
   local d = L:Data()
   local bank = home.bank and home.bank[who]
   local mail = d.mailbox
-  if not (bank and mail and mail.complete) then return nil end -- (open the bank and the mailbox once)
+  if not bank then return nil, "open your bank once, so Goonberg knows what's in it" end
+  if not mail then return nil, "open your mailbox once (and close it), so Goonberg knows what's in it" end
+  if not mail.complete then return nil, "your mailbox has more mail than the game shows at once: empty it a little and open it again" end
   local have = {}
   local function add(name, n)
     if not name then return false end
@@ -617,39 +624,54 @@ local function onHand(who)
   for bag = 0, FI.LastBag() do
     for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
       local info = C_Container.GetContainerItemInfo(bag, slot)
-      if info and info.itemID and not add(knownName(info.itemID, info.hyperlink), info.stackCount or 1) then return nil end
+      if info and info.itemID and not add(knownName(info.itemID, info.hyperlink), info.stackCount or 1) then return nil, "an item in your bags hasn't loaded yet: try again in a moment" end
     end
   end
   for slot = 1, 19 do
     local id = GetInventoryItemID and GetInventoryItemID("player", slot)
-    if id and not add(knownName(id, GetInventoryItemLink and GetInventoryItemLink("player", slot))) then return nil end
+    if id and not add(knownName(id, GetInventoryItemLink and GetInventoryItemLink("player", slot))) then return nil, "your gear hasn't loaded yet: try again in a moment" end
   end
-  for id, n in pairs(bank.items or {}) do if not byID(id, n) then return nil end end
+  for id, n in pairs(bank.items or {}) do if not byID(id, n) then return nil, "an item in your bank hasn't loaded yet: try again in a moment" end end
   for name, n in pairs(mail.items) do add(name, n) end
   local a = home.auctions and home.auctions[who]
   if type(a) == "table" then
     -- every listing (sold ones too, until their money mail is read) and every mail on its way
     for _, list in pairs(a.lists or {}) do
       for _, e in ipairs(list) do
-        if not (e.n and add(e.n, e.q or 1)) and not (e.id and byID(e.id, e.q or 1)) then return nil end
+        if not (e.n and add(e.n, e.q or 1)) and not (e.id and byID(e.id, e.q or 1)) then return nil, "one of your auctions hasn't loaded yet: try again in a moment" end
       end
     end
     for _, m in ipairs(a.incoming or {}) do
-      if not (m.n and add(m.n, m.q or 1)) and not (m.id and byID(m.id, m.q or 1)) then return nil end
+      if not (m.n and add(m.n, m.q or 1)) and not (m.id and byID(m.id, m.q or 1)) then return nil, "an item on its way by mail hasn't loaded yet: try again in a moment" end
     end
   end
   return have
 end
 
+-- A window where things move in or out of your bags (asked of the game itself: our
+-- own open/closed notes can miss a close, and then the check would never run)
+local WINDOWS = { "MailFrame", "BankFrame", "MerchantFrame", "TradeFrame", "GuildBankFrame", "AuctionHouseFrame", "AuctionFrame" }
+local function windowOpen()
+  for _, name in ipairs(WINDOWS) do
+    local w = _G[name]
+    if w and w.IsShown and w:IsShown() then return name end
+  end
+end
+
+-- Returns how many items were written off, or nil and why it couldn't check
 function L:Reconcile()
-  if not FI.db or next(busy) or (CursorHasItem and CursorHasItem()) then return end
-  if InCombatLockdown and InCombatLockdown() then return end
+  if not FI.db then return nil, "not loaded yet" end
+  local open = windowOpen()
+  if open then return nil, "close the mailbox, bank, vendor, trade and the AH first" end
+  if CursorHasItem and CursorHasItem() then return nil, "put down the item on your cursor first" end
+  if InCombatLockdown and InCombatLockdown() then return nil, "not in combat" end
   self:RepairDisenchants()
   local who = UnitName("player") or "?"
-  local ok, have = pcall(onHand, who)
-  if not (ok and have) then return end
+  local ok, have, why = pcall(onHand, who)
+  if not ok then return nil, "error: " .. tostring(have) end
+  if not have then return nil, why end
   local d = self:Data()
-  local open = self:Summary(0).open
+  open = self:Summary(0).open
   -- each write-off goes just after the last thing that happened to that item, so it
   -- can't take units a later sale or craft used
   local last = {}
