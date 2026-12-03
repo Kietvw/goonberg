@@ -1,6 +1,6 @@
 # Goonberg Terminal
 
-## Unreleased
+## 0.59.0 - The Goonberg skin
 
 - **The Goonberg skin.** `/goon skin goonberg` (or Options > Look) dresses the window like the site: black, IBM Plex Mono at one size, amber labels, numbered blue panel bands, an amber block on the sorted column, a green Scan key, dark-red selected rows, square everything. `/goon skin classic` puts the game's own look back, and it stays the default. The change shows after a `/reload`. IBM Plex Mono ships in `Fonts/` under the SIL Open Font License.
 
