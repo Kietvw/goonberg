@@ -24,7 +24,7 @@ end
 
 local function section(parent, title)
   local b = W.Box(parent, C.panel, C.border)
-  b.title = W.Heading(b, title)
+  b.title = W.PanelTitle(b, title)
   b.title:SetPoint("TOPLEFT", 14, -12)
   return b
 end

@@ -184,6 +184,7 @@ Every command starts with `/goon` (or `/goonberg`). Wherever a command takes an 
 | `/goon2` or `/goon craft` | Crafting profit for your professions |
 | `/goon pnl` | Your profit and loss card |
 | `/goon ledger` | The ledger you share with a partner |
+| `/goon skin site` / `classic` | The window's look: goonberg.io's terminal (black, amber, IBM Plex Mono), or the game's own. Shows after a `/reload`; also under Options |
 
 ### Scanning and data
 | Command | What it does |

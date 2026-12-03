@@ -208,7 +208,7 @@ end
 -- ---------------------------------------------------------------------------
 local function buildChart(parent)
   local box = W.Box(parent, C.panel, C.border)
-  local title = W.Heading(box, "Net worth over time")
+  local title = W.PanelTitle(box, "Net worth over time")
   title:SetPoint("TOPLEFT", 12, -10)
   box.spans = W.Choice(box, SPANS, "seg", function(v) T.span = v; T:DrawChart() end, 22)
   box.spans:SetPoint("TOPRIGHT", -8, -5)
@@ -313,7 +313,7 @@ end
 local TOP_POSITIONS = 14 -- (as many as fit the panel show)
 local function buildGains(parent)
   local box = W.Box(parent, C.panel, C.border)
-  local title = W.Heading(box, "Unrealized gains")
+  local title = W.PanelTitle(box, "Unrealized gains")
   title:SetPoint("TOPLEFT", 12, -10)
   box.value = W.Text(box, 18, C.text, true)
   box.value:SetPoint("TOPLEFT", 12, -28)

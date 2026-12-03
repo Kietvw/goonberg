@@ -257,7 +257,7 @@ local function buildSide(tab)
     tip:AddLine("Bought materials always count at what you paid; vendor materials at the vendor price.", 0.55, 0.58, 0.64, true)
   end)
 
-  local head = W.Heading(side, "Trades")
+  local head = W.PanelTitle(side, "Trades")
   head:SetPoint("TOPLEFT", 14, -146)
   local hint = W.Text(side, W.SIZE.hint, C.muted)
   hint:SetPoint("LEFT", head, "RIGHT", 8, 0)

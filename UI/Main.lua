@@ -77,9 +77,30 @@ local function window()
     f.native = true
     return f
   end
-  local f = W.Box(UIParent, { 0.06, 0.06, 0.06 }, C.border, nil, true)
+  local f = W.Box(UIParent, C.window, C.border, 1, true)
   _G.GoonbergTerminalFrame = f
   W.Shadow(f)
+  if W.terminal then
+    -- goonberg.io's top bar: a sunken strip with the amber brand block at its left
+    local bar = W.Tex(f, C.sunken, 1, "BORDER")
+    bar:SetPoint("TOPLEFT", 1, -1); bar:SetPoint("TOPRIGHT", -1, -1); bar:SetHeight(UI.TITLE - 1)
+    local rule = W.Tex(f, C.border, 1, "BORDER")
+    rule:SetPoint("TOPLEFT", bar, "BOTTOMLEFT"); rule:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT"); rule:SetHeight(1)
+    local brand = CreateFrame("Frame", nil, f)
+    brand:SetPoint("TOPLEFT", 1, -1)
+    brand:SetHeight(UI.TITLE - 1)
+    local block = W.Tex(brand, C.gold, 1, "BACKGROUND")
+    block:SetAllPoints()
+    local name = W.Text(brand, 12, C.onAccent, nil, nil, true)
+    name:SetText("GOONBERG TERMINAL")
+    name:SetPoint("LEFT", 10, 0)
+    brand:SetWidth(math.ceil(name:GetStringWidth() or 120) + 20)
+    f.brand = brand
+    local close = W.Button(f, "X", 26, UI.TITLE - 1, "ghost")
+    close:SetPoint("TOPRIGHT", -1, -1)
+    close:SetScript("OnClick", function() f:Hide() end)
+    return f
+  end
   local title = W.Text(f, 13, C.gold)
   title:SetText("Goonberg Terminal")
   title:SetPoint("TOP", 0, -5)
@@ -102,7 +123,7 @@ local function buildOptions(f, level)
   btn:SetFrameLevel(level)
 
   -- solid, not the see-through panel colour: it opens over the sidebar and the list
-  local panel = W.Box(f, { 0.06, 0.06, 0.06 }, nil, 1)
+  local panel = W.Box(f, C.window, nil, 1)
   panel:SetFrameStrata("DIALOG")
   panel:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -4)
   panel:EnableMouse(true) -- clicks on it don't fall through to the sidebar below
@@ -130,6 +151,12 @@ local function buildOptions(f, level)
     toggles[#toggles + 1] = t
   end
 
+  width = math.max(width, row(W.Heading(panel, "Look")))
+  y = y - 22
+  toggle("goonberg.io terminal skin", "The window in goonberg.io's terminal style: IBM Plex Mono, amber labels, blue panel bands, square everything. Off: the game's own look.\n\nChanges after a /reload (/goon skin site or classic).",
+    function() return FI:SkinName() == "site" end,
+    function(on) FI:SetSkin(on and "site" or "classic") end)
+  y = y - 8
   width = math.max(width, row(W.Heading(panel, "Item Tooltip")))
   y = y - 22
   toggle("Show Goonberg prices on item tooltips", "Off: Goonberg adds nothing to tooltips (the same as /goon tooltip off).",
@@ -273,7 +300,11 @@ function UI:Build()
     if part and part.GetFrameLevel then top = math.max(top, part:GetFrameLevel() + 1) end
   end
   local options = buildOptions(f, top)
-  options:SetPoint("TOPLEFT", f, "TOPLEFT", f.native and 62 or 8, -1)
+  if f.brand then
+    options:SetPoint("LEFT", f.brand, "RIGHT", 8, 0)
+  else
+    options:SetPoint("TOPLEFT", f, "TOPLEFT", f.native and 62 or 8, -1)
+  end
   self.optionsButton = options
 
   -- The sidebar, down the left side: which tab to show
@@ -314,7 +345,8 @@ function UI:Build()
   head:SetHeight(self.TOP - self.TITLE)
   draggable(head, f)
 
-  local scan = W.Button(head, "Scan AH", 104, 30, "gold")
+  -- the main action: gold in the game's look, the site's green GO key in the terminal
+  local scan = W.Button(head, "Scan AH", 104, 30, "go")
   scan:SetPoint("BOTTOMRIGHT", head, "BOTTOMRIGHT", 0, 6)
   scan:SetScript("OnClick", function() FI.Scanner:Start(true) end)
   self.scanButton = scan
@@ -745,9 +777,9 @@ function UI:CheckLayout()
       local problems = self:FindLayoutProblems()
       for k, p in ipairs(problems) do
         n = n + 1
-        if k <= 8 then found[#found + 1] = "|cffffd100" .. where .. ":|r " .. p end
+        if k <= 8 then found[#found + 1] = "|c" .. FI.hex.gold .. where .. ":|r " .. p end
       end
-      if #problems > 8 then found[#found + 1] = ("|cffffd100%s:|r and %d more"):format(where, #problems - 8) end
+      if #problems > 8 then found[#found + 1] = ("|c%s%s:|r and %d more"):format(FI.hex.gold, where, #problems - 8) end
       step()
     end)
   end

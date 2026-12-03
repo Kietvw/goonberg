@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A goonberg.io skin.** `/goon skin site` (or Options > Look) dresses the window like the site: black, IBM Plex Mono at one size, amber labels, numbered blue panel bands, an amber block on the sorted column, a green Scan key, dark-red selected rows, square everything. `/goon skin classic` puts the game's own look back, and it stays the default. The change shows after a `/reload`. IBM Plex Mono ships in `Fonts/` under the SIL Open Font License.
 - **Says ruleset and market, not realm.** WoW Forever has no realms you pick, so `/goon data` and its messages now talk about your ruleset (Normal, PvP, RP, RP-PvP) and your market.
 
 ## 0.57.2 - No more doubled sales in Mail on the way

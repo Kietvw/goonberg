@@ -36,7 +36,7 @@ local function winSound(mult, jackpot)
   elseif mult > 1 then sound("LOOT_WINDOW_COIN_SOUND") end
 end
 
-local function chipsText() return ("Goon Chips: |cffffd100%s|r"):format(FI.Number(CS:Chips())) end
+local function chipsText() return ("Goon Chips: |c" .. FI.hex.gold .. "%s|r"):format(FI.Number(CS:Chips())) end
 
 -- ---------------------------------------------------------------------------
 -- Building
@@ -303,7 +303,7 @@ function UI:Animate(elapsed)
     self.spinning = nil
     if s.back > 0 then
       local jackpot = s.reels[1] == 1 and s.reels[2] == 1 and s.reels[3] == 1
-      self.slotResult:SetText(("|cff%s%s: +%s chips|r"):format(jackpot and "ffd100" or "66c761", jackpot and "JACKPOT! " .. s.why or s.why, FI.Number(s.back)))
+      self.slotResult:SetText(("|cff%s%s: +%s chips|r"):format(jackpot and FI.hex.gold:sub(3) or "66c761", jackpot and "JACKPOT! " .. s.why or s.why, FI.Number(s.back)))
       winSound(s.back / self.bet, jackpot)
       if jackpot then self:Flash(true) end
     else
@@ -531,7 +531,7 @@ function UI:RefreshTable()
       local turn = t.turn == s.name and playing
       local hand = s.cards and ("%s = %d"):format(cardText(s.cards), CS.Total(s.cards)) or ""
       local res = s.result and (("  ·  %s"):format(s.result)) or ""
-      l:SetText(("%s%s%s|r  %s  %s%s"):format(turn and "|cffffd100> " or "  ", me and "|cff66c761" or "|cffe6e0d1",
+      l:SetText(("%s%s%s|r  %s  %s%s"):format(turn and "|c" .. FI.hex.gold .. "> " or "  ", me and "|cff66c761" or "|cffe6e0d1",
         me and (s.name .. " (you)") or s.name, s.bet and ("bet " .. FI.Number(s.bet)) or "", hand, res))
       l:Show()
     else
