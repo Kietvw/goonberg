@@ -71,7 +71,7 @@ FI.colors = {
   panel  = { 0.00, 0.00, 0.00, 0.45 },
   raised = { 0.17, 0.17, 0.17 },
   border = { 0.29, 0.27, 0.24 },
-  -- used by the site skin; here only so code can ask for them in either skin
+  -- used by the goonberg skin; here only so code can ask for them in either skin
   window = { 0.06, 0.06, 0.06 },          -- the window's own background (flat look)
   sunken = { 0.00, 0.00, 0.00, 0.60 },    -- inside a text field
   control = { 0.29, 0.27, 0.24 },         -- the edge of a text field
@@ -89,7 +89,7 @@ FI.hex = { gold = "ffffd100", up = "ff66c761", down = "ffff7366", muted = "ff9e9
 
 -- ---------------------------------------------------------------------------
 -- Skins: the whole look in one table each. "classic" is the game's own look (the
--- colours above, Blizzard's buttons, tabs and frames). "site" is goonberg.io's
+-- colours above, Blizzard's buttons, tabs and frames). "goonberg" is goonberg.io's
 -- terminal ("strict cell"): IBM Plex Mono at one size, hierarchy by colour (amber
 -- labels, white values), black panels, blue numbered title bands, inverse amber for
 -- what's on, a green GO key, dark red for the picked row, square everything.
@@ -110,7 +110,7 @@ for k, v in pairs(FI.hex) do classic.hex[k] = v end
 
 FI.SKINS = {
   classic = classic,
-  site = {
+  goonberg = {
     -- flat: none of the game's templates or art (the flat look in UI/Widgets.lua)
     -- terminal: the site's own takes on it (bands, key caps, inverse sort, row rules)
     flat = true, terminal = true,
@@ -161,7 +161,7 @@ function FI:ApplySkin(name)
   if self.Widgets and self.Widgets.ApplySkin then self.Widgets.ApplySkin(skin) end
 end
 
--- The skin saved for next login ("classic" or "site")
+-- The skin saved for next login ("classic" or "goonberg")
 function FI:SkinName()
   return (self.settings and self.SKINS[self.settings.skin or ""]) and self.settings.skin or "classic"
 end
@@ -790,7 +790,7 @@ local help = {
   "/goon casino  - the Flight Path Casino: Goon Slots and Blackjack for play chips (/goon casino off: not on flights)",
   "/goon tsm  - TradeSkillMaster prices on tooltips and in crafting | /goon tsm on|off|<price source>",
   "/goon scale 0.9  |  /goon scale reset  - window size (or drag its corner)",
-  "/goon skin site|classic  - the window's look: goonberg.io's terminal, or the game's own (after a /reload)",
+  "/goon skin goonberg|classic  - the window's look: goonberg.io's terminal, or the game's own (after a /reload)",
 }
 
 SLASH_GOONBERG1 = "/goon"
@@ -1138,7 +1138,7 @@ SlashCmdList.GOONBERG = function(msg)
   elseif cmd == "skin" or cmd == "theme" then
     local arg = rest:lower()
     if FI.SKINS[arg] then return FI:SetSkin(arg) end
-    FI:Print("Skin: %s. /goon skin site (goonberg.io's terminal look) or /goon skin classic (the game's own).", FI:SkinName())
+    FI:Print("Skin: %s. /goon skin goonberg (goonberg.io's terminal look) or /goon skin classic (the game's own).", FI:SkinName())
   elseif cmd == "autoscan" or cmd == "dock" or cmd == "sound" or cmd == "tooltip" then
     local key = cmd == "autoscan" and "autoScan" or cmd
     FI.settings[key] = onOff(rest:lower(), FI.settings[key])

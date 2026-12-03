@@ -153,9 +153,9 @@ local function buildOptions(f, level)
 
   width = math.max(width, row(W.Heading(panel, "Look")))
   y = y - 22
-  toggle("goonberg.io terminal skin", "The window in goonberg.io's terminal style: IBM Plex Mono, amber labels, blue panel bands, square everything. Off: the game's own look.\n\nChanges after a /reload (/goon skin site or classic).",
-    function() return FI:SkinName() == "site" end,
-    function(on) FI:SetSkin(on and "site" or "classic") end)
+  toggle("Goonberg skin", "The window in goonberg.io's terminal style: IBM Plex Mono, amber labels, blue panel bands, square everything. Off: the game's own look.\n\nChanges after a /reload (/goon skin goonberg or classic).",
+    function() return FI:SkinName() == "goonberg" end,
+    function(on) FI:SetSkin(on and "goonberg" or "classic") end)
   y = y - 8
   width = math.max(width, row(W.Heading(panel, "Item Tooltip")))
   y = y - 22
