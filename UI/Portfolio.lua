@@ -14,6 +14,10 @@ local C = FI.colors
 local DAY = 86400
 
 local ROW_H = 26
+-- the chart and gains row: at least MID_MIN tall, and MID_SHARE of the height under
+-- the cards when the window is taller, leaving the table at least TABLE_MIN
+local MID_MIN, MID_SHARE, TABLE_MIN = 172, 0.5, 170
+local GAINS_MIN_W, GAINS_MAX_W = 250, 380
 local CARDS = { { "gold", "Gold" }, { "bags", "Bags" }, { "bank", "Bank" }, { "ah", "On the AH" }, { "mail", "Mail on the way" } }
 local SPANS = { "1W", "1M", "3M", "All" }
 local SPAN_SECONDS = { ["1W"] = 7 * DAY, ["1M"] = 30 * DAY, ["3M"] = 91 * DAY }
@@ -214,7 +218,7 @@ local function buildChart(parent)
   canvas:SetPoint("BOTTOMRIGHT", -14, 22)
   box.canvas = canvas
   box.grid = {}
-  for i = 1, 3 do
+  for i = 1, 5 do
     local g = W.Tex(canvas, C.border, 0.5, "BACKGROUND")
     g:SetHeight(1)
     box.grid[i] = g
@@ -263,8 +267,12 @@ function T:DrawChart()
   local tspan = math.max(1, now - t0)
   local function x(t) return (t - t0) / tspan * PW end
   local function y(v) return (v - lo) / (hi - lo) * PH end
-  -- grid and price labels at the bottom, middle and top
-  for i, frac in ipairs({ 0, 0.5, 1 }) do
+  -- grid and price labels: bottom, middle and top, and the quarters too on a tall
+  -- chart. Rounded to the gold, or to the silver when the range is under 20g (else
+  -- every label would read the same)
+  local fracs = PH >= 200 and { 0, 0.25, 0.5, 0.75, 1 } or { 0, 0.5, 1 }
+  local unit = ((hi - lo) < 200000 and hi < 10000000) and 100 or 10000 -- (silver only under 1,000g: room)
+  for i, frac in ipairs(fracs) do
     local g = box.grid[i]
     g:ClearAllPoints()
     g:SetPoint("BOTTOMLEFT", canvas, "BOTTOMLEFT", 0, frac * PH)
@@ -273,7 +281,7 @@ function T:DrawChart()
     local l = box.ylabels:Get()
     l:ClearAllPoints()
     l:SetPoint("RIGHT", canvas, "BOTTOMLEFT", -6, frac * PH)
-    l:SetText(FI.Coins(math.floor((lo + (hi - lo) * frac) / 10000) * 10000))
+    l:SetText(FI.Coins(math.floor((lo + (hi - lo) * frac) / unit + 0.5) * unit))
   end
   -- dates under the line: start and now
   local first = box.xlabels:Get()
@@ -302,7 +310,7 @@ end
 -- ---------------------------------------------------------------------------
 -- Unrealized gains
 -- ---------------------------------------------------------------------------
-local TOP_POSITIONS = 4
+local TOP_POSITIONS = 14 -- (as many as fit the panel show)
 local function buildGains(parent)
   local box = W.Box(parent, C.panel, C.border)
   local title = W.Heading(box, "Unrealized gains")
@@ -346,6 +354,24 @@ local function buildGains(parent)
   end)
   box:SetScript("OnLeave", GameTooltip_Hide)
   return box
+end
+
+-- The biggest open positions, as many as fit above the farmed line (row i's top is
+-- 72 + (i-1)*17 down, 14 tall; the farmed line takes the bottom 28)
+function T:FillGains()
+  local gb, g = self.gainsBox, self.gains
+  if not (gb and g) then return end
+  local fit = math.max(0, math.floor(((gb:GetHeight() or 0) - 28 - 86) / 17) + 1)
+  for i, r in ipairs(gb.rows) do
+    local p = i <= fit and g.positions[i]
+    if p then
+      r.name:SetText(p.name .. (self.gainsNames and ("  |cff9e998f" .. p.who .. "|r") or ""))
+      r.gain:SetText(signed(p.gain))
+      setColor(r.gain, signColor(p.gain))
+    else
+      r.name:SetText(""); r.gain:SetText("")
+    end
+  end
 end
 
 -- ---------------------------------------------------------------------------
@@ -409,30 +435,40 @@ function T:Build(parent)
   end)
 
   -- the line on the left, gains on the right
+  -- (both grow with the window: the chart takes the extra width, and this row
+  -- shares the extra height with the table below)
   local mid = CreateFrame("Frame", nil, f)
   mid:SetPoint("TOPLEFT", 16, -150)
   mid:SetPoint("TOPRIGHT", -16, -150)
-  mid:SetHeight(172)
+  mid:SetHeight(MID_MIN)
+  self.mid = mid
   self.chart = buildChart(mid)
   self.gainsBox = buildGains(mid)
+  self.chart:SetPoint("TOPLEFT", mid, "TOPLEFT", 0, 0)
+  self.chart:SetPoint("BOTTOMRIGHT", self.gainsBox, "BOTTOMLEFT", -8, 0)
+  self.gainsBox:SetPoint("TOPRIGHT", mid, "TOPRIGHT", 0, 0)
+  self.gainsBox:SetPoint("BOTTOMRIGHT", mid, "BOTTOMRIGHT", 0, 0)
+  self.gainsBox:SetWidth(GAINS_MIN_W)
   mid:SetScript("OnSizeChanged", function(_, w)
-    local gw = math.max(250, math.floor(w * 0.36))
-    T.gainsBox:ClearAllPoints()
-    T.gainsBox:SetPoint("TOPRIGHT", mid, "TOPRIGHT", 0, 0)
-    T.gainsBox:SetSize(gw, 172)
-    T.chart:ClearAllPoints()
-    T.chart:SetPoint("TOPLEFT", mid, "TOPLEFT", 0, 0)
-    T.chart:SetPoint("BOTTOMRIGHT", T.gainsBox, "BOTTOMLEFT", -8, 0)
+    T.gainsBox:SetWidth(math.max(GAINS_MIN_W, math.min(GAINS_MAX_W, math.floor(w * 0.32))))
+  end)
+  self.gainsBox:HookScript("OnSizeChanged", function() T:FillGains() end)
+  f:SetScript("OnSizeChanged", function(_, _, h)
+    -- what's left under the cards, less the view buttons and the margins
+    local avail = (h or 0) - 150 - 38 - 16
+    local mh = math.floor(avail * MID_SHARE)
+    mh = math.max(MID_MIN, math.min(mh, avail - TABLE_MIN))
+    T.mid:SetHeight(math.max(MID_MIN, mh))
   end)
 
   -- the table: by character or by item
   self.views = W.Choice(f, { "Characters", "Holdings" }, "seg", function(v) T.view = v; T:Refresh() end, 26)
-  self.views:SetPoint("TOPLEFT", 16, -330)
+  self.views:SetPoint("TOPLEFT", mid, "BOTTOMLEFT", 0, -8)
   self.views:Select(self.view)
   self.chars = tablePanel(f, "Character", CHAR_COLS, self.charSort, makeCharRow, updateCharRow)
   self.items = tablePanel(f, "Item", ITEM_COLS, self.itemSort, makeItemRow, updateItemRow)
   for _, box in ipairs({ self.chars, self.items }) do
-    box:SetPoint("TOPLEFT", 16, -360)
+    box:SetPoint("TOPLEFT", mid, "BOTTOMLEFT", 0, -38)
     box:SetPoint("BOTTOMRIGHT", -16, 16)
   end
   f.Refresh = function() T:Refresh() end
@@ -561,16 +597,8 @@ function T:Refresh()
     setColor(gb.value, C.muted)
     gb.sub:SetText("No open positions: buy or craft something to sell and it shows here.")
   end
-  for i, r in ipairs(gb.rows) do
-    local p = g.positions[i]
-    if p then
-      r.name:SetText(p.name .. (self.who == "*" and #whos > 1 and ("  |cff9e998f" .. p.who .. "|r") or ""))
-      r.gain:SetText(signed(p.gain))
-      setColor(r.gain, signColor(p.gain))
-    else
-      r.name:SetText(""); r.gain:SetText("")
-    end
-  end
+  self.gainsNames = self.who == "*" and #whos > 1 -- (say whose each position is)
+  self:FillGains()
   gb.farmed:SetText(g.farmed > 0 and ("Farmed / no cost known: " .. FI.Coins(g.farmed)) or "")
 
   self:DrawChart()
