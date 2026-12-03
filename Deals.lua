@@ -217,7 +217,32 @@ local function evaluate(id, it, now)
     end
   end
 
-  if fair and not best and not variants then
+  -- A flip needs buyers: an item whose history spans 3+ days with nothing sold in the
+  -- last week has a "usual price" nobody pays. That's the price a seller can set by
+  -- just keeping listings up, then list a few "cheaper" as bait: not a deal.
+  -- (Sales are only measured between scans under 12 hours apart: it takes at least 6
+  -- such gaps on 3 different days in the last week before "none sold" is believed, so
+  -- someone who scans once a day still sees their deals.)
+  local buyers = true
+  do
+    local h, sold7, gaps, days, prevT = it.h, 0, 0, {}, nil
+    for i = 1, #h, STRIDE_OF_HISTORY do
+      local t = h[i]
+      if now - t <= 7 * 86400 then
+        sold7 = sold7 + math.max(0, h[i + 3] or 0)
+        if prevT and t - prevT <= 12 * 3600 then
+          gaps = gaps + 1
+          days[math.floor(t / 86400)] = true
+        end
+      end
+      prevT = t
+    end
+    local nDays = 0
+    for _ in pairs(days) do nDays = nDays + 1 end
+    if sold7 <= 0 and gaps >= 6 and nDays >= 3 then buyers = false end
+  end
+
+  if fair and not best and not variants and buyers then
     -- Realistic relist price: fair value, unless other sellers are already listed
     -- below it (after the cheap ones you'd buy out). Then you'd have to undercut them.
     local relist = fair
