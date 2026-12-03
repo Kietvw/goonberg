@@ -35,7 +35,7 @@ local function key(g) return g.opened .. "|" .. g.name end
 -- what one step says (plain labels: the money columns carry the green and red)
 local ACTIONS = {
   buy = { "Bought", C.soft }, craft = { "Crafted", C.soft }, de = { "Disenchanted", C.soft },
-  use = { "Used", C.soft }, sale = { "Sold", C.soft }, vendor = { "Vendored", C.soft },
+  use = { "Used", C.soft }, sale = { "Sold", C.soft }, vendor = { "Vendored", C.soft }, gone = { "Written off", C.soft },
 }
 local function describe(st)
   local e = st.e
@@ -52,6 +52,10 @@ local function describe(st)
     local outs = {}
     for _, o in ipairs(st.outs or {}) do outs[#outs + 1] = ("%d %s"):format(o[2], o[1]) end
     return ("%s  into %s"):format(e.i, #outs > 0 and table.concat(outs, " + ") or "?")
+  elseif st.gone then
+    if e.k == "de" then return ("%s  disenchanted, no dust seen"):format(e.i) end
+    if e.wasUse then return ("%d %s  disenchanted (logged as used before 0.55)"):format(st.q, e.i) end
+    return ("%d %s  gone: not in your bags, bank, mail or auctions, never seen sold"):format(st.q, e.i)
   elseif st.kind == "use" then
     return ("%d %s  yourself"):format(st.q, e.i)
   else
@@ -198,7 +202,7 @@ local function updateRow(r, i)
       r.cells.roi:SetText(FI.Percent(g.roi)); setColor(r.cells.roi, g.roi >= 0 and C.up or C.down)
     end
   elseif row.kind == "step" then
-    local st, a = row.st, ACTIONS[row.st.vendor and "vendor" or row.st.kind]
+    local st, a = row.st, ACTIONS[(row.st.gone and "gone") or (row.st.vendor and "vendor") or row.st.kind]
     r.sDate:SetText(date("%b %d %H:%M", st.e.t))
     r.sAction:SetText(a[1]); setColor(r.sAction, a[2])
     r.sText:SetText(describe(st))
