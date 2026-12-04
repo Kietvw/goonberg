@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Arbitrage, in the Deals tab** (Deals | Resets | Arbitrage): items cheaper in one auction house than they sell for in the other, your faction's or the neutral one (Booty Bay, Gadgetzan, Everlook), both ways. Each route shows:
+  - **Nominal** spread: what it sells for there minus what it costs here
+  - **Actual** spread: the same after that AH's cut (5% or 15%) and the deposit
+  - **Net**: every unit still worth buying, cheapest first, up to what the other AH buys in 3 days
+  - **Data**: how old the older side's price is. Filter by route, margin and how fresh the prices must be (from your scans, your guildmates' or Goonberg Data). Hover a row for the full breakdown.
 - **Fixed: "Grab the popup by its background" spam in chat.** Every Alt + click at the Auction House (quick buy, other addons' shortcuts) was taken as a try at moving a popup. Now only an Alt + drag moves one, and a click never prints anything.
 - **Fixed: two characters with the same first name shared one P&L.** WoW Forever names have a surname ("Bob Smith", "Bob Jones"), but Goonberg kept your trades, net worth, bank, auctions, recipes and ledger partner under the first name alone, so the two got mixed together. Everything is now kept under the whole name. What was saved under your first name moves to the first of them to log in (what was already mixed can't be split back).
 - **Linking a ledger partner by first name** no longer guesses when two guildmates share it: it lists them and asks for the whole name. Typing your own name is caught too.

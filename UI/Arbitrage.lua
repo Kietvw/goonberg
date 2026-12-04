@@ -1,0 +1,250 @@
+-- Goonberg Terminal: the Deals tab's Arbitrage view. Items cheaper in one auction house
+-- (your faction's, or the neutral one) than they sell for in the other (Arbitrage.lua).
+---@type string, GoonbergTerminal
+local _, FI = ...
+local D = FI.DealsTab
+local W = FI.Widgets
+local C = FI.colors
+
+D.arbWay, D.arbAge, D.arbMargin = "Both ways", "1 day", "10%"
+D.arbSort = { sort = "net", dir = -1 }
+local ROWS, ROW_H = 40, 34
+local COLS = {
+  { key = "buy", label = "Buy at", r = -600 },
+  { key = "sell", label = "Sell at", r = -510 },
+  { key = "nominal", label = "Nominal", r = -420 },
+  { key = "actual", label = "Actual", r = -330 },
+  { key = "units", label = "Units", r = -272 },
+  { key = "net", label = "Net", r = -178 },
+  { key = "sold", label = "Sold/Day", r = -96 },
+  { key = "age", label = "Data", r = -16 },
+}
+local NAME_RIGHT = -690
+local MONEY = { buy = W.MoneyColumn(), sell = W.MoneyColumn(), nominal = W.MoneyColumn(), actual = W.MoneyColumn(), net = W.MoneyColumn() }
+local AGES = { ["1 hour"] = 3600, ["6 hours"] = 6 * 3600, ["1 day"] = 86400, ["3 days"] = 3 * 86400, Any = nil }
+local MARGINS = { ["5%"] = 5, ["10%"] = 10, ["20%"] = 20, ["50%"] = 50 }
+local SORT_GET = {
+  name = function(x) return x.name end,
+  sold = function(x) return x.soldPerDay end,
+  net = function(x) return x.net or -1 end,
+}
+
+local function setColor(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
+local function short(which) return which == "neutral" and "Neutral" or (UnitFactionGroup("player") or "Faction") end
+local function perDay(n)
+  if not n then return "-" end
+  if n < 10 then return (("%.1f"):format(n):gsub("%.0$", "")) end
+  return FI.Number(n)
+end
+local function ageText(s)
+  if not s then return "?" end
+  if s < 3600 then return ("%dm"):format(math.max(1, math.floor(s / 60))) end
+  if s < 86400 then return ("%dh"):format(math.floor(s / 3600)) end
+  return ("%dd"):format(math.floor(s / 86400))
+end
+local function source(x, which)
+  local shared, pack = x["shared" .. which], x["pack" .. which]
+  return pack and "Goonberg Data" or shared and "a guildmate's scan" or "your scan"
+end
+
+local function makeRow(parent)
+  local r = CreateFrame("Button", nil, parent)
+  r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  local line = W.Tex(r, C.border, 0.6, "BORDER")
+  line:SetPoint("BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT"); line:SetHeight(1)
+  r.icon = r:CreateTexture(nil, "ARTWORK")
+  r.icon:SetSize(22, 22)
+  r.icon:SetPoint("LEFT", 12, 0)
+  r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  r.name = W.Text(r, 12, C.text)
+  r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 8, 2)
+  r.name:SetPoint("RIGHT", r, "RIGHT", NAME_RIGHT, 0)
+  r.route = W.Text(r, 10, C.muted)
+  r.route:SetPoint("BOTTOMLEFT", r.icon, "BOTTOMRIGHT", 8, -2)
+  r.route:SetPoint("RIGHT", r, "RIGHT", NAME_RIGHT, 0)
+  r.cells = {}
+  for _, col in ipairs(COLS) do
+    if MONEY[col.key] then
+      r.cells[col.key] = W.MoneyCell(r, col.r, MONEY[col.key])
+    else
+      local fs = W.Text(r, W.SIZE.cell, C.text, true)
+      fs:SetPoint("RIGHT", r, "RIGHT", col.r, 0)
+      fs:SetJustifyH("RIGHT")
+      r.cells[col.key] = fs
+    end
+  end
+  r:SetScript("OnEnter", function(self)
+    local x = self.row
+    if not x then return end
+    local m, w = C.soft, { 1, 1, 1 }
+    local function line2(a, b, col) col = col or w; GameTooltip:AddDoubleLine(a, b, m[1], m[2], m[3], col[1], col[2], col[3]) end
+    GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
+    GameTooltip:SetItemByID(x.id)
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(("Arbitrage: buy at the %s, sell at the %s"):format(FI:MarketName(x.from), FI:MarketName(x.to)), 1, 0.82, 0)
+    line2(("Buy at the %s"):format(FI:MarketName(x.from)), FI.Coins(x.buy) .. " each")
+    if x.qtyKnown and x.units > 1 then line2("   the units worth buying, up to", FI.Coins(x.top)) end
+    line2(("Sell at the %s"):format(FI:MarketName(x.to)), FI.Coins(x.sell) .. " each")
+    line2("   its usual price there", x.usual and FI.Coins(math.floor(x.usual + 0.5)) or "?")
+    if x.recent then line2("   its last 3 days there", FI.Coins(math.floor(x.recent + 0.5))) end
+    if x.toMin then line2("   cheapest listed there now", FI.Coins(x.toMin)) end
+    GameTooltip:AddLine(" ")
+    line2("Nominal spread (each)", "+" .. FI.Coins(x.nominal))
+    line2(("   less the %s's %d%% cut"):format(FI:MarketName(x.to), math.floor(x.cut * 100 + 0.5)), "-" .. FI.Coins(math.floor(x.sell * x.cut + 0.5)), C.down)
+    if x.deposit then
+      line2("   less the deposit", "-" .. FI.Coins(x.deposit), C.down)
+    else
+      line2("   less the deposit", "? (known once you've posted there)", C.muted)
+    end
+    line2("Actual spread (each)", "+" .. FI.Coins(math.floor(x.actual + 0.5)) .. ("  (%d%%)"):format(math.floor(x.margin + 0.5)), C.up)
+    if x.net then
+      line2(("Net: %s unit%s"):format(FI.Number(x.units), x.units == 1 and "" or "s"), "+" .. FI.Coins(math.floor(x.net + 0.5)), C.up)
+      line2("   for", FI.Coins(x.cost))
+    else
+      line2("Net", "? (no sales seen there yet)", C.muted)
+    end
+    if x.cap then line2(("   the %s buys about"):format(FI:MarketName(x.to)), ("%s in %d days"):format(FI.Number(x.cap), FI.Arbitrage.HORIZON)) end
+    GameTooltip:AddLine(" ")
+    line2(FI:MarketName(x.from) .. " price", ("%s old, from %s"):format(ageText(time() - x.tFrom), source(x, "From")))
+    line2(FI:MarketName(x.to) .. " price", ("%s old, from %s"):format(ageText(time() - x.tTo), source(x, "To")))
+    if not x.qtyKnown then
+      GameTooltip:AddLine("|cffe8b84aOnly the cheapest price here is known (not how many are listed), so Net counts one.|r", 1, 1, 1, true)
+    end
+    GameTooltip:AddLine("|cff9e998fNominal: what it sells for there minus what it costs here. Actual: after that AH's cut and the deposit. Net: every unit that still pays, cheapest first, up to what the other AH buys in " .. FI.Arbitrage.HORIZON .. " days. Prices only last until the next scan: check both before you carry anything over.|r", 1, 1, 1, true)
+    GameTooltip:AddLine("|cff9e998fClick: find it on the AH. Right-click: its profile.|r")
+    GameTooltip:Show()
+  end)
+  r:SetScript("OnLeave", GameTooltip_Hide)
+  r:SetScript("OnClick", function(self, button)
+    local x = self.row
+    if not x then return end
+    if IsModifiedClick("CHATLINK") then
+      local link = FI:ItemLink(x.id)
+      if link then ChatEdit_InsertLink(link) end
+    elseif button == "RightButton" then
+      FI.ChartTab.view = "Profile"
+      FI.UI:ShowItem(x.id)
+    else
+      D:FindOnAH(x.id)
+    end
+  end)
+  return r
+end
+
+local function updateRow(r, i)
+  local x = D.arbRows[i]
+  r.row = x
+  r.icon:SetTexture(FI:ItemIcon(x.id))
+  r.name:SetText(x.name)
+  r.name:SetTextColor(FI:ItemQualityColor(x.id))
+  r.route:SetText(("%s  >  %s"):format(short(x.from), short(x.to)))
+  r.cells.buy:SetMoney(x.buy)
+  setColor(r.cells.buy, C.text)
+  r.cells.sell:SetMoney(x.sell)
+  setColor(r.cells.sell, C.soft)
+  r.cells.nominal:SetMoney(x.nominal, true)
+  setColor(r.cells.nominal, C.soft)
+  r.cells.actual:SetMoney(x.actual, true)
+  setColor(r.cells.actual, C.up)
+  r.cells.units:SetText(x.qtyKnown and FI.Number(x.units) or "1+")
+  setColor(r.cells.units, x.qtyKnown and C.text or C.muted)
+  r.cells.net:SetMoney(x.net, true)
+  setColor(r.cells.net, x.net and C.up or C.muted)
+  r.cells.sold:SetText(perDay(x.soldPerDay))
+  setColor(r.cells.sold, C.text)
+  r.cells.age:SetText(ageText(x.age))
+  setColor(r.cells.age, x.age > 6 * 3600 and C.down or x.age > 3600 and C.soft or C.up)
+end
+
+function D:BuildArbitrage(outer)
+  local f = CreateFrame("Frame", nil, outer)
+  f:SetAllPoints()
+  f:Hide()
+  self.arbFrame = f
+
+  local fac = UnitFactionGroup("player") or "Faction"
+  local way = W.Dropdown(f, { "Both ways", { fac .. " > Neutral", "home" }, { "Neutral > " .. fac, "neutral" } },
+    function(v) D.arbWay = v; D:Refresh() end, 140, "Route")
+  way:SetPoint("LEFT", self.viewChoice, "RIGHT", 20, 0)
+  way:Select(self.arbWay)
+  self.arbWayDD = way
+  local margin = W.Dropdown(f, { "5%", "10%", "20%", "50%" }, function(v) D.arbMargin = v; D:Refresh() end, 70, "Min margin")
+  margin:SetPoint("LEFT", way, "RIGHT", 16, 0)
+  margin:Select(self.arbMargin)
+  self.arbMarginDD = margin
+  local age = W.Dropdown(f, { "1 hour", "6 hours", "1 day", "3 days", "Any" }, function(v) D.arbAge = v; D:Refresh() end, 90, "Prices within")
+  age:SetPoint("LEFT", margin, "RIGHT", 16, 0)
+  age:Select(self.arbAge)
+  self.arbAgeDD = age
+
+  local tbl = W.Box(f, C.panel, C.border)
+  tbl:SetPoint("TOPLEFT", 16, -54)
+  tbl:SetPoint("BOTTOMRIGHT", -16, 16)
+  local head = W.TableHeader(tbl, 30)
+  local cols = { { key = "name", label = "Item", x = 12, dir = 1 } }
+  for _, col in ipairs(COLS) do cols[#cols + 1] = { key = col.key, label = col.label, r = col.r, dir = col.key == "age" and 1 or -1 } end
+  W.SortHeaders(head, cols, self.arbSort, function() D:Refresh() end)
+  local holder = CreateFrame("Frame", nil, tbl)
+  holder:SetPoint("TOPLEFT", head, "BOTTOMLEFT")
+  holder:SetPoint("BOTTOMRIGHT", tbl, "BOTTOMRIGHT", -1, 26)
+  self.arbList = W.List(holder, ROWS, ROW_H, makeRow, updateRow)
+  self.arbList:SetAllPoints(holder)
+  self.arbEmpty = W.Text(tbl, 13, C.muted)
+  self.arbEmpty:SetPoint("CENTER", holder, "CENTER")
+  self.arbEmpty:SetJustifyH("CENTER")
+  self.arbEmpty:SetWidth(600)
+  self.arbEmpty:SetWordWrap(true)
+  self.arbFooter = W.Text(tbl, 10, C.muted)
+  self.arbFooter:SetPoint("BOTTOMLEFT", 12, 8)
+  self.arbFooter:SetPoint("RIGHT", -12, 0)
+  self.arbRows = {}
+end
+
+-- found again at most once a minute, or when a scan lands
+local cache
+FI:On("FI_SCAN_DONE", function() cache = nil end)
+FI:On("FI_DATA_MERGED", function() cache = nil end)
+
+function D:RefreshArbitrage()
+  self.arbWayDD:Select(self.arbWay)
+  self.arbMarginDD:Select(self.arbMargin)
+  self.arbAgeDD:Select(self.arbAge)
+  local maxAge = AGES[self.arbAge]
+  local now = time()
+  if not cache or cache.age ~= self.arbAge or now - cache.t > 60 then
+    cache = { t = now, age = self.arbAge, rows = FI.Arbitrage:Find(maxAge, now) }
+  end
+  local all = cache.rows
+  local minMargin = MARGINS[self.arbMargin] or 10
+  local rows = {}
+  for _, x in ipairs(all) do
+    if x.margin >= minMargin and (self.arbWay == "Both ways" or self.arbWay == x.from) then
+      x.name = x.name or FI:ItemName(x.id)
+      rows[#rows + 1] = x
+    end
+  end
+  local st = self.arbSort
+  W.SortRows(rows, st.sort, st.dir, SORT_GET[st.sort])
+  self.arbRows = rows
+  for k, col in pairs(MONEY) do col:Fit(rows, k) end
+  local fkey = self.arbWay .. self.arbAge .. self.arbMargin .. st.sort .. st.dir
+  if fkey ~= self.lastArbFilter then self.arbList.offset = 0; self.lastArbFilter = fkey end
+  self.arbList:SetCount(#rows)
+  local neutral = FI:Market("neutral")
+  local haveNeutral = (neutral.lastScan or 0) > 0 or (FI.Pack.Time and FI.Pack:Time(neutral))
+  if not haveNeutral then
+    self.arbEmpty:SetText("Arbitrage compares your faction's auction house with the neutral one (Booty Bay, Gadgetzan, Everlook). Scan the neutral AH once (or get a guildmate's scan of it) to see the routes.")
+    self.arbEmpty:Show()
+  elseif #rows == 0 then
+    self.arbEmpty:SetText(#all == 0 and ("No item is cheaper in one auction house than it sells for in the other, with prices from the last %s."):format(self.arbAge:lower())
+      or "No route fits these limits. Try a lower margin, or allow older prices.")
+    self.arbEmpty:Show()
+  else
+    self.arbEmpty:Hide()
+  end
+  local home = FI:Market("home")
+  self.arbFooter:SetText(("%d route%s  ·  %s scanned %s, Neutral AH %s  ·  cuts: %s %s, Neutral %s  ·  Net: what the other AH buys in %d days"):format(
+    #rows, #rows == 1 and "" or "s", FI:MarketName("home"), (home.lastScan or 0) > 0 and FI.Ago(home.lastScan) or "never",
+    (neutral.lastScan or 0) > 0 and FI.Ago(neutral.lastScan) or "never",
+    short("home"), FI:CutText("home"), FI:CutText("neutral"), FI.Arbitrage.HORIZON))
+end

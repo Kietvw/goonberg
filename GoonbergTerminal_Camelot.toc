@@ -15,6 +15,7 @@ History.lua
 Markets.lua
 Suffix.lua
 Resets.lua
+Arbitrage.lua
 Share.lua
 Scanner.lua
 Alerts.lua
@@ -49,6 +50,7 @@ UI\Chart.lua
 UI\Profile.lua
 UI\Deals.lua
 UI\Resets.lua
+UI\Arbitrage.lua
 UI\Lab.lua
 UI\Casino.lua
 UI\Goblins.lua
