@@ -93,11 +93,7 @@ local function makeRow(parent)
     GameTooltip:AddLine(" ")
     line2("Nominal spread (each)", "+" .. FI.Coins(x.nominal))
     line2(("   less the %s's %d%% cut"):format(FI:MarketName(x.to), math.floor(x.cut * 100 + 0.5)), "-" .. FI.Coins(math.floor(x.sell * x.cut + 0.5)), C.down)
-    if x.deposit then
-      line2("   less the deposit", "-" .. FI.Coins(x.deposit), C.down)
-    else
-      line2("   less the deposit", "? (known once you've posted there)", C.muted)
-    end
+
     line2("Actual spread (each)", "+" .. FI.Coins(math.floor(x.actual + 0.5)) .. ("  (%d%%)"):format(math.floor(x.margin + 0.5)), C.up)
     if x.net then
       line2(("Net: %s unit%s"):format(FI.Number(x.units), x.units == 1 and "" or "s"), "+" .. FI.Coins(math.floor(x.net + 0.5)), C.up)
@@ -106,13 +102,19 @@ local function makeRow(parent)
       line2("Net", "? (no sales seen there yet)", C.muted)
     end
     if x.cap then line2(("   the %s buys about"):format(FI:MarketName(x.to)), ("%s in %d days"):format(FI.Number(x.cap), FI.Arbitrage.HORIZON)) end
+    if x.deposit then
+      line2("Deposit to list them there", FI.Coins(x.deposit * x.units) .. " (back when they sell)", C.soft)
+    else
+      line2("Deposit to list them there", "? (known once you've posted there)", C.muted)
+    end
+    GameTooltip:AddLine("|cffe8b84aThe deposit is lost on any that expire unsold.|r", 1, 1, 1, true)
     GameTooltip:AddLine(" ")
     line2(FI:MarketName(x.from) .. " price", ("%s old, from %s"):format(ageText(time() - x.tFrom), source(x, "From")))
     line2(FI:MarketName(x.to) .. " price", ("%s old, from %s"):format(ageText(time() - x.tTo), source(x, "To")))
     if not x.qtyKnown then
       GameTooltip:AddLine("|cffe8b84aOnly the cheapest price here is known (not how many are listed), so Net counts one.|r", 1, 1, 1, true)
     end
-    GameTooltip:AddLine("|cff9e998fNominal: what it sells for there minus what it costs here. Actual: after that AH's cut and the deposit. Net: every unit that still pays, cheapest first, up to what the other AH buys in " .. FI.Arbitrage.HORIZON .. " days. Prices only last until the next scan: check both before you carry anything over.|r", 1, 1, 1, true)
+    GameTooltip:AddLine("|cff9e998fNominal: what it sells for there minus what it costs here. Actual: after that AH's cut (15% at the neutral AH, 5% at yours). Net: every unit that still pays, cheapest first, up to what the other AH buys in " .. FI.Arbitrage.HORIZON .. " days. Prices only last until the next scan: check both before you carry anything over.|r", 1, 1, 1, true)
     GameTooltip:AddLine("|cff9e998fLeft out: prices nobody pays (listings sitting for days with none going) and 5x spreads with under 5 listed. Where only 1 or 2 are listed, it's priced at the lowest listing there in 3 days.|r", 1, 1, 1, true)
     GameTooltip:AddLine("|cff9e998fClick: find it on the AH. Right-click: its profile.|r")
     GameTooltip:Show()

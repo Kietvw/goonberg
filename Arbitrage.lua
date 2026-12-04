@@ -5,7 +5,9 @@
 --
 -- Per unit:
 --   Nominal = what it sells for there - what it costs here
---   Actual  = what you receive there (after that AH's cut and the deposit) - what it costs here
+--   Actual  = what you receive there (after that AH's cut: 5% at your faction's, 15% at
+--             the neutral one) - what it costs here. The deposit isn't taken off: it
+--             comes back when the item sells (it's lost only on what expires unsold).
 -- For the route:
 --   Net     = the Actual of every unit worth buying (the cheap end of the listings, one
 --             at a time, while each still pays), but only as many as the other market
@@ -168,7 +170,7 @@ function ARB:Route(id, from, to, now)
   if sell >= buy * ARB.WIDE and (to.listed or 0) < ARB.WIDE_DEPTH then return nil end
   local cut = FI:CutRate(to.which)
   local dep = FI.Auctions:DepositEach(id, to.which)
-  local keep = sell * (1 - cut) - (dep or 0)
+  local keep = sell * (1 - cut) -- (the deposit comes back when it sells)
   local actual = keep - buy
   if actual < ARB.MIN_PROFIT then return nil end
   -- how many the other market takes in HORIZON days
