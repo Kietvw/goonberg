@@ -1,6 +1,6 @@
 # Goonberg Terminal
 
-## Unreleased
+## 0.61.1 - Honest sales counts
 
 - **Fixed: listings that expired were counted as sold.** At the end of a full scan Goonberg cleared its count of auctions about to run out just before saving it, so listings that simply expired before the next scan were taken for sales. Est. sold (and everything built on it: Deals' sell-through, Resets, the heat map's sizes, Arbitrage's pace) counted them. Now they're left out, as intended.
 - **Fixed: the neutral AH could use your faction's prices for up to 3 hours.** Deals kept each item's usual price for 3 hours whatever the market, so switching to the neutral AH judged its deals by Orgrimmar's prices (a false "Rare" find, for one). Kept per market now; so is the list of deals already popped up, so scanning both auction houses doesn't pop up the same deals twice.
