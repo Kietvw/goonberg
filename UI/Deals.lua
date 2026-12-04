@@ -259,8 +259,8 @@ function D:Build(parent)
   self.frame = tab
   self.rows = {}
 
-  -- Deals | Resets (UI/Resets.lua) | Arbitrage (UI/Arbitrage.lua): the deals live in their own frame
-  local views = W.Choice(tab, { "Deals", "Resets", "Arbitrage" }, "seg", function(v) D.view = v; D:Refresh() end, 26)
+  -- Deals | Resets (UI/Resets.lua): the deals live in their own frame
+  local views = W.Choice(tab, { "Deals", "Resets" }, "seg", function(v) D.view = v; D:Refresh() end, 26)
   views:SetPoint("TOPLEFT", 16, -16)
   views:Select(self.view)
   self.viewChoice = views
@@ -325,7 +325,6 @@ function D:Build(parent)
   self.footer:SetPoint("RIGHT", -12, 0)
 
   self:BuildResets(outer)
-  self:BuildArbitrage(outer)
   outer.Refresh = function() D:Refresh() end
   return outer
 end
@@ -366,13 +365,11 @@ end
 
 function D:Refresh()
   if not self.frame then return end
-  local resets, arb = self.view == "Resets", self.view == "Arbitrage"
+  local resets = self.view == "Resets"
   self.viewChoice:Select(self.view)
-  self.dealsFrame:SetShown(not resets and not arb)
+  self.dealsFrame:SetShown(not resets)
   self.resetsFrame:SetShown(resets)
-  self.arbFrame:SetShown(arb)
   if resets then return self:RefreshResets() end
-  if arb then return self:RefreshArbitrage() end
   if self.kindChoice then self.kindChoice:Select(self.kind) end
   local cat = self:Category()
   -- Deals are found once per scan (in the background); here we only filter them

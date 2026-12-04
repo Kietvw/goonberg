@@ -1,8 +1,10 @@
--- Goonberg Terminal: the Deals tab's Arbitrage view. Items cheaper in one auction house
--- (your faction's, or the neutral one) than they sell for in the other (Arbitrage.lua).
+-- Goonberg Terminal: the Arbitrage tab (Opportunities). Items cheaper in one auction
+-- house (your faction's, or the neutral one) than they sell for in the other (Arbitrage.lua).
 ---@type string, GoonbergTerminal
 local _, FI = ...
-local D = FI.DealsTab
+---@class GT.ArbitrageTab
+local D = {}
+FI.ArbitrageTab = D
 local W = FI.Widgets
 local C = FI.colors
 
@@ -125,7 +127,7 @@ local function makeRow(parent)
       FI.ChartTab.view = "Profile"
       FI.UI:ShowItem(x.id)
     else
-      D:FindOnAH(x.id)
+      FI.DealsTab:FindOnAH(x.id)
     end
   end)
   return r
@@ -156,16 +158,16 @@ local function updateRow(r, i)
   setColor(r.cells.age, x.age > 6 * 3600 and C.down or x.age > 3600 and C.soft or C.up)
 end
 
-function D:BuildArbitrage(outer)
-  local f = CreateFrame("Frame", nil, outer)
+function D:Build(parent)
+  local f = CreateFrame("Frame", nil, parent)
   f:SetAllPoints()
   f:Hide()
-  self.arbFrame = f
+  self.frame = f
 
   local fac = UnitFactionGroup("player") or "Faction"
   local way = W.Dropdown(f, { "Both ways", { fac .. " > Neutral", "home" }, { "Neutral > " .. fac, "neutral" } },
     function(v) D.arbWay = v; D:Refresh() end, 140, "Route")
-  way:SetPoint("LEFT", self.viewChoice, "RIGHT", 20, 0)
+  way:SetPoint("TOPLEFT", 16, -16)
   way:Select(self.arbWay)
   self.arbWayDD = way
   local margin = W.Dropdown(f, { "5%", "10%", "20%", "50%" }, function(v) D.arbMargin = v; D:Refresh() end, 70, "Min margin")
@@ -198,6 +200,8 @@ function D:BuildArbitrage(outer)
   self.arbFooter:SetPoint("BOTTOMLEFT", 12, 8)
   self.arbFooter:SetPoint("RIGHT", -12, 0)
   self.arbRows = {}
+  f.Refresh = function() D:Refresh() end
+  return f
 end
 
 -- found again at most once a minute, or when a scan lands
@@ -205,7 +209,8 @@ local cache
 FI:On("FI_SCAN_DONE", function() cache = nil end)
 FI:On("FI_DATA_MERGED", function() cache = nil end)
 
-function D:RefreshArbitrage()
+function D:Refresh()
+  if not self.frame then return end
   self.arbWayDD:Select(self.arbWay)
   self.arbMarginDD:Select(self.arbMargin)
   self.arbAgeDD:Select(self.arbAge)

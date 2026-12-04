@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Arbitrage, in the Deals tab** (Deals | Resets | Arbitrage): items cheaper in one auction house than they sell for in the other, your faction's or the neutral one (Booty Bay, Gadgetzan, Everlook), both ways. Each route shows:
+- **New Arbitrage tab** (under Opportunities): items cheaper in one auction house than they sell for in the other, your faction's or the neutral one (Booty Bay, Gadgetzan, Everlook), both ways. Each route shows:
   - **Nominal** spread: what it sells for there minus what it costs here
   - **Actual** spread: the same after that AH's cut (5% or 15%) and the deposit
   - **Net**: every unit still worth buying, cheapest first, up to what the other AH buys in 3 days
