@@ -866,6 +866,9 @@ FI:On("ADDON_LOADED", function(_, name)
   -- (item histories saved as strings unpack when first read: History.lua)
   if FI.History and FI.History.WatchPacked then FI.History.WatchPacked() end
   FI.settings.pnlHideOld = nil -- the "leave out trades from before 0.25" toggle is gone: they always count
+  -- the Flight Path Casino is gone: drop its chips, goblins, window and toggles
+  FI.db.casino, FI.db.casinoPos, FI.db.casinoScale = nil, nil, nil
+  FI.settings.casino, FI.settings.casinoSound = nil, nil
   -- before anything is drawn: the window and panels take their colours when built
   FI:ApplySkin(FI:SkinName())
 end)
@@ -875,6 +878,11 @@ FI:On("PLAYER_LOGIN", function()
   FI.Markets:Open()
   FI:Realm()
   FI:Fire("FI_READY")
+  -- the casino's channel could still be joined (WoW Forever joins it as permanent)
+  C_Timer.After(10, function()
+    local id = GetChannelName and GetChannelName("GoonCasino")
+    if type(id) == "number" and id > 0 and LeaveChannelByName then pcall(LeaveChannelByName, "GoonCasino") end
+  end)
 end)
 
 -- ---------------------------------------------------------------------------
@@ -943,8 +951,6 @@ local help = {
   "/goon data  - Goonberg Data: daily Blizzard prices for your market  |  on|off  |  normal|pvp|rp|rppvp|auto (your ruleset)",
   "/goon import  - pull price history from Auctionator (also automatic at login; /goon import off)",
   "/goon import file  - add the price history in a shared file (someone's GoonbergShare.lua)",
-  "/goon goblins  - preview all 20 goblin cards (on a flight path; Flight Path Casino > Goblins)",
-  "/goon casino  - the Flight Path Casino, on a flight path only: Goon Slots, Blackjack and Roulette for play chips (/goon casino off: no banner on flights)",
   "/goon tsm  - TradeSkillMaster prices on tooltips and in crafting | /goon tsm on|off|<price source>",
   "/goon scale 0.9  |  /goon scale reset  - window size (or drag its corner)",
   "/goon skin goonberg|win95|win95dark|classic  - the window's look: goonberg.io's terminal, Windows 95 (light or dark), or the game's own (after a /reload)",
@@ -1317,12 +1323,6 @@ SlashCmdList.GOONBERG = function(msg)
     else
       FI:Print("Sale messages in chat are %s (/goon sales on|off).", FI.settings.saleAlerts == false and "off" or "on")
     end
-  elseif cmd == "casino" then
-    FI.CasinoUI:Command(rest)
-  elseif cmd == "goblins" then
-    FI.CasinoUI:Command("goblins")
-  elseif cmd == "admin" then
-    FI.GoblinsUI:Admin(rest)
   elseif cmd == "tsm" then
     FI.TSM:Command(rest)
   elseif cmd == "import" then

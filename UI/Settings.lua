@@ -93,7 +93,7 @@ local function pages()
           function(on) FI:SetMinimapButton(on) end },
         { button = "Reset window size and position", hint = "Back to the standard size, scale 1, in the middle of the screen (/goon scale reset).",
           onClick = function() FI.UI:ResetSize() end, done = "Back to default." },
-        { button = "Reset panel positions", hint = "Everything of Goonberg's you've dragged somewhere goes back where it started: the bags and bank worth panels, the Quick sell and Quick search panels, the panel under the target frame, the AH popups, the casino and the minimap button.", done = "Back to default.",
+        { button = "Reset panel positions", hint = "Everything of Goonberg's you've dragged somewhere goes back where it started: the bags and bank worth panels, the Quick sell and Quick search panels, the panel under the target frame, the AH popups and the minimap button.", done = "Back to default.",
           onClick = function() FI.UI:ResetPanels() end },
       } },
     }, {
@@ -210,14 +210,7 @@ local function pages()
         { "Looking for Group role and class filters", "A panel beside the game's Looking for Group list: tick any roles (Tank, Healer, DPS) and classes, several at once, and the list shows only the listings that fit. Roles: players who'll play one of them, and groups with room for one. Classes: players of those classes, and groups with one in them.",
           onUnlessOff("lfgFilters"), function(on) FI.GroupFinder:SetEnabled(on) end },
       } },
-    }, {
-      { "Casino", {
-        { "Offer the casino on flight paths", "A small banner when you take a flight path: Play opens Goon Slots, Blackjack and Roulette (play chips only, never gold). /goon casino opens it mid-flight too; it never opens on the ground.\n\n/goon casino on|off",
-          onUnlessOff("casino"), plain("casino") },
-        { "Casino sounds", "The reels, wins and the jackpot use the game's own sounds. Off: the casino is silent.",
-          onUnlessOff("casinoSound"), plain("casinoSound") },
-      } },
-    } },
+    }, {} },
   }
 end
 

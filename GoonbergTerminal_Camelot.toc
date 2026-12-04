@@ -30,10 +30,6 @@ Disenchant\NoDE.lua
 Disenchant.lua
 Deals.lua
 Lab.lua
-Casino.lua
-Slots.lua
-CasinoTable.lua
-Goblins.lua
 Loot\Data.lua
 Loot.lua
 Tooltip.lua
@@ -62,10 +58,6 @@ UI\Arbitrage.lua
 UI\Darkmoon.lua
 UI\Crates.lua
 UI\Lab.lua
-UI\Casino.lua
-UI\Slots.lua
-UI\Goblins.lua
-UI\Roulette.lua
 UI\Loot.lua
 UI\Overview.lua
 UI\Heatmap.lua
