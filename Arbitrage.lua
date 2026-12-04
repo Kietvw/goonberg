@@ -24,7 +24,18 @@
 --     a backtest on real prices found those were where nearly all the losses were
 --     (a "usual" 700g that fell to 100g the moment one more seller showed up), and a
 --     spread of 5x or more needs at least 5 listed there to be shown at all.
--- Spikes (a lone point far off its neighbours) are left out of every price, as everywhere. Both sides' prices come from scans (yours or a
+-- Spikes (a lone point far off its neighbours) are left out of every price, as everywhere.
+--
+-- Cross-faction routes (Horde > Alliance, or back) go through the neutral auction house:
+-- your character lists the items there and an alt of the other faction buys them back.
+-- That handoff has to be priced where nobody else would buy it (over what it sells for
+-- anywhere they could take it, plus ARB.HANDOFF_PAD), or it gets sniped. So:
+--   leakage = the neutral AH's 15% cut, taken on that handoff price, not on the floor
+--   capital = what you pay for the items + the handoff price your alt must hold to buy
+--             them back (the 85% comes back to your first character when the alt buys)
+--   Actual  = what it sells for at the other faction's AH after its 5% cut, minus the
+--             leakage, minus what it costs
+-- The other faction's prices come from Goonberg Data (and an alt's own scans there). Both sides' prices come from scans (yours or a
 -- guildmate's) or Goonberg Data: each row says how old each side is, and the screen
 -- leaves out what's older than you choose.
 ---@type string, GoonbergTerminal
@@ -44,6 +55,10 @@ ARB.THIN = 2        -- this many listed or fewer where you'd sell: a thin market
 ARB.WIDE = 5        -- a spread this many times the buying price: too good to take on trust
 ARB.LOW_DAYS = 3    -- ...then priced at the lowest listing there in this many days
 ARB.WIDE_DEPTH = 5  -- and a spread that wide needs at least this many listed there to count
+ARB.HANDOFF_PAD = 0.10 -- cross-faction: the handoff is listed this much over what anyone could get for it
+ARB.CROSS_DEPTH = 3     -- cross-faction: at least this many listed where you sell (thinner lost money in the backtest)
+ARB.CROSS_MARGIN = 40   -- cross-faction: at least this margin (%), whatever the screen asks: after the
+                        -- leakage, slimmer ones held only half to three quarters of the time
 
 -- Does anyone buy it there? true: sales (or listings going) in the last 3 days; false:
 -- watched long enough and nothing went; nil: too little to tell
@@ -60,7 +75,8 @@ function ARB.Buyers(it, now)
     end
     prevQ, prevT = q, t
   end
-  if sold > 0 or gone > 0 then return true end
+  local days = first and math.max(0.5, (now - first) / DAY) or nil
+  if sold > 0 or gone > 0 then return true, (sold > 0 and sold or gone) / days end
   if points >= 4 and now - first >= 36 * 3600 then return false end
   return nil
 end
@@ -92,7 +108,8 @@ local function side(id, which, realm, now)
   local fromPack = packT and (not t or packT > t)
   if fromPack then t = packT end
   if not t then return nil end
-  local listed = own and own.seen == t and own.qty or nil
+  local listed
+  if fromPack then listed = view.qty else listed = own and own.seen == t and own.qty or nil end
   local depth = own and not fromPack and own.d and own.dt == own.seen and own.d or nil
   return {
     which = which, realm = realm, view = view, price = price, t = t,
@@ -137,30 +154,46 @@ function ARB:Find(maxAge, now)
     local pack = FI.Pack and FI.Pack.Items and FI.Pack:Items(realm)
     if pack then for id in pairs(pack) do ids[id] = true end end
   end
+  local other = FI.OtherMarket and FI:OtherMarket()
+  if other then
+    for id in pairs(other.items or {}) do ids[id] = true end
+    local pack = FI.Pack and FI.Pack.Items and FI.Pack:Items(other)
+    if pack then for id in pairs(pack) do ids[id] = true end end
+  end
+  local function fresh(x) return x and (not maxAge or now - x.t <= maxAge) and x or nil end
   local rows = {}
   for id in pairs(ids) do
     -- prices of items with random suffixes mix every suffix: not comparable
     if not (FI.Suffix:Variants(markets.home, id) or FI.Suffix:Variants(markets.neutral, id)) then
-      local a = side(id, "home", markets.home, now)
-      local b = a and side(id, "neutral", markets.neutral, now)
-      if a and b and (not maxAge or (now - a.t <= maxAge and now - b.t <= maxAge)) then
+      local a = fresh(side(id, "home", markets.home, now))
+      local b = a and fresh(side(id, "neutral", markets.neutral, now))
+      if a and b then
         local r1 = self:Route(id, a, b, now)
         if r1 then rows[#rows + 1] = r1 end
         local r2 = self:Route(id, b, a, now)
         if r2 then rows[#rows + 1] = r2 end
+      end
+      -- across factions, handed over at the neutral AH (b: what a sniper there could get)
+      local c = a and other and fresh(side(id, "other", other, now))
+      if c then
+        local r3 = self:Route(id, a, c, now, b or side(id, "neutral", markets.neutral, now) or false)
+        if r3 then rows[#rows + 1] = r3 end
+        local r4 = self:Route(id, c, a, now, b or side(id, "neutral", markets.neutral, now) or false)
+        if r4 then rows[#rows + 1] = r4 end
       end
     end
   end
   return rows
 end
 
----One way: buy in `from`, sell in `to`. nil when it doesn't pay.
-function ARB:Route(id, from, to, now)
+---One way: buy in `from`, sell in `to`. nil when it doesn't pay. via: across factions,
+---the neutral AH's side of the item (false: no price there), to price the handoff.
+function ARB:Route(id, from, to, now, via)
   local buy = from.min
   -- quick look first: most items cost about the same in both
   if not buy or buy <= 0 or (to.price * 1.02 <= buy and to.min <= buy) then return nil end
   -- nobody's buying there: the price is just someone's asking price
-  local buyers = ARB.Buyers(to.view, now)
+  local buyers, pace = ARB.Buyers(to.view, now)
   if buyers == false or (buyers == nil and (to.listed or 0) <= ARB.THIN) then return nil end
   local sell, usual, recent = sellPrice(to, now, buy)
   if not sell or sell <= buy then return nil end
@@ -168,14 +201,29 @@ function ARB:Route(id, from, to, now)
   -- cheap item put up at what they wish it sold for (the backtest's big misses: gear
   -- at 7x in Booty Bay that sold for barely more than at home the next day)
   if sell >= buy * ARB.WIDE and (to.listed or 0) < ARB.WIDE_DEPTH then return nil end
-  local cut = FI:CutRate(to.which)
-  local dep = FI.Auctions:DepositEach(id, to.which)
+  local cross = via ~= nil
+  if cross and (to.listed or 0) < ARB.CROSS_DEPTH then return nil end
+  local cut = FI:CutRate(cross and "home" or to.which) -- (a faction AH's cut: 5%)
+  local dep = not cross and FI.Auctions:DepositEach(id, to.which) or nil
   local keep = sell * (1 - cut) -- (the deposit comes back when it sells)
+  -- across factions: the handoff at the neutral AH, over anything a sniper could get
+  local handoff, leak
+  if cross then
+    local top = sell
+    for _, x in ipairs({ from.view and H.FairValue(from.view, now), via and via.price, via and via.view and H.FairValue(via.view, now) }) do
+      if x and x > top then top = x end
+    end
+    handoff = math.floor(top * (1 + ARB.HANDOFF_PAD) + 0.5)
+    leak = handoff * FI:CutRate("neutral")
+    keep = keep - leak
+  end
   local actual = keep - buy
   if actual < ARB.MIN_PROFIT then return nil end
-  -- how many the other market takes in HORIZON days
+  if cross and actual / buy * 100 < ARB.CROSS_MARGIN then return nil end
+  -- how many the other market takes in HORIZON days (est. sold, or listings going there)
   local st = H.Stats(to.view, now)
   local spd = st and st.soldPerDay
+  if (not spd or spd <= 0) and pace then spd = pace end
   local cap = spd and spd > 0 and math.max(1, math.floor(spd * ARB.HORIZON)) or nil
   -- the units worth buying: the cheap end of the listings, while each still pays
   local units, cost, net, top = 0, 0, 0, buy
@@ -200,8 +248,10 @@ function ARB:Route(id, from, to, now)
     id = id, from = from.which, to = to.which,
     buy = buy, sell = sell, usual = usual, recent = recent, toMin = to.listed and to.listed > 0 and to.min or nil,
     nominal = sell - buy, actual = actual, margin = actual / buy * 100,
-    cut = cut, deposit = dep,
+    cut = cut, deposit = dep, cross = cross or nil, handoff = handoff, leak = leak,
+    capitalEach = buy + (handoff or 0), viaPrice = via and via.price or nil,
     units = units, cost = cost, top = top, net = cap and net or nil, best = net,
+    capital = cost + (handoff or 0) * units,
     qtyKnown = qtyKnown, listedFrom = from.listed, listedTo = to.listed,
     soldPerDay = spd, cap = cap,
     tFrom = from.t, tTo = to.t, age = now - math.min(from.t, to.t),

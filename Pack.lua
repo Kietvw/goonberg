@@ -42,7 +42,8 @@ function P:Market(which)
   if ruleset == "Hardcore" then return nil end -- (there's no data for it)
   local faction = UnitFactionGroup("player")
   if not region or not ruleset or (faction ~= "Alliance" and faction ~= "Horde") then return nil end
-  if which == "neutral" then faction = "Neutral" end
+  if which == "neutral" then faction = "Neutral"
+  elseif which == "other" then faction = faction == "Horde" and "Alliance" or "Horde" end
   return ("%s %s - %s"):format(region, ruleset, faction),
     ("GoonbergData_%s_%s_%s"):format(region, (ruleset:gsub(" ", "")), faction)
 end
@@ -135,7 +136,7 @@ local function changed()
 end
 function P:Drop(why)
   self.packs, self.why = {}, why
-  self.tried.neutral = true
+  self.tried.neutral, self.tried.other = true, true
   changed()
 end
 
@@ -197,9 +198,16 @@ P.tried = {}
 -- A market's loaded pack, or nil. The neutral one is loaded the first time it's asked for.
 local function packOf(realm)
   if realm == FI:Market("home") then return P.packs.home end
-  if realm ~= FI:Market("neutral") then return nil end
-  if not P.tried.neutral and P.tried.home then P:Load("neutral") end
-  return P.packs.neutral
+  if realm == FI:Market("neutral") then
+    if not P.tried.neutral and P.tried.home then P:Load("neutral") end
+    return P.packs.neutral
+  end
+  -- the other faction's (Arbitrage's cross-faction routes), the first time it's asked for
+  if FI.OtherMarket and realm == FI:OtherMarket() then
+    if not P.tried.other and P.tried.home then P:Load("other") end
+    return P.packs.other
+  end
+  return nil
 end
 
 -- The pack, and its string for an item
@@ -398,7 +406,7 @@ function P:Command(arg)
     -- dropped from memory too: /goon data on needs a /reload to bring it back
     self:Drop("turned off (/goon data on)")
   elseif arg ~= "" and not self.packs.home and not (self.why or ""):find("/reload", 1, true) then
-    self.tried.neutral = nil
+    self.tried.neutral, self.tried.other = nil, nil
     if self:Load("home") then changed() end
     if not self.packs.home and arg == "on" then return FI:Print("Daily prices are on. Type /reload to load them.") end
   end

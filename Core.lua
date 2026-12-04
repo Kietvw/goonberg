@@ -687,6 +687,23 @@ function FI:Market(which)
   return n
 end
 
+---The other faction's auction house, read only (Arbitrage's cross-faction routes): what
+---an alt of yours saved there, with Goonberg Data's prices for it. Never saved to when
+---you've no alt there (an empty market that isn't kept). nil when there's no faction.
+function FI:OtherMarket()
+  if not self.db then return nil end
+  local f = UnitFactionGroup("player")
+  local other = f == "Horde" and "Alliance" or f == "Alliance" and "Horde" or nil
+  if not other then return nil end
+  local name = FI.Markets.Name() or GetRealmName() or "Unknown"
+  local key = name .. " - " .. other
+  local m = self.db.realms[key]
+  if m then m.items = m.items or {}; return m, other end
+  self.otherTransient = self.otherTransient and self.otherTransient.key == key and self.otherTransient
+    or { key = key, items = {}, index = {}, lastScan = 0, scans = 0 }
+  return self.otherTransient, other
+end
+
 ---The market the tabs are showing (a scan in progress uses its own, see Scanner.lua).
 ---@return GT.Realm
 function FI:Realm()

@@ -8,7 +8,7 @@ FI.ArbitrageTab = D
 local W = FI.Widgets
 local C = FI.colors
 
-D.arbWay, D.arbAge, D.arbMargin = "Both ways", "1 day", "20%"
+D.arbWay, D.arbAge, D.arbMargin = "All", "1 day", "20%"
 D.arbSort = { sort = "net", dir = -1 }
 local ROWS, ROW_H = 40, 34
 local COLS = {
@@ -18,21 +18,30 @@ local COLS = {
   { key = "actual", label = "Actual", r = -330 },
   { key = "units", label = "Units", r = -272 },
   { key = "net", label = "Net", r = -178 },
-  { key = "sold", label = "Sold/Day", r = -96 },
+  { key = "capital", label = "Capital", r = -84 },
   { key = "age", label = "Data", r = -16 },
 }
 local NAME_RIGHT = -690
-local MONEY = { buy = W.MoneyColumn(), sell = W.MoneyColumn(), nominal = W.MoneyColumn(), actual = W.MoneyColumn(), net = W.MoneyColumn() }
+local MONEY = { buy = W.MoneyColumn(), sell = W.MoneyColumn(), nominal = W.MoneyColumn(), actual = W.MoneyColumn(), net = W.MoneyColumn(), capital = W.MoneyColumn() }
 local AGES = { ["1 hour"] = 3600, ["6 hours"] = 6 * 3600, ["1 day"] = 86400, ["3 days"] = 3 * 86400, Any = nil }
 local MARGINS = { ["5%"] = 5, ["10%"] = 10, ["20%"] = 20, ["50%"] = 50 }
 local SORT_GET = {
   name = function(x) return x.name end,
-  sold = function(x) return x.soldPerDay end,
+  capital = function(x) return x.capital end,
   net = function(x) return x.net or -1 end,
 }
 
 local function setColor(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
-local function short(which) return which == "neutral" and "Neutral" or (UnitFactionGroup("player") or "Faction") end
+local function otherFaction() local f = UnitFactionGroup("player"); return f == "Horde" and "Alliance" or f == "Alliance" and "Horde" or "Other" end
+local function short(which)
+  if which == "neutral" then return "Neutral" end
+  if which == "other" then return otherFaction() end
+  return UnitFactionGroup("player") or "Faction"
+end
+local function marketName(which)
+  if which == "other" then return otherFaction() .. " AH" end
+  return FI:MarketName(which)
+end
 local function perDay(n)
   if not n then return "-" end
   if n < 10 then return (("%.1f"):format(n):gsub("%.0$", "")) end
@@ -83,34 +92,50 @@ local function makeRow(parent)
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
     GameTooltip:SetItemByID(x.id)
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(("Arbitrage: buy at the %s, sell at the %s"):format(FI:MarketName(x.from), FI:MarketName(x.to)), 1, 0.82, 0)
-    line2(("Buy at the %s"):format(FI:MarketName(x.from)), FI.Coins(x.buy) .. " each")
+    GameTooltip:AddLine(("Arbitrage: buy at the %s, sell at the %s"):format(marketName(x.from), marketName(x.to)), 1, 0.82, 0)
+    line2(("Buy at the %s"):format(marketName(x.from)), FI.Coins(x.buy) .. " each")
     if x.qtyKnown and x.units > 1 then line2("   the units worth buying, up to", FI.Coins(x.top)) end
-    line2(("Sell at the %s"):format(FI:MarketName(x.to)), FI.Coins(x.sell) .. " each")
+    line2(("Sell at the %s"):format(marketName(x.to)), FI.Coins(x.sell) .. " each")
     line2("   its usual price there", x.usual and FI.Coins(math.floor(x.usual + 0.5)) or "?")
     if x.recent then line2("   its last 3 days there", FI.Coins(math.floor(x.recent + 0.5))) end
     if x.toMin then line2("   cheapest listed there now", FI.Coins(x.toMin)) end
     GameTooltip:AddLine(" ")
     line2("Nominal spread (each)", "+" .. FI.Coins(x.nominal))
-    line2(("   less the %s's %d%% cut"):format(FI:MarketName(x.to), math.floor(x.cut * 100 + 0.5)), "-" .. FI.Coins(math.floor(x.sell * x.cut + 0.5)), C.down)
+    line2(("   less the %s's %d%% cut"):format(marketName(x.to), math.floor(x.cut * 100 + 0.5)), "-" .. FI.Coins(math.floor(x.sell * x.cut + 0.5)), C.down)
 
+    if x.cross then
+      line2(("   less the neutral AH's 15%% on the handoff"), "-" .. FI.Coins(math.floor(x.leak + 0.5)), C.down)
+    end
     line2("Actual spread (each)", "+" .. FI.Coins(math.floor(x.actual + 0.5)) .. ("  (%d%%)"):format(math.floor(x.margin + 0.5)), C.up)
+    if x.cross then
+      GameTooltip:AddLine(" ")
+      GameTooltip:AddLine(("Handoff: list at the Neutral AH, your %s alt buys it back"):format(otherFaction()), 1, 0.82, 0)
+      line2("   list it there at", FI.Coins(x.handoff) .. " each")
+      line2("   neutral AH price now", x.viaPrice and FI.Coins(x.viaPrice) or "none listed", C.soft)
+      line2("   lost to its 15% cut", FI.Coins(math.floor(x.leak + 0.5)) .. " each", C.down)
+      line2("Capital (each)", FI.Coins(x.capitalEach) .. "  (buy + handoff)")
+      GameTooltip:AddLine(("|cff9e998fThe handoff is priced %d%% over the best anyone could get for it (here, there or at the neutral AH), so nobody snipes it. Your alt needs that gold to buy it back; 85%% of it comes back to you, 15%% is the leakage.|r"):format(FI.Arbitrage.HANDOFF_PAD * 100), 1, 1, 1, true)
+    end
     if x.net then
       line2(("Net: %s unit%s"):format(FI.Number(x.units), x.units == 1 and "" or "s"), "+" .. FI.Coins(math.floor(x.net + 0.5)), C.up)
       line2("   for", FI.Coins(x.cost))
     else
       line2("Net", "? (no sales seen there yet)", C.muted)
     end
-    if x.cap then line2(("   the %s buys about"):format(FI:MarketName(x.to)), ("%s in %d days"):format(FI.Number(x.cap), FI.Arbitrage.HORIZON)) end
-    if x.deposit then
-      line2("Deposit to list them there", FI.Coins(x.deposit * x.units) .. " (back when they sell)", C.soft)
-    else
-      line2("Deposit to list them there", "? (known once you've posted there)", C.muted)
+    if x.cap then line2(("   the %s buys about"):format(marketName(x.to)), ("%s in %d days"):format(FI.Number(x.cap), FI.Arbitrage.HORIZON)) end
+    line2("Capital", FI.Coins(math.floor(x.capital + 0.5)))
+    if x.soldPerDay then line2(("Sold a day at the %s (est.)"):format(marketName(x.to)), (("%.1f"):format(x.soldPerDay):gsub("%.0$", ""))) end
+    if not x.cross then
+      if x.deposit then
+        line2("Deposit to list them there", FI.Coins(x.deposit * x.units) .. " (back when they sell)", C.soft)
+      else
+        line2("Deposit to list them there", "? (known once you've posted there)", C.muted)
+      end
     end
-    GameTooltip:AddLine("|cffe8b84aThe deposit is lost on any that expire unsold.|r", 1, 1, 1, true)
+    GameTooltip:AddLine("|cffe8b84aDeposits are lost on any that expire unsold.|r", 1, 1, 1, true)
     GameTooltip:AddLine(" ")
-    line2(FI:MarketName(x.from) .. " price", ("%s old, from %s"):format(ageText(time() - x.tFrom), source(x, "From")))
-    line2(FI:MarketName(x.to) .. " price", ("%s old, from %s"):format(ageText(time() - x.tTo), source(x, "To")))
+    line2(marketName(x.from) .. " price", ("%s old, from %s"):format(ageText(time() - x.tFrom), source(x, "From")))
+    line2(marketName(x.to) .. " price", ("%s old, from %s"):format(ageText(time() - x.tTo), source(x, "To")))
     if not x.qtyKnown then
       GameTooltip:AddLine("|cffe8b84aOnly the cheapest price here is known (not how many are listed), so Net counts one.|r", 1, 1, 1, true)
     end
@@ -142,7 +167,7 @@ local function updateRow(r, i)
   r.icon:SetTexture(FI:ItemIcon(x.id))
   r.name:SetText(x.name)
   r.name:SetTextColor(FI:ItemQualityColor(x.id))
-  r.route:SetText(("%s  >  %s"):format(short(x.from), short(x.to)))
+  r.route:SetText(x.cross and ("%s > Neutral > %s"):format(short(x.from), short(x.to)) or ("%s  >  %s"):format(short(x.from), short(x.to)))
   r.cells.buy:SetMoney(x.buy)
   setColor(r.cells.buy, C.text)
   r.cells.sell:SetMoney(x.sell)
@@ -155,8 +180,8 @@ local function updateRow(r, i)
   setColor(r.cells.units, x.qtyKnown and C.text or C.muted)
   r.cells.net:SetMoney(x.net, true)
   setColor(r.cells.net, x.net and C.up or C.muted)
-  r.cells.sold:SetText(perDay(x.soldPerDay))
-  setColor(r.cells.sold, C.text)
+  r.cells.capital:SetMoney(x.capital)
+  setColor(r.cells.capital, x.cross and C.gold or C.soft)
   r.cells.age:SetText(ageText(x.age))
   setColor(r.cells.age, x.age > 6 * 3600 and C.down or x.age > 3600 and C.soft or C.up)
 end
@@ -167,9 +192,10 @@ function D:Build(parent)
   f:Hide()
   self.frame = f
 
-  local fac = UnitFactionGroup("player") or "Faction"
-  local way = W.Dropdown(f, { "Both ways", { fac .. " > Neutral", "home" }, { "Neutral > " .. fac, "neutral" } },
-    function(v) D.arbWay = v; D:Refresh() end, 140, "Route")
+  local fac, oth = UnitFactionGroup("player") or "Faction", otherFaction()
+  local way = W.Dropdown(f, { { "All routes", "All" }, { fac .. " > Neutral", "home>neutral" }, { "Neutral > " .. fac, "neutral>home" },
+    { fac .. " > " .. oth, "home>other" }, { oth .. " > " .. fac, "other>home" } },
+    function(v) D.arbWay = v; D:Refresh() end, 150, "Route")
   way:SetPoint("TOPLEFT", 16, -16)
   way:Select(self.arbWay)
   self.arbWayDD = way
@@ -226,7 +252,7 @@ function D:Refresh()
   local minMargin = MARGINS[self.arbMargin] or 10
   local rows = {}
   for _, x in ipairs(all) do
-    if x.margin >= minMargin and (self.arbWay == "Both ways" or self.arbWay == x.from) then
+    if x.margin >= minMargin and (self.arbWay == "All" or self.arbWay == x.from .. ">" .. x.to) then
       x.name = x.name or FI:ItemName(x.id)
       rows[#rows + 1] = x
     end
@@ -251,7 +277,7 @@ function D:Refresh()
     self.arbEmpty:Hide()
   end
   local home = FI:Market("home")
-  self.arbFooter:SetText(("%d route%s  ·  %s scanned %s, Neutral AH %s  ·  cuts: %s %s, Neutral %s  ·  Net: what the other AH buys in %d days"):format(
+  self.arbFooter:SetText(("%d route%s  ·  %s scanned %s, Neutral AH %s  ·  cuts: %s %s, Neutral %s (across factions: on the handoff)  ·  Net: what the other AH buys in %d days"):format(
     #rows, #rows == 1 and "" or "s", FI:MarketName("home"), (home.lastScan or 0) > 0 and FI.Ago(home.lastScan) or "never",
     (neutral.lastScan or 0) > 0 and FI.Ago(neutral.lastScan) or "never",
     short("home"), FI:CutText("home"), FI:CutText("neutral"), FI.Arbitrage.HORIZON))
