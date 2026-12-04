@@ -1,5 +1,10 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Fixed: the table's host could see the dealer's face-down card** (and its total) while hands were being played. Now everyone sees one card up and one face down until the dealer plays.
+- **See the whole table:** every player has a seat with their cards, total and bet, and what they just did (Hit, Stand, Double, Bust, Blackjack!), with a gold outline on whoever's turn it is. When the dealer's done, each seat shows WIN, LOSE, PUSH, BUST or BLACKJACK and what they won or lost.
+
 ## 0.60.0 - Honest bag value, a bigger casino
 
 - **Net Worth > Holdings: hover an item** to see what it adds to your net worth (how many x the price, less the cut), and when that's its usual price rather than today's odd listing.

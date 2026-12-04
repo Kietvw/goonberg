@@ -145,7 +145,7 @@ function TB:StartBetting()
   self.round = self.round + 1
   self.phase = "betting"
   self.dealer = {}
-  for _, s in ipairs(self.seats) do s.bet, s.cards, s.done, s.doubled = nil, nil, nil, nil end
+  for _, s in ipairs(self.seats) do s.bet, s.cards, s.done, s.doubled, s.action, s.result, s.net = nil, nil, nil, nil, nil, nil, nil end
   self.deadline = self:Now() + TB.BET_SECS
   self.send(("BT:%d:%d:%s"):format(self.round, TB.BET_SECS, names(self.seats)))
   changed(self)
@@ -153,6 +153,46 @@ end
 
 local function blackjack(cards) return #cards == 2 and CS.Total(cards) == 21 end
 local settleMine -- (below)
+
+-- What each player did, for the window to show on their seat (everyone works it out
+-- from the same messages, so nothing new goes over the channel)
+local function mark(s, action)
+  s.action = action
+  s.actedAt = GetTime and GetTime() or 0
+end
+local function afterCard(s, move)
+  local t = CS.Total(s.cards)
+  if t > 21 then mark(s, "Bust")
+  elseif t == 21 then mark(s, "21")
+  else mark(s, move == "double" and "Double" or "Hit") end
+end
+-- a turn that ended without a card: they stood
+local function turnOver(self, name)
+  local s = name and self:Seat(name)
+  if s and s.cards and CS.Total(s.cards) < 21 and s.action ~= "Double" then mark(s, "Stand") end
+end
+
+---How a hand did against the dealer's, for any seat: kind ("bj", "win", "push",
+---"lose", "bust") and what it made or lost on its bet (doubled when it doubled).
+---@return string kind, integer net
+function TB.Outcome(cards, dealer, bet, doubled)
+  bet = (bet or 0) * (doubled and 2 or 1)
+  local p, pBJ = CS.Total(cards), blackjack(cards)
+  local d, dBJ = CS.Total(dealer), blackjack(dealer)
+  if p > 21 then return "bust", -bet end
+  if pBJ and not dBJ then return "bj", math.floor(bet * 1.5) end
+  if dBJ and not pBJ then return "lose", -bet end
+  if d > 21 or p > d then return "win", bet end
+  if p < d then return "lose", -bet end
+  return "push", 0
+end
+
+---The dealer's cards anyone may see: while hands are being played, only the first
+---(the host holds the second one too, face down). The second value: a card is hidden.
+function TB:DealerShown()
+  if self.phase == "play" and #self.dealer > 0 then return { self.dealer[1] }, true end
+  return self.dealer, false
+end
 
 local function nextTurn(self)
   for _, s in ipairs(self.seats) do
@@ -191,6 +231,7 @@ local function deal(self)
   for _, s in ipairs(playing) do
     s.cards = { draw(self), draw(self) }
     s.done = blackjack(s.cards) or nil
+    if s.done then mark(s, "Blackjack!") end
     parts[#parts + 1] = s.name .. "=" .. encodeAll(s.cards)
   end
   self.phase = "play"
@@ -213,9 +254,11 @@ local function act(self, name, move)
     s.cards[#s.cards + 1] = c
     self.send(("CD:%d:%s:%s%s"):format(self.round, name, encode(c), move == "double" and ":x" or ""))
     if move == "double" then s.doubled, s.done = true, true end
+    afterCard(s, move)
     if CS.Total(s.cards) >= 21 then s.done = true end
   else -- stand (or a double that isn't allowed)
     s.done = true
+    mark(s, "Stand")
   end
   if s.done then nextTurn(self) else
     self.deadline = self:Now() + TB.TURN_SECS
@@ -407,7 +450,7 @@ function TB:OnMessage(from, text)
     if self.mine and self.mine.round ~= round then CS:Pay(self.mine.bet, self.mine.bet); self.mine = nil end
     self.round, self.phase, self.dealer = round, "betting", {}
     setSeats(self, f[3])
-    for _, s in ipairs(self.seats) do s.bet, s.cards, s.done, s.result, s.net = nil, nil, nil, nil, nil end
+    for _, s in ipairs(self.seats) do s.bet, s.cards, s.done, s.result, s.net, s.doubled, s.action = nil, nil, nil, nil, nil, nil, nil end
     self.deadline = now + (tonumber(f[2]) or TB.BET_SECS)
   elseif kind == "BS" then
     local s = tonumber(f[1]) == self.round and self:Seat(f[2])
@@ -420,7 +463,10 @@ function TB:OnMessage(from, text)
     for entry in (f[3] or ""):gmatch("[^,]+") do
       local n, cs = entry:match("^(.-)=(.+)$")
       local s, cards = n and self:Seat(n), decodeAll(cs)
-      if s and cards and #cards == 2 then s.cards = cards end
+      if s and cards and #cards == 2 then
+        s.cards = cards
+        if blackjack(cards) then mark(s, "Blackjack!") end
+      end
     end
     -- you bet but weren't dealt in (the host missed it): your bet comes back
     local me = self:MySeat()
@@ -428,6 +474,7 @@ function TB:OnMessage(from, text)
     self.phase = "play"
   elseif kind == "TU" then
     if tonumber(f[1]) ~= self.round then return end
+    if self.turn and self.turn ~= f[2] then turnOver(self, self.turn) end
     self.turn = f[2]
     self.deadline = now + (tonumber(f[3]) or TB.TURN_SECS)
   elseif kind == "CD" then
@@ -435,11 +482,13 @@ function TB:OnMessage(from, text)
     if s and s.cards and c and #s.cards < 12 then
       s.cards[#s.cards + 1] = c
       if f[4] == "x" then s.doubled = true end
+      afterCard(s, f[4] == "x" and "double" or "hit")
     end
   elseif kind == "DR" then
     if tonumber(f[1]) ~= self.round then return end
     local cards = decodeAll(f[2])
     if not cards or #cards < 2 then return end
+    turnOver(self, self.turn)
     self.dealer, self.turn, self.phase = cards, nil, "done"
     settleMine(self)
   end
