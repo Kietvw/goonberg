@@ -477,13 +477,13 @@ end
 
 -- Everything of Goonberg's that can be dragged somewhere, back where it started: the
 -- worth panels, the Quick sell and Quick search panels, the panel under the target
--- frame, the AH popups, the casino and the minimap button. (The window itself has
+-- frame, the AH popups and the minimap button. (The window itself has
 -- ResetSize.) Each has its own slash command; this is all of them, said once.
 function UI:ResetPanels()
   local s, db = FI.settings, FI.db
   s.bagValuePos, s.bankValuePos, s.sellPanelPos, s.searchPanelPos = nil, nil, nil, nil
   s.playerTargetPos, s.ahPopups, s.looterPos = nil, nil, nil
-  db.minimap, db.casinoPos = nil, nil
+  db.minimap = nil
   if FI.BagValue then FI.BagValue:Refresh() end
   local bank = FI.BankValue
   if bank and bank.frame and bank.frame:IsShown() then bank:Place() end
@@ -493,11 +493,6 @@ function UI:ResetPanels()
   FI:Fire("FI_QUICK_SEARCH")
   if FI.Books then FI.Books:RefreshTarget() end
   if FI.LooterUI then FI.LooterUI:Place() end
-  local casino = FI.CasinoUI and FI.CasinoUI.frame
-  if casino then
-    casino:ClearAllPoints()
-    casino:SetPoint("CENTER", 0, 120)
-  end
   if s.minimapButton ~= false and FI.SetMinimapButton then
     FI:SetMinimapButton(false)
     FI:SetMinimapButton(true)
