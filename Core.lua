@@ -934,6 +934,8 @@ SlashCmdList.GOONBERG = function(msg)
     FI.UI:Show("pnl")
   elseif cmd == "ledger" then
     FI.UI:Show("ledger")
+  elseif cmd == "income" or cmd == "books" or cmd == "report" or cmd == "player" then
+    FI.Books:Command(cmd, rest)
   elseif cmd == "partner" or cmd == "link" then
     -- a shared ledger with one guildmate: /goon partner <name> | accept | decline | unlink | sync | split 50
     FI.Partner:Command(rest)

@@ -45,7 +45,9 @@ read_globals = {
   "GetNumGuildMembers", "GetGuildRosterInfo", "ChatFrame_AddMessageEventFilter", "C_GuildInfo", "GuildRoster",
 
   -- Player, realm, chat
-  "UnitName", "UnitOnTaxi", "UnitExists", "UnitGUID", "UnitFactionGroup", "GetRealmName", "GetCurrentRegion",
+  "UnitName", "UnitNameUnmodified", "UnitIsPlayer", "UnitIsUnit", "TargetFrame", "UIErrorsFrame", "BackdropTemplateMixin",
+  "GetTradePlayerItemInfo", "GetTradePlayerItemLink", "GetTradeTargetItemInfo", "GetTradeTargetItemLink",
+  "UnitOnTaxi", "UnitExists", "UnitGUID", "UnitFactionGroup", "GetRealmName", "GetCurrentRegion",
   "GetRealZoneText", "GetInstanceInfo", "IsInGuild", "SendChatMessage", "GetTime",
 
   -- Items, bags, cursor, spells

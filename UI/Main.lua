@@ -17,7 +17,7 @@ UI.TOP = 60   -- title bar and header row: the sidebar and body start below this
 UI.GROUPS = {
   { "Market", { { "overview", "Overview" }, { "chart", "Chart" } } },
   { "Opportunities", { { "deals", "Deals" }, { "arbitrage", "Arbitrage" }, { "craft", "Crafting" }, { "loot", "Loot" }, { "lab", "Lab" } } },
-  { "Portfolio", { { "worth", "Net Worth" }, { "auctions", "Auctions" }, { "pnl", "P&L" }, { "ledger", "Ledger" } } },
+  { "Portfolio", { { "worth", "Net Worth" }, { "auctions", "Auctions" }, { "pnl", "P&L" }, { "ledger", "Ledger" }, { "income", "Income" } } },
 }
 
 -- Two saved spots: where the window goes on its own (db.window) and where it goes while
@@ -401,6 +401,14 @@ function UI:Build()
     ledger:SetAllPoints()
   end
   self.tabs.ledger = ledger
+  local builtIncome, income = pcall(function() return FI.IncomeTab:Build(body) end)
+  if not builtIncome then
+    geterrorhandler()(income)
+    if FI.IncomeTab and FI.IncomeTab.frame then FI.IncomeTab.frame:Hide() end
+    income = CreateFrame("Frame", nil, body)
+    income:SetAllPoints()
+  end
+  self.tabs.income = income
 
   -- The game's open and close sounds. f.quiet skips them when the window opens and
   -- closes along with the Auction House, which plays its own.
@@ -738,6 +746,8 @@ local CHECKS = {
   { "craft", "Overview", function(v) FI.CraftTab.view = v end }, { "craft", "Recipes", function(v) FI.CraftTab.view = v end },
   { "pnl", "Summary", function(v) FI.PnLTab.view = v end }, { "pnl", "Positions", function(v) FI.PnLTab.view = v end },
   { "ledger", "Trades", function(v) FI.LedgerTab.view = v end }, { "ledger", "By item", function(v) FI.LedgerTab.view = v end },
+  { "income", "Income", function(v) FI.IncomeTab.view = v end }, { "income", "Trades", function(v) FI.IncomeTab.view = v end },
+  { "income", "Players", function(v) FI.IncomeTab.view = v end }, { "income", "Week", function(v) FI.IncomeTab.view = v end },
   { "auctions" }, { "worth", "Characters", function(v) FI.PortfolioTab.view = v end }, { "worth", "Holdings", function(v) FI.PortfolioTab.view = v end },
 }
 
@@ -748,7 +758,7 @@ function UI:CheckLayout()
   local f = self.frame
   local w, h, tab = f:GetWidth(), f:GetHeight(), self.current
   local views = { loot = FI.LootTab.view, craft = FI.CraftTab.view, pnl = FI.PnLTab.view, ledger = FI.LedgerTab.view,
-    lab = FI.LabTab.strategy, chart = FI.ChartTab.view, deals = FI.DealsTab.view, worth = FI.PortfolioTab.view }
+    lab = FI.LabTab.strategy, chart = FI.ChartTab.view, deals = FI.DealsTab.view, worth = FI.PortfolioTab.view, income = FI.IncomeTab.view }
   FI:Print("Checking the layout of every tab at the smallest window size...")
   self:Show(tab)
   f:SetSize(self.MIN_W, self.MIN_H)
@@ -756,6 +766,7 @@ function UI:CheckLayout()
   local function finish()
     FI.LootTab.view, FI.CraftTab.view, FI.PnLTab.view, FI.LedgerTab.view = views.loot, views.craft, views.pnl, views.ledger
     FI.LabTab.strategy, FI.ChartTab.view, FI.DealsTab.view, FI.PortfolioTab.view = views.lab, views.chart, views.deals, views.worth
+    FI.IncomeTab.view = views.income
     f:SetSize(w, h)
     self:Show(tab)
     self.checking = nil

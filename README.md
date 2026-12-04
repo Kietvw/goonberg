@@ -166,6 +166,16 @@ A shared ledger for two people who trade together. Link up with **one guildmate*
 
 Not linked, the tab shows your own purchases and sales.
 
+### Income
+Your own books, per character, kept on your computer (nothing is sent to anyone). Four views:
+
+- **Income:** gold in and out by source (quests, loot, vendors, Auction House, mail, player trades, repairs, training, flights) for Today, This week, Last week, 30 days or All time. What the addon can't place goes under **Other**. It counts from the day you install this version.
+- **Trades:** every trade with another player, with the gold and items each way, what each side was worth at AH prices, and a rating: **Fair**, **Check** (you gave 20%+ more than you got back, or an item had no AH price) or **Lopsided** (you gave 50%+ more, 10g or over). Hover a row for the items and the reason; right-click it to put that player on your watchlist. A gift to a friend rates Lopsided too: it's arithmetic for you, not a verdict on them.
+- **Players:** your private watchlist, each player with a note. Opening a trade with one of them warns you in chat and on screen.
+- **Week:** this week and last week (Tuesday to Monday): in, out, net, the biggest sources, and trades to look at. Last week's report prints once at your first login of the week.
+
+**Hover or target a player** you've traded with (or put on your watchlist) to see your dealings with them: trades, gold and worth each way, whether you're ahead or behind, and your note. The game doesn't let addons see other players' gold, so it's only what passed between you two.
+
 ### Tooltips
 Hover any item (bags, bank, mail, chat links, the AH) to see:
 - Market price, **stack value**, lowest buyout now, **7-day change**, est. sold per day
@@ -198,6 +208,10 @@ Every command starts with `/goon` (or `/goonberg`). Wherever a command takes an 
 | `/goon2` or `/goon craft` | Crafting profit for your professions |
 | `/goon pnl` | Your profit and loss card |
 | `/goon ledger` | The ledger you share with a partner |
+| `/goon income` | Your gold in and out by source, your trades with players and your player watchlist |
+| `/goon report` | This week's gold report in chat (`last` for last week, `off`/`on` for the one at login) |
+| `/goon player add <name>: <why>` | Put a player on your watchlist: you're warned when a trade with them opens (`remove <name>`, or nothing to list them) |
+| `/goon player stats off` | Hide your dealings with a player on their tooltip and under the target frame (`on` to show) |
 | `/goon skin goonberg` / `classic` | The window's look: goonberg.io's terminal (black, amber, IBM Plex Mono), or the game's own. Shows after a `/reload`; also under Options |
 
 ### Scanning and data
