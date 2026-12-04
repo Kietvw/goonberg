@@ -126,7 +126,11 @@ local function makeTradeRow(parent)
     GameTooltip:AddLine(row.name or "?")
     tipLine(row.mine and "You" or row.who, (sale and "sold " or "bought ") .. FI.Number(row.q))
     tipLine("When", date("%b %d, %H:%M", row.t))
-    if sale then
+    if sale and row.via == "trade" then
+      tipLine("Sold by trade to", row.to or "a player")
+      tipLine("Got", FI.Coins(row.gross) .. " (no AH cut)")
+      if row.odd then GameTooltip:AddLine(("%sx its usual price: other gold may have changed hands in that trade."):format(row.odd), 0.91, 0.72, 0.29, true) end
+    elseif sale then
       tipLine("Sold for", FI.Coins(row.gross))
       tipLine("AH cut", FI.Coins(row.fee))
       tipLine("Got", FI.Coins(row.gross - row.fee))
@@ -135,7 +139,9 @@ local function makeTradeRow(parent)
     end
     if row.q > 1 then tipLine("Each", FI.Coins(row.each)) end
     countedTip(row.name)
-    GameTooltip:AddLine("Read from the AH mail, so the time is when the mail was sent.", 0.55, 0.58, 0.64, true)
+    if row.via ~= "trade" then
+      GameTooltip:AddLine("Read from the AH mail, so the time is when the mail was sent.", 0.55, 0.58, 0.64, true)
+    end
     GameTooltip:Show()
   end)
   return r
@@ -149,7 +155,7 @@ local function updateTradeRow(r, i)
   local sale = row.kind == "sale"
   r.cells.who:SetText(row.who)
   setColor(r.cells.who, row.mine and C.gold or C.text)
-  r.cells.kind:SetText(sale and "Sold" or "Bought")
+  r.cells.kind:SetText(sale and (row.via == "trade" and "Traded" or "Sold") or "Bought")
   setColor(r.cells.kind, sale and C.up or C.soft)
   r.cells.q:SetText(FI.Number(row.q))
   r.cells.each:SetMoney(row.each)

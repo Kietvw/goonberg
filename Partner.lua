@@ -75,6 +75,11 @@ function P:Data()
 end
 
 function P:Link() return self:Data().link end
+---Is this the player you're linked with?
+function P:IsPartner(name)
+  local link = self:Link()
+  return link ~= nil and link.state == "linked" and same(name, link.name) or false
+end
 
 function P:Linked()
   local link = self:Link()
@@ -684,7 +689,7 @@ local function row(e, mine, who)
   local gross, fee = e.g or 0, e.f or 0
   local sale = e.k == "sale"
   return {
-    mine = mine, who = who, t = e.t, kind = e.k, name = e.i, q = q,
+    mine = mine, who = who, t = e.t, kind = e.k, name = e.i, q = q, via = e.via, to = e.to, odd = e.odd,
     each = gross / q, gross = gross, fee = fee,
     total = sale and (gross - fee) or -gross, -- what it did to that player's gold
   }

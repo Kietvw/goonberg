@@ -1182,3 +1182,96 @@ function L:BagValue()
   end
   return total
 end
+
+-- ---------------------------------------------------------------------------
+-- Sold by trade. Items handed over in the trade window for gold are a sale, the same as
+-- one on the AH (no AH cut): without this, what you bought and then sold to a player
+-- vanished from your bags and was written off as a loss. A trade counts as a sale when
+-- you give items, get gold and no items back (a swap isn't one). Trades with your
+-- ledger partner are your shared business, not a sale, and aren't counted.
+-- When several items go for one sum, it's split by what each is usually worth (its
+-- usual price: spikes and troll listings left out, as everywhere). A price far off the
+-- market (over 3x or under a third of it) is still what you got, but it's marked, since
+-- other gold may have changed hands in the same trade. Trades never touch market prices.
+-- ---------------------------------------------------------------------------
+L.TRADE_ODD = 3
+local tw -- the open trade window, as last read
+local function tradeList(getInfo, getLink)
+  local list = {}
+  if not getInfo then return list end
+  for i = 1, (_G.MAX_TRADABLE_ITEMS or 6) do
+    local ok, name, _, n = pcall(getInfo, i)
+    if ok and type(name) == "string" and name ~= "" then
+      local okL, link = pcall(getLink or function() end, i)
+      list[#list + 1] = { name = name, q = (type(n) == "number" and n > 0) and n or 1, id = okL and link and FI:ItemIDFromLink(link) or nil }
+    end
+  end
+  return list
+end
+local function readTrade()
+  if not tw then return end
+  tw.give = tradeList(_G.GetTradePlayerItemInfo, _G.GetTradePlayerItemLink)
+  tw.get = tradeList(_G.GetTradeTargetItemInfo, _G.GetTradeTargetItemLink)
+  tw.goldOut = GetPlayerTradeMoney and GetPlayerTradeMoney() or 0
+  tw.goldIn = GetTargetTradeMoney and GetTargetTradeMoney() or 0
+end
+FI:On("TRADE_SHOW", function()
+  tw = { who = (UnitName and UnitName("NPC")) or "?", give = {}, get = {}, goldIn = 0, goldOut = 0 }
+  readTrade()
+end)
+FI:On("TRADE_MONEY_CHANGED", readTrade)
+FI:On("TRADE_PLAYER_ITEM_CHANGED", readTrade)
+FI:On("TRADE_TARGET_ITEM_CHANGED", readTrade)
+FI:On("TRADE_ACCEPT_UPDATE", readTrade)
+FI:On("UI_INFO_MESSAGE", function(_, kind, msg)
+  if not tw then return end
+  local done = (msg ~= nil and msg == _G.ERR_TRADE_COMPLETE)
+    or (kind ~= nil and _G.LE_GAME_ERR_TRADE_COMPLETE ~= nil and kind == _G.LE_GAME_ERR_TRADE_COMPLETE)
+  if not done then return end
+  local t = tw
+  tw = nil
+  L:RecordTrade(t, time())
+end)
+-- (a cancelled trade never says it's complete; the next window starts over)
+
+---A completed trade: the sales it makes (nil when it isn't one). Returns the entries.
+function L:RecordTrade(t, now)
+  if not t or #(t.give or {}) == 0 or #(t.get or {}) > 0 then return nil end
+  local gold = (t.goldIn or 0) - (t.goldOut or 0)
+  if gold <= 0 then return nil end
+  if FI.Partner and FI.Partner.IsPartner and FI.Partner:IsPartner(t.who) then return nil end
+  -- the items, by name (two stacks of one item are one sale)
+  local byName, order = {}, {}
+  for _, x in ipairs(t.give) do
+    local e = byName[x.name]
+    if not e then e = { name = x.name, q = 0, id = x.id }; byName[x.name] = e; order[#order + 1] = e end
+    e.q = e.q + x.q
+    e.id = e.id or x.id
+  end
+  -- what each is usually worth: the share of the gold it gets
+  local total = 0
+  for _, e in ipairs(order) do
+    local usual = e.id and FI:ValuePrice(e.id) or nil
+    local vendor = e.id and select(11, FI.GetItemInfo(e.id)) or nil
+    e.usual = usual
+    e.weight = (usual or (vendor and vendor > 0 and vendor) or 1) * e.q
+    total = total + e.weight
+  end
+  local d = self:Data()
+  local out, left = {}, gold
+  for i, e in ipairs(order) do
+    local g = (i == #order) and left or math.floor(gold * e.weight / total + 0.5)
+    left = left - g
+    local entry = { t = now, k = "sale", i = e.name, q = e.q, g = g, f = 0, v = 2, via = "trade", to = t.who }
+    if e.usual and e.usual > 0 then
+      local ratio = (g / e.q) / e.usual
+      if ratio > L.TRADE_ODD or ratio < 1 / L.TRADE_ODD then entry.odd = math.floor(ratio * 100 + 0.5) / 100 end
+    end
+    d.entries[#d.entries + 1] = entry
+    out[#out + 1] = entry
+    FI:Print("Sold by trade: %s x%s to %s for %s.%s", e.name, FI.Number(e.q), t.who, FI.Coins(g),
+      entry.odd and (" |cffe8b84a(%sx its usual price: marked in the P&L)|r"):format(entry.odd) or "")
+  end
+  FI:Fire("FI_LEDGER_CHANGED")
+  return out
+end

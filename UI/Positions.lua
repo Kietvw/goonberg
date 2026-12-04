@@ -36,6 +36,7 @@ local function key(g) return g.opened .. "|" .. g.name end
 local ACTIONS = {
   buy = { "Bought", C.soft }, craft = { "Crafted", C.soft }, de = { "Disenchanted", C.soft },
   use = { "Used", C.soft }, sale = { "Sold", C.soft }, vendor = { "Vendored", C.soft }, gone = { "Written off", C.soft },
+  trade = { "Sold by trade", C.soft },
 }
 local function describe(st)
   local e = st.e
@@ -61,6 +62,11 @@ local function describe(st)
   else
     local farmed = (st.of or st.q) - st.q
     if st.vendor then return ("%d %s  to a vendor @ %s each"):format(st.q, e.i, each(st.gross, st.q)) end
+    if e.via == "trade" then
+      return ("%d %s  to %s @ %s each%s%s"):format(st.q, e.i, e.to or "a player", each(st.gross, st.q),
+        e.odd and ("  |cffe8b84a(%sx its usual price)|r"):format(e.odd) or "",
+        farmed > 0 and ("  (+%d farmed, not counted)"):format(farmed) or "")
+    end
     return ("%d %s  @ %s each%s"):format(st.q, e.i, each(st.gross, st.q),
       farmed > 0 and ("  (+%d farmed, not counted)"):format(farmed) or "")
   end
@@ -202,7 +208,7 @@ local function updateRow(r, i)
       r.cells.roi:SetText(FI.Percent(g.roi)); setColor(r.cells.roi, g.roi >= 0 and C.up or C.down)
     end
   elseif row.kind == "step" then
-    local st, a = row.st, ACTIONS[(row.st.gone and "gone") or (row.st.vendor and "vendor") or row.st.kind]
+    local st, a = row.st, ACTIONS[(row.st.gone and "gone") or (row.st.vendor and "vendor") or (row.st.e.via == "trade" and row.st.kind == "sale" and "trade") or row.st.kind]
     r.sDate:SetText(date("%b %d %H:%M", st.e.t))
     r.sAction:SetText(a[1]); setColor(r.sAction, a[2])
     r.sText:SetText(describe(st))
