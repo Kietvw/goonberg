@@ -23,7 +23,7 @@ local LOG_FINE_DAYS = 14   -- after that, one point a day
 ---@field bagsT integer?
 ---@field bagsBound integer? soulbound stacks (not counted)
 
-local function me() return UnitName("player") or "?" end
+local function me() return FI:Me() end
 
 -- Kept with your faction's market, like the bank copy and your auctions
 local function store()

@@ -55,7 +55,7 @@ end
 -- What the game itself says: its rules, or the realm's name where there is one
 function M.Told() return fromRules() or M.RulesetFrom(GetRealmName()) end
 
-local function me() return UnitName("player") or "?" end
+local function me() return FI:Me() end
 
 -- This character's ruleset, or nil when it can't be told. When the game doesn't say, it's
 -- what it said last time (or what /goon data <ruleset> set) for this character.
@@ -358,9 +358,37 @@ function M:Gather(claim)
   return moved, left
 end
 
+-- Older versions kept your things under your first name alone, so two characters with
+-- the same first name (different surnames) shared one P&L, net worth, bank and so on.
+-- At login, what's under this character's first name moves to its whole name (the first
+-- of them to log in after the update takes it: what was shared can't be told apart).
+local RENAMED = { "wealth" }
+for name in pairs(MINE) do RENAMED[#RENAMED + 1] = name end
+function M.MoveToFullName()
+  local full, first = FI:Me(), FI:FirstName()
+  if full == first or full == "?" then return 0 end
+  local moved = 0
+  for _, realm in pairs(FI.db.realms or {}) do
+    if type(realm) == "table" then
+      for _, name in ipairs(RENAMED) do
+        local t = realm[name]
+        if type(t) == "table" and t[first] ~= nil and t[full] == nil then
+          t[full], t[first] = t[first], nil
+          moved = moved + 1
+        end
+      end
+      if realm.had and realm.had[first] and not realm.had[full] then realm.had[full], realm.had[first] = true, nil end
+    end
+  end
+  local rs = FI.db.rulesets
+  if rs and rs[first] ~= nil and rs[full] == nil then rs[full], rs[first] = rs[first], nil end
+  return moved
+end
+
 -- At login, before anything else reads saved data
 function M:Open()
   FI.db.rulesets = FI.db.rulesets or {}
+  M.MoveToFullName()
   local told, who = M.Told(), me()
   if told then
     local known = knownRuleset(who)

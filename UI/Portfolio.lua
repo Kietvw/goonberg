@@ -154,7 +154,7 @@ local function updateCharRow(r, i)
   local c = T.chars.rows[i]
   r.c = c
   if r.bg.SetStripe then r.bg:SetStripe(i) end
-  r.name:SetText(c.who .. (c.who == UnitName("player") and "  |cff9e998f(you)|r" or ""))
+  r.name:SetText(c.who .. (c.who == FI:Me() and "  |cff9e998f(you)|r" or ""))
   setColor(r.name, C.text)
   if c.gold then r.cells.gold:SetMoney(c.gold) else r.cells.gold:SetText("?") end
   setColor(r.cells.gold, c.gold and C.text or C.muted)

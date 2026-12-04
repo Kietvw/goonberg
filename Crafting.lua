@@ -16,7 +16,7 @@ function K:Cut() return FI:CutRate() end
 function K:CharData()
   local realm = FI:Realm()
   realm.recipes = realm.recipes or {}
-  local who = UnitName("player") or "?"
+  local who = FI:Me()
   realm.recipes[who] = realm.recipes[who] or {}
   return realm.recipes[who]
 end

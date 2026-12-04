@@ -631,6 +631,29 @@ end
 ---This realm's market: "home" (your faction's AH) or "neutral".
 ---@param which ("home"|"neutral")?
 ---@return GT.Realm
+-- ---------------------------------------------------------------------------
+-- Who you are
+-- ---------------------------------------------------------------------------
+-- WoW Forever characters have a first name and a surname ("Yoit Bert"), and only the
+-- two together are one character: two of yours (or a guildmate and you) can share a
+-- first name. UnitName("player") gives the first name alone, so everything kept per
+-- character is kept under the whole name. (Elsewhere the game has no surnames, and
+-- this is the plain name.)
+local fullName
+function FI:Me()
+  if fullName then return fullName end
+  local name, surname
+  if UnitNameUnmodified then name, surname = UnitNameUnmodified("player") end
+  name = name or (UnitName and UnitName("player"))
+  if not name or name == "" or name == UNKNOWNOBJECT then return "?" end
+  local full = (type(surname) == "string" and surname ~= "") and (name .. " " .. surname) or name
+  if FI.loggedIn then fullName = full end -- (names can be missing before login)
+  return full
+end
+
+---Your first name alone: what older versions kept your things under
+function FI:FirstName() return (UnitName and UnitName("player")) or "?" end
+
 function FI:Market(which)
   ---@diagnostic disable-next-line: return-type-mismatch
   if not self.db then return nil end
@@ -720,6 +743,7 @@ FI:On("ADDON_LOADED", function(_, name)
 end)
 
 FI:On("PLAYER_LOGIN", function()
+  FI.loggedIn = true
   FI.Markets:Open()
   FI:Realm()
   FI:Fire("FI_READY")

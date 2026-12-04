@@ -57,7 +57,7 @@ local KEEP_MAIL = 3 * 86400 -- forget mail we expected this long ago
 function A:Data(who)
   local realm = FI:Market("home")
   realm.auctions = realm.auctions or {}
-  who = who or UnitName("player") or "?"
+  who = who or FI:Me()
   local d = realm.auctions[who]
   if not d then d = {}; realm.auctions[who] = d end
   -- Start the copy afresh when what was saved is priced wrong. Your next visit to

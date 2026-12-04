@@ -144,7 +144,7 @@ function BV:Tooltip(owner)
     end
     if t and time() - t > 60 then GameTooltip:AddLine("As of " .. ago(t) .. ".", 0.55, 0.58, 0.64) end
   end
-  local me, others, sum = UnitName("player"), {}, 0
+  local me, others, sum = FI:Me(), {}, 0
   for _, b in ipairs(L:Banks()) do
     if b.who ~= me then others[#others + 1] = b; sum = sum + b.total end
   end

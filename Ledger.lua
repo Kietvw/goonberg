@@ -13,7 +13,7 @@ local MAIL_DAYS = 30 -- AH mail lasts 30 days, so daysLeft tells us roughly when
 -- positions); nil means the one you're playing
 function L:Data(who)
   local realm = FI:Realm()
-  who = who or UnitName("player") or "?"
+  who = who or FI:Me()
   realm.ledger = realm.ledger or {}
   local d = realm.ledger[who]
   if not d then
@@ -679,7 +679,7 @@ local function reconcile(self)
     if not (d.mailbox and d.mailbox.t >= (self.mailShownAt or 0)) then return nil, "your mailbox is still loading: try again in a moment" end
   end
   self:RepairDisenchants()
-  local who = UnitName("player") or "?"
+  local who = FI:Me()
   local ok, have, why = pcall(onHand, who)
   if not ok then return nil, "error: " .. tostring(have) end
   if not have then return nil, why end
@@ -1118,7 +1118,7 @@ function L:SnapshotBank()
   if slots == 0 then return end -- not loaded: keep the last copy
   local realm = FI:Market("home")
   realm.bank = realm.bank or {}
-  realm.bank[UnitName("player") or "?"] = { t = time(), items = items, bound = bound }
+  realm.bank[FI:Me()] = { t = time(), items = items, bound = bound }
   FI:Fire("FI_BANK_CHANGED")
 end
 
@@ -1138,7 +1138,7 @@ end
 -- unpriced count (items with no price yet) — or nil if that bank was never seen.
 function L:BankValue(who)
   local banks = FI:Market("home").bank
-  local b = banks and banks[who or UnitName("player") or "?"]
+  local b = banks and banks[who or FI:Me()]
   if not b then return nil end
   local realm = FI:Realm()
   local total, list, unpriced = 0, {}, 0

@@ -237,14 +237,25 @@ function Y:GuildMember(name)
   if not name or name == "" then return nil end
   offlineInGuild(name) -- reads the roster again when our copy is old
   if not roster then return nil end
+  -- the whole name matches only that player; a first name alone matches everyone with
+  -- it, and when that's more than one ("Bob Smith" and "Bob Jones") it's not a match:
+  -- the third value lists them, to ask which
   local want = name:lower()
+  local found, foundOnline, all
   for full, online in pairs(roster) do
     local have = full:lower()
-    if have == want or have:sub(1, #want + 1) == want .. " " or want:sub(1, #have + 1) == have .. " " then
-      return full, online
+    if have == want then return full, online end
+    if have:sub(1, #want + 1) == want .. " " or want:sub(1, #have + 1) == have .. " " then
+      all = all or {}
+      all[#all + 1] = full
+      found, foundOnline = full, online
     end
   end
-  return nil
+  if all and #all > 1 then
+    table.sort(all)
+    return nil, nil, all
+  end
+  return found, foundOnline
 end
 
 -- Packs "entry;entry;..." into messages under the size limit
@@ -749,10 +760,7 @@ end
 -- ---------------------------------------------------------------------------
 -- Wiring
 -- ---------------------------------------------------------------------------
-local function me()
-  local name = UnitName("player")
-  return name
-end
+local function me() return FI:Me() end
 
 -- Is this message our own, come back to us? The guild channel echoes what we send.
 -- Some servers name players in addon chat with a surname ("Trenjamin Fentinyahoo")

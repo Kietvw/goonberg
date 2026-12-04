@@ -383,7 +383,7 @@ function P:Command(arg)
     end
     if not named then
       FI.db.rulesets = FI.db.rulesets or {}
-      FI.db.rulesets[UnitName("player") or "?"] = RULESETS[arg] -- (auto: forgotten)
+      FI.db.rulesets[FI:Me()] = RULESETS[arg] -- (auto: forgotten)
     end
     if self.packs.home and self:Market() ~= self.market then
       -- the other ruleset's prices go at once, not at the next /reload

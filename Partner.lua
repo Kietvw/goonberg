@@ -39,7 +39,7 @@ P.MIN_VERSION = "0.41"           -- the first Goonberg that can link
 
 local CI = C_ChatInfo
 
-local function me() return UnitName("player") or "?" end
+local function me() return FI:Me() end
 local function short(full) return (full and full:match("^([^%-]+)")) or full end
 
 -- The same player? Addon chat on some servers adds a surname ("Bob Smith" for "Bob").
@@ -87,15 +87,18 @@ function P:Ready()
 end
 
 -- The newest unanswered question, or the one from `name`
+-- (a first name that two askers share picks neither: the whole name is needed)
 function P:Asker(name)
-  local who, newest
+  local who, newest, matches = nil, nil, 0
   for n, t in pairs(self:Data().invites) do
     if name and name ~= "" then
-      if same(n, name) then return n end
+      if n:lower() == name:lower() then return n end
+      if same(n, name) then who, matches = n, matches + 1 end
     elseif not newest or t > newest then
       who, newest = n, t
     end
   end
+  if matches > 1 then return nil end
   return who
 end
 
@@ -406,7 +409,8 @@ local function inGuild(who)
   -- (before the game has given us the roster nobody can be checked: let them through,
   -- an invite still needs your own yes)
   if (GetNumGuildMembers and GetNumGuildMembers() or 0) == 0 then return true end
-  return Y:GuildMember(who) ~= nil
+  local m, _, several = Y:GuildMember(who)
+  return m ~= nil or several ~= nil
 end
 
 local function onInvite(data, who)
@@ -523,7 +527,10 @@ function P:Invite(name)
   if link and link.state == "linked" then
     return false, ("You're already linked with %s. Unlink first: /goon partner unlink"):format(link.name)
   end
-  local member, online = Y:GuildMember(name)
+  local member, online, several = Y:GuildMember(name)
+  if several then
+    return false, ("More than one guildmate is called %s: %s. Type the whole name."):format(name, table.concat(several, ", "))
+  end
   if not member then
     if Y.RefreshRoster then Y.RefreshRoster() end
     return false, ("%s isn't in your guild's roster. Check the spelling, or try again in a few seconds if you've just logged in."):format(name)

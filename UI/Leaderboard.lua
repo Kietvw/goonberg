@@ -195,7 +195,7 @@ function B:Refresh()
   local p = self.period
   local todayStart = Y.PeriodStart("today")
   local rows = {}
-  local myName = UnitName("player")
+  local myName = FI:Me()
   for who, e in pairs(Y:Board()) do
     if who ~= myName and e[p] then
       -- "today" only counts if they updated today
