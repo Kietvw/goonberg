@@ -102,8 +102,10 @@ end
 -- A 14-day value lags a falling market: an item that lost 70% this week still had a
 -- "usual" price three times what it sells for now, and showed up as a huge flip.
 local function fairValue(id, it, now)
+  -- (kept per market: Booty Bay's price of an item isn't Orgrimmar's)
+  local market = FI.market or "home"
   local c = fairCache[id]
-  if c and now - c.t < FAIR_TTL then return c.v, c.lt, c.r, c.rn end
+  if c and c.m == market and now - c.t < FAIR_TTL then return c.v, c.lt, c.r, c.rn end
   -- (with a price pack: its days count as well as yours)
   local full = FI:Item(id) or it
   local v = FI.History.FairValue(full, now)
@@ -112,7 +114,7 @@ local function fairValue(id, it, now)
   -- and the last day's, for items falling by the hour (a new market finding its level)
   local d1 = FI.History.RecentValue(full, now, 1)
   if d1 and r and d1 < r then r = d1 end
-  fairCache[id] = { t = now, v = v, lt = lt, r = r, rn = rn }
+  fairCache[id] = { t = now, m = market, v = v, lt = lt, r = r, rn = rn }
   return v, lt, r, rn
 end
 
@@ -684,6 +686,15 @@ end
 local function alert(raw)
   if FI.settings.dealAlerts == false then return end
   local threshold = FI.settings.dealAlertGold or 50000 -- 5g
+  -- what was already shown is kept per market: a scan at Booty Bay and then one at home
+  -- must not pop up the home deals again as "new"
+  local mk = FI.market or "home"
+  if DL.alertedFor ~= mk then
+    DL.alertedBy = DL.alertedBy or {}
+    DL.alertedBy[DL.alertedFor or "home"] = { DL.alerted, DL.rareAlerted }
+    local b = DL.alertedBy[mk]
+    DL.alerted, DL.rareAlerted, DL.alertedFor = b and b[1], b and b[2], mk
+  end
   local deals = DL:Filter(raw, DL.alertMargin)
   local seen = DL.alerted or {}
   local fresh, total = 0, 0

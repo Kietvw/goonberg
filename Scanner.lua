@@ -132,10 +132,12 @@ local function startFinish()
   -- the market of the auction house this scan was read at (not whatever is on screen now)
   local market = S.market or FI.ahMarket or "home"
   local realm = FI:Market(market)
-  local acc = S.acc
+  local acc, soon = S.acc, S.soon
+  -- (taken before they're cleared: clearing first lost the counts of units about to run
+  -- out, so listings that expired were counted as sold)
   S.acc, S.soon = nil, nil
   local job = { realm = realm, market = market, now = time(), lastScan = realm.lastScan, acc = acc,
-    sacc = S.sacc or {}, snames = S.snames or {}, soon = S.soon or {},
+    sacc = S.sacc or {}, snames = S.snames or {}, soon = soon or {},
     ids = {}, gone = {}, prev = {}, i = 0, auctions = 0, phase = "record", resets = {} }
   local lately = 0 -- (saved data from before fullItems existed)
   for itemID, it in pairs(realm.items) do

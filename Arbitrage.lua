@@ -142,7 +142,9 @@ end
 ---Every route worth a look, both ways. maxAge: leave out sides seen longer ago than
 ---this (seconds, nil = any).
 ---@return table[] rows
-function ARB:Find(maxAge, now)
+-- The search is split in two so it can run over several frames (ARB:Run): Begin
+-- gathers the items, Step looks at some of them, Find does it all at once.
+function ARB:Begin(maxAge, now)
   now = now or time()
   local markets = {}
   for _, which in ipairs(MARKETS) do markets[which] = FI:Market(which) end
@@ -160,9 +162,19 @@ function ARB:Find(maxAge, now)
     local pack = FI.Pack and FI.Pack.Items and FI.Pack:Items(other)
     if pack then for id in pairs(pack) do ids[id] = true end end
   end
+  local list = {}
+  for id in pairs(ids) do list[#list + 1] = id end
+  return { ids = list, i = 0, rows = {}, now = now, maxAge = maxAge, markets = markets, other = other }
+end
+
+-- Looks at the job's next items until `stopAt` (debugprofilestop ms; nil: all of them).
+-- Returns true when every item has been looked at.
+function ARB:Step(job, stopAt)
+  local now, maxAge, markets, other, rows = job.now, job.maxAge, job.markets, job.other, job.rows
   local function fresh(x) return x and (not maxAge or now - x.t <= maxAge) and x or nil end
-  local rows = {}
-  for id in pairs(ids) do
+  while job.i < #job.ids do
+    job.i = job.i + 1
+    local id = job.ids[job.i]
     -- prices of items with random suffixes mix every suffix: not comparable
     if not (FI.Suffix:Variants(markets.home, id) or FI.Suffix:Variants(markets.neutral, id)) then
       local a = fresh(side(id, "home", markets.home, now))
@@ -182,9 +194,39 @@ function ARB:Find(maxAge, now)
         if r4 then rows[#rows + 1] = r4 end
       end
     end
+    if stopAt and job.i % 20 == 0 and debugprofilestop() > stopAt then return false end
   end
-  return rows
+  return true
 end
+
+---Every route worth a look, both ways, in one go (tests, commands). maxAge: leave out
+---sides seen longer ago than this (seconds, nil = any).
+---@return table[] rows
+function ARB:Find(maxAge, now)
+  local job = self:Begin(maxAge, now)
+  self:Step(job)
+  return job.rows
+end
+
+-- The same over several frames (~5 ms each), so opening the tab never hitches.
+-- onDone(rows) runs when it's finished; a newer run replaces one still going.
+local runner = CreateFrame("Frame")
+runner:Hide()
+function ARB:Run(maxAge, onDone)
+  self.job = self:Begin(maxAge, time())
+  self.job.onDone = onDone
+  runner:Show()
+end
+function ARB:Running() return self.job ~= nil end
+runner:SetScript("OnUpdate", function(self)
+  local job = ARB.job
+  if not job then self:Hide(); return end
+  if ARB:Step(job, FI:WorkUntil(5)) then
+    ARB.job = nil
+    self:Hide()
+    if job.onDone then job.onDone(job.rows) end
+  end
+end)
 
 ---One way: buy in `from`, sell in `to`. nil when it doesn't pay. via: across factions,
 ---the neutral AH's side of the item (false: no price there), to price the handoff.

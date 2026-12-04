@@ -248,7 +248,24 @@ function D:Refresh()
   local maxAge = AGES[self.arbAge]
   local now = time()
   if not cache or cache.age ~= self.arbAge or now - cache.t > 60 then
-    cache = { t = now, age = self.arbAge, rows = FI.Arbitrage:Find(maxAge, now) }
+    -- found in the background (a few ms a frame); the last routes stay up meanwhile
+    local age = self.arbAge
+    if not (self.finding == age and FI.Arbitrage:Running()) then
+      self.finding = age
+      FI.Arbitrage:Run(maxAge, function(rows)
+        self.finding = nil
+        cache = { t = time(), age = age, rows = rows }
+        if self.frame and self.frame:IsVisible() then D:Refresh() end
+      end)
+    end
+    if not cache or cache.age ~= age then
+      self.arbRows = {}
+      self.arbList:SetCount(0)
+      self.arbEmpty:SetText("Finding routes...")
+      self.arbEmpty:Show()
+      self.arbFooter:SetText("")
+      return
+    end
   end
   local all = cache.rows
   local minMargin = MARGINS[self.arbMargin] or 10

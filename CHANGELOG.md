@@ -1,5 +1,11 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Fixed: listings that expired were counted as sold.** At the end of a full scan Goonberg cleared its count of auctions about to run out just before saving it, so listings that simply expired before the next scan were taken for sales. Est. sold (and everything built on it: Deals' sell-through, Resets, the heat map's sizes, Arbitrage's pace) counted them. Now they're left out, as intended.
+- **Fixed: the neutral AH could use your faction's prices for up to 3 hours.** Deals kept each item's usual price for 3 hours whatever the market, so switching to the neutral AH judged its deals by Orgrimmar's prices (a false "Rare" find, for one). Kept per market now; so is the list of deals already popped up, so scanning both auction houses doesn't pop up the same deals twice.
+- **Arbitrage opens without a hitch:** its search runs in the background a few milliseconds a frame (with Goonberg Data for three auction houses it's over 13,000 items); "Finding routes..." shows meanwhile.
+
 ## 0.61.0 - Arbitrage, heat map, income
 
 - **Sold by trade.** Items you hand over in the trade window for gold now count as a sale in the P&L (no AH cut), instead of vanishing from your bags and being written off as a loss. It counts when you give items and get gold and no items back (a swap isn't a sale; trades with your ledger partner aren't either). Several items for one sum are split by what each is usually worth, never by a troll price up right now; a price over 3x or under a third of its usual one is still counted but marked. Shows in P&L > Positions as "Sold by trade" (to whom, at what), in the Ledger as "Traded", and in chat. Trades never touch market prices.
