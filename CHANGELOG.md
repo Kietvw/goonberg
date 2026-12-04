@@ -3,6 +3,20 @@
 ## Unreleased
 
 - **Heat map on the Overview** (Table | Heat map, above the search box): the market as tiles grouped by category, sized by the gold each item traded in the last 7 days and coloured by its move over the time frame you pick (green up, red down; the scale is at the bottom right). Hover a tile for the numbers, click it for the chart. Built to be hard to fool: sizes count est. sold (fake volume left out) at the usual price, never a troll price up right now; a move is the median of the latest scans against the median of the scans at the start of the time frame, counting only scans with 5+ listed and leaving spikes out. Too thin or a spike to trust: grey.
+- **Deals you can trade off: every number explains itself.**
+  - **Hover a column header** on Deals or Resets for what it means and how it's worked out (Buy at, Sell for, Profit Each, 7d Price, Units, Total Profit, Sold/Day; Buy, Up to, Cost, Relist at, Est. profit, Sells back).
+  - **Hover a flip or rare find** for how its price was reached, step by step: its 14-day market value, the lower price used instead when it's falling (its last 3 days' price, or the scan before this one), the cheapest listing you'd leave when you have to go just under it, the relist price, the AH cut, and what you keep, with its 60-day price beside the 14-day one. The step that lowered the price is in amber.
+  - The same hover shows **how long the units take to sell**, how many days of prices back the value (with a warning under 6), how many are listed in total, and the deposit.
+- **Flip and rare-find totals no longer assume every unit sells.** Units and Total Profit count at most what the AH buys in **3 days** at the item's est. sales a day: 200 cheap units of something that sells 2 a day count 6, shown as `6/200` in orange. Items with no sales measured yet still count every unit, and the hover says so; items with none seen selling count one. Deal pop-ups use the same totals.
+- **Risk flags on flips, rare finds and resets.** An amber **!** after an item's name means it has one or more (red for an unusual price); hover the row for each flag and the numbers behind it:
+  - **Unusual price:** a lone price 4x off the scans around it in the last 14 days, up 100%+ in 7 days, or a 14-day price twice its 60-day one. One or two listings can set a price like that, so look at the chart first. It's a caution, not proof of anything.
+  - **Falling:** down 15%+ in 7 days.
+  - **Volatile:** its price moves 25%+ from one day to the next.
+  - **Low volume:** under 1 sold a day, or fewer than 3 listed in all (not flagged on rare finds, which seldom sell by nature).
+  - **Thin history:** under 6 days of prices in the last 60.
+  - **Old scan** (resets): the listings are from a scan over 6 hours old.
+  - **Hide flagged** (under the table, on Deals and Resets) leaves out every flagged row; it's remembered between sessions. Hover the Item header for the list of flags.
+- **Resets:** the hover shows the usual price the reset is judged by, and what you keep per unit after the cut.
 - **New Arbitrage tab** (under Opportunities): items cheaper in one auction house than they sell for in the other, your faction's or the neutral one (Booty Bay, Gadgetzan, Everlook), both ways. Each route shows:
   - **Nominal** spread: what it sells for there minus what it costs here
   - **Actual** spread: the same after that AH's cut: 15% when you sell at the neutral AH, 5% at your faction's (the deposit comes back when it sells; the hover shows it, lost only on what expires)

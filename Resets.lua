@@ -76,7 +76,7 @@ end
 
 ---The latest scan's resets as rows: { id, units, cost, relist, top, wall, listed,
 ---profit (expected in RS.HORIZON days), best (if every unit sells), deposit (each),
----soldPerDay, days (to sell the units back) }
+---soldPerDay, days (to sell the units back), risks (its risk flags: FI.Deals:Risks) }
 function RS:Rows()
   local realm = FI:Realm()
   local r = realm and realm.resets
@@ -97,6 +97,7 @@ function RS:Rows()
         best = units * relist * keep - cost, deposit = dep,
         profit = RS.Expected(units, cost, relist, keep, spd, dep),
         soldPerDay = spd, days = spd and spd > 0 and units / spd or nil,
+        risks = FI.Deals:Risks(it, now, { soldPerDay = spd, c7 = st and st.c7, listed = e[7], scanned = r.t }),
       }
     end
   end

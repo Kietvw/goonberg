@@ -10,7 +10,8 @@ local C = FI.colors
 local ROWS, ROW_H = 40, 30
 -- BUY AT: the cheapest listing. SELL FOR: what you get per item (after the AH cut
 -- when reselling on the AH). PER ITEM / MARGIN: profit on that cheapest one.
--- UNITS / TOTAL: every unit listed under the deal price, and the profit on all of them.
+-- UNITS / TOTAL: the units under the deal price that are counted (flips and rare finds:
+-- at most what the AH buys in a few days), and the profit on those.
 -- right edges, evenly spaced by each column's width (money columns get the most room)
 local COLS = {
   { key = "kind", label = "Type", r = -594 },
@@ -23,6 +24,29 @@ local COLS = {
   { key = "sold", label = "Sold/Day", r = -16 },
 }
 local NAME_RIGHT = -690
+-- What each column means, shown when you hover its header (D:HeaderTips)
+local TIPS = {
+  name = function()
+    local R = FI.Deals.RISK
+    return ("An amber ! after the name means the item has risk flags (red: an unusual price). Hover the row for each one and the numbers behind it. Flips, rare finds and resets get them.\n\n|cffe8b84aUnusual price:|r a lone price 4x off the scans around it in the last %d days, up %d%%+ in 7 days, or a 14-day price %dx its 60-day one.\n|cffe8b84aFalling:|r down %d%%+ in 7 days.\n|cffe8b84aVolatile:|r moves %d%%+ from one day to the next.\n|cffe8b84aLow volume:|r under %d sold a day, or fewer than %d listed.\n|cffe8b84aThin history:|r under %d days of prices.\n|cffe8b84aOld scan|r (resets): the scan is over %d hours old.\n\nA flag is a reason to look closer, not proof of anything."):format(
+      R.WINDOW, R.JUMP, R.ABOVE, -R.FALLING, R.SWING, R.SLOW, R.FEW_LISTED, R.FEW_DAYS, R.STALE / 3600)
+  end,
+  kind = "Flip: listed under its market value, to relist. Rare: a seldom-listed item well under its 60-day price (Rare? = only 3 to 5 days of history). Vendor: under what an NPC pays. Disenchant: gear under what its materials sell for.",
+  price = "The cheapest listing in the latest scan. Dearer listings that still pay are counted in Units.",
+  worth = function()
+    return ("What you keep for each one you sell: the relist price minus the AH's %s cut (a vendor pays in full).\n\nThe relist price starts at the item's 14-day market value. It's lowered to the last 3 days' price, or the scan before this one, when the item is falling, and to just under the cheapest listing you'd leave when that's lower. Hover a row to see which applied.\n\nThese are listing prices: the game doesn't show what things actually sold for."):format(FI:CutText())
+  end,
+  perItem = "Sell for minus Buy at, on the cheapest listing. Dearer units make less each.",
+  trend = function()
+    return ("How its market price moved over the last 7 days. Orange on a flip: it fell %d%% or more, so this may be a falling price, not a bargain."):format(-D.FALLING)
+  end,
+  units = function()
+    local DL = FI.Deals
+    return ("How many listings are counted. Flips and rare finds count at most what the AH buys in %d days at the item's est. sales a day; disenchant deals, what their materials' sales cover in %d days.\n\nOther sellers get some of those sales too, so treat it as the most to buy, not a promise.\n\nOrange 12/200: 12 counted of the 200 listed. 1+: from a guild scan, only the lowest price is known."):format(DL.SELL_DAYS, DL.DE_SELL_DAYS)
+  end,
+  profit = "The profit on the units counted, each at its own price, after the AH cut. The deposit isn't taken off: you get it back when an auction sells and lose it when one expires.",
+  sold = "Est. sales a day over the last 7 days, worked out from listings disappearing between scans. A dash means not measured yet: scan a few times a day. Green: sales picking up. Red: slowing down.",
+}
 -- what each column sorts by (columns not listed sort by the field of the same name)
 local SORT_GET = {
   worth = function(d) return d.worth end,
@@ -34,7 +58,8 @@ local SORT_GET = {
 local MONEY = { price = W.MoneyColumn(), worth = W.MoneyColumn(), perItem = W.MoneyColumn(), profit = W.MoneyColumn() }
 local MARGINS = { ["5%"] = 0.05, ["10%"] = 0.10, ["20%"] = 0.20, ["50%"] = 0.50 }
 local MIN_SOLD = { Any = 0, ["1+"] = 1, ["5+"] = 5, ["20+"] = 20, ["50+"] = 50 }
-D.FALLING = -15 -- a flip whose price fell this much (%) in 7 days may just be a falling price
+D.FALLING = FI.Deals.RISK.FALLING -- a flip whose price fell this much (%) in 7 days may just be a falling price
+local AMBER = { 0.91, 0.72, 0.29 }
 
 -- Type the item into the Auction House search, when the AH is open
 function D:FindOnAH(itemID, fromDeal)
@@ -68,6 +93,123 @@ local function perDay(n)
   if n and n < 10 then return (("%.1f"):format(n):gsub("%.0$", "")) end
   return FI.Number(n)
 end
+D.PerDay = perDay
+
+-- A flip or rare find's hover: how its relist price was reached, a line per step, down
+-- to what you keep. The step that lowered it is in amber, so it's clear which one applied.
+function D.PriceSteps(d)
+  local m, a = C.soft, { 0.91, 0.72, 0.29 }
+  local function step(label, value, c)
+    c = c or m
+    GameTooltip:AddDoubleLine(label, value, c[1], c[2], c[3], 1, 1, 1)
+  end
+  if d.basis == "recent" then
+    step(d.kind == "Rare" and "Last 3 days' price (lower: used instead)" or "Last 3 days' price (falling: used instead)", FI.Coins(d.base), a)
+  elseif d.basis == "prev" then
+    step(("Price at the scan %s (falling: used instead)"):format(FI.Ago(d.prevT)), FI.Coins(d.base), a)
+  elseif d.basis == "suffix" then
+    step("This suffix's price (14-day)", FI.Coins(d.base))
+  end
+  if d.wall then step("Cheapest listing left once you've bought", FI.Coins(d.wall), a) end
+  step(d.wall and "Relist at (just under it)" or "Relist at", FI.Coins(d.relist))
+  step(("AH cut (%s)"):format(FI:CutText()), "-" .. FI.Coins(math.max(0, d.relist - d.worth)))
+  step("Sell for (what you keep)", FI.Coins(d.worth))
+end
+
+-- A flip or rare find's hover: how fast it sells, how long the counted units take, how
+-- much history backs the price, and why fewer than listed were counted
+function D.SalesLines(d, capped)
+  local m = C.soft
+  local DL = FI.Deals
+  if d.soldPerDay and d.soldPerDay > 0 then
+    local days = d.units / d.soldPerDay
+    local took = days < 1 and "under a day" or ("about %s day%s"):format((("%.1f"):format(days):gsub("%.0$", "")), days < 1.05 and "" or "s")
+    GameTooltip:AddDoubleLine("Sold a day (est.)", ("%s: %s to sell %s"):format(D.PerDay(d.soldPerDay), took, d.units == 1 and "it" or "these"), m[1], m[2], m[3], 1, 1, 1)
+  elseif d.noSales then
+    GameTooltip:AddLine("|cffff7366Sales not measured yet: how long it takes to sell isn't known, and every unit is counted. Scanning a few times a day measures it.|r", 1, 1, 1, true)
+  else
+    GameTooltip:AddLine("|cffff7366None seen selling in the last 7 days: only one is counted, and it may sit.|r", 1, 1, 1, true)
+  end
+  if capped then
+    GameTooltip:AddLine(("|cffff7366Only %d of the %d listed are counted: more would take over %d days to sell.|r")
+      :format(d.units, d.listed, DL.SELL_DAYS), 1, 1, 1, true)
+  end
+  if d.histDays then
+    GameTooltip:AddDoubleLine("Price history", ("%d day%s"):format(d.histDays, d.histDays == 1 and "" or "s"), m[1], m[2], m[3], 1, 1, 1)
+  end
+  if d.qtyKnown then
+    local listed = 0
+    for i = 2, #d.levels, 2 do listed = listed + d.levels[i] end
+    GameTooltip:AddDoubleLine("Listed in total", FI.Number(listed), m[1], m[2], m[3], 1, 1, 1)
+  end
+end
+
+-- A row's risk flags in its hover: each one named, with why it fired
+function D.RiskLines(risks)
+  if not risks or not risks[1] then return end
+  GameTooltip:AddLine(" ")
+  GameTooltip:AddLine(#risks == 1 and "1 risk flag" or (#risks .. " risk flags"), 1, 0.82, 0)
+  for _, r in ipairs(risks) do
+    GameTooltip:AddLine(("|cff%s%s:|r %s"):format(r.key == "odd" and "ff7366" or "e8b84a", r.label, r.why), 1, 1, 1, true)
+  end
+end
+
+-- The ! beside a row's name: amber when it has risk flags, red for an unusual price
+function D.FlagMark(row, nameRight)
+  local fs = W.Text(row, 13, AMBER, true)
+  fs:SetPoint("RIGHT", row, "RIGHT", nameRight, 0)
+  fs:SetText("!")
+  fs:Hide()
+  function fs:Set(risks)
+    local on = risks and risks[1]
+    self:SetShown(on and true or false)
+    if on then
+      local c = risks[1].key == "odd" and C.down or AMBER
+      self:SetTextColor(c[1], c[2], c[3])
+    end
+  end
+  return fs
+end
+
+-- "Hide flagged" under a table (Deals and Resets share the setting, kept between sessions)
+function D:FlagToggle(tbl, footer)
+  local t = W.Toggle(tbl, "Hide flagged", function(on)
+    FI.settings.dealsHideFlagged = on or nil
+    D:Refresh()
+  end)
+  t:SetPoint("BOTTOMRIGHT", -10, 3)
+  t:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine("Hide flagged", 1, 0.82, 0)
+    GameTooltip:AddLine("Leaves out every row with a risk flag (the ! after its name): unusual price, falling, volatile, low volume, thin history or an old scan.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  t:SetScript("OnLeave", GameTooltip_Hide)
+  footer:ClearAllPoints()
+  footer:SetPoint("BOTTOMLEFT", 12, 8)
+  footer:SetPoint("RIGHT", t, "LEFT", -12, 0)
+  footer:SetJustifyH("LEFT")
+  footer:SetWordWrap(false)
+  return t
+end
+function D:HideFlagged() return FI.settings and FI.settings.dealsHideFlagged and true or false end
+
+-- Hovering a column header says what the column means, then how to sort by it.
+-- tips: column key -> text, or a function giving it (for numbers that can change)
+function D:HeaderTips(headers, tips, state)
+  for key, tip in pairs(tips) do
+    local b = headers.buttons[key]
+    if b then
+      b:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(self.col.label, 1, 0.82, 0)
+        GameTooltip:AddLine(type(tip) == "function" and tip() or tip, 1, 1, 1, true)
+        GameTooltip:AddLine(state.sort == key and "Click to reverse the order" or ("Click to sort by " .. self.col.label:lower()), C.soft[1], C.soft[2], C.soft[3])
+        GameTooltip:Show()
+      end)
+    end
+  end
+end
 
 local function makeRow(parent)
   local r = CreateFrame("Button", nil, parent)
@@ -80,7 +222,8 @@ local function makeRow(parent)
   r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   r.name = W.Text(r, 12, C.text)
   r.name:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
-  r.name:SetPoint("RIGHT", r, "RIGHT", NAME_RIGHT, 0)
+  r.name:SetPoint("RIGHT", r, "RIGHT", NAME_RIGHT - 14, 0)
+  r.flag = D.FlagMark(r, NAME_RIGHT)
   r.cells = {}
   for _, col in ipairs(COLS) do
     if MONEY[col.key] then
@@ -105,17 +248,16 @@ local function makeRow(parent)
       GameTooltip:AddDoubleLine("Cheapest it typically goes for", FI.Coins(d.typicalLow), muted[1], muted[2], muted[3], 1, 1, 1)
       GameTooltip:AddDoubleLine("Under its usual price", ("%d%%"):format(math.floor(d.under)), muted[1], muted[2], muted[3], C.up[1], C.up[2], C.up[3])
       GameTooltip:AddDoubleLine("Seen on", ("%d days (%s)"):format(d.days, d.confidence), muted[1], muted[2], muted[3], 1, 1, 1)
-      if d.relist and d.relist < d.ref then
-        GameTooltip:AddDoubleLine("Relist at (others list below usual)", FI.Coins(d.relist), muted[1], muted[2], muted[3], 1, 1, 1)
-      end
-      GameTooltip:AddDoubleLine("After " .. FI:CutText() .. " AH cut", FI.Coins(d.worth), muted[1], muted[2], muted[3], 1, 1, 1)
+      D.PriceSteps(d)
       if d.trendDown then GameTooltip:AddLine("|cffff7366Trending down: its 14-day price is well under its 60-day one.|r") end
     elseif d.kind == "Flip" then
-      GameTooltip:AddDoubleLine("Market value (14-day)", FI.Coins(d.ref), muted[1], muted[2], muted[3], 1, 1, 1)
-      if d.relist and d.relist < d.ref then
-        GameTooltip:AddDoubleLine("Relist at (others list below fair)", FI.Coins(d.relist), muted[1], muted[2], muted[3], 1, 1, 1)
+      if d.basis ~= "suffix" then
+        GameTooltip:AddDoubleLine("Market value (14-day)", FI.Coins(d.fair14 or d.ref), muted[1], muted[2], muted[3], 1, 1, 1)
       end
-      GameTooltip:AddDoubleLine("After " .. FI:CutText() .. " AH cut", FI.Coins(d.worth), muted[1], muted[2], muted[3], 1, 1, 1)
+      if d.usual60 then
+        GameTooltip:AddDoubleLine("Usual price (60-day)", FI.Coins(d.usual60), muted[1], muted[2], muted[3], 1, 1, 1)
+      end
+      D.PriceSteps(d)
     elseif d.kind == "Vendor" then
       GameTooltip:AddDoubleLine("Vendors pay (no cut)", FI.Coins(d.worth), muted[1], muted[2], muted[3], 1, 1, 1)
     else
@@ -144,6 +286,7 @@ local function makeRow(parent)
     local capped = d.qtyKnown and d.listed and d.listed > d.units
     local allLabel = capped and ("Profit on the %d counted"):format(d.units) or ("Profit on all %s"):format(d.qtyKnown and d.units or "1+")
     GameTooltip:AddDoubleLine(allLabel, "+" .. FI.Coins(d.profit), muted[1], muted[2], muted[3], C.up[1], C.up[2], C.up[3])
+    if d.kind == "Flip" or d.kind == "Rare" then D.SalesLines(d, capped) end
     if d.kind == "Disenchant" then
       -- disenchanting is luck: the range you'd land in 8 times out of 10
       if d.sdEach and d.qtyKnown and d.units >= 5 then
@@ -164,7 +307,7 @@ local function makeRow(parent)
         :format(FI.Deals.DE_MIN_MARGIN * 100), 1, 1, 1, true)
     end
     if d.suffixName then
-      GameTooltip:AddLine("|cff9e998fPriced by this suffix's own 14-day price, not the other suffixes'.|r", 1, 1, 1, true)
+      GameTooltip:AddLine("|cff9e998fPriced by this suffix's own 14-day price, not the other suffixes'. Sold a day is every suffix together.|r", 1, 1, 1, true)
     end
     if d.kind == "Flip" or d.kind == "Rare" then
       local dep = FI.Auctions:DepositEach(d.id)
@@ -182,9 +325,8 @@ local function makeRow(parent)
       local c = v >= 1.25 and C.up or v <= 0.8 and C.down or FI.colors.text
       GameTooltip:AddDoubleLine("Sales, last 3 days", ("%s (%+d%%)"):format(word, math.floor((v - 1) * 100 + 0.5)), muted[1], muted[2], muted[3], c[1], c[2], c[3])
     end
-    if d.kind == "Flip" and d.c7 and d.c7 <= D.FALLING then
-      GameTooltip:AddLine(("|cffff7366Its price fell %d%% this week: this may be a falling price, not a bargain.|r"):format(-math.floor(d.c7)), 1, 1, 1, true)
-    end
+    D.RiskLines(d.risks)
+    if d.risks and d.risks[1] then GameTooltip:AddLine(" ") end
     GameTooltip:AddLine(("|cff9e998fSeen %s.|r"):format(FI.Ago(d.seen)))
     if not d.qtyKnown then GameTooltip:AddLine("|cff9e998fFrom a guild scan: only the lowest price is known.|r") end
     GameTooltip:AddLine("|cff9e998fClick: find it on the AH. Right-click: chart. Shift-click: link.|r")
@@ -217,6 +359,7 @@ local function updateRow(r, i)
   r.icon:SetTexture(FI:ItemIcon(d.id))
   r.name:SetText(d.name)
   r.name:SetTextColor(FI:ItemQualityColor(d.id))
+  r.flag:Set(d.risks)
   -- rare finds: "RARE?" when only a few days back the usual price; orange when the
   -- whole item is trending down (cheap because the market is falling)
   r.cells.kind:SetText(d.kind == "Rare" and ("Rare" .. (d.confidence == "Thin" and "?" or "")) or d.kind)
@@ -237,7 +380,7 @@ local function updateRow(r, i)
     r.cells.trend:SetText("-")
     setColor(r.cells.trend, C.muted)
   end
-  -- disenchant deals capped by how fast the mats sell: counted / listed, in orange
+  -- capped by how fast it sells (disenchant: its mats): counted / listed, in orange
   if d.qtyKnown and d.listed and d.listed > d.units then
     r.cells.units:SetText(FI.Number(d.units) .. "/" .. FI.Number(d.listed))
     setColor(r.cells.units, C.down)
@@ -308,6 +451,7 @@ function D:Build(parent)
     cols[#cols + 1] = { key = col.key, label = col.label, r = col.r, dir = col.key == "kind" and 1 or -1 }
   end
   self.headers = W.SortHeaders(head, cols, self.sortState, function() D:Refresh() end)
+  self:HeaderTips(self.headers, TIPS, self.sortState)
   local holder = CreateFrame("Frame", nil, tbl)
   holder:SetPoint("TOPLEFT", head, "BOTTOMLEFT")
   holder:SetPoint("BOTTOMRIGHT", tbl, "BOTTOMRIGHT", -1, 26)
@@ -323,6 +467,7 @@ function D:Build(parent)
   self.footer = W.Text(tbl, 10, C.muted)
   self.footer:SetPoint("BOTTOMLEFT", 12, 8)
   self.footer:SetPoint("RIGHT", -12, 0)
+  self.flagToggle = self:FlagToggle(tbl, self.footer)
 
   self:BuildResets(outer)
   outer.Refresh = function() D:Refresh() end
@@ -402,8 +547,11 @@ function D:Refresh()
   -- the category is the last filter: the others decide which categories are offered
   -- (and how many deals each has), so every one offered shows something
   local counts, passed = {}, 0
+  local hideFlagged = self:HideFlagged()
+  self.flagToggle:SetOn(hideFlagged)
   for _, d in ipairs(all) do
     local ok = self.kind == "All" or d.kind == self.kind
+    if ok and hideFlagged then ok = not (d.risks and d.risks[1]) end
     local floor = MIN_SOLD[self.minSold] or 0
     if ok and floor > 0 then ok = d.soldPerDay and d.soldPerDay >= floor end
     if ok and self.search ~= "" then ok = d.name:lower():find(self.search, 1, true) ~= nil end
@@ -423,7 +571,7 @@ function D:Refresh()
   W.SortRows(rows, st.sort, st.dir, SORT_GET[st.sort])
   self.rows = rows
   for k, col in pairs(MONEY) do col:Fit(rows, k) end
-  local fkey = self.kind .. self.margin .. self.minSold .. cat .. self.search .. st.sort .. st.dir
+  local fkey = self.kind .. self.margin .. self.minSold .. cat .. self.search .. st.sort .. st.dir .. tostring(hideFlagged)
   if fkey ~= self.lastFilter then self.list.offset = 0; self.lastFilter = fkey end
   self.list:SetCount(#rows)
 
@@ -449,7 +597,7 @@ function D:Refresh()
   else
     self.empty:Hide()
   end
-  self.footer:SetText(("%d deal%s  ·  |cff66c761+%s|r if you bought every unit  ·  profits are after the %s AH cut  ·  scanned %s  ·  click a row to find it on the AH, a header to sort")
+  self.footer:SetText(("%d deal%s  ·  |cff66c761+%s|r on the units counted  ·  after the %s AH cut  ·  scanned %s  ·  hover a header or a row for the math")
     :format(#rows, #rows == 1 and "" or "s", FI.Coins(total), FI:CutText(), FI.Ago(realm.lastScan)))
 end
 

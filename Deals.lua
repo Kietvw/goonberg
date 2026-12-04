@@ -5,7 +5,9 @@
 --   Vendor     - under what an NPC vendor pays for it; buy and vendor, no waiting
 --   Disenchant - gear under its estimated disenchant value
 -- A deal must leave a margin (5%+ by default) after the AH's 5% cut where you'd
--- resell on the AH. Total profit counts every unit under the deal price (from depth).
+-- resell on the AH. Total profit counts the units under the deal price (from depth).
+-- Flips and rare finds count only as many as the AH buys in SELL_DAYS at the item's est.
+-- sales a day (every unit when no sales have been measured yet: `noSales` says so).
 -- Disenchant deals are estimates, so they ask for more: a 10%+ margin, materials
 -- priced in the last day, and only as many units as the materials' market can take.
 ---@type string, GoonbergTerminal
@@ -19,6 +21,20 @@ local CUT = 0.05 -- the AH's cut: set for the market at the start of each search
 DL.DE_MIN_MARGIN = 0.10      -- disenchant deals: at least this margin, whatever the screen asks
 DL.DE_PRICE_AGE = 24 * 3600  -- materials priced in the last day only
 DL.DE_SELL_DAYS = 2          -- count only as many as the materials' AH sales cover in 2 days
+DL.SELL_DAYS = 3             -- flips and rare finds: count only what the AH buys in 3 days
+-- Risk flags on Deals and Resets rows (DL:Risks): every threshold is here
+DL.RISK = {
+  SLOW = 1,        -- est. sales a day under this: low volume
+  FEW_LISTED = 3,  -- fewer listed in all than this: one seller can set the price (the Overview's "thin")
+  FEW_DAYS = 6,    -- fewer separate days of prices than this: thin history (a rare find's "Rare?")
+  FALLING = -15,   -- its price changed this much (%) or worse in 7 days
+  SWING = 25,      -- its price moves this much (%) or more from one day to the next: volatile
+  SWING_DAYS = 4,  -- ...judged on at least this many days of prices
+  JUMP = 100,      -- its price rose this much (%) or more in 7 days: an unusual price
+  WINDOW = 14,     -- days looked at for swings and lone odd prices
+  ABOVE = 2,       -- its 14-day price is this many times its 60-day one, or more: an unusual price
+  STALE = 6 * 3600, -- a reset from a scan older than this (what History.Stats calls stale)
+}
 
 ---One deal: an item listed under what it's worth. Prices in copper.
 ---@class GT.Deal
@@ -48,11 +64,20 @@ DL.DE_SELL_DAYS = 2          -- count only as many as the materials' AH sales co
 ---@field confidence "Solid"|"Thin"|nil
 ---@field trendDown boolean? Rare: the whole item is falling
 ---@field under number?      Rare: percent under the usual price
----@field cap integer?       Disenchant: most units whose materials sell within DE_SELL_DAYS
+---@field cap integer?       most units counted: Disenchant, what its materials' sales cover in DE_SELL_DAYS; Flip and Rare, what the AH buys in SELL_DAYS
+---@field noSales boolean?   Flip and Rare: no sales measured yet, so nothing limits the units
+---@field basis "fair"|"recent"|"prev"|"suffix"|"usual"|nil Flip and Rare: the price the relist price starts from: its 14-day market value, its last 3 days' price (lower), the scan before this one (lower), a suffix's own 14-day price, a rare find's 60-day price
+---@field fair14 number?     Flip: its 14-day market value before anything lowered it
+---@field base number?       Flip and Rare: the price `basis` gives
+---@field prevT integer?     basis "prev": when that scan was
+---@field wall number?       Flip and Rare: the cheapest listing left after you buy, when the relist price goes just under it
+---@field histDays integer?  Flip: separate days of prices in the last 60
+---@field usual60 number?    Flip: its 60-day median price
 ---@field pace number?       Disenchant: items' worth of materials the AH takes a day (nil = unknown)
 ---@field slowest integer?   Disenchant: the material that sets that pace
 ---@field mats GT.DEMatSales[]? Disenchant: each material and how fast it sells
 ---@field sdEach number?     Disenchant: spread of one item's value after the cut (std. deviation)
+---@field risks GT.Risk[]?   Flip and Rare: its risk flags (DL:Risks), worst first
 ---@field cat string         its category for the Deals tab's filter (DL:Category)
 
 local MIN_PROFIT = 100 -- 1s: ignore crumbs
@@ -122,7 +147,7 @@ end
 
 -- Confidence from how many separate days back the "usual price"
 local function confidence(days)
-  if days >= 6 then return "Solid" end
+  if days >= DL.RISK.FEW_DAYS then return "Solid" end
   return "Thin"
 end
 
@@ -176,19 +201,34 @@ local function evaluate(id, it, now)
   local fair, lt, recent, recentDays = fairValue(id, it, now)
   -- never resell above what it went for in the last few days: a falling item is worth
   -- its recent price, not its 14-day one (rising items keep the lower 14-day value)
-  if fair and recent and recent < fair then fair = recent end
+  local fair14, basis, prevScanT = fair, "fair", nil
+  if fair and recent and recent < fair then fair = recent; basis = "recent" end
   -- nor above the scan before this one: an item sliding all day (43g this morning, 17g
   -- at the last scan, 8g now) is worth 17g at most, not its morning price
   local h = it.h
   for i = #h - 3, 1, -STRIDE_OF_HISTORY do
     if h[i] < it.seen and h[i + 1] > 0 then
-      if fair and now - h[i] <= 12 * 3600 and h[i + 1] < fair then fair = h[i + 1] end
+      if fair and now - h[i] <= 12 * 3600 and h[i + 1] < fair then
+        fair = h[i + 1]; basis = "prev"; prevScanT = h[i]
+      end
       break
     end
   end
   -- gear with random suffixes: its price mixes every suffix, so flips and rare finds
   -- are judged per suffix further down, each against that suffix's own price
   local variants = FI.Suffix:Variants(FI:Realm(), id)
+  -- Flips and rare finds: at most what the AH buys in SELL_DAYS at its est. sales a day
+  -- (at least 1). No limit while no sales have been measured: `unknown` says so.
+  local salesCap, salesKnown, salesAsked
+  local function sales()
+    if not salesAsked then
+      salesAsked = true
+      local spd = FI.History.Stats(it, now).soldPerDay
+      salesKnown = spd ~= nil
+      salesCap = spd and math.max(1, math.floor(spd * DL.SELL_DAYS + 1e-6)) or nil
+    end
+    return salesCap, not salesKnown
+  end
 
   -- Rare find?
   local rarePct, rareMin, rareDays = DL:RareSettings()
@@ -197,19 +237,26 @@ local function evaluate(id, it, now)
     and cheapest <= lt.historical * (1 - rarePct) and cheapest < lt.typicalLow
     -- seen on 2+ of the last 3 days, it's not rare right now: judged by that price
     and not (recent and (recentDays or 0) >= 2 and cheapest > recent * (1 - rarePct)) then
-    local relist = lt.historical
-    if recent and (recentDays or 0) >= 2 then relist = math.min(relist, recent) end
+    local relist, rbasis, wall = lt.historical, "usual", nil
+    if recent and (recentDays or 0) >= 2 and recent < relist then relist, rbasis = recent, "recent" end
+    local base = relist
     if qtyKnown then
       for i = 1, #levels, 2 do
-        if levels[i] >= lt.typicalLow then relist = math.min(relist, levels[i] - 1); break end
+        if levels[i] >= lt.typicalLow then
+          if levels[i] - 1 < relist then relist, wall = levels[i] - 1, levels[i] end
+          break
+        end
       end
     end
     local worth = relist * (1 - CUT)
     local cutoff = math.min(lt.typicalLow, cutoffFor(worth, DL.FLOOR))
-    local units, profit = judge(levels, worth, cutoff)
+    local cap, unknown = sales()
+    local units, profit = judge(levels, worth, cutoff, cap)
     if units > 0 and profit > 0 then
       best = {
         kind = "Rare", worth = worth, ref = lt.historical, units = units, profit = profit, relist = relist,
+        cap = cap, noSales = unknown or nil, listedAll = cap and judge(levels, worth, cutoff) or units,
+        basis = rbasis, base = base, wall = wall,
         typicalLow = lt.typicalLow, days = lt.days, confidence = confidence(lt.days),
         trendDown = lt.market and lt.market < lt.historical * 0.85 or false,
         under = (lt.historical - cheapest) / lt.historical * 100,
@@ -245,18 +292,23 @@ local function evaluate(id, it, now)
   if fair and not best and not variants and buyers then
     -- Realistic relist price: fair value, unless other sellers are already listed
     -- below it (after the cheap ones you'd buy out). Then you'd have to undercut them.
-    local relist = fair
+    local relist, wall = fair, nil
     if qtyKnown then
       local dealLine = fair * (1 - CUT) / (1 + DL.FLOOR)
       for i = 1, #levels, 2 do
         if levels[i] >= dealLine then
-          relist = math.min(fair, levels[i] - 1)
+          if levels[i] - 1 < fair then relist, wall = levels[i] - 1, levels[i] end
           break
         end
       end
     end
-    consider("Flip", relist * (1 - CUT), fair)                     -- relist: the AH takes its cut
-    if best and best.kind == "Flip" then best.relist = relist end
+    local cap, unknown = sales()
+    consider("Flip", relist * (1 - CUT), fair, cap)                -- relist: the AH takes its cut
+    if best and best.kind == "Flip" then
+      best.relist, best.noSales = relist, unknown or nil
+      best.basis, best.fair14, best.base, best.prevT, best.wall = basis, fair14, fair, prevScanT, wall
+      best.histDays, best.usual60 = lt and lt.days, lt and lt.historical
+    end
   end
   if variants then
     -- each suffix listed in this scan, against its own usual price (14-day median)
@@ -264,17 +316,23 @@ local function evaluate(id, it, now)
       local vl = v.d
       local vfair = vl and vl[1] and v.seen and now - v.seen <= DL.maxAge and FI.Suffix:Value(v, now)
       if vfair then
-        local relist = vfair
+        local relist, wall = vfair, nil
         local dealLine = vfair * (1 - CUT) / (1 + DL.FLOOR)
         for i = 1, #vl, 2 do
-          if vl[i] >= dealLine then relist = math.min(vfair, vl[i] - 1); break end
+          if vl[i] >= dealLine then
+            if vl[i] - 1 < vfair then relist, wall = vl[i] - 1, vl[i] end
+            break
+          end
         end
         local worth = relist * (1 - CUT)
         local cutoff = cutoffFor(worth, DL.FLOOR)
         if vl[1] < cutoff then
-          local units, profit = judge(vl, worth, cutoff)
+          -- (the sales are every suffix's together: one suffix sells no faster than that)
+          local cap, unknown = sales()
+          local units, profit = judge(vl, worth, cutoff, cap)
           if profit >= MIN_PROFIT and (not best or profit > best.profit) then
             best = { kind = "Flip", worth = worth, ref = vfair, units = units, profit = profit, relist = relist,
+              cap = cap, noSales = unknown or nil, basis = "suffix", base = vfair, wall = wall,
               suffix = suffix, suffixName = v.n, vPrice = vl[1], vLevels = vl, vSeen = v.seen }
           end
         end
@@ -326,7 +384,7 @@ end
 ---@return number? profit
 ---@return integer? listed
 function DL:At(d, minMargin)
-  if d.kind == "Rare" then return d.units, d.profit, d.units end -- judged by its own rule
+  if d.kind == "Rare" then return d.units, d.profit, d.listedAll or d.units end -- judged by its own rule
   if d.kind == "Disenchant" then minMargin = math.max(minMargin, DL.DE_MIN_MARGIN) end
   local cutoff = cutoffFor(d.worth, minMargin)
   if d.price >= cutoff then return nil end
@@ -412,6 +470,98 @@ function DL:CategoryOrder(key)
   return catOrder[key] or (tonumber(key) and 100 + tonumber(key)) or 999
 end
 
+-- ---------------------------------------------------------------------------
+-- Risk flags: cautions on a row, each with the numbers behind it. They're read from
+-- the item's own price history and sales, with the guards used everywhere else: a lone
+-- odd price is History.Spike, "few listed" is the Overview's thin market, "few days" is
+-- a rare find's "Rare?". A flag is a reason to look closer, never proof of anything.
+-- ---------------------------------------------------------------------------
+---@class GT.Risk
+---@field key "odd"|"falling"|"volatile"|"slow"|"new"|"stale"
+---@field label string
+---@field why string
+
+---@param it GT.Item
+---@param now integer
+---@param o { soldPerDay: number?, c7: number?, days: integer?, listed: integer?, rare: boolean?, fair14: number?, usual60: number?, scanned: integer? }
+---@return GT.Risk[]  worst first; empty when there's nothing to flag
+function DL:Risks(it, now, o)
+  local R, out = DL.RISK, {}
+  local function flag(key, label, why) out[#out + 1] = { key = key, label = label, why = why } end
+  local h = it and it.h or {}
+  local byDay, order, days60, nDays, spikes = {}, {}, {}, 0, 0
+  for i = 1, #h, STRIDE_OF_HISTORY do
+    local t, m = h[i], h[i + 1]
+    local age = now - t
+    if m > 0 and t ~= it.seen and age <= 60 * 86400 then
+      local spike = FI.History.Spike(h, i)
+      local day = math.floor(t / 86400)
+      if not spike and not days60[day] then days60[day] = true; nDays = nDays + 1 end
+      if age <= R.WINDOW * 86400 then
+        if spike then
+          spikes = spikes + 1
+        else
+          local e = byDay[day]
+          if not e then e = { sum = 0, n = 0 }; byDay[day] = e; order[#order + 1] = e end
+          e.sum, e.n = e.sum + m, e.n + 1
+        end
+      end
+    end
+  end
+  -- an unusual price: lone listings far off the scans around them, or a sudden jump
+  local odd = {}
+  if spikes > 0 then
+    odd[#odd + 1] = ("%d scan%s in the last %d days had a lone price 4x off the scans around it"):format(spikes, spikes == 1 and "" or "s", R.WINDOW)
+  end
+  if o.c7 and o.c7 >= R.JUMP then odd[#odd + 1] = ("its price is up %d%% in 7 days"):format(math.floor(o.c7 + 0.5)) end
+  if o.fair14 and o.usual60 and o.usual60 > 0 and o.fair14 >= o.usual60 * R.ABOVE then
+    odd[#odd + 1] = ("its 14-day price is %.1fx its 60-day one"):format(o.fair14 / o.usual60)
+  end
+  if odd[1] then
+    flag("odd", "Unusual price", table.concat(odd, ", and ") .. ". One or two listings can set a price like that: look at its chart before you buy.")
+  end
+  if o.c7 and o.c7 <= R.FALLING then
+    flag("falling", "Falling", ("its price fell %d%% in 7 days: this may be a falling price, not a bargain."):format(math.floor(-o.c7 + 0.5)))
+  end
+  -- volatile: how far its daily price typically moves from one day to the next
+  if #order >= R.SWING_DAYS then
+    local moves, lo, hi = {}, math.huge, 0
+    for i, e in ipairs(order) do
+      local v = e.sum / e.n
+      lo, hi = math.min(lo, v), math.max(hi, v)
+      if i > 1 then
+        local before = order[i - 1].sum / order[i - 1].n
+        moves[#moves + 1] = math.abs(v / before - 1) * 100
+      end
+    end
+    table.sort(moves)
+    local typical = moves[math.floor((#moves + 1) / 2)]
+    if typical >= R.SWING then
+      flag("volatile", "Volatile", ("its price moves about %d%% from one day to the next (%s to %s in the last %d days): the price you relist at may not hold."):format(
+        math.floor(typical + 0.5), FI.Coins(math.floor(lo + 0.5)), FI.Coins(math.floor(hi + 0.5)), R.WINDOW))
+    end
+  end
+  -- low volume (a rare find is seldom sold by nature: not flagged for it)
+  if not o.rare then
+    local slow = {}
+    local spd = o.soldPerDay
+    if spd and spd <= 0 then slow[#slow + 1] = "none seen selling in the last 7 days"
+    elseif spd and spd < R.SLOW then slow[#slow + 1] = ("it sells about %.1f a day"):format(spd) end
+    if o.listed and o.listed < R.FEW_LISTED then
+      slow[#slow + 1] = ("only %d listed in all, so one seller can set the price"):format(o.listed)
+    end
+    if slow[1] then flag("slow", "Low volume", table.concat(slow, ", and ") .. ". It may take a while to sell.") end
+  end
+  local days = o.days or nDays
+  if days < R.FEW_DAYS then
+    flag("new", "Thin history", ("only %d day%s of prices in the last 60: its usual price may be off."):format(days, days == 1 and "" or "s"))
+  end
+  if o.scanned and now - o.scanned > R.STALE then
+    flag("stale", "Old scan", ("these listings are from a scan %s: they may be gone or repriced. Scan again before you buy."):format(FI.Ago(o.scanned)))
+  end
+  return out
+end
+
 local function finish(d, now)
   d.cat = DL:Category(d.id)
   if d.kind == "Disenchant" then
@@ -426,6 +576,15 @@ local function finish(d, now)
   if it then
     d.c7 = FI.History.Stats(it, now).c7
     d.volTrend = FI.History.VolumeTrend(it, now)
+  end
+  if it and (d.kind == "Flip" or d.kind == "Rare") then
+    local listed
+    if d.qtyKnown then
+      listed = 0
+      for i = 2, #d.levels, 2 do listed = listed + d.levels[i] end
+    end
+    d.risks = DL:Risks(it, now, { soldPerDay = d.soldPerDay, c7 = d.c7, days = d.histDays or d.days, listed = listed, rare = d.kind == "Rare",
+      fair14 = d.fair14, usual60 = d.usual60 })
   end
   d.name, d.loading = FI:ItemName(d.id)
   if d.suffixName then d.name = d.suffixName end
