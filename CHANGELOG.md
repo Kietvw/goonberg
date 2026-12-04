@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Resize the casino:** drag the grip in its bottom-right corner to make the whole casino bigger or smaller (75% to 180%); double-click it for the normal size. Everything scales together, so nothing overlaps at any size.
+- **More fun when you win:** big wins, huge wins and jackpots get a banner and a burst of gold coins; so does a blackjack, and every Epic, Legendary and Foil goblin pull. "So close!" when the first two reels match. A line under the game tracks this sitting: chips up or down, your best win and your winning streak.
+- Tidier text: the goblin odds sit on two lines instead of wrapping one rarity onto its own.
 - **Goblin cases cost 2,000 chips** (were 5,000).
 
 ## 0.59.3 - Names without the realm

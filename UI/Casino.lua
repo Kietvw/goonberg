@@ -102,10 +102,16 @@ function UI:Build()
     local p, _, rp, x, y = s:GetPoint()
     FI.db.casinoPos = { p, rp, x, y }
   end)
+  -- Size: drag the corner grip to make the whole casino bigger or smaller. Everything
+  -- scales together (reels, cards, text), so nothing can overlap or spill at any size;
+  -- double-click the grip for the normal size. (Set before placing it: offsets are in
+  -- the window's own scale.)
+  f:SetScale(UI.ClampScale(FI.db.casinoScale or 1))
   local pos = FI.db.casinoPos
   if pos then f:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else f:SetPoint("CENTER", 0, 120) end
   f:Hide()
   self.frame = f
+  self:BuildGrip(f)
 
   local title = W.Text(f, 15, C.gold)
   title:SetPoint("TOPLEFT", 14, -12)
@@ -177,6 +183,10 @@ function UI:Build()
   local parts = {}
   for _, s in ipairs(CS.SYMBOLS) do parts[#parts + 1] = ("%s %dx"):format(s.name, s.three) end
   pays:SetText("Three of a kind: " .. table.concat(parts, " · ") .. "\nTwo Black Lotus 10x · one Black Lotus: bet back")
+  self.slotSession = W.Text(slots, 11, C.soft)
+  self.slotSession:SetPoint("BOTTOMLEFT", pays, "TOPLEFT", 0, 6)
+  self.slotSession:SetPoint("BOTTOMRIGHT", pays, "TOPRIGHT", 0, 6)
+  self.slotSession:SetJustifyH("CENTER")
 
   -- Blackjack
   local bj = CreateFrame("Frame", nil, f)
@@ -222,6 +232,9 @@ function UI:Build()
   row[1]:SetPoint("BOTTOMLEFT", 14, 14)
   for i = 2, #row do row[i]:SetPoint("LEFT", row[i - 1], "RIGHT", 8, 0) end
   self.bjBtns = { Deal = row[1], Hit = row[2], Stand = row[3], Double = row[4] }
+  self.bjSession = W.Text(bj, 11, C.soft)
+  self.bjSession:SetPoint("BOTTOMLEFT", row[1], "TOPLEFT", 0, 8)
+  self.bjSession:SetPoint("RIGHT", bj, "RIGHT", -14, 0)
 
   -- the public table
   local tv = CreateFrame("Frame", nil, self.bjFrame)
@@ -275,6 +288,177 @@ function UI:Build()
 end
 
 -- ---------------------------------------------------------------------------
+-- Resizing
+-- ---------------------------------------------------------------------------
+UI.MIN_SCALE, UI.MAX_SCALE = 0.75, 1.8
+function UI.ClampScale(s) return math.max(UI.MIN_SCALE, math.min(UI.MAX_SCALE, tonumber(s) or 1)) end
+
+-- set the scale keeping the window's top-left corner where it is on screen
+function UI:SetCasinoScale(s)
+  local f = self.frame
+  if not f then return end
+  s = UI.ClampScale(s)
+  local old = f:GetScale() or 1
+  local left, top = f:GetLeft(), f:GetTop()
+  f:SetScale(s)
+  if left and top then
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left * old / s, top * old / s)
+  end
+  FI.db.casinoScale = s
+  local p, _, rp, x, y = f:GetPoint()
+  FI.db.casinoPos = { p, rp, x, y }
+end
+
+function UI:BuildGrip(f)
+  local grip = CreateFrame("Button", nil, f)
+  grip:SetSize(16, 16)
+  grip:SetPoint("BOTTOMRIGHT", -3, 3)
+  grip:SetFrameLevel(f:GetFrameLevel() + 40)
+  grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+  grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+  grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+  local function cursor()
+    local x, y = GetCursorPosition()
+    local s = UIParent:GetEffectiveScale() or 1
+    return x / s, y / s
+  end
+  grip:SetScript("OnMouseDown", function(self)
+    local x = cursor()
+    self.from = { x = x, scale = f:GetScale() or 1, width = f:GetWidth() or WIDTH }
+  end)
+  grip:SetScript("OnMouseUp", function(self) self.from = nil end)
+  grip:SetScript("OnUpdate", function(self)
+    local from = self.from
+    if not from then return end
+    local x = cursor()
+    -- the window's right edge follows the mouse: width on screen = width x scale
+    local want = (from.width * from.scale + (x - from.x)) / from.width
+    if math.abs(want - (f:GetScale() or 1)) > 0.005 then UI:SetCasinoScale(want) end
+  end)
+  grip:SetScript("OnDoubleClick", function() UI:SetCasinoScale(1) end)
+  grip:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("Resize the casino", 1, 0.82, 0)
+    GameTooltip:AddLine("Drag to make it bigger or smaller. Double-click for the normal size. Drag the top to move it.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  grip:SetScript("OnLeave", GameTooltip_Hide)
+  self.grip = grip
+end
+
+-- ---------------------------------------------------------------------------
+-- Celebrations: a big word that pops and fades, and gold coins that burst out
+-- ---------------------------------------------------------------------------
+local fx
+local function fxFrame()
+  if fx then return fx end
+  local f = UI.frame
+  fx = CreateFrame("Frame", nil, f)
+  fx:SetAllPoints()
+  fx:SetFrameLevel(f:GetFrameLevel() + 60)
+  fx.pop = CreateFrame("Frame", nil, fx)
+  fx.pop:SetSize(f:GetWidth() or WIDTH, 64)
+  -- a dark band behind the word, so it reads over anything (and hides what's under it)
+  local band = W.Tex(fx.pop, { 0, 0, 0 }, 0.82, "BACKGROUND")
+  band:SetAllPoints()
+  local top = W.Tex(fx.pop, C.gold, 0.9, "BORDER")
+  top:SetPoint("TOPLEFT"); top:SetPoint("TOPRIGHT"); top:SetHeight(1)
+  local bottom = W.Tex(fx.pop, C.gold, 0.9, "BORDER")
+  bottom:SetPoint("BOTTOMLEFT"); bottom:SetPoint("BOTTOMRIGHT"); bottom:SetHeight(1)
+  fx.band, fx.top, fx.bottom = band, top, bottom
+  fx.text = W.Text(fx.pop, 26, C.gold, false, "OUTLINE")
+  fx.text:SetPoint("CENTER", 0, 7)
+  fx.text:SetJustifyH("CENTER")
+  fx.sub = W.Text(fx.pop, 13, C.text, false, "OUTLINE")
+  fx.sub:SetPoint("TOP", fx.text, "BOTTOM", 0, -2)
+  fx.sub:SetJustifyH("CENTER")
+  fx.pop:Hide()
+  fx.coins = {}
+  fx:SetScript("OnUpdate", function(_, e) UI:FxTick(e) end)
+  return fx
+end
+
+---A big word over the casino: text, colour, a smaller line under it, how long
+function UI:Celebrate(text, color, sub, secs)
+  if not self.frame then return end
+  local x = fxFrame()
+  color = color or C.gold
+  x.text:SetText(text)
+  x.text:SetTextColor(color[1], color[2], color[3])
+  x.top:SetColorTexture(color[1], color[2], color[3], 0.9)
+  x.bottom:SetColorTexture(color[1], color[2], color[3], 0.9)
+  x.sub:SetText(sub or "")
+  x.pop:ClearAllPoints()
+  x.pop:SetPoint("CENTER", self.frame, "CENTER", 0, 20)
+  x.pop:SetAlpha(1)
+  x.pop:SetScale(0.6)
+  x.pop:Show()
+  self.pop = { t = 0, secs = secs or 2.2 }
+end
+
+---Gold coins bursting from the middle of the casino (n of them)
+function UI:CoinBurst(n)
+  if not self.frame then return end
+  local x = fxFrame()
+  for i = 1, math.min(n or 12, 40) do
+    local c = x.coins[i]
+    if not c then
+      c = x:CreateTexture(nil, "OVERLAY")
+      c:SetTexture("Interface\\MoneyFrame\\UI-GoldIcon")
+      x.coins[i] = c
+    end
+    local size = math.random(10, 16)
+    c:SetSize(size, size)
+    c.x, c.y = (math.random() - 0.5) * 60, 10
+    c.vx, c.vy = (math.random() - 0.5) * 360, 160 + math.random() * 220
+    c.life, c.age = 1.2 + math.random() * 0.6, 0
+    c:SetAlpha(1)
+    c:Show()
+  end
+  self.coinsLive = true
+end
+
+function UI:FxTick(e)
+  local p = self.pop
+  if p then
+    p.t = p.t + e
+    local pop = fx.pop
+    -- grow past full size, settle, hold, fade
+    local s = p.t < 0.18 and (0.6 + p.t / 0.18 * 0.6) or p.t < 0.3 and (1.2 - (p.t - 0.18) / 0.12 * 0.2) or 1
+    pop:SetScale(s)
+    pop:ClearAllPoints()
+    pop:SetPoint("CENTER", self.frame, "CENTER", 0, 20 / s)
+    if p.t > p.secs - 0.5 then pop:SetAlpha(math.max(0, (p.secs - p.t) / 0.5)) end
+    if p.t >= p.secs then pop:Hide(); self.pop = nil end
+  end
+  if self.coinsLive then
+    local any = false
+    for _, c in ipairs(fx.coins) do
+      if c:IsShown() then
+        c.age = c.age + e
+        if c.age >= c.life then c:Hide() else
+          any = true
+          c.vy = c.vy - 700 * e
+          c.x, c.y = c.x + c.vx * e, c.y + c.vy * e
+          c:ClearAllPoints()
+          c:SetPoint("CENTER", self.frame, "CENTER", c.x, c.y)
+          if c.age > c.life - 0.4 then c:SetAlpha((c.life - c.age) / 0.4) end
+        end
+      end
+    end
+    self.coinsLive = any
+  end
+end
+
+-- what this sitting at the casino has done: spins, wins in a row, net chips, best win
+local function session()
+  UI.sess = UI.sess or { spins = 0, net = 0, best = 0, streak = 0 }
+  return UI.sess
+end
+UI.Session = session
+
+-- ---------------------------------------------------------------------------
 -- Playing
 -- ---------------------------------------------------------------------------
 function UI:Spin()
@@ -284,7 +468,7 @@ function UI:Spin()
     self.slotResult:SetText("|cffff6060Not enough chips for that bet.|r")
     return
   end
-  self.spinning = { reels = reels, back = back, why = why, t = 0, stopped = 0 }
+  self.spinning = { reels = reels, back = back, why = why, t = 0, stopped = 0, bet = self.bet }
   self.pendingWin = back > 0 and back or nil
   sound("UI_BONUS_LOOT_ROLL_START")
   self.spinning.loop = sound("UI_BONUS_LOOT_ROLL_LOOP")
@@ -317,13 +501,39 @@ function UI:Animate(elapsed)
     self.spinning = nil
     self.pendingWin = nil
     if s.back > 0 then self:ShowGain(s.back) end
+    local ss = session()
+    ss.spins = ss.spins + 1
+    ss.net = ss.net + s.back - (s.bet or self.bet)
+    local mult = s.back / (s.bet or self.bet)
+    if s.back > (s.bet or self.bet) then
+      ss.streak = ss.streak + 1
+      ss.best = math.max(ss.best, s.back - (s.bet or self.bet))
+    elseif s.back < (s.bet or self.bet) then
+      ss.streak = 0
+    end
     if s.back > 0 then
       local jackpot = s.reels[1] == 1 and s.reels[2] == 1 and s.reels[3] == 1
       self.slotResult:SetText(("|cff%s%s: +%s chips|r"):format(jackpot and FI.hex.gold:sub(3) or "66c761", jackpot and "JACKPOT! " .. s.why or s.why, FI.Number(s.back)))
-      winSound(s.back / self.bet, jackpot)
-      if jackpot then self:Flash(true) end
+      winSound(mult, jackpot)
+      if jackpot then
+        self:Flash(true)
+        self:Celebrate("JACKPOT!", C.gold, ("+%s chips"):format(FI.Number(s.back)), 3)
+        self:CoinBurst(40)
+      elseif mult >= 20 then
+        self:Celebrate("HUGE WIN!", { 1, 0.5, 0 }, ("+%s chips"):format(FI.Number(s.back)))
+        self:CoinBurst(26)
+      elseif mult >= 5 then
+        self:Celebrate("BIG WIN!", C.up, ("+%s chips"):format(FI.Number(s.back)), 1.8)
+        self:CoinBurst(14)
+      end
     else
-      self.slotResult:SetText("|cff9e998fNo luck. Spin again?|r")
+      -- two of a kind on the first reels, the third missed: so close
+      local r = s.reels
+      if r[1] == r[2] and r[3] ~= r[1] then
+        self.slotResult:SetText(("|cff9e998fSo close: two %s!|r"):format(CS.SYMBOLS[r[1]].name))
+      else
+        self.slotResult:SetText("|cff9e998fNo luck. Spin again?|r")
+      end
     end
     self:Refresh()
   end
@@ -336,10 +546,32 @@ function UI:Act(what)
   elseif what == "Stand" then CS:Stand()
   elseif what == "Double" then CS:Double() end
   local bj = CS:Table()
-  if bj.state == "done" and (bj.paid or 0) > bj.bet then
-    if bj.result == "Blackjack!" then sound("UI_EPICLOOT_TOAST") else sound("LOOT_WINDOW_COIN_SOUND") end
+  if bj.state == "done" and not bj.celebrated then
+    bj.celebrated = true
+    UI:HandOver(bj.result, (bj.paid or 0) - bj.bet)
   end
   self:Refresh()
+end
+
+-- a blackjack hand settled (solo or at the table): sounds, a word, coins, the streak
+function UI:HandOver(result, net)
+  local ss = session()
+  ss.net = ss.net + net
+  if net > 0 then
+    ss.streak = ss.streak + 1
+    ss.best = math.max(ss.best, net)
+  elseif net < 0 then
+    ss.streak = 0
+  end
+  if result == "Blackjack!" then
+    sound("UI_EPICLOOT_TOAST")
+    self:Celebrate("BLACKJACK!", C.gold, ("+%s chips"):format(FI.Number(net)))
+    self:CoinBurst(20)
+  elseif net > 0 then
+    sound("LOOT_WINDOW_COIN_SOUND")
+    self:Celebrate("YOU WIN", C.up, ("+%s chips"):format(FI.Number(net)), 1.4)
+    self:CoinBurst(8)
+  end
 end
 
 -- a win shows next to your balance for a few seconds
@@ -396,6 +628,16 @@ function UI:Refresh()
   self.tabBtns.Blackjack:SetEnabled(not self.spinning and not gobSpin)
   self.tabBtns.Goblins:SetEnabled(bj.state ~= "play" and not self.spinning)
   self.spinBtn:SetEnabled(not self.spinning and CS:Chips() >= self.bet)
+  local ss = session()
+  local line = ""
+  if ss.spins > 0 or ss.net ~= 0 then
+    local col = ss.net > 0 and FI.hex.up or ss.net < 0 and FI.hex.down or FI.hex.muted
+    line = ("This sitting: |c%s%s%s chips|r"):format(col, ss.net > 0 and "+" or ss.net < 0 and "-" or "", FI.Number(math.abs(ss.net)))
+    if ss.best > 0 then line = line .. ("  ·  best win +%s"):format(FI.Number(ss.best)) end
+    if ss.streak >= 2 then line = line .. ("  ·  |c%s%d wins in a row!|r"):format(FI.hex.gold, ss.streak) end
+  end
+  self.slotSession:SetText(line)
+  self.bjSession:SetText(line)
 
   -- the table
   local playing = bj.state == "play"
@@ -522,9 +764,7 @@ function UI:JoinTable()
   local me = UnitName and UnitName("player") or "You"
   self.table = FI.CasinoTable.New(me, send)
   self.table.onChange = function() UI:RefreshTable() end
-  self.table.onSettle = function(result, net)
-    if result == "Blackjack!" then sound("UI_EPICLOOT_TOAST") elseif net > 0 then sound("LOOT_WINDOW_COIN_SOUND") end
-  end
+  self.table.onSettle = function(result, net) UI:HandOver(result, net) end
   -- the channel takes a moment to join: say hello once it has
   Channel.WhenReady(function() if self.table then self.table:Open() end end)
 end
@@ -630,6 +870,8 @@ function UI:Hide()
   CS:Finish()
   if self.table then self:LeaveTable(); self.mode = "Solo" end
   self.byFlight = nil
+  self.sess = nil -- (a new sitting next time)
+  if self.pop and fx then fx.pop:Hide(); self.pop = nil end
   self.frame:Hide()
 end
 

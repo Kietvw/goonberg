@@ -178,7 +178,9 @@ function G:Build(parent)
   for _, r in ipairs(GB.RARITY) do
     parts[#parts + 1] = ("|cff%s%s|r %s%%"):format(hex(r.color), r.name, (tostring(r.odds / 10):gsub("%.0$", "")))
   end
-  odds:SetText(table.concat(parts, "  ·  ") .. ("\nA case costs %s Goon Chips: win them at the slots and the tables."):format(FI.Number(GB.CASE_PRICE)))
+  -- (two lines of odds, so no rarity wraps onto a line of its own)
+  odds:SetText(table.concat(parts, "  ·  ", 1, 3) .. "\n" .. table.concat(parts, "  ·  ", 4, #parts)
+    .. ("\nA case costs %s Goon Chips: win them at the slots and the tables."):format(FI.Number(GB.CASE_PRICE)))
 
   -- Collection
   local col = CreateFrame("Frame", nil, f)
@@ -392,6 +394,11 @@ function G:Animate(elapsed)
     if c.r >= 5 then sound("UI_LEGENDARY_LOOT_TOAST")
     elseif c.r >= 3 then sound("UI_EPICLOOT_TOAST")
     else sound("LOOT_WINDOW_COIN_SOUND") end
+    -- the good pulls get a moment
+    if c.r >= 3 then
+      CUI:Celebrate(r.name:upper() .. " PULL!", r.color, c.name, c.r >= 5 and 3 or 2)
+      if c.r >= 4 then CUI:CoinBurst(c.r >= 5 and 36 or 16) end
+    end
     self:Refresh()
   end
 end

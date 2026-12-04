@@ -184,7 +184,7 @@ function CS:Deal(bet)
   if bj.state == "play" then return false end
   if not take(bet) then return false end
   if #bj.shoe < 52 * CS.DECKS / 4 then bj.shoe = newShoe() end
-  bj.bet, bj.result, bj.paid = bet, nil, nil
+  bj.bet, bj.result, bj.paid, bj.celebrated = bet, nil, nil, nil
   bj.player = { draw(bj), draw(bj) }
   bj.dealer = { draw(bj), draw(bj) }
   bj.state = "play"
