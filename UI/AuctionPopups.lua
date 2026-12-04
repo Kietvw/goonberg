@@ -136,20 +136,14 @@ local function grabbed()
   return f
 end
 
+-- Alt + click is used for plenty else at the AH (Goonberg's quick buy, other addons'
+-- shortcuts), so a click never says anything: only a drag (the mouse held and moved
+-- a few pixels) moves a popup, and a drag that started on a button or on nothing does
+-- nothing, quietly.
 local moving
 local function startMove()
-  local f, why = grabbed()
-  if not f then
-    if why == "button" then
-      FI:Print("Grab the popup by its background, not a button, to move it (or use /goon buypopup move).")
-    elseif not P.toldNothing then
-      P.toldNothing = true
-      local focus = mouseFocus()
-      FI:Print("Found no popup to move there (under the cursor: %s).",
-        focus and (focus.GetDebugName and focus:GetDebugName() or tostring(focus)) or "nothing")
-    end
-    return
-  end
+  local f = grabbed()
+  if not f then return end
   local key = keyOf(f)
   if not key then return end
   if not f:IsMovable() then f:SetMovable(true) end
@@ -182,13 +176,30 @@ local function ahShowing()
   return FI.ahOpen or (ah and ah:IsShown())
 end
 local watch = CreateFrame("Frame")
-local wasDown = false
+local wasDown, pressAt = false, nil
+local DRAG = 6 -- pixels the mouse moves, held, before it's a drag and not a click
+local function cursor()
+  local x, y = GetCursorPosition()
+  return x or 0, y or 0
+end
 watch:SetScript("OnUpdate", function()
-  if not moving and not ahShowing() then wasDown, P.restored = false, false; return end
+  if not moving and not ahShowing() then wasDown, P.restored, pressAt = false, false, nil; return end
   if not P.restored then P.restored = true; P:Restore() end
   local down = IsMouseButtonDown("LeftButton")
-  if down and not wasDown and IsAltKeyDown() and not moving then startMove()
-  elseif not down and moving then stopMove() end
+  if down and not wasDown then
+    -- Alt held as the button went down: maybe a drag, maybe just a click
+    pressAt = (IsAltKeyDown() and not moving) and { cursor() } or nil
+  elseif down and pressAt then
+    local x, y = cursor()
+    local scale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
+    if math.abs(x - pressAt[1]) + math.abs(y - pressAt[2]) > DRAG * scale then
+      pressAt = nil
+      startMove()
+    end
+  elseif not down then
+    pressAt = nil
+    if moving then stopMove() end
+  end
   wasDown = down
 end)
 

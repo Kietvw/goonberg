@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Fixed: "Grab the popup by its background" spam in chat.** Every Alt + click at the Auction House (quick buy, other addons' shortcuts) was taken as a try at moving a popup. Now only an Alt + drag moves one, and a click never prints anything.
 - **Fixed: two characters with the same first name shared one P&L.** WoW Forever names have a surname ("Bob Smith", "Bob Jones"), but Goonberg kept your trades, net worth, bank, auctions, recipes and ledger partner under the first name alone, so the two got mixed together. Everything is now kept under the whole name. What was saved under your first name moves to the first of them to log in (what was already mixed can't be split back).
 - **Linking a ledger partner by first name** no longer guesses when two guildmates share it: it lists them and asks for the whole name. Typing your own name is caught too.
 - **Leaderboard:** you're matched by your whole name, so you can't show up twice.
