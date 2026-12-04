@@ -1,6 +1,6 @@
 # Goonberg Terminal
 
-## Unreleased
+## 0.60.0 - Honest bag value, a bigger casino
 
 - **Net Worth > Holdings: hover an item** to see what it adds to your net worth (how many x the price, less the cut), and when that's its usual price rather than today's odd listing.
 - **Fixed: bags (and bank, mail and unrealized gains) worth far more than they are.** Net Worth and the bag total priced each item at its market price right now, and on a thin market that can be one listing at many times what the item ever sells for: one player's bags showed 335g. Items you own are now valued at no more than their usual price (the median of their last 3 days' averages, troll prices left out); a price that just dropped still counts at once.
