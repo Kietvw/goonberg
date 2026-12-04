@@ -37,6 +37,7 @@ FI.TOOLTIP_LINES = {
   { key = "vendorEach", label = "Vendor (ea)", hint = "What a vendor pays for one (shown on stacks)" },
   { key = "market", label = "Market", hint = "The AH market price of the whole stack" },
   { key = "marketEach", label = "Market (ea)", hint = "The AH market price of one (shown on stacks)" },
+  { key = "usual", label = "Worth", hint = "What it's usually worth (its last 3 days), shown when the market price right now is far above that: one odd listing can't make it look valuable. Net Worth counts this." },
   { key = "tsm", label = "TSM", hint = "TradeSkillMaster's price for the whole stack, when TSM is installed (/goon tsm picks which)" },
   { key = "de", label = "Disenchant", hint = "What its disenchant materials are worth" },
   { key = "cap", label = "Buy cap", hint = "Your quick-buy cap for the item, if you set one" },
@@ -97,6 +98,14 @@ local function addLines(tooltip, itemID, link)
   if stack and vendor then add("vendorEach", "Vendor (ea)", "vendor", vendor, nil, true) end
   add("market", marketLabel, "market", market)
   if stack and market then add("marketEach", "Market (ea)", "market", market, nil, true) end
+  -- the market right now far above what it usually goes for (one odd listing on a thin
+  -- market): what it's really worth, the value Net Worth and the bag total use
+  if market and not variant then
+    local usual = FI:ValuePrice(itemID, realm)
+    if usual and usual < market * 0.67 then
+      add("usual", "Worth |cff9e998f(usual price)|r", "market", usual)
+    end
+  end
   if tsm then
     local src = FI.TSM:Source()
     add("tsm", src == FI.TSM.DEFAULT_SOURCE and "TSM market" or ("TSM |cff9e998f" .. src .. "|r"), "tsm", tsm)

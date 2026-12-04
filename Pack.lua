@@ -322,6 +322,25 @@ function FI:Price(itemID, realm)
   return own and own.mkt
 end
 
+---What one is worth when you own it (Net Worth: bags, bank, mail, auctions up). The
+---market price is the cheapest listings right now, and on a thin market that can be a
+---single listing at ten times what it ever sells for: one such item made a bag "worth"
+---hundreds of gold. So it's never above the item's usual price: the median of its last
+---3 days (daily averages, troll prices left out), or its 14-day value when there's no
+---recent one. A price that has just dropped is used as it is.
+---@return number?
+function FI:ValuePrice(itemID, realm)
+  realm = realm or self:Realm()
+  local now = self:Price(itemID, realm)
+  if not now or now <= 0 then return nil end
+  local it = self:Item(itemID, realm)
+  if not it then return now end
+  local t = time()
+  local usual = FI.History.RecentValue(it, t, 3) or FI.History.FairValue(it, t)
+  if usual and usual > 0 and usual < now then return usual end
+  return now
+end
+
 ---Is the item's price one from the pack? (Then `imported` says when it's from.)
 ---@param it GT.Item?
 function P.Is(it) return it ~= nil and it.packT ~= nil end

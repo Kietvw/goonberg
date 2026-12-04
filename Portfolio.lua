@@ -73,7 +73,7 @@ end
 -- nil when it has no price there.
 local function worth(id, n, which)
   if not id then return nil end
-  local price = FI:Price(id, FI:Market(which))
+  local price = FI:ValuePrice(id, FI:Market(which))
   if not price or price <= 0 then return nil end
   return price * n * (1 - FI:CutRate(which))
 end

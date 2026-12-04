@@ -971,7 +971,8 @@ function L:PriceByName(name, own)
     local it = id and realm.items[id]
     return it and it.mkt, id or nil
   end
-  return id and FI:Price(id, realm) or nil, id or nil
+  -- (what it's worth held: never above its usual price, see FI:ValuePrice)
+  return id and FI:ValuePrice(id, realm) or nil, id or nil
 end
 
 -- names learned later go straight in (FI:ItemName); a new scan can price a miss
@@ -1142,7 +1143,7 @@ function L:BankValue(who)
   local realm = FI:Realm()
   local total, list, unpriced = 0, {}, 0
   for id, n in pairs(b.items or {}) do
-    local price = FI:Price(id, realm)
+    local price = FI:ValuePrice(id, realm)
     if price and price > 0 then
       local v = price * n
       total = total + v
@@ -1175,7 +1176,7 @@ function L:BagValue()
     for slot = 1, C_Container.GetContainerNumSlots(bag) do
       local info = C_Container.GetContainerItemInfo(bag, slot)
       if info and info.itemID and not info.isBound then
-        total = total + (FI:Price(info.itemID, realm) or 0) * (info.stackCount or 1)
+        total = total + (FI:ValuePrice(info.itemID, realm) or 0) * (info.stackCount or 1)
       end
     end
   end

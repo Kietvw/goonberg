@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fixed: bags (and bank, mail and unrealized gains) worth far more than they are.** Net Worth and the bag total priced each item at its market price right now, and on a thin market that can be one listing at many times what the item ever sells for: one player's bags showed 335g. Items you own are now valued at no more than their usual price (the median of their last 3 days' averages, troll prices left out); a price that just dropped still counts at once.
+- **Tooltips show what it's worth** when the market price right now is far above its usual price: a "Worth (usual price)" line under Market. It's the value Net Worth uses (Options can turn it off).
 - **Resize the casino:** drag the grip in its bottom-right corner to make the whole casino bigger or smaller (75% to 180%); double-click it for the normal size. Everything scales together, so nothing overlaps at any size.
 - **More fun when you win:** big wins, huge wins and jackpots get a banner and a burst of gold coins; so does a blackjack, and every Epic, Legendary and Foil goblin pull. "So close!" when the first two reels match. A line under the game tracks this sitting: chips up or down, your best win and your winning streak.
 - Tidier text: the goblin odds sit on two lines instead of wrapping one rarity onto its own.
