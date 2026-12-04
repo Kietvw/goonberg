@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Heat map on the Overview** (Table | Heat map, above the search box): the market as tiles grouped by category, sized by the gold each item traded in the last 7 days and coloured by its move over the time frame you pick (green up, red down; the scale is at the bottom right). Hover a tile for the numbers, click it for the chart. Built to be hard to fool: sizes count est. sold (fake volume left out) at the usual price, never a troll price up right now; a move is the median of the latest scans against the median of the scans at the start of the time frame, counting only scans with 5+ listed and leaving spikes out. Too thin or a spike to trust: grey.
 - **New Arbitrage tab** (under Opportunities): items cheaper in one auction house than they sell for in the other, your faction's or the neutral one (Booty Bay, Gadgetzan, Everlook), both ways. Each route shows:
   - **Nominal** spread: what it sells for there minus what it costs here
   - **Actual** spread: the same after that AH's cut (5% or 15%) and the deposit

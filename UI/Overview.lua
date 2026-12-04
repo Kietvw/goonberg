@@ -2,7 +2,7 @@
 ---@type string, GoonbergTerminal
 local _, FI = ...
 ---@class GT.OverviewTab
-local O = { cat = "All", move = "All", tf = "24h", sort = "sold", dir = -1, search = "", minP = nil, maxP = nil }
+local O = { cat = "All", move = "All", tf = "24h", sort = "sold", dir = -1, search = "", minP = nil, maxP = nil, mode = "Table" }
 -- Timeframes: which change and sales figures each one uses
 local TF = {
   ["15m"] = { chg = "c15", sold = "sold15", win = 900, label = "15m", long = "past 15 minutes" },
@@ -16,6 +16,7 @@ local TF_ENTRIES = {
   { "15 min", "15m" }, { "1 hour", "1h" }, { "6 hours", "6h" }, { "12 hours", "12h" }, { "24 hours", "24h" }, { "7 days", "7d" },
 }
 FI.OverviewTab = O
+O.TF = TF
 local W = FI.Widgets
 local C = FI.colors
 local H
@@ -224,6 +225,12 @@ function O:Build(parent)
   minBox:SetPoint("RIGHT", to, "LEFT", -6, 0)
   above(minBox, "Price")
 
+  -- Table | Heat map (UI/Heatmap.lua)
+  -- (small, above the search box: the filter row has no room to spare at the narrowest)
+  local modes = W.Choice(tab, { "Table", "Heat map" }, "seg", function(v) O.mode = v; O:Refresh() end, 18)
+  modes:SetPoint("BOTTOMLEFT", tab, "TOPLEFT", 16, ROW_Y + 4)
+  modes:Select(self.mode)
+  self.modeChoice = modes
   local search = W.EditBox(tab, 240, "Search items")
   search:SetPoint("TOPLEFT", 16, ROW_Y)
   search:SetPoint("RIGHT", minBox, "LEFT", -20, 0)
@@ -286,6 +293,14 @@ function O:Build(parent)
   note:SetPoint("BOTTOMRIGHT", -14, 8)
   note:SetJustifyH("RIGHT")
   note:SetText("Grey % = only 1-2 listed (could be one seller)   ·   Est. sold = units gone between scans")
+
+  -- the heat map takes the table's place
+  local heat = W.Box(tab, C.panel, C.border)
+  heat:SetPoint("TOPLEFT", 16, ROW_Y - 36)
+  heat:SetPoint("BOTTOMRIGHT", -16, 16)
+  heat:Hide()
+  self.tbl, self.heat = tbl, heat
+  FI.Heatmap:Build(heat)
 
   tab.Refresh = function() O:Refresh() end
   return tab
@@ -411,6 +426,11 @@ function O:Refresh()
     if dir < 0 then return va > vb else return va < vb end
   end)
   self.rows = rows
+  local heat = self.mode == "Heat map"
+  self.modeChoice:Select(self.mode)
+  self.tbl:SetShown(not heat)
+  self.heat:SetShown(heat)
+  if heat then FI.Heatmap:Show(rows, key, self.tf) end
   PRICE:Fit(rows, "price")
   local filterKey = table.concat({ self.cat, self.move, self.tf, self.sort, self.dir, self.search,
     self.minP or "", self.maxP or "" }, "|")
