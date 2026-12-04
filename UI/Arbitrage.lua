@@ -167,7 +167,9 @@ local function updateRow(r, i)
   r.icon:SetTexture(FI:ItemIcon(x.id))
   r.name:SetText(x.name)
   r.name:SetTextColor(FI:ItemQualityColor(x.id))
-  r.route:SetText(x.cross and ("%s > Neutral > %s"):format(short(x.from), short(x.to)) or ("%s  >  %s"):format(short(x.from), short(x.to)))
+  -- (across factions in gold, like its Capital: the hover has the handoff)
+  r.route:SetText(("%s  >  %s"):format(short(x.from), short(x.to)))
+  setColor(r.route, x.cross and C.gold or C.muted)
   r.cells.buy:SetMoney(x.buy)
   setColor(r.cells.buy, C.text)
   r.cells.sell:SetMoney(x.sell)
@@ -277,7 +279,7 @@ function D:Refresh()
     self.arbEmpty:Hide()
   end
   local home = FI:Market("home")
-  self.arbFooter:SetText(("%d route%s  ·  %s scanned %s, Neutral AH %s  ·  cuts: %s %s, Neutral %s (across factions: on the handoff)  ·  Net: what the other AH buys in %d days"):format(
+  self.arbFooter:SetText(("%d route%s  ·  %s scanned %s, Neutral AH %s  ·  cuts: %s %s, Neutral %s  ·  Net: what the other AH buys in %d days"):format(
     #rows, #rows == 1 and "" or "s", FI:MarketName("home"), (home.lastScan or 0) > 0 and FI.Ago(home.lastScan) or "never",
     (neutral.lastScan or 0) > 0 and FI.Ago(neutral.lastScan) or "never",
     short("home"), FI:CutText("home"), FI:CutText("neutral"), FI.Arbitrage.HORIZON))
