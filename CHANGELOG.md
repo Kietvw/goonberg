@@ -1,6 +1,6 @@
 # Goonberg Terminal
 
-## Unreleased
+## 0.61.0 - Arbitrage, heat map, income
 
 - **Sold by trade.** Items you hand over in the trade window for gold now count as a sale in the P&L (no AH cut), instead of vanishing from your bags and being written off as a loss. It counts when you give items and get gold and no items back (a swap isn't a sale; trades with your ledger partner aren't either). Several items for one sum are split by what each is usually worth, never by a troll price up right now; a price over 3x or under a third of its usual one is still counted but marked. Shows in P&L > Positions as "Sold by trade" (to whom, at what), in the Ledger as "Traded", and in chat. Trades never touch market prices.
 - **Income: your gold, your trades and the players you deal with** (new tab under Portfolio, `/goon income`). Kept per character, on your computer only; nothing is sent to anyone.
