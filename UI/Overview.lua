@@ -366,8 +366,25 @@ function O:Refresh()
   setCard(self.cards[3], FI.Number(data.listed), nil, nil, ("%s items tracked"):format(FI.Number(#data.rows)))
 
   local key = tf.chg
-  local up, down
-  for _, s in ipairs(data.rows) do
+  -- the filtered, sorted rows and the top movers only change with the data or the
+  -- filters: worked out again only then (sorting thousands of rows took ~10 ms)
+  local hiddenSig = {}
+  for c in pairs(hidden) do hiddenSig[#hiddenSig + 1] = c end
+  table.sort(hiddenSig)
+  local memo = table.concat({ tostring(data), self.cat, self.move, self.tf, self.sort, self.dir, self.search,
+    self.minP or "", self.maxP or "", table.concat(hiddenSig, ",") }, "|")
+  local same = self.memo == memo
+  self.memo = memo
+  -- (the top movers depend only on the data, the time frame and what's hidden; the
+  -- filtered rows not on the sort: each is kept on its own, so changing the sort or the
+  -- time frame redoes only what it must)
+  local hiddenKey = table.concat(hiddenSig, ",")
+  local cardsKey = tostring(data) .. "|" .. self.tf .. "|" .. hiddenKey
+  local cardsSame = self.cardsMemo == cardsKey
+  self.cardsMemo = cardsKey
+  local up, down = self.up, self.down
+  if not cardsSame then up, down = nil, nil end
+  for _, s in ipairs(cardsSame and {} or data.rows) do
     -- ignore thin markets so one odd listing can't top the list
     -- top gainer/loser: on the AH now with a real market (5+ listed), not one seller
     if s[key] and s.onAH and s.qty >= 5 and not hidden[s.cat] then
@@ -375,6 +392,7 @@ function O:Refresh()
       if not down or s[key] < down[key] then down = s end
     end
   end
+  self.up, self.down = up, down
   setCard(self.cards[4], up and FI:ItemName(up.id) or "-", nil, nil, up and FI.Percent(up[key]) or "")
   setCard(self.cards[5], down and FI:ItemName(down.id) or "-", nil, nil, down and FI.Percent(down[key]) or "")
   self.cards[4].value:SetFont(W.FONT, W.Size(14), ""); self.cards[5].value:SetFont(W.FONT, W.Size(14), "")
@@ -382,8 +400,12 @@ function O:Refresh()
   self.cards[5].sub:SetTextColor(C.down[1], C.down[2], C.down[3])
 
   -- Rows
+  local filterKey2 = table.concat({ tostring(data), self.cat, self.move, self.move ~= "All" and self.tf or "", self.search,
+    self.minP or "", self.maxP or "", hiddenKey }, "|")
+  local filterSame = not same and self.filterMemo == filterKey2 and self.filtered
   local rows = {}
-  for _, s in ipairs(data.rows) do
+  if filterSame then for i, r in ipairs(self.filtered) do rows[i] = r end end
+  for _, s in ipairs((same or filterSame) and {} or data.rows) do
     -- picking a category by name shows it even if it's also hidden
     local ok = (self.cat == "All" and not hidden[s.cat]) or s.cat == self.cat
     if ok and (self.minP or self.maxP) then
@@ -404,6 +426,12 @@ function O:Refresh()
     end
     if ok then rows[#rows + 1] = s end
   end
+  if not same and not filterSame then
+    self.filterMemo = filterKey2
+    local copy = {}
+    for i, r in ipairs(rows) do copy[i] = r end
+    self.filtered = copy
+  end
   local sk, dir = self.sort, self.dir
   local function val(s)
     if sk == "price" then return s.price
@@ -414,24 +442,38 @@ function O:Refresh()
     else return s[tf.sold] end
   end
   -- work out each row's sort value once, not on every comparison
-  for i = 1, #rows do local r = rows[i]; r._sv = val(r) or false end
-  table.sort(rows, function(a, b)
-    local va, vb = a._sv, b._sv
-    if va == false then va = nil end
-    if vb == false then vb = nil end
-    if va == nil and vb == nil then return a.name < b.name end
-    if va == nil then return false end -- missing values always last
-    if vb == nil then return true end
-    if va == vb then return a.name < b.name end
-    if dir < 0 then return va > vb else return va < vb end
-  end)
+  if same then rows = self.rows end
+  -- (one number per row, missing values as the far end so they always sort last, and
+  -- the sign flipped for "biggest first": the comparison is then a single test)
+  -- Plain numbers sort many times faster than rows with a comparison function (7,000+
+  -- rows took ~10 ms): each row's key is its value and its item number together, so equal
+  -- values come in item order; rows with no value go last.
+  if not same then
+    local keys, byKey, missing = {}, {}, {}
+    for i = 1, #rows do
+      local r = rows[i]
+      local v = val(r)
+      if v == nil or v ~= v then
+        missing[#missing + 1] = r
+      else
+        local k = (dir < 0 and -v or v) * 1000000 + (r.id % 1000000)
+        if byKey[k] then k = k + 0.5 end -- (values a millionth apart: kept apart)
+        keys[#keys + 1] = k
+        byKey[k] = r
+      end
+    end
+    table.sort(keys)
+    table.sort(missing, function(a, b) return a.id < b.id end)
+    for i = 1, #keys do rows[i] = byKey[keys[i]] end
+    for i = 1, #missing do rows[#keys + i] = missing[i] end
+  end
   self.rows = rows
   local heat = self.mode == "Heat map"
   self.modeChoice:Select(self.mode)
   self.tbl:SetShown(not heat)
   self.heat:SetShown(heat)
   if heat then FI.Heatmap:Show(rows, key, self.tf) end
-  PRICE:Fit(rows, "price")
+  if not same then PRICE:Fit(rows, "price") end
   local filterKey = table.concat({ self.cat, self.move, self.tf, self.sort, self.dir, self.search,
     self.minP or "", self.maxP or "" }, "|")
   if self.lastFilter ~= filterKey then
@@ -462,6 +504,27 @@ function O:SetBuilding(on)
   end
   self.busy:SetShown(on)
 end
+
+-- The Overview's rows are made ready in the background soon after login (a few ms a
+-- frame), so opening the window shows them at once instead of starting the work then.
+FI:On("PLAYER_LOGIN", function()
+  C_Timer.After(8, function()
+    if FI.db and FI.History.OverviewAsync then FI.History.OverviewAsync(FI:Realm(), time()) end
+  end)
+end)
+
+-- ...and once they're ready, sorted (the default order) out of sight too, so the
+-- window's first open has nothing left to work out
+local warmed
+FI:On("FI_OVERVIEW_READY", function()
+  if warmed or O.frame then return end
+  warmed = true
+  C_Timer.After(1, function()
+    if O.frame or (InCombatLockdown and InCombatLockdown()) then return end
+    local tab = FI.UI:Tab("overview")
+    if tab then O:Refresh() end
+  end)
+end)
 
 FI:On("FI_OVERVIEW_READY", function()
   O:SetBuilding(false)

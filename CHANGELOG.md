@@ -1,5 +1,14 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Faster everywhere: the window and every tab open without a hitch.** Measured on a real save (7,500 items, 2,200 trades), every tab and view, opened and re-opened, sorted and filtered:
+  - **Tabs are built the first time you open them,** and the slower ones (Net Worth, P&L, Crafting, Loot, Lab, Ledger, Deals) are made ready out of sight after login, one a second, never in combat. The Overview's rows are ready and sorted before you first open the window. Opening the window: ~1 ms (was ~30 ms, plus a 35-45 ms hitch).
+  - **The P&L is worked out once, not on every look:** P&L, Positions, the Leaderboard and Net Worth reuse it until your trades or prices change, and it's worked out again out of sight a few seconds after they do. Net Worth: ~1 ms (was ~40 ms and 5 MB of garbage each time); the Leaderboard: <1 ms (was ~27 ms).
+  - **Sorting long tables is several times faster** (plain numbers sorted without a comparison function), and the Overview and Ledger keep their filtered and sorted rows until something changes. Changing a sort or time frame on the Overview: ~8 ms (was ~17).
+  - **Fewer throwaway tables:** a value's 3-day price, the Lab's history coverage and money columns' widths are worked out once instead of over and over.
+  - **The neutral AH's and the other faction's Goonberg Data load a little after login** instead of on the first click that needs them.
+
 ## 0.61.1 - Honest sales counts
 
 - **Fixed: listings that expired were counted as sold.** At the end of a full scan Goonberg cleared its count of auctions about to run out just before saving it, so listings that simply expired before the next scan were taken for sales. Est. sold (and everything built on it: Deals' sell-through, Resets, the heat map's sizes, Arbitrage's pace) counted them. Now they're left out, as intended.

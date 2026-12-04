@@ -381,34 +381,35 @@ function UI:Build()
   dot:SetPoint("RIGHT", status, "LEFT", -6, 0)
   self.statusDot = dot
 
-  self.tabs.overview = FI.OverviewTab:Build(body)
-  self.tabs.chart = FI.ChartTab:Build(body)
-  self.tabs.deals = FI.DealsTab:Build(body)
-  self.tabs.arbitrage = FI.ArbitrageTab:Build(body)
-  self.tabs.lab = FI.LabTab:Build(body)
-  self.tabs.loot = FI.LootTab:Build(body)
-  self.tabs.pnl = FI.PnLTab:Build(body)
-  self.tabs.craft = FI.CraftTab:Build(body)
-  self.tabs.auctions = FI.AuctionsTab:Build(body)
-  self.tabs.worth = FI.PortfolioTab:Build(body)
-  -- The newest tab is built on its own: if it fails, the error is reported and the
-  -- other tabs still work (an empty Ledger tab instead of a broken window).
-  local built, ledger = pcall(function() return FI.LedgerTab:Build(body) end)
-  if not built then
-    geterrorhandler()(ledger)
-    if FI.LedgerTab and FI.LedgerTab.frame then FI.LedgerTab.frame:Hide() end
-    ledger = CreateFrame("Frame", nil, body)
-    ledger:SetAllPoints()
+  -- Each tab is built the first time it's opened (building all twelve when the window
+  -- first opened was a noticeable hitch). The newest tabs are built inside a pcall:
+  -- if one fails, the error is reported and the rest still work.
+  self.body = body
+  local function safe(tab)
+    return function(parent)
+      local ok, frame = pcall(function() return tab:Build(parent) end)
+      if ok then return frame end
+      geterrorhandler()(frame)
+      if tab.frame then tab.frame:Hide() end
+      frame = CreateFrame("Frame", nil, parent)
+      frame:SetAllPoints()
+      return frame
+    end
   end
-  self.tabs.ledger = ledger
-  local builtIncome, income = pcall(function() return FI.IncomeTab:Build(body) end)
-  if not builtIncome then
-    geterrorhandler()(income)
-    if FI.IncomeTab and FI.IncomeTab.frame then FI.IncomeTab.frame:Hide() end
-    income = CreateFrame("Frame", nil, body)
-    income:SetAllPoints()
-  end
-  self.tabs.income = income
+  self.makers = {
+    overview = function(p) return FI.OverviewTab:Build(p) end,
+    chart = function(p) return FI.ChartTab:Build(p) end,
+    deals = function(p) return FI.DealsTab:Build(p) end,
+    arbitrage = function(p) return FI.ArbitrageTab:Build(p) end,
+    lab = function(p) return FI.LabTab:Build(p) end,
+    loot = function(p) return FI.LootTab:Build(p) end,
+    pnl = function(p) return FI.PnLTab:Build(p) end,
+    craft = function(p) return FI.CraftTab:Build(p) end,
+    auctions = function(p) return FI.AuctionsTab:Build(p) end,
+    worth = function(p) return FI.PortfolioTab:Build(p) end,
+    ledger = safe(FI.LedgerTab),
+    income = safe(FI.IncomeTab),
+  }
 
   -- The game's open and close sounds. f.quiet skips them when the window opens and
   -- closes along with the Auction House, which plays its own.
@@ -537,6 +538,7 @@ function UI:Show(tab, noOpen)
   self:Build()
   tab = tab or self.current or "overview"
   self.current = tab
+  if not self:Tab(tab) then tab = "overview"; self:Tab(tab); self.current = tab end
   for name, t in pairs(self.tabs) do t:SetShown(name == tab) end
   self.sidebar:Select(tab)
   if not noOpen then self.frame:Show() end
@@ -548,8 +550,43 @@ function UI:Toggle()
   if self.frame:IsShown() then self.frame:Hide() else self:Show() end
 end
 
+---A tab's frame, built the first time it's asked for
+function UI:Tab(name)
+  self:Build()
+  local t = self.tabs[name]
+  if not t and self.makers and self.makers[name] then
+    t = self.makers[name](self.body)
+    t:Hide()
+    self.tabs[name] = t
+  end
+  return t
+end
+
+-- The tabs that take the most working out are made ready out of sight after login, one
+-- a second (never in combat, never while the window is open): the first click on any of
+-- them then shows it at once.
+UI.WARM = { "worth", "pnl", "craft", "loot", "lab", "ledger", "deals" }
+FI:On("PLAYER_LOGIN", function()
+  local i = 0
+  local function nextTab()
+    i = i + 1
+    local name = UI.WARM[i]
+    if not name then return end
+    if (InCombatLockdown and InCombatLockdown()) or (UI.frame and UI.frame:IsShown()) then
+      C_Timer.After(5, nextTab) -- (later, then)
+      i = i - 1
+      return
+    end
+    local ok, t = pcall(UI.Tab, UI, name)
+    if ok and t and t.Refresh then pcall(t.Refresh, t) end
+    C_Timer.After(1, nextTab)
+  end
+  C_Timer.After(30, nextTab)
+end)
+
 function UI:ShowItem(itemID)
   self:Build()
+  self:Tab("chart")
   if itemID then FI.ChartTab:SetItem(itemID) end
   self:Show("chart")
 end

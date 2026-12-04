@@ -727,7 +727,33 @@ FI:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(15, reconcileSoon) end)
 -- first, and its profit is what you got (after the AH cut) minus what those units
 -- cost. Units you never bought on the AH (farmed, crafted, looted) aren't counted,
 -- and neither are purchases you haven't sold yet ("holding").
+-- Worked out again only when something it depends on changes: the trades, prices (a
+-- scan, a guildmate's, Goonberg Data), the market on screen or the own-materials setting.
+-- Callers only read the result.
+local summaryCache, summaryVersion = {}, 0
+local positionsCache
+local warmPnL -- (below)
+local function summaryChanged()
+  summaryVersion = summaryVersion + 1; summaryCache = {}; positionsCache = {}
+  -- worked out again out of sight a few seconds later, so P&L and Net Worth open at once
+  if warmPnL and FI.Debounce then FI:Debounce("warmPnL", 5, warmPnL) end
+end
+for _, ev in ipairs({ "FI_LEDGER_CHANGED", "FI_SCAN_DONE", "FI_DATA_MERGED", "FI_MARKET_CHANGED", "FI_PARTNER_CHANGED" }) do
+  FI:On(ev, summaryChanged)
+end
 function L:Summary(since, who)
+  local d = self:Data(who)
+  local last = d.entries[#d.entries]
+  local key = table.concat({ tostring(d), since or 0, #d.entries, last and last.t or 0, last and (last.k or "") or "",
+    tostring(FI.settings and FI.settings.ownMats), summaryVersion }, "|")
+  local hit = summaryCache[key]
+  if hit then return hit end
+  local s = self:SummaryNow(since, who)
+  summaryCache[key] = s
+  return s
+end
+
+function L:SummaryNow(since, who)
   local d = self:Data(who)
   local s = { income = 0, fees = 0, spent = 0, sales = 0, buys = 0, items = {},
     farmed = 0, farmedSales = 0, holding = 0, holdingUnits = 0, flipOf = {} }
@@ -739,10 +765,23 @@ function L:Summary(since, who)
     if e.i then list[#list + 1] = e end
   end
   local ORDER = { buy = 1, craft = 2, de = 2, use = 3, sale = 4, vendor = 4, gone = 5 }
-  table.sort(list, function(x, y)
+  local function before(x, y)
     if x.t ~= y.t then return x.t < y.t end
     return (ORDER[x.k] or 4) < (ORDER[y.k] or 4)
-  end)
+  end
+  -- (trades are written in time order: only sort when some aren't)
+  local sorted = true
+  for i = 2, #list do if before(list[i], list[i - 1]) then sorted = false; break end end
+  if not sorted then
+    -- (one number per trade: time, then the kind's order; ties keep their place)
+    local key, pos = {}, {}
+    for i, e in ipairs(list) do key[e] = e.t * 8 + (ORDER[e.k] or 4); pos[e] = i end
+    table.sort(list, function(x, y)
+      local a, b = key[x], key[y]
+      if a ~= b then return a < b end
+      return pos[x] < pos[y]
+    end)
+  end
   -- your own materials (not bought on the AH): at market price, or free
   local ownAtMarket = (FI.settings and FI.settings.ownMats or "market") ~= "free"
   -- lots: item -> { { qty, unitCost, fromDeal, crafted, root, ownPerUnit }, ... } oldest first.
@@ -993,7 +1032,22 @@ FI:On("FI_DATA_MERGED", forgetMisses)
 -- one position; a position is closed once none of its units are left.
 -- Returns a list of { steps, cost, proceeds, soldCost, usedCost, realized, roi,
 -- openUnits, openCost, openValue, opened, closed, last, status, name, deal }
+-- (cached like the summary it's made from)
+positionsCache = {}
 function L:Positions(since, who)
+  since = since or 0
+  local d = self:Data(who)
+  local last = d.entries[#d.entries]
+  local key = table.concat({ tostring(d), since, #d.entries, last and last.t or 0, last and (last.k or "") or "",
+    tostring(FI.settings and FI.settings.ownMats), summaryVersion }, "|")
+  local c = positionsCache[key]
+  if c then return c[1], c[2] end
+  local a, b = self:PositionsNow(since, who)
+  positionsCache[key] = { a, b }
+  return a, b
+end
+
+function L:PositionsNow(since, who)
   since = since or 0
   local s = self:Summary(0, who)
   local find, groups, order = s.find, {}, {}
@@ -1049,12 +1103,14 @@ function L:Positions(since, who)
     end
   end
   local out = {}
+  -- (made once, not in every comparison: that was a new table per comparison)
+  local O = { buy = 1, craft = 2, de = 2, use = 3, sale = 4, gone = 5 }
+  local function byTime(a, b)
+    if a.e.t ~= b.e.t then return a.e.t < b.e.t end
+    return (O[a.kind] or 4) < (O[b.kind] or 4)
+  end
   for _, g in ipairs(order) do
-    table.sort(g.steps, function(a, b)
-      if a.e.t ~= b.e.t then return a.e.t < b.e.t end
-      local O = { buy = 1, craft = 2, de = 2, use = 3, sale = 4, gone = 5 }
-      return O[a.kind] < O[b.kind]
-    end)
+    table.sort(g.steps, byTime)
     g.realized = g.proceeds - g.soldCost
     if g.soldCost > 0 then g.roi = g.realized / g.soldCost * 100 end
     g.status = g.openUnits > 0 and "open" or "closed"
@@ -1275,3 +1331,25 @@ function L:RecordTrade(t, now)
   FI:Fire("FI_LEDGER_CHANGED")
   return out
 end
+
+-- The P&L worked out out of sight: a little after login, and again a few seconds after
+-- trades or prices change (it walks every trade you've made: a few frames' worth). Your
+-- other characters' too, one a second (Net Worth shows them all).
+warmPnL = function()
+  if not FI.db or (InCombatLockdown and InCombatLockdown()) then return end
+  pcall(L.Positions, L, 0)
+  local others, i = {}, 0
+  for who in pairs(FI:Market("home").ledger or {}) do if who ~= FI:Me() then others[#others + 1] = who end end
+  local function nextOne()
+    i = i + 1
+    if not others[i] or (InCombatLockdown and InCombatLockdown()) then return end
+    pcall(L.Positions, L, 0, others[i])
+    C_Timer.After(1, nextOne)
+  end
+  C_Timer.After(1, nextOne)
+  C_Timer.After(1, function()
+    if InCombatLockdown and InCombatLockdown() then return end
+    if FI.Sync and FI.Sync.MyTotals then pcall(FI.Sync.MyTotals, FI.Sync) end
+  end)
+end
+FI:On("PLAYER_LOGIN", function() C_Timer.After(20, warmPnL) end)

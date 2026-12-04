@@ -362,8 +362,18 @@ function LB:Run(opts)
 end
 
 ---How much history there is to test on: days and the first day, over the market's items
+local coverageCache
 function LB:Coverage()
   local realm = FI:Realm()
+  -- (walks every item: worked out again only after a scan or new data)
+  local c = coverageCache
+  local hour = math.floor(time() / 3600)
+  if c and c.realm == realm and c.scan == realm.lastScan and c.hour == hour and c.pack == FI.Pack:Time(realm) then return c.days, c.first end
+  local days, first = self:CoverageNow(realm)
+  coverageCache = { realm = realm, scan = realm.lastScan, hour = hour, pack = FI.Pack:Time(realm), days = days, first = first }
+  return days, first
+end
+function LB:CoverageNow(realm)
   local first, last
   for _, it in pairs(realm.items) do
     local h = it.h

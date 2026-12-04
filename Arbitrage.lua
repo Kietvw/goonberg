@@ -194,7 +194,7 @@ function ARB:Step(job, stopAt)
         if r4 then rows[#rows + 1] = r4 end
       end
     end
-    if stopAt and job.i % 20 == 0 and debugprofilestop() > stopAt then return false end
+    if stopAt and job.i % 4 == 0 and debugprofilestop() > stopAt then return false end
   end
   return true
 end

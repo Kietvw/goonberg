@@ -505,6 +505,11 @@ local function fillCard(c, title, v)
   c.lines[3]:SetText(signed(v.net)); setColor(c.lines[3], v.net >= 0 and C.up or C.down)
 end
 
+-- (a pause, a payment or new trades from the partner: the tables are made again)
+for _, ev in ipairs({ "FI_PARTNER_CHANGED", "FI_LEDGER_CHANGED", "FI_DATA_MERGED" }) do
+  FI:On(ev, function() T.memo = nil end)
+end
+
 function T:Refresh()
   if not self.frame then return end
   local P = FI.Partner
@@ -516,8 +521,21 @@ function T:Refresh()
   self.periodChoice:Select(self.period)
   self.whoChoice:Select(self.who)
 
-  local all, paused = P:Trades(since(self.period, link))
-  local totals = P:Totals(all)
+  -- the trades, totals and sorted tables are worked out again only when the trades,
+  -- the period, who's shown, the sort or the counted items change
+  local mine = FI.Ledger:Data().entries
+  local lastMine = mine[#mine]
+  local memo = table.concat({ #mine, lastMine and lastMine.t or 0, link and #(link.entries or {}) or -1,
+    self.period, self.who, self.sort.sort, self.sort.dir, self.itemSort.sort, self.itemSort.dir,
+    table.concat(P:OnlyList(), ","), tostring(since(self.period, link)), 0 }, "|")
+  local cached = self.memo == memo and self.memoData
+  local all, paused, totals
+  if cached then
+    all, paused, totals = cached.all, cached.paused, cached.totals
+  else
+    all, paused = P:Trades(since(self.period, link))
+    totals = P:Totals(all)
+  end
   layoutCards()
   fillCard(self.cards.me, "You", totals.me)
   fillCard(self.cards.them, link and link.name or "Partner", link and totals.them or nil)
@@ -543,16 +561,22 @@ function T:Refresh()
   end
 
   -- the tables show who you picked; the cards above always show both
-  local rows = {}
-  for _, r in ipairs(all) do
-    if self.who == "both" or (self.who == "me") == r.mine then rows[#rows + 1] = r end
+  local rows, items
+  if cached then
+    rows, items = cached.rows, cached.items
+  else
+    rows = {}
+    for _, r in ipairs(all) do
+      if self.who == "both" or (self.who == "me") == r.mine then rows[#rows + 1] = r end
+    end
+    items = P:Items(rows)
+    W.SortRows(rows, self.sort.sort, self.sort.dir)
+    W.SortRows(items, self.itemSort.sort, self.itemSort.dir)
+    for k, col in pairs(TRADE_MONEY) do col:Fit(rows, k) end
+    for k, col in pairs(ITEM_MONEY) do col:Fit(items, k) end
+    self.memo, self.memoData = memo, { all = all, paused = paused, totals = totals, rows = rows, items = items }
   end
-  local items = P:Items(rows)
-  W.SortRows(rows, self.sort.sort, self.sort.dir)
-  W.SortRows(items, self.itemSort.sort, self.itemSort.dir)
   self.rows, self.items = rows, items
-  for k, col in pairs(TRADE_MONEY) do col:Fit(rows, k) end
-  for k, col in pairs(ITEM_MONEY) do col:Fit(items, k) end
   for name, t in pairs(self.tables) do
     t.holder:SetShown(name == self.view)
     t.headers:Update()

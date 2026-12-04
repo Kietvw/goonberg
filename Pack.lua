@@ -337,16 +337,26 @@ end
 ---3 days (daily averages, troll prices left out), or its 14-day value when there's no
 ---recent one. A price that has just dropped is used as it is.
 ---@return number?
+-- (worked out once per item until its prices change: Net Worth, the P&L and the bag
+-- total ask for the same items over and over)
+local valueCache = setmetatable({}, { __mode = "k" })
 function FI:ValuePrice(itemID, realm)
   realm = realm or self:Realm()
   local now = self:Price(itemID, realm)
   if not now or now <= 0 then return nil end
   local it = self:Item(itemID, realm)
   if not it then return now end
+  local byRealm = valueCache[realm]
+  if not byRealm then byRealm = {}; valueCache[realm] = byRealm end
+  local h = it.h
+  local hour = math.floor(time() / 3600) -- (its 3-day window moves on slowly)
+  local c = byRealm[itemID]
+  if c and c.now == now and c.n == (h and #h or 0) and c.last == (h and h[#h - 3]) and c.hour == hour then return c.v end
   local t = time()
   local usual = FI.History.RecentValue(it, t, 3) or FI.History.FairValue(it, t)
-  if usual and usual > 0 and usual < now then return usual end
-  return now
+  local v = (usual and usual > 0 and usual < now) and usual or now
+  byRealm[itemID] = { now = now, n = h and #h or 0, last = h and h[#h - 3], hour = hour, v = v }
+  return v
 end
 
 ---Is the item's price one from the pack? (Then `imported` says when it's from.)
@@ -459,4 +469,14 @@ FI:On("PLAYER_LOGIN", function()
   P.Clean(FI:Market("neutral"))
   FI.settings.market, FI.settings.marketHint = nil, nil -- 0.46.0's, for every realm at once
   if P:Load("home") then changed() end
+  -- the neutral AH's and the other faction's prices load a little after login, out of
+  -- sight: loading one is a short freeze, better then than on opening a tab that uses it
+  C_Timer.After(12, function()
+    if FI.settings.pack == false or (InCombatLockdown and InCombatLockdown()) then return end
+    packOf(FI:Market("neutral"))
+    C_Timer.After(3, function()
+      if InCombatLockdown and InCombatLockdown() then return end
+      if FI.OtherMarket then packOf((FI:OtherMarket())) end
+    end)
+  end)
 end)

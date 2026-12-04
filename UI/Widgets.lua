@@ -967,7 +967,10 @@ function W.MoneyColumn()
     for _, row in ipairs(rows) do
       local v
       if type(get) == "function" then v = get(row) else v = row[get] end
-      if type(v) == "number" then top = math.max(top, math.abs(v)) end
+      if type(v) == "number" then
+        top = math.max(top, math.abs(v))
+        if top >= 10000 then break end -- (that settles it: no need to look further)
+      end
     end
     self.copper = top < 10000
   end
@@ -1313,19 +1316,52 @@ function W.SortRows(rows, key, dir, get)
     if get then return get(r) end
     return r[key]
   end
-  local cache = {}
-  for i = 1, #rows do
+  -- Numbers (most columns): each row becomes one number, value and position together,
+  -- and the plain numbers are sorted without a comparison function, many times faster
+  -- on long tables. Equal values keep the order the rows came in; empty ones go last.
+  local numeric, n = true, #rows
+  for i = 1, n do
     local v = val(rows[i])
+    if v ~= nil and type(v) ~= "number" then numeric = false; break end
+  end
+  if numeric and n > 0 and n < 1000000 then
+    local keys, byKey, missing = {}, {}, {}
+    for i = 1, n do
+      local r = rows[i]
+      local v = val(r)
+      if v == nil or v ~= v then
+        missing[#missing + 1] = r
+      else
+        local k = (dir < 0 and -v or v) * 1000000 + i
+        keys[#keys + 1] = k
+        byKey[k] = r
+      end
+    end
+    -- (two rows can only share a key when their values differ by less than a millionth)
+    local count = 0
+    for _ in pairs(byKey) do count = count + 1 end
+    if count == #keys then
+      table.sort(keys)
+      for i = 1, #keys do rows[i] = byKey[keys[i]] end
+      for i = 1, #missing do rows[#keys + i] = missing[i] end
+      return rows
+    end
+  end
+  -- each row's value and lowercase name worked out once, not on every comparison
+  local cache, names = {}, {}
+  for i = 1, #rows do
+    local r = rows[i]
+    local v = val(r)
     if type(v) == "string" then v = v:lower() end
     if v == nil then v = false end -- (a missing value; "v == nil and false or v" would give nil back)
-    cache[rows[i]] = v
+    cache[r] = v
+    names[r] = tostring(r.name or ""):lower()
   end
   table.sort(rows, function(a, b)
     local va, vb = cache[a], cache[b]
-    if va == false and vb == false then return tostring(a.name or ""):lower() < tostring(b.name or ""):lower() end
+    if va == vb then return names[a] < names[b] end
     if va == false then return false end
     if vb == false then return true end
-    if va == vb then return tostring(a.name or ""):lower() < tostring(b.name or ""):lower() end
     if dir < 0 then return va > vb else return va < vb end
   end)
   return rows
