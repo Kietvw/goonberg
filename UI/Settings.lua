@@ -1,6 +1,6 @@
 -- Goonberg Terminal: Settings tab. Every on/off option in one place, in two columns
 -- that scroll: the look, tooltips, alerts, the AH panels and quick buy, data and
--- sharing, the casino and diagnostics. Each one is the same setting its slash command
+-- sharing, income and diagnostics. Each one is the same setting its slash command
 -- changes (named in its hover), and the tab reads them again each time it's shown.
 ---@type string, GoonbergTerminal
 local _, FI = ...
@@ -135,12 +135,6 @@ local function sections()
         end,
         function() return st().deSalvager and true or false end,
         function(on) st().deSalvager = on; FI.Disenchant:ForgetCache(); FI.Deals:Run() end },
-    } },
-    { "Flight Path Casino", {
-      { "Offer the casino on flight paths", "A small banner when you take a flight path: Play opens Goon Slots and Blackjack (play chips only, never gold). /goon casino opens it any time.\n\n/goon casino on|off",
-        onUnlessOff("casino"), plain("casino") },
-      { "Casino sounds", "The reels, wins and the jackpot use the game's own sounds. Off: the casino is silent.",
-        onUnlessOff("casinoSound"), plain("casinoSound"), true },
     } },
     { "Income", {
       { "Last week's report at the first login of a week", "A summary of last week's gold in and out, shown once each week.",
