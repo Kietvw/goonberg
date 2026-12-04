@@ -8,7 +8,7 @@ FI.ArbitrageTab = D
 local W = FI.Widgets
 local C = FI.colors
 
-D.arbWay, D.arbAge, D.arbMargin = "Both ways", "1 day", "10%"
+D.arbWay, D.arbAge, D.arbMargin = "Both ways", "1 day", "20%"
 D.arbSort = { sort = "net", dir = -1 }
 local ROWS, ROW_H = 40, 34
 local COLS = {
@@ -113,6 +113,7 @@ local function makeRow(parent)
       GameTooltip:AddLine("|cffe8b84aOnly the cheapest price here is known (not how many are listed), so Net counts one.|r", 1, 1, 1, true)
     end
     GameTooltip:AddLine("|cff9e998fNominal: what it sells for there minus what it costs here. Actual: after that AH's cut and the deposit. Net: every unit that still pays, cheapest first, up to what the other AH buys in " .. FI.Arbitrage.HORIZON .. " days. Prices only last until the next scan: check both before you carry anything over.|r", 1, 1, 1, true)
+    GameTooltip:AddLine("|cff9e998fLeft out: prices nobody pays (listings sitting for days with none going) and 5x spreads with under 5 listed. Where only 1 or 2 are listed, it's priced at the lowest listing there in 3 days.|r", 1, 1, 1, true)
     GameTooltip:AddLine("|cff9e998fClick: find it on the AH. Right-click: its profile.|r")
     GameTooltip:Show()
   end)

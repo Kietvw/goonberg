@@ -11,9 +11,18 @@
 --             at a time, while each still pays), but only as many as the other market
 --             buys in ARB.HORIZON days at its usual pace
 --
--- The selling price is honest the same way Deals' is: the lower of the other market's
--- usual (14-day) price and its last 3 days', and just under its cheapest listing if
--- someone's already listed below that. Both sides' prices come from scans (yours or a
+-- The selling price is honest the same way Deals' is: the lowest of the other market's
+-- usual (14-day) price, its last 3 days' and its last day's, and just under its cheapest
+-- listing if someone's already listed below that. Prices nobody pays don't count:
+--   - the other market must show buyers: units sold there (your scans) or listings
+--     going (the quantity dropping between snapshots) in the last 3 days. One or two
+--     listings sitting at a price for days is someone's asking price, not a market.
+--   - where only one or two are listed there, or the spread is 5x or more, the price
+--     is the lowest anyone listed it for there in the last 3 days, not their median:
+--     a backtest on real prices found those were where nearly all the losses were
+--     (a "usual" 700g that fell to 100g the moment one more seller showed up), and a
+--     spread of 5x or more needs at least 5 listed there to be shown at all.
+-- Spikes (a lone point far off its neighbours) are left out of every price, as everywhere. Both sides' prices come from scans (yours or a
 -- guildmate's) or Goonberg Data: each row says how old each side is, and the screen
 -- leaves out what's older than you choose.
 ---@type string, GoonbergTerminal
@@ -28,6 +37,45 @@ ARB.MAX_DEPTH = 2000     -- units looked at on the buying side
 
 local H = FI.History
 local MARKETS = { "home", "neutral" }
+local DAY = 86400
+ARB.THIN = 2        -- this many listed or fewer where you'd sell: a thin market
+ARB.WIDE = 5        -- a spread this many times the buying price: too good to take on trust
+ARB.LOW_DAYS = 3    -- ...then priced at the lowest listing there in this many days
+ARB.WIDE_DEPTH = 5  -- and a spread that wide needs at least this many listed there to count
+
+-- Does anyone buy it there? true: sales (or listings going) in the last 3 days; false:
+-- watched long enough and nothing went; nil: too little to tell
+function ARB.Buyers(it, now)
+  local h = it and it.h
+  if not h then return nil end
+  local sold, gone, points, first, prevQ, prevT = 0, 0, 0, nil, nil, nil
+  for i = 1, #h, 4 do
+    local t, q = h[i], h[i + 2]
+    if now - t <= 3 * DAY and t <= now then
+      points, first = points + 1, first or t
+      sold = sold + math.max(0, h[i + 3] or 0)
+      if prevQ and t - prevT <= 12 * 3600 and q < prevQ and h[i + 1] > 0 then gone = gone + (prevQ - q) end
+    end
+    prevQ, prevT = q, t
+  end
+  if sold > 0 or gone > 0 then return true end
+  if points >= 4 and now - first >= 36 * 3600 then return false end
+  return nil
+end
+
+-- The lowest anyone listed it for there on any of the last `days` days (spikes left out)
+function ARB.RecentLow(it, now, days)
+  local h = it and it.h
+  if not h then return nil end
+  local low
+  for i = 1, #h, 4 do
+    local t, m = h[i], h[i + 1]
+    if m > 0 and now - t <= days * DAY and t <= now and not H.Spike(h, i) then
+      if not low or m < low then low = m end
+    end
+  end
+  return low
+end
 
 -- One market's side of an item: its price, cheapest listing, listings (when known),
 -- when it was seen and whether a guildmate's scan said so
@@ -54,12 +102,19 @@ end
 
 -- What one sells for in that market: the lower of its usual and recent price, and
 -- just under the cheapest listing there when that's lower still. nil: no usual price.
-local function sellPrice(s, now)
+local function sellPrice(s, now, buy)
   local usual = H.FairValue(s.view, now)
   if not usual or usual <= 0 then return nil end
   local recent = H.RecentValue(s.view, now, 3)
   local p = usual
   if recent and recent > 0 and recent < p then p = recent end
+  local d1 = H.RecentValue(s.view, now, 1)
+  if d1 and d1 > 0 and d1 < p then p = d1 end
+  -- thin there, or a spread too wide to trust: the lowest it was listed for lately
+  if (s.listed or 0) <= ARB.THIN or p >= buy * ARB.WIDE then
+    local low = ARB.RecentLow(s.view, now, ARB.LOW_DAYS)
+    if low and low < p then p = low end
+  end
   -- someone's listed there under it now: you'd have to go under them
   if s.listed and s.listed > 0 and s.min and s.min <= p then p = s.min - 1 end
   return p, usual, recent
@@ -102,8 +157,15 @@ function ARB:Route(id, from, to, now)
   local buy = from.min
   -- quick look first: most items cost about the same in both
   if not buy or buy <= 0 or (to.price * 1.02 <= buy and to.min <= buy) then return nil end
-  local sell, usual, recent = sellPrice(to, now)
+  -- nobody's buying there: the price is just someone's asking price
+  local buyers = ARB.Buyers(to.view, now)
+  if buyers == false or (buyers == nil and (to.listed or 0) <= ARB.THIN) then return nil end
+  local sell, usual, recent = sellPrice(to, now, buy)
   if not sell or sell <= buy then return nil end
+  -- 5x the price in the other market, where only a few are listed: someone's copy of a
+  -- cheap item put up at what they wish it sold for (the backtest's big misses: gear
+  -- at 7x in Booty Bay that sold for barely more than at home the next day)
+  if sell >= buy * ARB.WIDE and (to.listed or 0) < ARB.WIDE_DEPTH then return nil end
   local cut = FI:CutRate(to.which)
   local dep = FI.Auctions:DepositEach(id, to.which)
   local keep = sell * (1 - cut) - (dep or 0)
