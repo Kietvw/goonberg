@@ -55,18 +55,29 @@ FI.TOOLTIP_LINES = {
   { key = "qty", label = "Buy quantity", hint = "The smallest listing your quick-buy key takes (/goon quantity), shown under a buy cap" },
 }
 
--- What each tooltip last got, so the same item isn't added twice in one frame. Kept
--- here rather than as fields on the game's tooltips: Goonberg keeps its notes off
+-- The item each tooltip already has Goonberg's lines for, forgotten when the tooltip
+-- is cleared, so a post-call that runs twice on the same lines doesn't add them twice.
+-- (It used to be "same item, same frame": but the game can clear and rebuild a tooltip
+-- twice in one frame, and the rebuild then came out without the lines: they flickered.)
+-- Kept here rather than as fields on the game's tooltips: Goonberg keeps its notes off
 -- Blizzard's frames (whatever an addon writes there is tainted).
 local lastAdded = setmetatable({}, { __mode = "k" })
+local watched = setmetatable({}, { __mode = "k" })
+local function watch(tooltip)
+  if watched[tooltip] or not tooltip.HookScript then return end
+  watched[tooltip] = true
+  tooltip:HookScript("OnTooltipCleared", function(self) lastAdded[self] = nil end)
+end
 
 -- A few clean lines: Vendor, Market, Disenchant (for the whole stack), the price of
 -- one on a stack, and your buy cap. The one that pays most is green. Hold Shift for
--- the details.
-local function addLines(tooltip, itemID, link)
+-- the details. resize: call Show() to fit the new lines, only for the old hook. The
+-- game lays out a tooltip itself after its post-calls run, and a Show() from inside
+-- one competes with that and with the Equipped comparison: the tooltips flicker.
+local function addLines(tooltip, itemID, link, resize)
   if not FI.db or not FI.settings.tooltip or not itemID then return end
-  local last = lastAdded[tooltip]
-  if last and last.id == itemID and last.t == GetTime() then return end
+  watch(tooltip)
+  if lastAdded[tooltip] == itemID then return end
   local realm = FI:Realm()
   local it = realm and FI:Item(itemID)
   local market = it and it.mkt
@@ -205,8 +216,8 @@ local function addLines(tooltip, itemID, link)
     end
     tooltip:AddLine("|cff9e998fGreen pays the most after the " .. FI:CutText() .. " AH cut.|r")
   end
-  lastAdded[tooltip] = { id = itemID, t = GetTime() }
-  tooltip:Show()
+  lastAdded[tooltip] = itemID
+  if resize then tooltip:Show() end
 end
 
 -- the item and its link (the link carries a random suffix)
@@ -224,8 +235,11 @@ end
 -- This runs on every hover, with any addon's tooltip owners: a mistake here used to be
 -- an error on every hover (99 in one session). It's caught and reported once a session.
 local reported
-local function safeAdd(tooltip, data)
-  local ok, err = pcall(function() addLines(tooltip, itemFromTooltip(tooltip, data)) end)
+local function safeAdd(tooltip, data, resize)
+  local ok, err = pcall(function()
+    local id, link = itemFromTooltip(tooltip, data)
+    addLines(tooltip, id, link, resize)
+  end)
   if not ok and not reported then
     reported = true
     geterrorhandler()(err)
@@ -241,7 +255,7 @@ FI:On("PLAYER_LOGIN", function()
     end)
   else
     for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
-      tip:HookScript("OnTooltipSetItem", function(self) safeAdd(self) end)
+      tip:HookScript("OnTooltipSetItem", function(self) safeAdd(self, nil, true) end)
     end
   end
 end)
