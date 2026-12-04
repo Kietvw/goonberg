@@ -108,8 +108,9 @@ local function fairValue(id, it, now)
   if c and c.m == market and now - c.t < FAIR_TTL then return c.v, c.lt, c.r, c.rn end
   -- (with a price pack: its days count as well as yours)
   local full = FI:Item(id) or it
-  local v = FI.History.FairValue(full, now)
+  -- LongTerm works out the 14-day market value too: the same call, not done twice
   local lt = FI.History.LongTerm(full, now)
+  local v = lt and lt.market or nil
   local r, rn = FI.History.RecentValue(full, now, 3)
   -- and the last day's, for items falling by the hour (a new market finding its level)
   local d1 = FI.History.RecentValue(full, now, 1)
@@ -272,26 +273,26 @@ local function evaluate(id, it, now)
   -- (Sales are only measured between scans under 12 hours apart: it takes at least 6
   -- such gaps on 3 different days in the last week before "none sold" is believed, so
   -- someone who scans once a day still sees their deals.)
-  local buyers = true
-  do
-    local h, sold7, gaps, days, prevT = it.h, 0, 0, {}, nil
-    for i = 1, #h, STRIDE_OF_HISTORY do
+  -- (only worked out when it decides something: newest first, back to a week ago,
+  -- and the history is in time order, so the point before each is the previous one)
+  local function hasBuyers()
+    local h, sold7, gaps, nDays, lastDay = it.h, 0, 0, 0, nil
+    local S = STRIDE_OF_HISTORY
+    for i = #h - S + 1, 1, -S do
       local t = h[i]
-      if now - t <= 7 * 86400 then
-        sold7 = sold7 + math.max(0, h[i + 3] or 0)
-        if prevT and t - prevT <= 12 * 3600 then
-          gaps = gaps + 1
-          days[math.floor(t / 86400)] = true
-        end
+      if now - t > 7 * 86400 then break end
+      sold7 = sold7 + math.max(0, h[i + 3] or 0)
+      local prevT = h[i - S]
+      if prevT and t - prevT <= 12 * 3600 then
+        gaps = gaps + 1
+        local d = math.floor(t / 86400)
+        if d ~= lastDay then nDays, lastDay = nDays + 1, d end
       end
-      prevT = t
     end
-    local nDays = 0
-    for _ in pairs(days) do nDays = nDays + 1 end
-    if sold7 <= 0 and gaps >= 6 and nDays >= 3 then buyers = false end
+    return not (sold7 <= 0 and gaps >= 6 and nDays >= 3)
   end
 
-  if fair and not best and not variants and buyers then
+  if fair and not best and not variants and hasBuyers() then
     -- Realistic relist price: fair value, unless other sellers are already listed
     -- below it (after the cheap ones you'd buy out). Then you'd have to undercut them.
     local relist, wall = fair, nil

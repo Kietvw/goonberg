@@ -314,7 +314,13 @@ end
 -- ---------------------------------------------------------------------------
 -- Keeping it current
 -- ---------------------------------------------------------------------------
-local function recordSoon() FI:Debounce("worthRecord", 5, function() P:Record() end) end
+-- (a record values every character: every 5 seconds while you watch the window, once
+-- a minute otherwise, so looting and vendoring don't redo it all the time)
+local function recordNow() P:Record() end
+local function recordSoon()
+  local open = FI.UI and FI.UI.frame and FI.UI.frame:IsShown()
+  FI:Debounce("worthRecord", open and 5 or 60, recordNow)
+end
 
 FI:On("PLAYER_LOGIN", function()
   C_Timer.After(5, function()

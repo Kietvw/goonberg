@@ -1,11 +1,13 @@
--- Goonberg Terminal: multiplayer Blackjack for the Flight Path Casino. One public table
--- for everyone with Goonberg, over a chat channel the casino joins only while you sit
--- at it (UI/Casino.lua does the channel). Up to 5 seats. The first player there hosts:
--- the host's game deals the cards and runs the clock; everyone keeps their own Goon
--- Chips (play money) and settles their own hand from the cards everyone sees.
+-- Goonberg Terminal: multiplayer Blackjack for the Flight Path Casino. Tables for
+-- everyone with Goonberg, over a chat channel the casino joins only while you're in the
+-- lobby or at a table (UI/Casino.lua does the channel). Any player can host a table; up
+-- to 5 seats each, and the lobby lists every table going. The host's game deals the
+-- cards and runs the clock; everyone keeps their own Goon Chips (play money) and settles
+-- their own hand from the cards everyone sees.
 --
 -- A table here is an object: Table.New(me, send, now) and t:OnMessage(from, text),
--- t:Tick(), so several can be run against each other in a test.
+-- t:Tick(), so several can be run against each other in a test. So is the lobby:
+-- Table.Lobby(me, send, now).
 ---@type string, GoonbergTerminal
 local _, FI = ...
 local CS = FI.Casino
@@ -16,8 +18,10 @@ FI.CasinoTable = TB
 
 TB.SEATS = 5
 TB.BET_SECS, TB.TURN_SECS, TB.PAUSE_SECS = 15, 20, 5
-TB.FIND_SECS = 2         -- listen this long for a host before hosting yourself
-TB.HOST_QUIET = 45       -- a host not heard from in this long has gone
+TB.JOIN_SECS = 6         -- a host that hasn't seated you in this long didn't hear you
+TB.AD_SECS = 8           -- a host tells the lobby about its table this often
+TB.HOST_QUIET = 30       -- a host not heard from in this long has gone
+TB.LOBBY_STALE = 25      -- the lobby drops a table not heard from in this long
 TB.MAX_LEN = 240
 TB.SPAM = 40             -- messages from one player in 10 seconds before they're ignored
 
@@ -68,12 +72,13 @@ function TB:Reset()
   self.host, self.hosting = nil, false
   self.seats = {}          -- { name, bet, cards, done, doubled }, in seat order
   self.dealer = {}
-  self.phase = "off"       -- off, finding, idle, betting, play, done
+  self.phase = "off"       -- off, joining, idle, betting, play, done
   self.round = 0
   self.turn, self.deadline = nil, nil
   self.heard, self.counts = {}, {}
   self.mine = nil          -- what your own hand cost, for settling: { round, bet }
   self.log = nil
+  self.nextAd = nil
 end
 
 function TB:Seat(name)
@@ -101,30 +106,51 @@ local function changed(self) if self.onChange then self.onChange(self) end end
 -- ---------------------------------------------------------------------------
 -- Sitting down and getting up
 -- ---------------------------------------------------------------------------
-function TB:Open()
+-- what the lobby shows of a table: its phase and who's sitting there
+local function advertise(self)
+  if not self.hosting then return end
+  self.nextAd = self:Now() + TB.AD_SECS
+  self.send(("AD:%s:%s"):format(self.phase, names(self.seats)))
+end
+
+-- your own table: you deal
+function TB:Host()
   if self.phase ~= "off" then return end
-  self.phase = "finding"
-  self.findUntil = self:Now() + TB.FIND_SECS
-  self.send("HI")
+  self.hosting, self.host = true, self.me
+  self.phase = "idle"
+  self.seats = { { name = self.me } }
+  self:Note("You're hosting a table. Others can join from the lobby.")
+  self:StartBetting()
+  advertise(self)
+end
+
+-- sit down at someone's table (from the lobby)
+function TB:Join(host)
+  host = short(host)
+  if self.phase ~= "off" or not validName(host) or host == self.me then return end
+  self.host, self.lastHost = host, self:Now()
+  self.phase = "joining"
+  self.joinUntil = self:Now() + TB.JOIN_SECS
+  self.send("JN:" .. host)
+  changed(self)
+end
+
+-- the table's gone (closed, full, its host went quiet): back to the lobby
+local function gone(self, why)
+  local mine = self.mine
+  if mine and self.phase ~= "done" then CS:Pay(mine.bet, mine.bet); why = why .. " Your bet came back." end
+  self:Reset()
+  if self.onGone then self.onGone(why) end
   changed(self)
 end
 
 function TB:Close()
   if self.phase == "off" then return end
   if self.hosting then self.send("CL")
-  elseif self.host then self.send("LV") end
+  elseif self.host then self.send("LV:" .. self.host) end
   -- a hand you leave mid-round is lost, like walking away from a real table
   self:Reset()
   changed(self)
-end
-
-local function becomeHost(self)
-  self.hosting, self.host = true, self.me
-  self.phase = "idle"
-  self.seats = { { name = self.me } }
-  self.send("TB:idle:" .. self.me)
-  self:Note("You're hosting the table. Waiting for players...")
-  self:StartBetting()
 end
 
 -- ---------------------------------------------------------------------------
@@ -147,7 +173,11 @@ function TB:StartBetting()
   self.dealer = {}
   for _, s in ipairs(self.seats) do s.bet, s.cards, s.done, s.doubled, s.action, s.result, s.net = nil, nil, nil, nil, nil, nil, nil end
   self.deadline = self:Now() + TB.BET_SECS
-  self.send(("BT:%d:%d:%s"):format(self.round, TB.BET_SECS, names(self.seats)))
+  -- (a host sitting alone has no one to tell: an idle table was a message every 15
+  -- seconds on top of its adverts; whoever sits down gets the next round's)
+  if #self.seats > 1 then
+    self.send(("BT:%d:%d:%s"):format(self.round, TB.BET_SECS, names(self.seats)))
+  end
   changed(self)
 end
 
@@ -268,16 +298,13 @@ end
 
 function TB:Tick()
   local now = self:Now()
-  if self.phase == "finding" and now >= self.findUntil then
-    if not self.host then becomeHost(self) end
-    return
+  if self.phase == "joining" and now >= self.joinUntil then
+    return gone(self, (self.host or "The host") .. " didn't answer: the table may have closed.")
   end
   if self.host and not self.hosting and self.lastHost and now - self.lastHost > TB.HOST_QUIET then
-    self:Note(self.host .. " has gone: the table closed.")
-    self:Reset()
-    self:Open() -- look for (or become) a new host
-    return
+    return gone(self, self.host .. " has gone: the table closed.")
   end
+  if self.hosting and self.nextAd and now >= self.nextAd then advertise(self) end
   if not self.hosting or not self.deadline or now < self.deadline then return end
   if self.phase == "betting" then deal(self)
   elseif self.phase == "play" and self.turn then act(self, self.turn, "stand") -- out of time
@@ -295,7 +322,7 @@ function TB:Bet(amount)
   if self.hosting then
     self.send(("BS:%d:%s:%d"):format(self.round, self.me, amount))
   else
-    self.send(("BE:%d:%d"):format(self.round, amount))
+    self.send(("BE:%s:%d:%d"):format(self.host, self.round, amount))
   end
   changed(self)
   return true
@@ -308,7 +335,7 @@ function TB:Move(move)
     if not s or #s.cards ~= 2 or not self.mine or not CS:Take(self.mine.bet) then return false end
     self.mine.bet = self.mine.bet * 2
   end
-  if self.hosting then act(self, self.me, move) else self.send(("AC:%d:%s"):format(self.round, move)) end
+  if self.hosting then act(self, self.me, move) else self.send(("AC:%s:%d:%s"):format(self.host, self.round, move)) end
   changed(self)
   return true
 end
@@ -371,19 +398,28 @@ function TB:OnMessage(from, text)
   local f = {}
   for part in (rest .. ":"):gmatch("([^:]*):") do f[#f + 1] = part end
 
-  -- anyone: looking for a table
+  -- the lobby asking which tables are going
   if kind == "HI" then
-    if self.hosting then self.send(("TB:%s:%s"):format(self.phase, names(self.seats))) end
+    -- (at most every 2 seconds, however many are asking)
+    if self.hosting and (not self.nextAd or self.nextAd - now < TB.AD_SECS - 2) then advertise(self) end
     return
   end
 
-  -- the host's side: players joining, betting, moving, leaving
+  -- the host's side: players joining, betting, moving, leaving (each names the host it's
+  -- for: other tables share the channel)
   if self.hosting then
+    if f[1] ~= self.me then return end
+    table.remove(f, 1)
     if kind == "JN" then
       if not self:Seat(from) and #self.seats < TB.SEATS then
         self.seats[#self.seats + 1] = { name = from }
         self.send("ST:" .. names(self.seats))
         self:Note(from .. " sat down.")
+        advertise(self)
+      elseif not self:Seat(from) then
+        self.send("NO:" .. from) -- full
+      else
+        self.send("ST:" .. names(self.seats)) -- (they missed it the first time)
       end
     elseif kind == "LV" then
       local s, i = self:Seat(from)
@@ -392,6 +428,7 @@ function TB:OnMessage(from, text)
         self.send("ST:" .. names(self.seats))
         self:Note(from .. " left.")
         if self.turn == from then nextTurn(self) end
+        advertise(self)
       end
     elseif kind == "BE" then
       local s, amount = self:Seat(from), tonumber(f[2])
@@ -404,45 +441,31 @@ function TB:OnMessage(from, text)
     elseif kind == "AC" then
       local move = f[2]
       if tonumber(f[1]) == self.round and (move == "hit" or move == "stand" or move == "double") then act(self, from, move) end
-    elseif kind == "TB" and validName(from) and from < self.me then
-      -- two hosts at once: the one whose name sorts first keeps the table
-      local mine = self.mine
-      if mine then CS:Pay(mine.bet, mine.bet) end
-      self:Reset()
-      self.phase = "finding"; self.findUntil = now + TB.FIND_SECS
-      self.host, self.lastHost = from, now
-      self.send("JN")
-      self:Note(from .. " is hosting: joined their table.")
     end
     changed(self)
     return
   end
 
-  -- a player's side: only the host's word counts
-  if kind == "TB" then
-    if self.phase == "finding" or self.host == from then
-      self.host, self.lastHost = from, now
-      if self.phase == "finding" then
-        self.phase = "idle"
-        setSeats(self, f[2])
-        self.send("JN")
-        self:Note(from .. " is hosting. Sitting down...")
-      end
-    end
-    changed(self)
-    return
-  end
+  -- a player's side: only your host's word counts
   if from ~= self.host then return end
   self.lastHost = now
-  if kind == "ST" then
-    setSeats(self, f[1])
+  if kind == "ST" or kind == "AD" then
+    local list = kind == "ST" and f[1] or f[2]
+    setSeats(self, list)
+    if self.phase == "joining" then
+      if self:MySeat() then
+        self.phase = "idle"
+        self:Note(("Sat down at %s's table. You're in from the next hand."):format(from))
+      elseif #self.seats >= TB.SEATS then
+        return gone(self, from .. "'s table is full.")
+      end
+    end
+  elseif kind == "NO" then
+    if short(f[1]) == self.me then return gone(self, from .. "'s table is full.") end
   elseif kind == "CL" then
-    self:Note(from .. " closed the table.")
-    local mine = self.mine
-    if mine then CS:Pay(mine.bet, mine.bet); self:Note("Your bet came back.") end
-    self:Reset()
-    self:Open()
-    return
+    return gone(self, from .. " closed the table.")
+  elseif self.phase == "joining" then
+    return -- (not seated yet)
   elseif kind == "BT" then
     local round = tonumber(f[1])
     if not round then return end
@@ -493,4 +516,66 @@ function TB:OnMessage(from, text)
     settleMine(self)
   end
   changed(self)
+end
+
+-- ---------------------------------------------------------------------------
+-- The lobby: every table going, from the hosts' AD messages
+-- ---------------------------------------------------------------------------
+local LB = {}
+LB.__index = LB
+TB.LobbyClass = LB
+
+function TB.Lobby(me, send, now)
+  local l = setmetatable({}, LB)
+  l.me, l.send, l.clock = short(me), send, now or GetTime
+  l.tables = {} -- host -> { host, phase, seats = { names }, heard }
+  return l
+end
+
+function LB:Now() return self.clock() end
+
+-- ask the hosts to say so (they also do every few seconds anyway)
+function LB:Query()
+  self.asked = self:Now()
+  self.send("HI")
+end
+
+function LB:OnMessage(from, text)
+  from = short(from)
+  if from == self.me or not validName(from) or type(text) ~= "string" or #text > TB.MAX_LEN then return end
+  local kind, rest = text:match("^(%u%u):?(.*)$")
+  if kind == "AD" then
+    local phase, list = rest:match("^(%a+):(.*)$")
+    if not phase then return end
+    local seats = {}
+    for n in list:gmatch("[^,]+") do if validName(n) and #seats < TB.SEATS then seats[#seats + 1] = n end end
+    if #seats == 0 then self.tables[from] = nil; return self:Changed() end
+    self.tables[from] = { host = from, phase = phase, seats = seats, heard = self:Now() }
+    self:Changed()
+  elseif kind == "CL" and self.tables[from] then
+    self.tables[from] = nil
+    self:Changed()
+  end
+end
+
+function LB:Changed() if self.onChange then self.onChange(self) end end
+
+function LB:Tick()
+  local now, any = self:Now(), false
+  for host, t in pairs(self.tables) do
+    if now - t.heard > TB.LOBBY_STALE then self.tables[host] = nil; any = true end
+  end
+  if any then self:Changed() end
+end
+
+-- the tables, ones with a free seat first, then by host
+function LB:List()
+  local out = {}
+  for _, t in pairs(self.tables) do out[#out + 1] = t end
+  table.sort(out, function(a, b)
+    local fa, fb = #a.seats < TB.SEATS, #b.seats < TB.SEATS
+    if fa ~= fb then return fa end
+    return a.host < b.host
+  end)
+  return out
 end

@@ -819,9 +819,14 @@ local function dailyValues(it, now, days)
   local h = it.h
   if not h then return {} end
   local byDay, order = {}, {}
-  for i = 1, #h, STRIDE do
+  -- newest first, stopping at the window's start: the history is in time order, so
+  -- the 90 days before it needn't be read (the days come out newest first; no caller
+  -- depends on their order)
+  local span = days * DAY
+  for i = #h - STRIDE + 1, 1, -STRIDE do
     local t, m = h[i], h[i + 1]
-    if m > 0 and now - t <= days * DAY and t ~= it.seen and not H.Spike(h, i) then
+    if now - t > span then break end
+    if m > 0 and t ~= it.seen and not H.Spike(h, i) then
       local d = math.floor(t / DAY)
       local e = byDay[d]
       if not e then
@@ -878,11 +883,14 @@ end
 function H.FairValue(it, now)
   local h = it.h
   if not h then return nil end
+  -- newest first, back to 14 days ago (the history is in time order)
   local first, last, points = nil, nil, 0
-  for i = 1, #h, STRIDE do
-    if h[i + 1] > 0 and now - h[i] <= 14 * DAY and h[i] ~= it.seen then
-      first = first or h[i]
-      last = h[i]
+  for i = #h - STRIDE + 1, 1, -STRIDE do
+    local t = h[i]
+    if now - t > 14 * DAY then break end
+    if h[i + 1] > 0 and t ~= it.seen then
+      last = last or t
+      first = t
       points = points + 1
     end
   end

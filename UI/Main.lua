@@ -18,6 +18,7 @@ UI.GROUPS = {
   { "Market", { { "overview", "Overview" }, { "chart", "Chart" } } },
   { "Opportunities", { { "deals", "Deals" }, { "arbitrage", "Arbitrage" }, { "craft", "Crafting" }, { "loot", "Loot" }, { "lab", "Lab" } } },
   { "Portfolio", { { "worth", "Net Worth" }, { "auctions", "Auctions" }, { "pnl", "P&L" }, { "ledger", "Ledger" }, { "income", "Income" } } },
+  { "Goonberg", { { "settings", "Settings" } } },
 }
 
 -- Two saved spots: where the window goes on its own (db.window) and where it goes while
@@ -110,130 +111,10 @@ local function window()
   return f
 end
 
--- ---------------------------------------------------------------------------
--- Options: a button in the title bar and the panel that drops from it. It holds the
--- item tooltip's choices: whether Goonberg adds anything to tooltips at all, and
--- which lines (FI.TOOLTIP_LINES in Tooltip.lua).
--- ---------------------------------------------------------------------------
-local OPT_PAD, OPT_ROW, OPT_INDENT = 12, 26, 16
-
--- The button (returned, for the window to place) and the panel that drops from it
-local function buildOptions(f, level)
-  local btn = W.Button(f, "Options", 76, 20)
-  btn:SetFrameLevel(level)
-
-  -- solid, not the see-through panel colour: it opens over the sidebar and the list
-  local panel = W.Box(f, C.window, nil, 1)
-  panel:SetFrameStrata("DIALOG")
-  panel:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -4)
-  panel:EnableMouse(true) -- clicks on it don't fall through to the sidebar below
-  panel:Hide()
-
-  local toggles = {}
-  local y, width = -OPT_PAD, 0
-  local function row(region, indent)
-    region:SetPoint("TOPLEFT", OPT_PAD + (indent or 0), y)
-    return (indent or 0) + (region.GetStringWidth and region:GetStringWidth() or region:GetWidth() or 0)
-  end
-  local function toggle(label, hint, get, set, indent)
-    local t = W.Toggle(panel, label, set)
-    width = math.max(width, row(t, indent))
-    y = y - OPT_ROW
-    t.get = get
-    if hint then
-      t:HookScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine(type(hint) == "function" and hint() or hint, 1, 1, 1, true)
-        GameTooltip:Show()
-      end)
-      t:HookScript("OnLeave", GameTooltip_Hide)
-    end
-    toggles[#toggles + 1] = t
-  end
-
-  width = math.max(width, row(W.Heading(panel, "Look")))
-  y = y - 22
-  toggle("Goonberg skin", "The window in goonberg.io's terminal style: IBM Plex Mono, amber labels, blue panel bands, square everything. Off: the game's own look.\n\nChanges after a /reload (/goon skin goonberg or classic).",
-    function() return FI:SkinName() == "goonberg" end,
-    function(on) FI:SetSkin(on and "goonberg" or "classic") end)
-  y = y - 8
-  width = math.max(width, row(W.Heading(panel, "Item Tooltip")))
-  y = y - 22
-  toggle("Show Goonberg prices on item tooltips", "Off: Goonberg adds nothing to tooltips (the same as /goon tooltip off).",
-    function() return FI.settings.tooltip and true or false end,
-    function(on) FI.settings.tooltip = on end)
-  for _, line in ipairs(FI.TOOLTIP_LINES) do
-    toggle(line.label, line.hint,
-      function()
-        local lines = FI.settings.tooltipLines
-        return not lines or lines[line.key] ~= false
-      end,
-      function(on)
-        FI.settings.tooltipLines = FI.settings.tooltipLines or {}
-        FI.settings.tooltipLines[line.key] = on
-      end, OPT_INDENT)
-  end
-  y = y - 8
-  width = math.max(width, row(W.Heading(panel, "Disenchanting")))
-  y = y - 22
-  toggle("I disenchant at an Arcane Salvager", function()
-      local boost, n = FI.Disenchant:SalvagerBoost()
-      return boost and ("Disenchant values count the Salvager's boost: %+d%% materials, measured on %d of your disenchants there."):format(math.floor((boost - 1) * 100 + 0.5), n)
-        or ("The Salvager's boost isn't known yet: %d of %d disenchants there measured. Disenchant at one and Goonberg works it out; values stay normal until then."):format(n, FI.Disenchant.SALVAGER_MIN)
-    end,
-    function() return FI.settings.deSalvager and true or false end,
-    function(on) FI.settings.deSalvager = on; FI.Disenchant:ForgetCache(); FI.Deals:Run() end)
-  y = y - 8
-  width = math.max(width, row(W.Heading(panel, "Flight Path Casino")))
-  y = y - 22
-  toggle("Offer the casino on flight paths", "A small banner when you take a flight path: Play opens Goon Slots and Blackjack (Goon Chips: play money only, never gold), X closes it. It goes away when you land. /goon casino opens it any time.",
-    function() return FI.settings.casino ~= false end,
-    function(on) FI.settings.casino = on end)
-  toggle("Casino sounds", "The reels, wins and the jackpot use the game's own sounds, at its volume. Off: the casino is silent.",
-    function() return FI.settings.casinoSound ~= false end,
-    function(on) FI.settings.casinoSound = on end, OPT_INDENT)
-  y = y - 8
-  width = math.max(width, row(W.Heading(panel, "Price History")))
-  y = y - 22
-  toggle("Import Auctionator's history at login", function()
-      if not FI.Import:Available() then return "Auctionator isn't loaded. With it installed, Goonberg adds every day of prices it remembers to your charts." end
-      local last = FI.db.lastImport
-      return "Adds every day of prices Auctionator remembers to your charts, never over a day you scanned yourself."
-        .. (last and ("\n\nLast import: %s."):format(FI.Ago(last)) or "")
-    end,
-    function() return FI.settings.importAuctionator ~= false end,
-    function(on) FI.settings.importAuctionator = on end)
-  local function action(label, hint, onClick)
-    local b = W.Button(panel, label, nil, 20)
-    width = math.max(width, row(b))
-    y = y - 26
-    b:SetScript("OnClick", onClick)
-    b:HookScript("OnEnter", function(self)
-      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:AddLine(hint, 1, 1, 1, true)
-      GameTooltip:Show()
-    end)
-    b:HookScript("OnLeave", GameTooltip_Hide)
-  end
-  action("Import from Auctionator now", "Reads Auctionator's price history again, every item (/goon import).",
-    function() FI.Import:Run(true) end)
-  action("Import a shared history file", "Fills your charts from someone else's history on your market.\n\n1. They type /goon share and log out.\n2. They send you WTF\\Account\\<account>\\SavedVariables\\GoonbergShare.lua.\n3. With the game closed, put it in that folder on your PC (replacing yours).\n4. Log in and click this (/goon import file).\n\nOnly prices for your market are read. Your own scans and current prices are kept.",
-    function() FI.Import:RunFile() end)
-  panel:SetSize(math.ceil(width) + OPT_PAD * 2, -y + OPT_PAD - 2)
-
-  -- shows what's saved each time it opens (a slash command may have changed it)
-  panel:SetScript("OnShow", function()
-    for _, t in ipairs(toggles) do t:SetOn(t.get()) end
-  end)
-  btn:SetScript("OnClick", function() panel:SetShown(not panel:IsShown()) end)
-  btn.panel = panel
-  return btn
-end
-
--- "/goon options": the window with the options panel open
+-- "/goon options" (and the Options button in the title bar): the Settings tab, where
+-- every on/off option is (UI/Settings.lua)
 function UI:ShowOptions()
-  self:Show()
-  if self.optionsButton then self.optionsButton.panel:Show() end
+  self:Show("settings")
 end
 
 function UI:Build()
@@ -291,21 +172,48 @@ function UI:Build()
   upd:Hide()
   self.updateNote = upd
 
-  -- Options, in the title bar beside the portrait. The game's frame draws its border
-  -- and title strip from child frames with high levels of their own, so the button
-  -- goes above the highest of them or the title strip covers it.
+  -- Options, in the title bar beside the portrait: opens the Settings tab. The game's
+  -- frame draws its border and title strip from child frames with high levels of their
+  -- own, so the button goes above the highest of them or the title strip covers it.
   local top = titleBar:GetFrameLevel() + 2
   for _, key in ipairs({ "NineSlice", "TitleContainer", "CloseButton" }) do
     local part = f[key]
     if part and part.GetFrameLevel then top = math.max(top, part:GetFrameLevel() + 1) end
   end
-  local options = buildOptions(f, top)
+  local options = W.Button(f, "Options", 76, 20)
+  options:SetFrameLevel(top)
+  options:SetScript("OnClick", function() UI:Show("settings") end)
   if f.brand then
     options:SetPoint("LEFT", f.brand, "RIGHT", 8, 0)
   else
     options:SetPoint("TOPLEFT", f, "TOPLEFT", f.native and 62 or 8, -1)
   end
   self.optionsButton = options
+
+  -- Your gold on every character (Gold.lua), beside Options; hover for each one
+  local gold = CreateFrame("Frame", nil, f)
+  gold:SetPoint("LEFT", options, "RIGHT", 10, 0)
+  gold:SetSize(160, 16)
+  gold:SetFrameLevel(top)
+  local goldText = W.Text(gold, 11, C.text)
+  goldText:SetPoint("LEFT")
+  goldText:SetJustifyH("LEFT")
+  gold:EnableMouse(true)
+  gold:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+    GameTooltip:AddLine("Gold on your characters")
+    FI.Gold:AddToTooltip(GameTooltip)
+    GameTooltip:AddLine("|cff8b95a3Each character is counted once you log in on it. /goon gold lists them; /goon gold forget <name> drops one.|r", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  gold:SetScript("OnLeave", GameTooltip_Hide)
+  local function updateGold()
+    goldText:SetText("|cff8b95a3All characters|r  " .. FI.Coins(FI.Gold:Total()))
+    gold:SetWidth(goldText:GetStringWidth() + 4)
+  end
+  gold:SetScript("OnShow", updateGold)
+  FI:On("FI_GOLD_CHANGED", function() if f:IsShown() then updateGold() end end)
+  updateGold()
 
   -- The sidebar, down the left side: which tab to show
   local side = W.Sidebar(f, self.GROUPS, function(tab) UI:Show(tab) end)
@@ -409,11 +317,13 @@ function UI:Build()
     worth = function(p) return FI.PortfolioTab:Build(p) end,
     ledger = safe(FI.LedgerTab),
     income = safe(FI.IncomeTab),
+    settings = safe(FI.SettingsTab),
   }
 
   -- The game's open and close sounds. f.quiet skips them when the window opens and
   -- closes along with the Auction House, which plays its own.
   f:HookScript("OnShow", function()
+    UI.opened = true -- (Ledger keeps the P&L worked out ahead from now on)
     if not f.quiet then W.Sound("IG_CHARACTER_INFO_OPEN") end
     f.quiet = nil
     UI:UpdateStatus()

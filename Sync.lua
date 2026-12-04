@@ -283,8 +283,8 @@ function Y:ActivePeers()
 end
 
 -- Has this item changed enough since we last sent it to be worth sending again?
-local function changed(id, it, t)
-  local last = Y.sent[id]
+local function changed(id, it, t, sent)
+  local last = (sent or Y.sent)[id]
   if not last or t - last.t >= RESEND_AFTER then return true end
   if last.mkt > 0 and math.abs(it.mkt - last.mkt) / last.mkt >= 0.02 then return true end
   return math.abs((it.qty or 0) - last.qty) >= math.max(2, last.qty * 0.10)
@@ -366,11 +366,9 @@ function Y:BroadcastScan(t, market)
   -- (what was sent is remembered per market: the same item has two prices)
   local sent = neutral and self.sentN or self.sent
   local entries, ids
-  if neutral then
-    entries, ids = scanEntries(t, nil, realm)
-  else
-    entries, ids = scanEntries(t, function(id, it) return changed(id, it, t) end, realm)
-  end
+  -- only what changed since it was last sent (or wasn't sent for 2 hours), for the
+  -- neutral AH too: it used to send its busiest 600 every time, changed or not
+  entries, ids = scanEntries(t, function(id, it) return changed(id, it, t, sent) end, realm)
   for _, id in ipairs(ids) do
     local it = realm.items[id]
     sent[id] = { mkt = it.mkt, qty = it.qty or 0, t = t }
@@ -409,7 +407,7 @@ end
 -- A scan arrives as S (start), B (batches), E (end). `key` tells sessions apart;
 -- `reply` marks the scan we asked for at login (whispered, see below).
 local function onStart(key, rest, reply, market)
-  local proto, tt = rest:match("^(%d+):(%w+)")
+  local proto, tt, n = rest:match("^(%d+):(%w+):?(%w*)")
   if proto ~= PROTO then return end
   local t = n36(tt)
   local realm = FI:Market(market or "home")
@@ -420,7 +418,8 @@ local function onStart(key, rest, reply, market)
   if not t or t <= have or t > time() + 300 then return end
   -- prev: each received item's price in our previous scan (for the Goonberg Index),
   -- noted as its entry arrives rather than by walking every item up front
-  Y.sessions[key] = { t = t, prev = {}, prevScan = realm.lastScan, items = 0, reply = reply, market = market or "home" }
+  Y.sessions[key] = { t = t, prev = {}, prevScan = realm.lastScan, items = 0, reply = reply, market = market or "home",
+    expect = n36(n) } -- (how many items the sender said it sends: fewer arriving means some were lost)
 end
 
 -- A scan's items are held until its end, then checked and saved together (onEnd)
@@ -517,6 +516,13 @@ local function onEnd(key, from, rest)
     return
   end
   save(s)
+  -- Some of its messages were lost on the way (the server drops what's over its limit):
+  -- what arrived is kept, but it doesn't count as the scan we hold listings for, so the
+  -- next login still asks for it whole.
+  if s.expect and s.expect > 0 and #(s.buf or {}) < s.expect then
+    Y.partial = Y.partial or {}
+    Y.partial[s.t] = true
+  end
   if s.items == 0 and not s.gone then return end
   local newer = s.t > (realm.lastScan or 0)
   if newer then
@@ -529,7 +535,7 @@ local function onEnd(key, from, rest)
   if newer or s.reply then
     realm.lastShared = { from = from, t = s.t, items = s.items }
     H.cache = nil
-    if s.reply then Y.wantScan = false end
+    if s.reply and not (Y.partial and Y.partial[s.t]) then Y.wantScan = false end
     FI:Fire("FI_SCAN_DONE", s.t, from, s.market)
   end
 end
@@ -610,7 +616,12 @@ local function answer(kind, from, fn, age)
     if responding[key] == false then
       responding[key] = true
       send("R" .. key, nil, nil, nil, true)
-      fn()
+      -- a moment for a guildmate whose wait ran out at the same time to say so too:
+      -- then the first name alphabetically answers and the other stays quiet, instead
+      -- of both sending the whole answer
+      C_Timer.After(1, function()
+        if responding[key] == true then responding[key] = "sent"; fn() end
+      end)
     end
   end)
 end
@@ -620,9 +631,13 @@ local function onRequest(from)
   answer("h", from, function() sendHistory(from) end)
 end
 
-local function onResponding(rest)
+local function onResponding(rest, from)
   -- someone else is already answering this request
-  if responding[rest] == false then responding[rest] = nil end
+  if responding[rest] == false then responding[rest] = nil
+  -- both said so at once: the first name answers
+  elseif responding[rest] == true and from and from:lower() < (selfName or FI:Me() or ""):lower() then
+    responding[rest] = nil
+  end
 end
 
 -- Someone logged in and wants the newest scan: send ours if it's newer than theirs.
@@ -847,7 +862,7 @@ FI:On("CHAT_MSG_ADDON", function(_, prefix, text, channel, from)
     elseif kind == "Q" then if rest == PROTO then onRequest(who) end
     elseif kind == "N" then onScanRequest(who, rest)
     elseif kind == "C" then onCatchupRequest(who, rest)
-    elseif kind == "R" then onResponding(rest)
+    elseif kind == "R" then onResponding(rest, who)
     elseif kind == "L" then onKill(rest)
     elseif kind == "P" then Y:OnTotals(who, rest)
     elseif kind == "T" then Y:OnTotalsRequest(who, rest)
@@ -857,9 +872,10 @@ FI:On("CHAT_MSG_ADDON", function(_, prefix, text, channel, from)
       -- means they just logged in or reloaded, which wiped their list of guildmates
       -- running Goonberg. Unanswered, they'd think nobody is listening and stop sending
       -- their scans to the guild. (Hellos only come at login: one whisper each.)
+      -- (after up to 3 seconds: a guild of Goonberg users doesn't all answer at once)
       if not Y.greeted[who] or time() - Y.greeted[who] > 60 then
         Y.greeted[who] = time()
-        send("W" .. (FI.version or ""), "WHISPER", who)
+        C_Timer.After(math.random() * 3, function() send("W" .. (FI.version or ""), "WHISPER", who) end)
       end
     end
   else
@@ -880,7 +896,7 @@ end)
 
 FI:On("FI_SCAN_DONE", function(_, t, from, market)
   local realm = FI:Market(market or "home")
-  if t > (realm.liveScan or 0) then realm.liveScan = t end
+  if t > (realm.liveScan or 0) and not (Y.partial and Y.partial[t]) then realm.liveScan = t end
   -- only our own scans are broadcast (shared ones carry a sender). A few seconds
   -- later, so picking what to send doesn't pile onto the frame the scan finished in.
   if from == nil and FI.Scanner and FI.Scanner.lastFinished == t then
@@ -889,15 +905,20 @@ FI:On("FI_SCAN_DONE", function(_, t, from, market)
 end)
 
 -- When we were last online (to know what to ask for at the next login)
-local clock = CreateFrame("Frame")
-clock.acc = 0
-clock:SetScript("OnUpdate", function(self, e)
-  self.acc = self.acc + e
-  if self.acc >= 60 and FI.db then
-    self.acc = 0
-    home().lastOnline = time()
-  end
-end)
+-- (once a minute on a timer, rather than a check every frame)
+if C_Timer and C_Timer.NewTicker then
+  C_Timer.NewTicker(60, function() if FI.db then home().lastOnline = time() end end)
+else
+  local clock = CreateFrame("Frame")
+  clock.acc = 0
+  clock:SetScript("OnUpdate", function(self, e)
+    self.acc = self.acc + e
+    if self.acc >= 60 and FI.db then
+      self.acc = 0
+      home().lastOnline = time()
+    end
+  end)
+end
 FI:On("PLAYER_LOGOUT", function() if FI.db then home().lastOnline = time() end end)
 
 FI:On("PLAYER_LOGIN", function()
@@ -1072,18 +1093,21 @@ function Y:ShareTotals(force)
       self.sharePending = true
       C_Timer.After(SHARE_EVERY - (now - self.lastShare) + 1, function()
         Y.sharePending = nil
-        Y:ShareTotals(true)
+        Y:ShareTotals("later")
       end)
     end
     return
   end
-  self.lastShare = now
   local t, parts = self:MyTotals(), {}
   for _, p in ipairs(PERIODS) do
     local v = t[p]
     parts[#parts + 1] = table.concat({ sb36(v.total), sb36(v.flip), sb36(v.farm), sb36(v.sales) }, ",")
   end
-  send("P" .. PROTO .. ":" .. table.concat(parts, "|"), "GUILD", nil, "board", true)
+  local payload = "P" .. PROTO .. ":" .. table.concat(parts, "|")
+  -- the same totals as last time: nothing to tell (asked for, or turned on, it goes anyway)
+  if force ~= true and payload == self.lastPayload then return end
+  self.lastShare, self.lastPayload = now, payload
+  send(payload, "GUILD", nil, "board", true)
 end
 
 function Y:SetSharing(on)

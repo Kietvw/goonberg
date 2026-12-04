@@ -45,6 +45,9 @@ function RS.Consider(job, itemID, flat)
   -- price lags, and a crash would look like a bargain
   local fair = FI.History.FairValue(it, job.now)
   if not fair or fair <= 0 then return end
+  -- a lower recent price only lowers the line: already over it at the usual price,
+  -- it's no reset either way (most items stop here, before a second history pass)
+  if flat[1] >= fair * RS.BUY_UNDER then return end
   local recent = FI.History.RecentValue(it, job.now, 3)
   if recent and recent < fair then fair = recent end
   local line = fair * RS.BUY_UNDER

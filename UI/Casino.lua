@@ -1,6 +1,7 @@
 -- Goonberg Terminal: the Flight Path Casino's window. Opens when you take a flight path
--- (Options or /goon casino off to stop that) and folds away when you land; a hand of
--- blackjack still on then stands on what you have. /goon casino opens it any time.
+-- (Options or /goon casino off to stop that) and folds away when you land. A hand of
+-- blackjack still being played then (solo or at a table), or a goblin case still
+-- turning, keeps it open until it's over. /goon casino opens it any time.
 ---@type string, GoonbergTerminal
 local _, FI = ...
 local W = FI.Widgets
@@ -12,6 +13,7 @@ FI.CasinoUI = UI
 
 local WIDTH, HEIGHT = 440, 400
 local SEAT_W = 80 -- a table seat (5 across)
+local LOBBY_ROWS = 6
 local REEL = 76
 local RED = { 0.85, 0.15, 0.15 }
 local INK = { 0.08, 0.08, 0.08 }
@@ -203,8 +205,8 @@ function UI:Build()
   tableBtn:SetScript("OnClick", function() UI:SetMode("Table") end)
   tableBtn:HookScript("OnEnter", function(b)
     GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
-    GameTooltip:AddLine("The public table", 1, 0.82, 0)
-    GameTooltip:AddLine("Play against one dealer with up to 4 other Goonberg players, wherever they are. Everyone bets their own Goon Chips.", 1, 1, 1, true)
+    GameTooltip:AddLine("Tables", 1, 0.82, 0)
+    GameTooltip:AddLine("The lobby lists every Blackjack table going: join one, or host your own. Up to 5 Goonberg players a table, wherever they are. Everyone bets their own Goon Chips.", 1, 1, 1, true)
     GameTooltip:Show()
   end)
   tableBtn:HookScript("OnLeave", GameTooltip_Hide)
@@ -256,6 +258,11 @@ function UI:Build()
     col.name = W.Text(col, 11, C.text)
     col.name:SetPoint("TOPLEFT", 4, -4)
     col.name:SetPoint("RIGHT", col, "RIGHT", -4, 0)
+    -- click a player's name to whisper them
+    col.nameBtn = UI:WhisperButton(col)
+    col.nameBtn:SetPoint("TOPLEFT", 0, 0)
+    col.nameBtn:SetPoint("TOPRIGHT", 0, 0)
+    col.nameBtn:SetHeight(18)
     col.cards = {}
     for j = 1, 8 do
       local c = card(col, true)
@@ -289,6 +296,67 @@ function UI:Build()
   trow[1]:SetPoint("BOTTOMLEFT", 14, 14)
   for i = 2, #trow do trow[i]:SetPoint("LEFT", trow[i - 1], "RIGHT", 8, 0) end
   self.tBtns = { Bet = trow[1], Hit = trow[2], Stand = trow[3], Double = trow[4] }
+  local leave = W.Button(tv, "Leave table", 84, 20, "ghost")
+  leave:SetPoint("TOPRIGHT", -14, -28)
+  leave:SetFrameLevel(tv:GetFrameLevel() + 20)
+  leave:SetScript("OnClick", function() UI:LeaveTable() end)
+  self.tLeave = leave
+
+  -- the lobby: every table going
+  local lv = CreateFrame("Frame", nil, self.bjFrame)
+  lv:SetAllPoints()
+  lv:Hide()
+  self.lobbyView = lv
+  local head = W.Text(lv, 12, C.muted)
+  head:SetPoint("TOPLEFT", 14, -4)
+  head:SetText("Tables  ·  " .. FI.CasinoTable.SEATS .. " seats each")
+  self.lRows = {}
+  for i = 1, LOBBY_ROWS do
+    local r = W.Box(lv, { 0.07, 0.07, 0.06 }, C.border, 0.85, true)
+    r:SetHeight(28)
+    r:SetPoint("TOPLEFT", 14, -22 - (i - 1) * 31)
+    r:SetPoint("RIGHT", lv, "RIGHT", -14, 0)
+    r.host = W.Text(r, 12, C.gold)
+    r.host:SetPoint("LEFT", 8, 0)
+    r.host:SetWidth(96)
+    r.host:SetJustifyH("LEFT")
+    r.hostBtn = UI:WhisperButton(r)
+    r.hostBtn:SetPoint("TOPLEFT", r.host, "TOPLEFT", -4, 6)
+    r.hostBtn:SetPoint("BOTTOMRIGHT", r.host, "BOTTOMRIGHT", 0, -6)
+    r.count = W.Text(r, 12, C.text, true)
+    r.count:SetPoint("LEFT", 108, 0)
+    r.phase = W.Text(r, 11, C.muted)
+    r.phase:SetPoint("LEFT", 146, 0)
+    r.phase:SetWidth(60)
+    r.phase:SetJustifyH("LEFT")
+    r.join = W.Button(r, "Join", 56, 20, "gold")
+    r.join:SetPoint("RIGHT", -4, 0)
+    r.join:SetScript("OnClick", function() if r.who then UI:SitAt(r.who) end end)
+    r.players = W.Text(r, 10, C.soft)
+    r.players:SetPoint("LEFT", 210, 0)
+    r.players:SetPoint("RIGHT", r.join, "LEFT", -6, 0)
+    r.players:SetJustifyH("LEFT")
+    r.players:SetWordWrap(false)
+    r:Hide()
+    self.lRows[i] = r
+  end
+  self.lEmpty = W.Text(lv, 12, C.muted)
+  self.lEmpty:SetWidth(WIDTH - 40)
+  self.lEmpty:SetWordWrap(true)
+  self.lEmpty:SetJustifyH("CENTER")
+  self.lNote = W.Text(lv, 11, C.gold)
+  self.lNote:SetPoint("BOTTOMLEFT", 14, 50)
+  self.lNote:SetPoint("RIGHT", lv, "RIGHT", -14, 0)
+  local hostBtn = W.Button(lv, "Host a table", 120, 28, "gold")
+  hostBtn:SetPoint("BOTTOMLEFT", 14, 14)
+  hostBtn:SetScript("OnClick", function() UI:HostTable() end)
+  local refresh = W.Button(lv, "Refresh", 80, 28, "ghost")
+  refresh:SetPoint("LEFT", hostBtn, "RIGHT", 8, 0)
+  refresh:SetScript("OnClick", function() if UI.lobby then UI.lobby:Query() end end)
+  local hint = W.Text(lv, 11, C.muted)
+  hint:SetPoint("LEFT", refresh, "RIGHT", 10, 0)
+  hint:SetPoint("RIGHT", lv, "RIGHT", -24, 0)
+  hint:SetText("Click a name to whisper them")
 
   -- broke (under 10 chips): back to 1,000
   local refill = W.Button(f, "Reset to " .. FI.Number(CS.START), 120, 22, "gold")
@@ -303,7 +371,9 @@ function UI:Build()
     UI.tickIn = (UI.tickIn or 0) - elapsed
     if UI.tickIn <= 0 then
       UI.tickIn = 0.5
-      if UI.table then UI.table:Tick(); UI:RefreshTable() end
+      if UI.table then UI.table:Tick() end
+      if UI.lobby then UI.lobby:Tick() end
+      if UI.table or UI.lobby then UI:RefreshTable() end
     end
   end)
   return f
@@ -642,7 +712,8 @@ function UI:Refresh()
   self.mode = self.mode or "Solo"
   for name, b in pairs(self.modeBtns) do b:SetSelected(name == self.mode) end
   self.solo:SetShown(self.mode == "Solo")
-  self.tableView:SetShown(self.mode == "Table")
+  self.tableView:SetShown(self.mode == "Table" and self.table ~= nil)
+  self.lobbyView:SetShown(self.mode == "Table" and self.table == nil)
   self.modeBtns.Table:SetEnabled(bj.state ~= "play")
   self:RefreshTable()
   local gobSpin = FI.GoblinsUI.spin ~= nil
@@ -699,7 +770,8 @@ end
 -- ---------------------------------------------------------------------------
 -- The public table
 -- ---------------------------------------------------------------------------
-local CHANNEL, PREFIX = "GoonCasino", "GoonCasino"
+-- (the tables have their own prefix: older versions' single table can't mix with them)
+local CHANNEL, PREFIX = "GoonCasino", "GoonTables"
 local CI = C_ChatInfo
 
 local function channelId()
@@ -720,15 +792,46 @@ end
 
 -- Messages wait here until the channel is joined. Each is { prefix, text }: the table
 -- and the goblin market (UI/Goblins.lua) share the channel with their own prefixes.
+-- They go out paced, like guild sync's: the server lets a prefix send a burst of about
+-- ten, then about one a second, and silently drops the rest. Each prefix has its own
+-- allowance (BURST at once, then one every REFILL seconds); what's over it waits for
+-- the next, in order, with a small frame running only while something waits.
 local outbox = {}
+local BURST, REFILL = 8, 1
+local tokens = {} -- prefix -> { n, t }
+local function take(prefix)
+  local b = tokens[prefix]
+  local now = GetTime()
+  if not b then b = { n = BURST, t = now }; tokens[prefix] = b end
+  b.n = math.min(BURST, b.n + (now - b.t) / REFILL)
+  b.t = now
+  if b.n >= 1 then b.n = b.n - 1; return true end
+  return false
+end
+local pacer = CreateFrame("Frame")
+pacer:Hide()
 local function flush()
   local id = channelId()
   if not id or not (CI and CI.SendAddonMessage) then return end
-  while #outbox > 0 do
-    local m = table.remove(outbox, 1)
-    pcall(CI.SendAddonMessage, m[1], m[2], "CHANNEL", tostring(id))
+  local i = 1
+  while i <= #outbox do
+    local m = outbox[i]
+    if take(m[1]) then
+      table.remove(outbox, i)
+      pcall(CI.SendAddonMessage, m[1], m[2], "CHANNEL", tostring(id))
+    else
+      i = i + 1 -- (another prefix may still have room)
+    end
   end
+  pacer:SetShown(#outbox > 0)
 end
+local wait = 0
+pacer:SetScript("OnUpdate", function(_, e)
+  wait = wait + e
+  if wait < 0.1 then return end
+  wait = 0
+  flush()
+end)
 local function sendWith(prefix, text)
   outbox[#outbox + 1] = { prefix, text }
   if #outbox > 60 then table.remove(outbox, 1) end
@@ -776,32 +879,109 @@ function UI:SetMode(mode)
   if mode == self.mode then return end
   if CS:Table().state == "play" then return end
   self.mode = mode
-  if mode == "Table" then self:JoinTable() else self:LeaveTable() end
+  if mode == "Table" then self:EnterLobby() else self:ExitTables() end
   self:Refresh()
 end
 
-function UI:JoinTable()
-  if self.table then return end
-  Channel.Join("table", PREFIX)
-  local me = UnitName and UnitName("player") or "You"
-  self.table = FI.CasinoTable.New(me, send)
-  self.table.onChange = function() UI:RefreshTable() end
-  self.table.onSettle = function(result, net) UI:HandOver(result, net) end
-  -- the channel takes a moment to join: say hello once it has
-  Channel.WhenReady(function() if self.table then self.table:Open() end end)
+local function myName() return UnitName and UnitName("player") or "You" end
+
+-- the lobby: join the channel and ask which tables are going
+function UI:EnterLobby()
+  if not self.lobby then
+    Channel.Join("table", PREFIX)
+    self.lobby = FI.CasinoTable.Lobby(myName(), send)
+    self.lobby.onChange = function() UI:RefreshTable() end
+    -- the channel takes a moment to join: ask once it has
+    Channel.WhenReady(function() if UI.lobby then UI.lobby:Query() end end)
+  else
+    self.lobby:Query()
+  end
 end
 
+-- a table of your own, or a seat at someone's
+local function newTable()
+  local t = FI.CasinoTable.New(myName(), send)
+  t.onChange = function() UI:RefreshTable() end
+  t.onSettle = function(result, net) UI:HandOver(result, net) end
+  t.onGone = function(why)
+    -- back to the lobby
+    if UI.table == t then UI.table = nil end
+    UI.lobbyNote = why
+    if UI.lobby then UI.lobby:Query() end
+    UI:Refresh()
+  end
+  return t
+end
+
+function UI:HostTable()
+  if self.table then return end
+  self.lobbyNote = nil
+  self.table = newTable()
+  self.table:Host()
+  self:Refresh()
+end
+
+function UI:SitAt(host)
+  if self.table then return end
+  self.lobbyNote = nil
+  self.table = newTable()
+  self.table:Join(host)
+  self:Refresh()
+end
+
+-- get up from the table, back to the lobby
 function UI:LeaveTable()
   if not self.table then return end
-  self.table:Close()
-  flush()
+  local t = self.table
   self.table = nil
-  Channel.Leave("table")
+  t:Close()
+  flush()
+  if self.lobby then self.lobby:Query() end
+  self:Refresh()
+end
+
+-- leave the tables altogether (Solo, or the casino closing)
+function UI:ExitTables()
+  self:LeaveTable()
+  if self.lobby then
+    self.lobby = nil
+    self.lobbyNote = nil
+    Channel.Leave("table")
+  end
+end
+
+-- Whispers: a player's name as the game gave it (with the realm where it has one), for
+-- the whisper; the table itself goes by the name alone
+local fullName = {}
+local function shortName(n) return (tostring(n or ""):match("^[^%s%-]+")) or "" end
+function UI:Whisper(name)
+  if not name or name == "" or shortName(name) == shortName(myName()) then return end
+  local target = fullName[name] or name
+  if ChatFrame_SendTell then ChatFrame_SendTell(target)
+  elseif ChatFrame_OpenChat then ChatFrame_OpenChat("/w " .. name .. " ") end
+end
+
+-- an invisible button over a name: click to whisper whoever its .who is
+function UI:WhisperButton(parent)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetFrameLevel(parent:GetFrameLevel() + 15)
+  b:SetScript("OnClick", function(self) UI:Whisper(self.who) end)
+  b:SetScript("OnEnter", function(self)
+    if not self.who or self.who == shortName(myName()) then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(self.who, 1, 0.82, 0)
+    GameTooltip:AddLine("Click to whisper", 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", GameTooltip_Hide)
+  return b
 end
 
 FI:On("CHAT_MSG_ADDON", function(_, prefix, text, channel, sender)
-  if prefix ~= PREFIX or channel ~= "CHANNEL" or not UI.table then return end
-  UI.table:OnMessage(sender, text)
+  if prefix ~= PREFIX or channel ~= "CHANNEL" then return end
+  if type(sender) == "string" then fullName[shortName(sender)] = sender end
+  if UI.lobby then UI.lobby:OnMessage(sender, text) end
+  if UI.table then UI.table:OnMessage(sender, text) end
 end)
 
 function UI:TableAct(what)
@@ -833,6 +1013,7 @@ function UI:DrawSeat(col, s, t, playing, done, left)
   elseif me then col:SetBackdropBorderColor(0.4, 0.78, 0.38, 0.9)
   else col:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], C.border[4] or 1) end
   col.name:SetText((me and "|cff66c761%s|r" or "%s"):format(me and "You" or s.name))
+  col.nameBtn.who = s.name
   local cards = s.cards or {}
   local n = math.min(#cards, #col.cards)
   local step = n > 1 and math.min(28, (SEAT_W - 8 - 26) / (n - 1)) or 0
@@ -871,11 +1052,50 @@ function UI:DrawSeat(col, s, t, playing, done, left)
   col.action:SetText(("|cff%s%s|r"):format(fresh and "ffffff" or hex, text))
 end
 
+local PHASE_NAME = { idle = "Waiting", betting = "Betting", play = "Playing", done = "Playing" }
+
+-- the lobby's list of tables
+function UI:RefreshLobby()
+  local list = self.lobby and self.lobby:List() or {}
+  local max = FI.CasinoTable.SEATS
+  for i, r in ipairs(self.lRows) do
+    local t = list[i]
+    if t then
+      r:Show()
+      r.who = t.host
+      r.hostBtn.who = t.host
+      r.host:SetText(t.host)
+      local full = #t.seats >= max
+      r.count:SetText(("|cff%s%d/%d|r"):format(full and "ff6060" or "66c761", #t.seats, max))
+      r.phase:SetText(PHASE_NAME[t.phase] or t.phase)
+      local others = {}
+      for _, n in ipairs(t.seats) do if n ~= t.host then others[#others + 1] = n end end
+      r.players:SetText(table.concat(others, ", "))
+      r.join:SetEnabled(not full)
+      r.join:SetLabel(full and "Full" or "Join")
+    else
+      r:Hide()
+    end
+  end
+  if #list > #self.lRows then
+    self.lEmpty:SetText(("+%d more tables"):format(#list - #self.lRows))
+    self.lEmpty:ClearAllPoints()
+    self.lEmpty:SetPoint("TOP", self.lRows[#self.lRows], "BOTTOM", 0, -4)
+  else
+    self.lEmpty:ClearAllPoints()
+    self.lEmpty:SetPoint("TOP", self.lobbyView, "TOP", 0, -70)
+    self.lEmpty:SetText(#list == 0 and "No tables going yet.\nHost one and others with Goonberg can join." or "")
+  end
+  self.lNote:SetText(self.lobbyNote or "")
+end
+
 function UI:RefreshTable()
   if not self.frame or self.mode ~= "Table" then return end
   self.chips:SetText(chipsText())
   local t = self.table
-  if not t then return end
+  self.lobbyView:SetShown(t == nil)
+  self.tableView:SetShown(t ~= nil)
+  if not t then return self:RefreshLobby() end
   local now = t:Now()
   local left = t.deadline and math.max(0, math.ceil(t.deadline - now)) or 0
   -- the dealer
@@ -897,7 +1117,7 @@ function UI:RefreshTable()
   end
   -- what's happening
   local status
-  if t.phase == "finding" then status = "Looking for the table..."
+  if t.phase == "joining" then status = ("Sitting down at %s's table..."):format(t.host or "the")
   elseif t.phase == "betting" then status = ("Place your bets: %ds"):format(left)
   elseif playing and t.turn == t.me then status = ("Your turn: hit, stand or double (%ds)"):format(left)
   elseif playing and t.turn then status = ("%s's turn (%ds)"):format(t.turn, left)
@@ -932,7 +1152,7 @@ function UI:Hide()
     self.pendingWin = nil
   end
   CS:Finish()
-  if self.table then self:LeaveTable(); self.mode = "Solo" end
+  if self.table or self.lobby then self:ExitTables(); self.mode = "Solo" end
   self.byFlight = nil
   self.sess = nil -- (a new sitting next time)
   if self.pop and fx then fx.pop:Hide(); self.pop = nil end
@@ -944,6 +1164,17 @@ end
 -- ---------------------------------------------------------------------------
 local function onTaxi() return UnitOnTaxi and UnitOnTaxi("player") end
 
+-- Something still going that landing mustn't cut short: a solo hand being played, a
+-- bet of yours at a table that hasn't been settled, the hand you're dealing as a host
+-- (closing would end it for everyone), or a goblin case still turning.
+function UI:MidHand()
+  if CS:Table().state == "play" then return true end
+  local t = self.table
+  if t and (t.mine or (t.hosting and t.phase == "play")) then return true end
+  if FI.GoblinsUI and FI.GoblinsUI.spin then return true end
+  return false
+end
+
 local watcher = CreateFrame("Frame")
 watcher:Hide()
 local since = 0
@@ -951,15 +1182,24 @@ watcher:SetScript("OnUpdate", function(self, elapsed)
   since = since + elapsed
   if since < 1 then return end
   since = 0
-  if not onTaxi() then
-    self:Hide()
-    UI.flying = nil
-    if UI.banner then UI.banner:Hide() end
-    if UI.byFlight then
-      UI:Hide()
-      FI:Print("Landed with %s Goon Chips.", FI.Number(CS:Chips()))
+  if onTaxi() then UI.landedWait = nil; return end
+  UI.flying = nil
+  if UI.banner then UI.banner:Hide() end
+  if UI.byFlight and UI.frame and UI.frame:IsShown() then
+    -- landed mid-hand: stay open until it's over (checked every second)
+    if UI:MidHand() then
+      if not UI.landedWait then
+        UI.landedWait = true
+        FI:Print("Landed mid-hand: the casino stays open until it's over.")
+      end
+      return
     end
+    UI.landedWait = nil
+    UI:Hide()
+    FI:Print("Landed with %s Goon Chips.", FI.Number(CS:Chips()))
   end
+  UI.landedWait = nil
+  self:Hide()
 end)
 
 -- A small banner in the middle of the screen when you take off: Play opens the casino,

@@ -368,6 +368,9 @@ function G:Spin()
   -- land somewhere inside the card, not dead centre every time
   local target = LAND_AT * STEP + (math.random() - 0.5) * (CARD_W * 0.7)
   self.spin = { t = 0, target = target, last = -1, card = card, mint = c.m }
+  -- everyone else sees it as the case lands (and their minted count goes up)
+  local market, mint = self.market, c.m
+  C_Timer.After(SPIN_SECS, function() if market and G.market == market then market:Announce(mint, card) end end)
   self.result:SetText("")
   sound("UI_BONUS_LOOT_ROLL_START")
   self:Refresh()
@@ -443,10 +446,14 @@ function G:EnsureMarket()
   ch.Join("market", PREFIX)
   local me = UnitName and UnitName("player") or "You"
   self.market = GB.Market.New(me, function(text) ch.Send(PREFIX, text) end)
+  -- (a seller's listings arrive as a burst of messages: one redraw for the lot)
+  local function redraw() G:Refresh() end
   self.market.onChange = function(note)
     if note then G.note = note end
-    G:Refresh()
+    FI:Debounce("goblinsRefresh", 0.2, redraw)
   end
+  -- someone else's mint: a line in chat (the market's note shows it too)
+  self.market.onMinted = function(note) FI:Print(note) end
   self.market.onBought = function(card)
     local r = GB.CARDS[card].r
     sound(r >= 5 and "UI_LEGENDARY_LOOT_TOAST" or r >= 3 and "UI_EPICLOOT_TOAST" or "LOOT_WINDOW_COIN_SOUND")
@@ -484,8 +491,9 @@ end
 function G:SetView(v)
   self.view = v
   self.detail:Hide()
-  -- the market (and supply counts) need the channel: joined while the casino is open
-  if v ~= "Open" then self:EnsureMarket() end
+  -- the market (and supply counts, and others' mints) need the channel: joined on every
+  -- view, the case too (opening cases there used to leave everyone else none the wiser)
+  self:EnsureMarket()
   self:Refresh()
 end
 
@@ -569,7 +577,7 @@ end
 function G:Show(on)
   if not self.frame then return end
   self.frame:SetShown(on)
-  if on then self:Refresh() end
+  if on then self:EnsureMarket(); self:Refresh() end
 end
 
 -- the casino closing: off the market

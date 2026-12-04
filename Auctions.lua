@@ -512,8 +512,15 @@ function A:Read()
 end
 
 -- Ask the game for your auctions (it answers with AUCTION_OWNED_LIST_UPDATE)
-function A:Query()
+function A:Query(waited)
   if not FI.ahOpen then return false end
+  -- not while a buy popup is open or a purchase is on its way: the server fails the
+  -- purchase if another request goes in meanwhile. Ask once it's done.
+  local Q = FI.QuickBuy
+  if Q and Q.Busy and Q:Busy() and (waited or 0) < 30 then
+    C_Timer.After(1, function() A:Query((waited or 0) + 1) end)
+    return true
+  end
   if GetOwnerAuctionItems then
     return (pcall(GetOwnerAuctionItems, 0))
   elseif C_AuctionHouse and C_AuctionHouse.QueryOwnedAuctions then
@@ -770,6 +777,31 @@ end
 function A.SoldName(msg) return matchAny(clean(msg), A.SOLD_ALL) end
 function A.ExpiredName(msg) return matchAny(clean(msg), A.EXPIRED_ALL) end
 
+-- Every line printed in every chat window comes past here (the combat log too), and
+-- nearly none is an auction notice. Each sentence's longest plain stretch of words
+-- ("A buyer has been found for your auction of ") is looked for first, as plain text:
+-- a line without any of them is let go before any pattern work.
+local KEYS = {}
+local function addKey(fmt)
+  if not fmt then return end
+  local best = ""
+  for part in (fmt .. "%s"):gmatch("(.-)%%s") do
+    part = part:gsub("^%s+", ""):gsub("%s+$", "")
+    if #part > #best then best = part end
+  end
+  if #best >= 6 then KEYS[#KEYS + 1] = best end
+end
+addKey(_G.ERR_AUCTION_SOLD_S); addKey("A buyer has been found for your auction of %s.")
+addKey(_G.ERR_AUCTION_EXPIRED_S); addKey("Your auction of %s has expired.")
+local function mayBeNotice(msg)
+  if #KEYS == 0 then return true end
+  for i = 1, #KEYS do
+    if msg:find(KEYS[i], 1, true) then return true end
+  end
+  return false
+end
+A.MayBeNotice = mayBeNotice
+
 -- One game line can reach us several ways: the CHAT_MSG_SYSTEM event, the chat filter
 -- (once per chat window that shows system messages), and each chat window printing it
 -- (some clients print auction notices straight to chat with no event). Each way sees
@@ -789,6 +821,7 @@ end
 -- game's for a sale (nil for anything else).
 function A:HandleLine(msg, source)
   if not FI.Readable(msg) or not FI.db then return nil end -- (secret lines: see FI.Readable)
+  if not mayBeNotice(msg) then return nil end
   local sold = A.SoldName(msg)
   local expired = not sold and A.ExpiredName(msg)
   if not sold and not expired then return nil end
@@ -863,6 +896,8 @@ function A:HookChatFrames()
       local source = "print:" .. i
       hooksecurefunc(cf, "AddMessage", function(frame, msg, ...)
         if echoing or not FI.db or not FI.Readable(msg) then return end
+        -- (most lines stop here: plain-text checks, no patterns, no pcall)
+        if not mayBeNotice(msg) and not FI.settings.salesDebug then return end
         pcall(printed, frame, msg, source, ...)
       end)
     end

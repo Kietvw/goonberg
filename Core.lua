@@ -263,8 +263,16 @@ end
 -- slices over many frames. Each job has its own limit per frame, and together they
 -- share this one, so several running at once (after a scan) still cost one slice.
 -- GetTime() is the same all frame long, which tells frames apart.
-local FRAME_MS = 10
+-- The share follows the frame rate: about a third of a frame (4 to 10 ms), so a scan
+-- costs a 144 Hz screen no more of its smoothness than a 60 Hz one; 3 ms in combat.
+local FRAME_MS, FRAME_MIN, FRAME_COMBAT = 10, 4, 3
 local frameT, frameEnd = nil, 0
+local function frameShare()
+  if InCombatLockdown and InCombatLockdown() then return FRAME_COMBAT end
+  local fps = GetFramerate and GetFramerate() or 0
+  if not fps or fps <= 0 then return FRAME_MS end
+  return math.max(FRAME_MIN, math.min(FRAME_MS, 350 / fps))
+end
 ---When a background job should stop for this frame (a debugprofilestop() value):
 ---its own `ms` from now, or sooner if other jobs already used the frame's share.
 ---@param ms number
@@ -272,7 +280,7 @@ local frameT, frameEnd = nil, 0
 function FI:WorkUntil(ms)
   local now = debugprofilestop()
   local t = GetTime()
-  if t ~= frameT then frameT, frameEnd = t, now + FRAME_MS end
+  if t ~= frameT then frameT, frameEnd = t, now + frameShare() end
   return math.min(now + ms, frameEnd)
 end
 
@@ -522,6 +530,7 @@ end
 ---@field deLearned table<integer, boolean>? found out in game: true = can be disenchanted, false = can't
 ---@field deYields table<string, {n: integer, out: table<integer, {h: integer, q: integer}>}>?  your disenchants by table row (GT.DEBand.key): n done, and per material how often it came (h) and how many in all (q)
 ---@field loot table?                        Loot.lua
+---@field gold table<string, GT.GoldChar>?   Gold.lua: each character's gold, by "Name - Realm"
 ---@field lastImport integer?
 ---@field lastScanRequest integer?
 ---@field indexVersion integer?
@@ -810,9 +819,10 @@ local help = {
   "/goon post <item> [guild|party|raid|say]  - share a price",
   "/goon loot  - dungeon drops worth selling: where they drop, chance and value",
   "/goon autoscan|dock|sound|tooltip on|off",
-  "/goon options  - what Goonberg adds to item tooltips, line by line (also the Options button in the window)",
+  "/goon options  - the Settings tab: every on/off option in one place (also Settings in the sidebar)",
   "/goon minimap on|off|reset  - the button under the minimap",
   "/goon bank  - your bank at market  |  bank on|off|reset (the panel on the bank window; Alt + drag moves it)",
+  "/goon gold  - your gold on every character, and the total  |  gold forget <name> (drops one you deleted)",
   "/goon bags  - your bags at market  |  bags on|off|reset (the panel beside your backpack; Alt + drag moves it)",
   "/goon de <item>  - what it disenchants into and is worth  |  /goon de watch",
   "/goon sync  - guild sync status  |  /goon sync on|off|history|catchup|scan",
@@ -822,6 +832,7 @@ local help = {
   "/goon quantity 20 | 1  (or /goon quant)  - quick buy skips listings smaller than that (1 takes any size)",
   "/goon sell <item> <price each> [x20] [short|medium|long]  - post it at the AH in one press (put it in a macro)",
   "/goon sell save [<item> <price each> [x5]]  - keep a price and stack size: click it on the Quick sell panel at the AH, or /goon sell <item>  |  sell list|remove <item>|panel on|off|reset",
+  "/goon search <item>  - search the AH for it  |  search add [<item>]  - keep it on the Quick search panel at the AH (the search box when you leave it out)  |  search list|remove <item>|panel on|off|reset",
   "/goon buypopup move  - drag a box to where the AH Buy popup should open (reset puts it back)",
   "/goon ladder  - buy and post from Market Depth on the Chart tab (AH open)  |  /goon ladder debug",
   "/goon price <item>  - every source behind its price  |  /goon share on|off  - your P&L totals on the guild leaderboard",
@@ -1001,6 +1012,8 @@ SlashCmdList.GOONBERG = function(msg)
     local id = FI:FindItem(rest)
     if not id then return FI:Print("Couldn't find that item. Shift-click it into the command, or scan the AH first.") end
     if cmd == "watch" then FI.Alerts:Watch(id) else FI.Alerts:Unwatch(id) end
+  elseif cmd == "gold" then
+    FI.Gold:Command(rest)
   elseif cmd == "bags" then
     -- the bags worth panel beside the game's backpack
     local arg = rest:lower()
@@ -1112,6 +1125,8 @@ SlashCmdList.GOONBERG = function(msg)
     end
   elseif cmd == "sell" then
     FI.Sell:Command(rest)
+  elseif cmd == "search" then
+    FI.QuickSearch:Command(rest)
   elseif cmd == "buycap" then
     FI.QuickBuy:SetCap(rest)
   elseif cmd == "quant" or cmd == "quantity" or cmd == "buyqty" then
@@ -1123,16 +1138,34 @@ SlashCmdList.GOONBERG = function(msg)
       FI:Print("The price ladder is Market Depth on the Chart tab. With the Auction House open: click a price to buy everything up to it, right-click to post just under it.")
     end
   elseif cmd == "quickbuy" then
-    if rest:lower() == "debug" then
+    local sub, subArg = rest:match("^(%S+)%s*(.*)$")
+    sub = (sub or ""):lower()
+    if sub == "debug" then
       FI.QuickBuy:Debug()
+    elseif sub == "mode" then
+      FI.QuickBuy:SetMode(subArg)
+    elseif sub == "sweep" then
+      FI.QuickBuy:SetSweep(subArg)
     else
-      FI:Print("Quick buy: open an item at the AH and set its cap with /goon buycap 1g50s. Then make a macro of these three lines and press it:")
+      FI:Print("Quick buy (%s mode, sweep %s): open any item at the AH, set a cap with /goon buycap 1g50s, and press a one-line macro:",
+        FI.QuickBuy:Mode(), FI.QuickBuy:SweepEnabled() and "on" or "off")
       FI:Print("/click GoonBuy")
-      FI:Print("/click GoonBuyRow LeftButton 1")
-      FI:Print("/click GoonBuyBtn LeftButton 1")
-      FI:Print("/click GoonBuyOk LeftButton 1")
-      FI:Print("Each press refreshes or, when the cheapest price is at or under your cap, opens the game's buy popup. With the fourth line, another press confirms it, unless the price is now over your cap. Leave that line out to confirm by mouse only.")
-      FI:Print("/goon quant 20 makes it skip listings smaller than 20 (/goon quant 1 takes any size).")
+      FI:Print("Each press refreshes or, when there's something at or under your cap, buys it (all of it up to your cap, with sweep on).")
+      FI:Print("Options: /goon quant 20, /goon quickbuy sweep on|off, /goon quickbuy mode direct|popup, /goon quickbuy debug, /goon log.")
+      if FI.QuickBuy:Mode() == "popup" then
+        FI:Print("Popup mode needs the longer macro: /click GoonBuy, /click GoonBuyRow LeftButton 1, /click GoonBuyBtn LeftButton 1, /click GoonBuyOk LeftButton 1.")
+      end
+    end
+  elseif cmd == "log" or cmd == "diag" then
+    local sub, subArg = rest:match("^(%S+)%s*(.*)$")
+    sub = (sub or ""):lower()
+    if sub == "clear" then
+      FI.Log:Clear()
+      FI:Print("Diagnostic log cleared.")
+    elseif sub == "live" then
+      FI.Log:SetLive(subArg)
+    else
+      FI.LogUI:Show(sub ~= "" and sub or nil)
     end
   elseif cmd == "buypopup" then
     if rest:lower() == "reset" then

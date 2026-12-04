@@ -102,5 +102,10 @@ end
 hookBags()
 FI:On("PLAYER_LOGIN", hookBags) -- (in case a bag frame only exists once the UI is up)
 for _, e in ipairs({ "BAG_UPDATE_DELAYED", "FI_MARKET_CHANGED", "FI_SCAN_DONE", "FI_DATA_MERGED" }) do
-  FI:On(e, function() if BG.frame and BG.frame:IsShown() then BG:Update() end end)
+  -- (looting fires bag updates in bursts: one rescan of the bags for the lot)
+  FI:On(e, function()
+    if BG.frame and BG.frame:IsShown() then
+      FI:Debounce("bagValueUpdate", 0.5, function() if BG.frame and BG.frame:IsShown() then BG:Update() end end)
+    end
+  end)
 end

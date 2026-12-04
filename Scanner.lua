@@ -363,8 +363,12 @@ FI:On("FI_AH_CLOSED", function()
 end)
 
 -- While the AH stays open, scan again as soon as Blizzard's 15-minute limit allows
+-- (runs only while the AH is open: shown and hidden with it)
 local auto = CreateFrame("Frame")
 auto.acc = 0
+auto:Hide()
+FI:On("FI_AH_OPEN", function() auto.acc = 0; auto:Show() end)
+FI:On("FI_AH_CLOSED", function() auto:Hide() end)
 auto:SetScript("OnUpdate", function(self, e)
   self.acc = self.acc + e
   if self.acc < 5 then return end

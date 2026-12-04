@@ -186,6 +186,9 @@ Hover any item (bags, bank, mail, chat links, the AH) to see:
 ### Quick sell
 A **Quick sell** panel to the left of the Auction House posts your regular items in one click, at the price and stack size you saved, so you don't split stacks or type prices again. To save one, put the item in the AH's Sell slot, set its price each, the quantity per post (your stack size) and the duration, and press **Save** on the panel (or type `/goon sell save Linen Cloth 25s x5`). Then **click its row** to post a stack of that size at that price: the game splits a bigger stack for you, and each click posts one auction (a commodity posts all you have unless you saved a quantity). **Shift + right-click** a row removes it; saving the same item again replaces it. Alt + drag moves the panel.
 
+### Quick search
+Under Quick sell, a **Quick search** panel keeps the searches you run all the time. Type a search in the AH's search box (or open an item in the Buy view) and press **Add**; then **click its row** to search the AH for it again. **Shift + right-click** removes one. Alt + drag moves it.
+
 ### Minimap button
 The gold coin button on your minimap: **click** to open the terminal, **right-click** for your P&L, **drag** to move it. Hover it for the Goonberg Index and when the last scan was.
 
@@ -212,7 +215,7 @@ Every command starts with `/goon` (or `/goonberg`). Wherever a command takes an 
 | `/goon report` | This week's gold report in chat (`last` for last week, `off`/`on` for the one at login) |
 | `/goon player add <name>: <why>` | Put a player on your watchlist: you're warned when a trade with them opens (`remove <name>`, or nothing to list them) |
 | `/goon player stats off` | Hide your dealings with a player on their tooltip and under the target frame (`on` to show) |
-| `/goon skin goonberg` / `classic` | The window's look: goonberg.io's terminal (black, amber, IBM Plex Mono), or the game's own. Shows after a `/reload`; also under Options |
+| `/goon skin goonberg` / `classic` | The window's look: goonberg.io's terminal (black, amber, IBM Plex Mono), or the game's own. Shows after a `/reload`; also on the Settings tab |
 
 ### Scanning and data
 | Command | What it does |
@@ -291,13 +294,20 @@ Prices can be written `3g50s`, `3g 50s 20c`, `75s`, `20c` or just `3.5` (gold).
 | `/goon sell panel on` / `off` / `reset` | Show, hide or re-place the Quick sell panel |
 | `/goon ladder` | How to trade from the price ladder (`/goon ladder debug` shows what this client allows) |
 | `/goon sales on` / `off` | Chat line when one of your auctions sells |
+| `/goon search Rugged Leather` | Search the open AH for it |
+| `/goon search add` / `add Rugged Leather` | Keep the AH's search box (or a name you type) on the Quick search panel |
+| `/goon search list` / `remove <item>` / `panel on` / `off` / `reset` | Your quick searches; take one off; show, hide or re-place the panel |
 
 ### Quick buy
 | Command | What it does |
 |---|---|
-| `/goon quickbuy` | How to set up the quick-buy macro |
-| `/goon buycap 1g50s` / `off` | The most you'll pay each for the item open at the AH |
+| `/goon quickbuy` | How to set up the quick-buy macro (`/click GoonBuy`) |
+| `/goon buycap 1g50s` / `off` | The most you'll pay each for the item open at the AH (or Ctrl-click a deal) |
 | `/goon quantity 20` | Skip listings smaller than 20 (`1` takes any size; also `/goon quant`) |
+| `/goon quickbuy mode direct` / `popup` | Buy with no popup (default), or through the game's Buy popup |
+| `/goon quickbuy sweep on` / `off` | Buy everything at or under your cap in one press (default), or only the cheapest listing |
+| `/goon quickbuy debug` | What the key sees right now |
+| `/goon log` / `log clear` / `log live` | Diagnostic log of quick buy and auction reads, ready to copy |
 | `/goon buypopup move` / `reset` | Choose where the AH's buy popup opens, or put it back |
 
 ### Disenchanting
@@ -308,15 +318,18 @@ Prices can be written `3g50s`, `3g 50s 20c`, `75s`, `20c` or just `3.5` (gold).
 | `/goon price <item>` | Every source behind an item's price (scan, guild, Goonberg Data, vendor, TSM), to trace a wrong number. Add `forget vendor` to drop a wrong vendor price |
 
 ### Settings
+Every on/off option below (and the alert, panel, quick buy, data, casino and diagnostics switches) is also on the **Settings** tab at the bottom of the sidebar. Each one there is the same setting as its command.
+
 | Command | What it does |
 |---|---|
 | `/goon autoscan on` / `off` | Scan automatically when the AH opens and every 15 minutes while it's open |
 | `/goon dock on` / `off` | Open the terminal at the AH when you visit it: beside it, or wherever you last moved it there |
 | `/goon sound on` / `off` | Sound when an alert fires |
 | `/goon tooltip on` / `off` | Goonberg lines in item tooltips |
-| `/goon options` | Pick which lines Goonberg adds to tooltips (also the Options button in the window) |
+| `/goon options` | The Settings tab: every on/off option in one place, with what each does on hover (also Settings in the sidebar and the Options button) |
 | `/goon minimap on` / `off` / `reset` | Show, hide or re-center the minimap button |
 | `/goon bank` / `bank on` / `off` / `reset` | Your bank at market prices; show, hide or re-place the bank worth panel on the bank window (Alt + drag moves it) |
+| `/goon gold` / `gold forget <name>` | Your gold on every character on the account and the total (also in the window's title bar and the minimap tooltip); forget drops a deleted character |
 | `/goon bags` / `bags on` / `off` / `reset` | Your bags at market prices; show, hide or re-place the bags worth panel beside the backpack (Alt + drag moves it) |
 | `/goon scale 0.9` | Shrink or grow the whole window (0.5 to 1.5). You can also drag its bottom-right corner |
 | `/goon scale reset` | Put the window's size, scale and position back to default |

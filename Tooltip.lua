@@ -17,14 +17,25 @@ local function readCount(owner)
     local info = C_Container.GetContainerItemInfo(owner:GetBagID(), owner:GetID())
     if type(info) == "table" and type(info.stackCount) == "number" then return info.stackCount end
   end
+  -- (only a count you can see: a hidden one is left over from what the button showed before)
   local label = owner.Count
-  if type(label) == "table" and type(label.GetText) == "function" then
+  if type(label) == "table" and type(label.GetText) == "function"
+    and (type(label.IsShown) ~= "function" or label:IsShown()) then
     return tonumber(label:GetText() or "")
   end
 end
 local function stackCount(tooltip)
   local owner = tooltip.GetOwner and tooltip:GetOwner()
   if type(owner) ~= "table" then return 1 end
+  -- a Need/Greed roll: ask the game how many are in it (the roll window is reused,
+  -- and its icon can still carry an earlier roll's count)
+  local okP, parent = pcall(function() return owner.GetParent and owner:GetParent() end)
+  local rollID = type(owner.rollID) == "number" and owner.rollID
+    or (okP and type(parent) == "table" and type(parent.rollID) == "number" and parent.rollID) or nil
+  if rollID and GetLootRollItemInfo then
+    local ok, _, _, n = pcall(GetLootRollItemInfo, rollID)
+    return (ok and type(n) == "number" and n > 1) and n or 1
+  end
   local ok, count = pcall(readCount, owner)
   count = ok and tonumber(count) or nil
   return (count and count > 1) and math.floor(count) or 1

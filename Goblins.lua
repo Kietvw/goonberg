@@ -262,6 +262,7 @@ end
 --   LC:<mint>                  no longer for sale
 --   BY:<mint>:<price>:<nonce>  I'll buy it (the buyer's chips are held meanwhile)
 --   SD:<mint>:<buyer>:<nonce>  sold to them (the seller hands it over)
+--   MN:<mint>:<card>           I just minted this (everyone's supply count goes up)
 -- A card changes hands only when its seller's game says so; the buyer pays only then.
 -- ---------------------------------------------------------------------------
 ---@class GT.GoblinMarket
@@ -355,6 +356,13 @@ function GM:Unlist(mint)
   changed(self)
 end
 
+---Tell everyone on the channel about a goblin you just minted, so their supply count
+---(and the note under the case) shows it: before, only the next Market visit caught up.
+function GM:Announce(mint, card)
+  if not GB.ValidMint(mint) or not GB.CARDS[card] then return end
+  self.send(("MN:%s:%d"):format(mint, card))
+end
+
 ---Buy a listing. The chips are held until the seller's game confirms.
 function GM:Buy(mint)
   local l = self.listings[mint]
@@ -425,9 +433,12 @@ function GM:OnMessage(from, text)
     if not self.open then return end
     self.answerAt = now + 0.5 + math.random() * 2.5
     self.answered = false
+    self.asker = from
     return
   elseif kind == "MK" then
-    if self.answerAt then self.answered = true end
+    -- another player's answer means ours isn't needed; the asker's own count (sent
+    -- with its question) isn't an answer, or nobody would send it the realm's table
+    if self.answerAt and from ~= self.asker then self.answered = true end
     local rose = false
     local n = 0
     for who, cnt in (rest or ""):gmatch("([^,=]+)=(%d+)") do
@@ -436,6 +447,19 @@ function GM:OnMessage(from, text)
       if GB:NoteMinter(who, tonumber(cnt)) then rose = true end
     end
     if rose then changed(self) end
+    return
+  elseif kind == "MN" then
+    -- someone minted a goblin: it must be their own mint ID
+    local mint, card = f[1], tonumber(f[2])
+    local who = parseMint(mint)
+    if not who or baseName(who):lower() ~= from:lower() or not card or not GB.CARDS[card] then return end
+    GB:NoteMint(mint)
+    local g = GB.CARDS[card]
+    local r = GB.RARITY[g.r]
+    local hex = r and ("%02x%02x%02x"):format(math.floor(r.color[1] * 255), math.floor(r.color[2] * 255), math.floor(r.color[3] * 255)) or "ffffff"
+    local note = ("%s minted |cff%s%s %s|r."):format(from, hex, r and r.name or "", g.name)
+    changed(self, note)
+    if self.onMinted then self.onMinted(note, from, card) end
     return
   elseif kind == "LQ" then
     if not self.open then return end

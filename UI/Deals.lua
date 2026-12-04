@@ -61,8 +61,9 @@ local MIN_SOLD = { Any = 0, ["1+"] = 1, ["5+"] = 5, ["20+"] = 20, ["50+"] = 50 }
 D.FALLING = FI.Deals.RISK.FALLING -- a flip whose price fell this much (%) in 7 days may just be a falling price
 local AMBER = { 0.91, 0.72, 0.29 }
 
--- Type the item into the Auction House search, when the AH is open
-function D:FindOnAH(itemID, fromDeal)
+-- Open the item at the Auction House, when it's open: straight to its buy view (one
+-- query), or by typing it into the search when that can't be done.
+function D:FindOnAH(itemID, fromDeal, dealPrice)
   local name, loading = FI:ItemName(itemID)
   if loading then
     FI:Print("Still loading that item's name. Try again in a moment.")
@@ -72,12 +73,29 @@ function D:FindOnAH(itemID, fromDeal)
   if fromDeal then FI.Ledger:MarkDeal(name) end
   local ok = false
   local AHF = _G.AuctionHouseFrame
-  if AHF and AHF:IsShown() and AHF.SearchBar and AHF.SearchBar.SearchBox then
-    ok = pcall(function()
-      if AHF.SetDisplayMode and AuctionHouseFrameDisplayMode then AHF:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy) end
-      AHF.SearchBar.SearchBox:SetText(name)
-      AHF.SearchBar:StartSearch()
-    end)
+  local CA = _G.C_AuctionHouse
+  if AHF and AHF:IsShown() then
+    -- fast: the item's own buy view by its key, skipping search -> click -> second query
+    local method = "none"
+    if AHF.SelectBrowseResult and CA and CA.MakeItemKey then
+      ok = pcall(function()
+        if AHF.SetDisplayMode and AuctionHouseFrameDisplayMode then AHF:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy) end
+        AHF:SelectBrowseResult({ itemKey = CA.MakeItemKey(itemID), minPrice = dealPrice or 0 })
+      end)
+      if ok then method = "SelectBrowseResult" end
+    end
+    if not ok and AHF.SearchBar and AHF.SearchBar.SearchBox then
+      ok = pcall(function()
+        if AHF.SetDisplayMode and AuctionHouseFrameDisplayMode then AHF:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy) end
+        AHF.SearchBar.SearchBox:SetText(name)
+        AHF.SearchBar:StartSearch()
+      end)
+      if ok then method = "SearchBar" end
+    end
+    if FI.Log then
+      FI:Log("DEALS", "JUMP id=%s name=%s price=%s method=%s ok=%s",
+        tostring(itemID), tostring(name), dealPrice and FI.Money(dealPrice) or "-", method, tostring(ok))
+    end
   elseif _G.AuctionFrame and _G.AuctionFrame:IsShown() and _G.BrowseName then
     ok = pcall(function()
       BrowseName:SetText(name)
@@ -329,7 +347,7 @@ local function makeRow(parent)
     if d.risks and d.risks[1] then GameTooltip:AddLine(" ") end
     GameTooltip:AddLine(("|cff9e998fSeen %s.|r"):format(FI.Ago(d.seen)))
     if not d.qtyKnown then GameTooltip:AddLine("|cff9e998fFrom a guild scan: only the lowest price is known.|r") end
-    GameTooltip:AddLine("|cff9e998fClick: find it on the AH. Right-click: chart. Shift-click: link.|r")
+    GameTooltip:AddLine("|cff9e998fClick: open it on the AH. Ctrl-click: also set its quick buy cap to this price. Right-click: chart. Shift-click: link.|r", 1, 1, 1, true)
     GameTooltip:Show()
   end)
   r:SetScript("OnLeave", GameTooltip_Hide)
@@ -342,7 +360,17 @@ local function makeRow(parent)
     elseif button == "RightButton" then
       FI.UI:ShowItem(d.id)
     else
-      if D:FindOnAH(d.id, true) and d.suffixName then
+      if IsControlKeyDown() and FI.QuickBuy and d.price and d.price > 0 then
+        if d.suffixName then
+          -- a cap is for the item, every suffix: it would buy the cheapest one, not this
+          FI:Print("No quick buy cap set: a cap covers every suffix of %s, and this deal is %s only.", d.name or FI:ItemLink(d.id) or "it", d.suffixName)
+        else
+          FI.QuickBuy:Caps()[d.id] = d.price
+          FI:Print("Quick buy cap for %s set to %s: press /click GoonBuy.", FI:ItemLink(d.id) or d.name or tostring(d.id), FI.Money(d.price))
+          FI:Fire("FI_QUICKBUY", "cap")
+        end
+      end
+      if D:FindOnAH(d.id, true, d.price) and d.suffixName then
         -- the search shows every suffix: this deal is only the one
         FI:Print("The deal is on |cffffd100%s|r only: other suffixes are priced differently.", d.suffixName)
       end

@@ -735,8 +735,11 @@ local positionsCache
 local warmPnL -- (below)
 local function summaryChanged()
   summaryVersion = summaryVersion + 1; summaryCache = {}; positionsCache = {}
-  -- worked out again out of sight a few seconds later, so P&L and Net Worth open at once
-  if warmPnL and FI.Debounce then FI:Debounce("warmPnL", 5, warmPnL) end
+  -- worked out again out of sight a few seconds later, so P&L and Net Worth open at
+  -- once: only once the window has been open this session (otherwise vendoring,
+  -- looting and guildmates' scans redid every character's P&L every few seconds for
+  -- a window nobody looks at; the first look then works it out)
+  if warmPnL and FI.Debounce and FI.UI and FI.UI.opened then FI:Debounce("warmPnL", 5, warmPnL) end
 end
 for _, ev in ipairs({ "FI_LEDGER_CHANGED", "FI_SCAN_DONE", "FI_DATA_MERGED", "FI_MARKET_CHANGED", "FI_PARTNER_CHANGED" }) do
   FI:On(ev, summaryChanged)
