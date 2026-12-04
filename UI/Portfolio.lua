@@ -175,6 +175,21 @@ local function makeItemRow(parent)
     if not row then return end
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
     GameTooltip:SetItemByID(row.id)
+    -- what this row adds to your net worth, and how
+    local each = FI:ValuePrice(row.id, FI:Market(FI.market))
+    local n = (row.bags or 0) + (row.bank or 0) + (row.ah or 0) + (row.mail or 0)
+    GameTooltip:AddLine(" ")
+    if each then
+      local cut = FI:CutRate()
+      GameTooltip:AddDoubleLine("Counted in Net Worth", FI.Coins(math.floor(each * n * (1 - cut) + 0.5)), 1, 0.82, 0, 1, 1, 1)
+      GameTooltip:AddDoubleLine(("%d x %s, less the %s cut"):format(n, FI.Coins(math.floor(each + 0.5)), FI:CutText()), "", 0.62, 0.6, 0.56)
+      local mkt = FI:Price(row.id)
+      if mkt and mkt > each * 1.05 then
+        GameTooltip:AddLine(("|cff9e998fIts usual price, not today's %s: an odd listing doesn't count.|r"):format(FI.Coins(mkt)), 1, 1, 1, true)
+      end
+    else
+      GameTooltip:AddLine("|cff9e998fNo AH price yet: not counted in Net Worth.|r")
+    end
     GameTooltip:Show()
   end)
   r:SetScript("OnClick", function(self)
