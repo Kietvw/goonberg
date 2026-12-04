@@ -278,14 +278,23 @@ end
 ---@param maxAge integer?  seconds
 ---@return number? price
 ---@return integer? sellAs
+-- A material's price: what it sells for (the lower of the market and the cheapest
+-- listing), but never more than its usual price, so one troll listing of a dust or an
+-- essence can't make every item that disenchants into it look valuable.
+local function matSell(id, maxAge)
+  local p = FI.Crafting:SellPrice(id, maxAge)
+  if not p then return nil end
+  local usual = FI.ValuePrice and FI:ValuePrice(id)
+  if usual and usual > 0 and usual < p then return usual end
+  return p
+end
 function D:MaterialPrice(id, maxAge)
-  local C = FI.Crafting
-  local best, as = C:SellPrice(id, maxAge), nil
+  local best, as = matSell(id, maxAge), nil
   if greaterOf[id] then
-    local g = C:SellPrice(greaterOf[id], maxAge)
+    local g = matSell(greaterOf[id], maxAge)
     if g and (not best or g / 3 > best) then best, as = g / 3, greaterOf[id] end
   elseif lesserOf[id] then
-    local l = C:SellPrice(lesserOf[id], maxAge)
+    local l = matSell(lesserOf[id], maxAge)
     if l and (not best or l * 3 > best) then best, as = l * 3, lesserOf[id] end
   end
   return best, as

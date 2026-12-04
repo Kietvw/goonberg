@@ -22,6 +22,7 @@ L.MOVED = 1.02        -- a quote this much over what the ladder showed is flagge
 L.live = {}           -- itemID -> { t = GetTime(), levels = { { price, qty, own }, ... }, listed }
 L.order = nil         -- the purchase being priced or confirmed (see L:Buy)
 L.asked = {}          -- itemID -> GetTime() its listings were last asked for
+L.QUIET = 20          -- seconds after another addon's AH search with no automatic ones of ours
 
 local function CA() return _G.C_AuctionHouse end
 
@@ -123,8 +124,13 @@ function L:Load(id, auto)
   if not (id and FI.ahOpen and ca) then return false end
   local now = GetTime()
   if auto and self.asked[id] and now - self.asked[id] < self.AUTO_EVERY then return false end
+  -- another addon searching the AH (Auctionator, a disenchant scanner...) is never
+  -- interrupted by a search you didn't ask for: the AH answers one at a time, and their
+  -- scans stop or pause when someone else's search cuts in
+  if auto and L.othersAt and now - L.othersAt < L.QUIET then return false end
   if not searchReady() then return false end
   local sent = false
+  L.ours = true
   if self.live[id] and ca.RefreshCommoditySearchResults then
     sent = pcall(ca.RefreshCommoditySearchResults, id)
   end
@@ -132,8 +138,24 @@ function L:Load(id, auto)
     local ok, key = pcall(ca.MakeItemKey, id)
     sent = ok and key ~= nil and pcall(ca.SendSearchQuery, key, {}, false) or false
   end
+  L.ours = false
   if sent then self.asked[id] = now end
   return sent
+end
+
+-- Notes when another addon searches the AH (ours are sent with L.ours set, or by the
+-- Blizzard UI on a click, which is fine to follow)
+L.ours = false
+do
+  local ca = CA()
+  if ca and hooksecurefunc then
+    for _, name in ipairs({ "SendBrowseQuery", "SendSearchQuery", "SearchForItemKeys", "SendSellSearchQuery",
+      "RequestMoreBrowseResults", "RequestMoreItemSearchResults", "RefreshCommoditySearchResults" }) do
+      if type(ca[name]) == "function" then
+        hooksecurefunc(ca, name, function() if not L.ours then L.othersAt = GetTime() end end)
+      end
+    end
+  end
 end
 
 FI:On("COMMODITY_SEARCH_RESULTS_UPDATED", function(_, id)

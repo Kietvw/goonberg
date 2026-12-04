@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Plays nicely with Auctionator and disenchant scanners (Disenchantry).**
+  - Goonberg's automatic AH searches (the live ladder on the Chart while the AH is open) now wait while another addon is searching the AH. The AH answers one search at a time, and Disenchantry pauses its scan whenever someone else's search cuts in, so its results stalled.
+  - The tooltip's Disenchant value prices each dust, essence or shard at no more than its usual price (spikes and troll listings left out), like Net Worth: one odd listing of a material made every item that disenchants into it look far more valuable than Auctionator said. (It's Goonberg's own line, under the Goonberg header; Options can hide it.)
 - **Faster everywhere: the window and every tab open without a hitch.** Measured on a real save (7,500 items, 2,200 trades), every tab and view, opened and re-opened, sorted and filtered:
   - **Tabs are built the first time you open them,** and the slower ones (Net Worth, P&L, Crafting, Loot, Lab, Ledger, Deals) are made ready out of sight after login, one a second, never in combat. The Overview's rows are ready and sorted before you first open the window. Opening the window: ~1 ms (was ~30 ms, plus a 35-45 ms hitch).
   - **The P&L is worked out once, not on every look:** P&L, Positions, the Leaderboard and Net Worth reuse it until your trades or prices change, and it's worked out again out of sight a few seconds after they do. Net Worth: ~1 ms (was ~40 ms and 5 MB of garbage each time); the Leaderboard: <1 ms (was ~27 ms).
