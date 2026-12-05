@@ -265,10 +265,9 @@ local function build(realm, id, pk, s)
     v.mkt, v.imported, v.src, v.packT = p, t, P.SOURCE, t
     v.shared = nil
   end
-  -- How many are listed is judged on its own: a scan of yours that found it sold out
-  -- is newer than the pack's last price, so "none listed" stands (it used to show the
-  -- pack's older count). (No lowest listing from the pack: your scan's isn't current.)
-  if p and t > stockTime(own) then
+  -- The count is from the pack's snapshot even when its last price is older:
+  -- a newer snapshot with none listed clears the old count and lowest listing.
+  if pk.data.t > stockTime(own) then
     v.qty, v.min, v.cnt = q or 0, nil, nil
   end
   return setmetatable(v, VIEW)
