@@ -41,7 +41,10 @@ Q.quote = nil           -- { unit, total }: price quoted in Blizzard's BuyDialog
 Q.activeBuy = nil       -- { id, qty, cap, expectedUnit, t }: direct commodity purchase awaiting quote
 Q.confirming = nil      -- { id, qty, unit, t }: direct commodity purchase awaiting server result
 Q.buying = nil          -- GetTime() a purchase was confirmed, until the game says how it went
+Q.bidding = nil         -- { id, aid, buyout, cap, t }: a direct gear buyout (PlaceBid) awaiting the game's answer
+Q.BID_WAIT = 5          -- seconds a gear buyout may go unanswered before we stop waiting on it
 Q.popupSince = nil      -- GetTime() the buy popup opened
+Q.popupBuy = nil        -- { id, qty }: the buy our key started in popup mode (only that popup is confirmed)
 Q.freshAt = {}          -- itemID -> GetTime() its results last arrived
 Q.last = nil
 
@@ -284,7 +287,7 @@ local function popupOpen()
     hooked = true
     -- a quote belongs to the popup it was made for: closing the popup drops it
     dlg:HookScript("OnHide", function()
-      Q.quote, Q.popupSince = nil, nil
+      Q.quote, Q.popupSince, Q.popupBuy = nil, nil, nil
       FI:Fire("FI_QUICKBUY", "closed")
     end)
   end
@@ -299,6 +302,12 @@ function Q:PopupOpen() return popupOpen() end
 -- it with "Internal auction error".
 function Q:Buying(now)
   now = now or GetTime()
+  local bid = self.bidding
+  if bid and now - bid.t >= self.BID_WAIT then
+    -- no answer: the press after this one refreshes and shows what's really listed
+    self.bidding, self.buying = nil, nil
+    if FI.Log then FI:Log("QB", "BID_NO_ANSWER id=%d aid=%s", bid.id, tostring(bid.aid)) end
+  end
   local c = self.confirming
   if c then
     if now - c.t < self.BUYING then return true end
@@ -461,7 +470,15 @@ function Q:Decide(now)
     if self:OkayTarget() then return "dismiss", id, nil, cap, kind, itemKey end
     local q = self.quote
     if q and self:ConfirmTarget() then
-      if q.unit <= cap then return "confirm", id, q.unit, cap, kind, itemKey end
+      -- Only a popup our key opened for this item, and only for what it set out to
+      -- buy: a Buy window you opened yourself (any quantity) is never confirmed by the key.
+      local mine = self.popupBuy
+      if not (mine and mine.id == id) then return "popup", id, nil, cap, kind, itemKey end
+      local money = (GetMoney and GetMoney()) or 0
+      local total = q.total
+      if q.unit <= cap and (not total or (total <= cap * math.max(mine.qty or 1, 1) and total <= money)) then
+        return "confirm", id, q.unit, cap, kind, itemKey
+      end
       return "moved", id, q.unit, cap, kind, itemKey
     end
     return "popup", id, nil, cap, kind, itemKey
@@ -604,9 +621,12 @@ function Q:Press()
           not ok and (" err=" .. tostring(err)) or "")
       end
       if ok then
-        FI:Print("Bought %s for %s (cap %s).",
+        -- The buyout is on its way, not done: wait for the game's answer before saying
+        -- "Bought" or sending any search (a search now would make the server fail it).
+        self.bidding = { id = id, aid = auctionID, buyout = buyout, cap = cap, key = itemKey, t = now }
+        self.buying = now
+        FI:Print("Buying %s for %s (cap %s)...",
           FI:ItemLink(id) or tostring(id), FI.Money(buyout), FI.Money(cap))
-        self:QueueRefresh(id, "item", itemKey, now)
       else
         step = "buy_failed"
       end
@@ -618,6 +638,7 @@ function Q:Press()
     -- Legacy popup mode
     self.quote = nil
     local _, qty = self:Cheapest(id, "commodity")
+    self.popupBuy = { id = id, qty = qty }
     FI:Print("Buy ready: %s x%s at %s each (your cap %s). Confirm in the popup.",
       FI:ItemLink(id) or tostring(id), qty and FI.Number(qty) or "?", FI.Money(price), FI.Money(cap))
   end
@@ -703,6 +724,7 @@ FI:On("FI_AH_CLOSED", function()
     pcall(_G.C_AuctionHouse.CancelCommoditiesPurchase)
   end
   Q.pending, Q.queued, Q.quote, Q.activeBuy, Q.confirming, Q.buying = nil, nil, nil, nil, nil, nil
+  Q.bidding = nil
 end)
 
 -- The game refused a direct buy as a protected action (this client wants a real
@@ -713,7 +735,7 @@ local function blocked(_, addon, func)
   if not (fn:find("CommoditiesPurchase", 1, true) or fn:find("PlaceBid", 1, true)) then return end
   local CA = _G.C_AuctionHouse
   if CA and CA.CancelCommoditiesPurchase then pcall(CA.CancelCommoditiesPurchase) end
-  Q.activeBuy, Q.confirming, Q.buying = nil, nil, nil
+  Q.activeBuy, Q.confirming, Q.buying, Q.bidding = nil, nil, nil, nil
   if Q.last then Q.last.step = "blocked" end
   FI:Print("The game blocked a direct buy (%s): nothing was bought. Use popup mode: /goon quickbuy mode popup (it needs the 4-line macro, see /goon quickbuy).", fn)
   FI:Fire("FI_QUICKBUY", "blocked")
@@ -829,6 +851,35 @@ local function afterPurchase(event)
 end
 FI:On("COMMODITY_PURCHASE_SUCCEEDED", afterPurchase)
 FI:On("COMMODITY_PURCHASE_FAILED", afterPurchase)
+
+-- A direct gear buyout (PlaceBid) answered: say how it went, then refresh the list.
+local function afterBid(ok, auctionID)
+  local bid = Q.bidding
+  if not bid then return end
+  if ok and auctionID and bid.aid and auctionID ~= bid.aid then return end -- someone else's
+  Q.bidding, Q.buying = nil, nil
+  local now = GetTime()
+  if FI.Log then
+    FI:Log("QB", "BID_%s id=%d aid=%s ms=%d", ok and "DONE" or "FAILED", bid.id,
+      tostring(bid.aid), math.floor((now - bid.t) * 1000))
+  end
+  if ok then
+    FI:Print("Bought %s for %s (cap %s).",
+      FI:ItemLink(bid.id) or tostring(bid.id), FI.Money(bid.buyout), FI.Money(bid.cap))
+  else
+    FI:Print("Couldn't buy %s: the game refused the buyout (sold already, or not enough gold).",
+      FI:ItemLink(bid.id) or tostring(bid.id))
+  end
+  if Q.last then Q.last.step = ok and "bought" or "failed" end
+  local id, kind, key = Q:CurrentView()
+  if id and id == bid.id then
+    Q.freshAt[id] = nil
+    Q:QueueRefresh(id, kind, key, now)
+  end
+  FI:Fire("FI_QUICKBUY", "purchase")
+end
+FI:On("AUCTION_HOUSE_PURCHASE_COMPLETED", function(_, auctionID) afterBid(true, auctionID) end)
+FI:On("AUCTION_HOUSE_SHOW_ERROR", function() afterBid(false) end)
 
 -- Send a queued refresh the instant the AH throttle opens (event-driven + 20ms fallback).
 function Q:SendQueued()

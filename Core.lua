@@ -909,8 +909,8 @@ local help = {
   "/goon data  - Goonberg Data: daily Blizzard prices for your market  |  on|off  |  normal|pvp|rp|rppvp|auto (your ruleset)",
   "/goon import  - pull price history from Auctionator (also automatic at login; /goon import off)",
   "/goon import file  - add the price history in a shared file (someone's GoonbergShare.lua)",
-  "/goon goblins  - preview all 20 goblin cards (Flight Path Casino > Goblins)",
-  "/goon casino  - the Flight Path Casino: Goon Slots and Blackjack for play chips (/goon casino off: not on flights)",
+  "/goon goblins  - preview all 20 goblin cards (on a flight path; Flight Path Casino > Goblins)",
+  "/goon casino  - the Flight Path Casino, on a flight path only: Goon Slots and Blackjack for play chips (/goon casino off: no banner on flights)",
   "/goon tsm  - TradeSkillMaster prices on tooltips and in crafting | /goon tsm on|off|<price source>",
   "/goon scale 0.9  |  /goon scale reset  - window size (or drag its corner)",
   "/goon skin goonberg|win95|win95dark|classic  - the window's look: goonberg.io's terminal, Windows 95 (light or dark), or the game's own (after a /reload)",
@@ -988,7 +988,7 @@ SlashCmdList.GOONBERG = function(msg)
       return FI:Print("Rare find pop-ups are now %s.", arg)
     end
     local pct = arg:match("^(%d+)%%?$")
-    local gold = arg:match("^min%s+([%d%.]+)")
+    local gold = tonumber(arg:match("^min%s+([%d%.]+)") or "") -- ("1..2" isn't a number)
     local days = arg:match("^days%s+(%d+)")
     if pct then st.rarePct = math.max(5, math.min(90, tonumber(pct))) / 100 end
     if gold then st.rareMinGold = math.floor(tonumber(gold) * 10000) end
@@ -1010,7 +1010,7 @@ SlashCmdList.GOONBERG = function(msg)
       return FI:Print("Deal pop-ups after a guildmate's scan are now %s. (Your own scans always %s.)",
         arg:sub(13), FI.settings.dealAlerts == false and "stay quiet: deal alerts are off" or "pop up")
     end
-    local gold = arg:match("^alert%s+([%d%.]+)")
+    local gold = tonumber(arg:match("^alert%s+([%d%.]+)") or "") -- ("1..2" isn't a number)
     if gold then
       FI.settings.dealAlertGold = math.floor(tonumber(gold) * 10000)
       FI.settings.dealAlerts = true
