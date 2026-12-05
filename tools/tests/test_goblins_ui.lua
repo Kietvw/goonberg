@@ -81,6 +81,8 @@ local function run(secs)
   end
 end
 
+assert(G.box.shown and not G.strip.shown, "waiting: the box should show, not the reel")
+run(1)
 for round = 1, 3 do
   local before = CS:Chips()
   G:Spin()
@@ -92,7 +94,7 @@ for round = 1, 3 do
   assert(G.spin.phase == "box" and G.stripCards[1].x == x0, "the strip rolled while the box was shut")
   assert(G.box.icon.x ~= 0 or G.box.icon.y ~= 0, "the lockbox didn't shake")
   run(0.8)
-  assert(G.spin.phase == "roll" and not G.box.shown, "the box didn't open")
+  assert(G.spin.phase == "roll" and not G.box.shown and G.strip.shown, "the box didn't open onto the reel")
   loads = 0
   run(5.6)
   assert(not G.spin, "the case never landed")
@@ -101,11 +103,15 @@ for round = 1, 3 do
   assert(G.show.shown and G.shown, "your goblin didn't come up")
   run(0.5)
   assert(G.show.card.w == 100 and G.show.card.h == 138, "it didn't grow to full size")
-  assert(G.stripCards[1].alpha < 0.5, "the strip didn't dim")
+  assert(not G.strip.shown and not G.box.shown, "the reel or the box showed with your goblin")
   assert(announced == s.card, "the others weren't told")
   assert(G.result.text and G.result.text:find("You got"), "no result")
 end
+-- clicking your goblin brings the box back
+G:Unshow()
+assert(G.box.shown and not G.show.shown and not G.strip.shown, "the box didn't come back")
 -- landing (the casino closing) puts it all away
+G:Spin(); run(3)
 G:Closed()
-assert(not G.show.shown and not G.box.shown)
+assert(not G.show.shown and G.box.shown and not G.strip.shown)
 print("ok")

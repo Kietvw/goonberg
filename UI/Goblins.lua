@@ -185,6 +185,7 @@ function G:Build(parent)
   self.markOver = markOver
   -- gold pointers above and below the middle (outside the strip, so not clipped)
   local ptrs = CreateFrame("Frame", nil, open)
+  self.ptrs = ptrs
   ptrs:SetAllPoints(strip)
   ptrs:SetFrameLevel(strip:GetFrameLevel() + 25)
   for _, top in ipairs({ true, false }) do
@@ -408,6 +409,7 @@ function G:Build(parent)
   end)
   GB.onPoints = function() G:RefreshHeader() end
   self:LayStrip(0)
+  self:Idle()
   return f
 end
 
@@ -436,11 +438,43 @@ function G:LayStrip(offset)
   end
 end
 
--- your goblin goes back down into the strip
+-- the reel only shows while it rolls
+function G:ShowReel(on)
+  self.strip:SetShown(on)
+  self.ptrs:SetShown(on)
+end
+
+-- Waiting for the next case: just the lockbox, glowing
+function G:Idle()
+  if not self.box then return end
+  self:ShowReel(false)
+  self.box.icon:SetAlpha(1)
+  self.box.flash:SetAlpha(0)
+  self.box.bg:SetAlpha(0)
+  self.box:Show()
+  self.idleT = 0
+end
+
+-- your goblin goes away; the box is back
 function G:Unshow()
   if self.show then self.show:Hide() end
   for _, c in ipairs(self.stripCards or {}) do c:SetAlpha(1) end
   self.shown = nil
+  if not self.spin then self:Idle() end
+end
+
+-- the box waiting: a slow bob, a breathing glow, rays turning
+function G:AnimateIdle(elapsed)
+  local box = self.box
+  self.idleT = (self.idleT or 0) + elapsed
+  local t = self.idleT
+  box.icon:SetSize(64, 64)
+  box.icon:ClearAllPoints()
+  box.icon:SetPoint("CENTER", 0, math.sin(t * 2) * 3)
+  box.glow:SetAlpha(0.45 + 0.2 * math.sin(t * 2.5))
+  box.glow:SetSize(170, 170)
+  box.rays:SetAlpha(0.45)
+  if box.rays.SetRotation then box.rays:SetRotation(t * 0.25) end
 end
 
 function G:Spin()
@@ -460,12 +494,15 @@ function G:Spin()
   self.seq = seq
   -- land somewhere inside the card, not dead centre every time
   local target = LAND_AT * STEP + (math.random() - 0.5) * (CARD_W * 0.7)
-  self.spin = { t = 0, phase = "box", target = target, last = -1, card = card, mint = c.m, clicks = 0 }
+  local s = { t = 0, phase = "box", target = target, last = -1, card = card, mint = c.m, clicks = 0 }
+  self.spin = s
   -- everyone else sees it as the case lands (and their minted count goes up)
   local market, mint = self.market, c.m
   C_Timer.After(BOX_SECS + SPIN_SECS, function() if market and G.market == market then market:Announce(mint, card) end end)
   self.result:SetText("")
+  self.spin = nil -- (Unshow brings the box back when nothing's spinning)
   self:Unshow()
+  self.spin = s
   self:LayStrip(0)
   self.box:Show()
   sound("IG_BACKPACK_OPEN")
@@ -481,8 +518,8 @@ end
 
 function G:AnimateBox(s)
   local box, t = self.box, s.t
-  -- comes up
-  local size = 64 * easeOutBack(math.min(1, t / 0.3))
+  -- swells a little as you open it
+  local size = 64 + 8 * easeOutBack(math.min(1, t / 0.3))
   local alpha = 1
   -- shakes: more and more, until it bursts
   local x, y = 0, 0
@@ -503,14 +540,13 @@ function G:AnimateBox(s)
       sound("IG_BACKPACK_OPEN")
     end
     local u = math.min(1, (t - BURST_AT) / (BOX_SECS - BURST_AT))
-    size = 64 + 70 * u
+    size = 72 + 70 * u
     alpha = 1 - u
     box.flash:SetAlpha(0.85 * (1 - u))
-    box.bg:SetAlpha(0.92 * (1 - u))
   else
     box.flash:SetAlpha(0)
-    box.bg:SetAlpha(0.92)
   end
+  box.bg:SetAlpha(0)
   box.icon:SetSize(size, size)
   box.icon:ClearAllPoints()
   box.icon:SetPoint("CENTER", x, y)
@@ -532,7 +568,6 @@ function G:AnimateShow(elapsed)
   local e = easeOutBack(u)
   show.card:SetSize(CARD_W + (SHOW_W - CARD_W) * e, CARD_H + (SHOW_H - CARD_H) * e)
   show:SetAlpha(math.min(1, u * 2))
-  for _, c in ipairs(self.stripCards) do c:SetAlpha(1 - 0.65 * u) end
   if show.rays.SetRotation then show.rays:SetRotation(sh.t * 0.35) end
   show.glow:SetAlpha(0.55 + 0.25 * math.sin(sh.t * 3))
   sh.facing = (sh.facing or 0.35) + elapsed * 0.9
@@ -542,13 +577,17 @@ end
 function G:Animate(elapsed)
   self:AnimateShow(elapsed)
   local s = self.spin
-  if not s then return end
+  if not s then
+    if self.box and self.box:IsShown() then self:AnimateIdle(elapsed) end
+    return
+  end
   s.t = s.t + elapsed
   if s.phase == "box" then
     self:AnimateBox(s)
     if s.t < BOX_SECS then return end
     s.phase, s.t = "roll", 0
     self.box:Hide()
+    self:ShowReel(true)
   end
   local p = math.min(1, s.t / SPIN_SECS)
   local eased = 1 - (1 - p) ^ 4 -- fast, then a long slow stop
@@ -572,6 +611,7 @@ function G:Animate(elapsed)
     show.card:SetSize(CARD_W, CARD_H)
     show:SetAlpha(0)
     show:Show()
+    self:ShowReel(false)
     self.shown = { t = 0 }
     self.result:SetText(("You got %s  |cff%s(%s)|r"):format(cardName(s.card), hex(r.color), r.name))
     if c.r >= 5 then sound("UI_LEGENDARY_LOOT_TOAST")
@@ -794,8 +834,8 @@ function G:Closed()
     self.spin = nil
     if self.result then self.result:SetText("") end
   end
-  if self.box then self.box:Hide() end
   if self.show then self:Unshow() end
+  self:Idle()
   self:LeaveMarket()
   if self.detail then self.detail:Hide() end
 end

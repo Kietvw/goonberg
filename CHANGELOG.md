@@ -30,7 +30,7 @@
 - **Leaving a table always says so.** "Got up" and "table closed" used to be thrown away if the table was busy as you left, leaving the others waiting 30 seconds for it to time out.
 - **Blackjack looks like a card table.** Cards have real suit symbols and a patterned back, on green felt. They're dealt out of a shoe one after another, the dealer's hidden card flips over, and the dealer's draws come one by one before the result (and your winnings) show. Your bet sits by your cards as a stack of chips, and each seat shows a chip in the bet's colour.
 - **Reactions at the table:** GG, Nice!, Ouch! and Come on! show on your seat for everyone at the table for a few seconds.
-- **Opening a goblin case is a show.** A lockbox comes up glowing, shakes harder and harder as the lock clicks, and bursts open in a flash; then the strip rolls (much smoother: it no longer reloads every goblin's model as each card goes by) between gold pointers, fading out at the ends; and your goblin rises out of it, bigger, turning on rays in its rarity's colour while the rest dim. Click it to put it back.
+- **Opening a goblin case is a show.** A lockbox comes up glowing, shakes harder and harder as the lock clicks, and bursts open in a flash; then the reel appears and rolls (much smoother: it no longer reloads every goblin's model as each card goes by) between gold pointers, fading out at the ends; and your goblin rises out of it, bigger, turning on rays in its rarity's colour, as the reel goes. Between cases there's only the lockbox, glowing; click your goblin to bring it back.
 
 ## 0.64.0 - P&L, scan and ledger fixes, safer guild data
 
