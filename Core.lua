@@ -283,7 +283,13 @@ function FI:On(event, fn)
   if not handlers[event] then
     handlers[event] = {}
     -- Our own events are all upper case and start with FI_
-    if not event:find("^FI_") then pcall(eventFrame.RegisterEvent, eventFrame, event) end
+    -- (unit events only for you: registered for every unit, each spell anyone nearby
+    -- casts reached us, hundreds a second in a crowd, only to be ignored)
+    if event:find("^UNIT_") and eventFrame.RegisterUnitEvent then
+      pcall(eventFrame.RegisterUnitEvent, eventFrame, event, "player")
+    elseif not event:find("^FI_") then
+      pcall(eventFrame.RegisterEvent, eventFrame, event)
+    end
   end
   table.insert(handlers[event], fn)
 end

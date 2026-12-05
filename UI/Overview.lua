@@ -505,26 +505,8 @@ function O:SetBuilding(on)
   self.busy:SetShown(on)
 end
 
--- The Overview's rows are made ready in the background soon after login (a few ms a
--- frame), so opening the window shows them at once instead of starting the work then.
-FI:On("PLAYER_LOGIN", function()
-  C_Timer.After(8, function()
-    if FI.db and FI.History.OverviewAsync then FI.History.OverviewAsync(FI:Realm(), time()) end
-  end)
-end)
-
--- ...and once they're ready, sorted (the default order) out of sight too, so the
--- window's first open has nothing left to work out
-local warmed
-FI:On("FI_OVERVIEW_READY", function()
-  if warmed or O.frame then return end
-  warmed = true
-  C_Timer.After(1, function()
-    if O.frame or (InCombatLockdown and InCombatLockdown()) then return end
-    local tab = FI.UI:Tab("overview")
-    if tab then O:Refresh() end
-  end)
-end)
+-- (The Overview's rows used to be made ready in the background right after login; that
+-- added work to every frame while the game was busiest. They're made on first open.)
 
 FI:On("FI_OVERVIEW_READY", function()
   O:SetBuilding(false)

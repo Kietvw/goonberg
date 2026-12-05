@@ -492,27 +492,9 @@ function UI:Tab(name)
   return t
 end
 
--- The tabs that take the most working out are made ready out of sight after login, one
--- a second (never in combat, never while the window is open): the first click on any of
--- them then shows it at once.
-UI.WARM = { "worth", "pnl", "craft", "loot", "lab", "ledger", "deals" }
-FI:On("PLAYER_LOGIN", function()
-  local i = 0
-  local function nextTab()
-    i = i + 1
-    local name = UI.WARM[i]
-    if not name then return end
-    if (InCombatLockdown and InCombatLockdown()) or (UI.frame and UI.frame:IsShown()) then
-      C_Timer.After(5, nextTab) -- (later, then)
-      i = i - 1
-      return
-    end
-    local ok, t = pcall(UI.Tab, UI, name)
-    if ok and t and t.Refresh then pcall(t.Refresh, t) end
-    C_Timer.After(1, nextTab)
-  end
-  C_Timer.After(30, nextTab)
-end)
+-- (Tabs used to be made ready out of sight after login, one a second: each was a long
+-- frame you could feel. A tab is now built and worked out the first time you open it,
+-- and what it works out is kept, so it's quick after that.)
 
 function UI:ShowItem(itemID)
   self:Build()

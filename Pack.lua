@@ -452,17 +452,6 @@ FI:On("PLAYER_LOGIN", function()
   P.Clean(FI:Market("neutral"))
   FI.settings.market, FI.settings.marketHint = nil, nil -- 0.46.0's, for every realm at once
   if P:Load("home") then changed() end
-  -- the neutral AH's and the other faction's prices load a little after login, out of
-  -- sight: loading one is a short freeze, better then than on opening a tab that uses it
-  C_Timer.After(12, function()
-    if FI.settings.pack == false or (InCombatLockdown and InCombatLockdown()) then return end
-    packOf(FI:Market("neutral"))
-    -- (the other faction's prices were for Arbitrage's Horde <> Alliance routes, which are off)
-    if FI.Arbitrage and FI.Arbitrage.CROSS_FACTION then
-      C_Timer.After(3, function()
-        if InCombatLockdown and InCombatLockdown() then return end
-        if FI.OtherMarket then packOf((FI:OtherMarket())) end
-      end)
-    end
-  end)
+  -- (the neutral AH's prices load the first time something asks for them: loading them
+  -- after login was a freeze felt while the game was still busy loading)
 end)

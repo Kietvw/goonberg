@@ -4,6 +4,12 @@
 
 - **Fixed: Settings didn't load in 0.65.0.** One line of its text (the Flight Path Casino description) broke across two lines, which the game can't read: the whole Settings file failed to load, with a Lua error at login.
 - **Arbitrage shows only routes between your faction's auction house and the neutral one.** The Horde <> Alliance routes are gone: the only way to carry goods between factions is to hand them to your own character of the other faction through the neutral AH, and Blizzard treats trading goods or gold across factions as an unsupported transaction (prohibited in Classic since 2025). Goonberg won't point anyone at it. The other faction's Goonberg Data isn't loaded any more either.
+- **Fixed: stutters after logging in and in crowded places.**
+  - Nothing is worked out in the background after login any more: P&L for every character, the busiest tabs, the Overview's rows and the neutral AH's prices were all made ready in the first 30 seconds, each a long frame while the game was still loading everyone around you. Each is now worked out the first time you open it, and kept.
+  - P&L isn't worked out again behind your back after every guildmate's scan or trade.
+  - Spell casts by other players no longer reach the addon. It only cares about your own disenchants, but every cast of every player nearby was passed to it to be ignored: hundreds a second in a city or a raid.
+  - Hovering a player no longer reads through every trade you've ever made to fill in their tooltip lines; the per-player totals are kept and redone only when you trade. The tooltip also stopped laying itself out twice.
+  - Sharing your P&L with the guild leaderboard works it out a little at a time, out of combat.
 
 ## 0.65.0 - Goon Slots, Roulette, a real blackjack table and the Darkmoon tab
 
