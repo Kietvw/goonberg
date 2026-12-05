@@ -54,11 +54,21 @@ function SU:Build(parent)
     bg:SetAllPoints()
     bg:SetColorTexture(0, 0, 0, 0.35)
     local reel = { clip = clip, icons = {}, canClip = canClip, pos = 1 }
+    reel.tiles, reel.tags = {}, {}
     for k = 0, SL.ROWS do
+      -- a special symbol sits on a coloured tile with its word under it
+      local tile = clip:CreateTexture(nil, "BORDER")
+      tile:SetSize(CELL - 2, CELL - 2)
+      reel.tiles[k] = tile
       local t = clip:CreateTexture(nil, "ARTWORK")
       t:SetSize(CELL - 6, CELL - 6)
       t:SetTexCoord(0.07, 0.93, 0.07, 0.93)
       reel.icons[k] = t
+      local tag = W.Text(clip, 10, C.text)
+      tag:SetPoint("BOTTOM", t, "BOTTOM", 0, 2)
+      tag:SetShadowColor(0, 0, 0, 1)
+      tag:SetShadowOffset(1, -1)
+      reel.tags[k] = tag
     end
     self.reels[r] = reel
     self.cells[r] = {}
@@ -119,12 +129,13 @@ function SU:Build(parent)
   pays:SetPoint("BOTTOMRIGHT", -10, 6)
   pays:SetJustifyH("CENTER")
   pays:SetWordWrap(true)
-  pays:SetText("9 lines, left to right. Goblin Wild (reels 2-4) stands in for all but Black Lotus. "
-    .. "3+ gold coins anywhere: free spins, wins x2. 3 lockboxes: pick 3 for prizes. Five Black Lotus on a line: the Goon Jackpot.")
+  pays:SetText("9 lines, left to right. |cffffb31aWILD|r (reels 2-4) stands in for all but Black Lotus. "
+    .. "3+ |cff33d94dFREE|r coins anywhere: free spins, wins x2. 3 |cffb359ffBONUS|r lockboxes: pick 3 for prizes. Five Black Lotus on a line: the Goon Jackpot.")
   self.session = W.Text(f, 11, C.soft)
   self.session:SetPoint("BOTTOMLEFT", pays, "TOPLEFT", 0, 4)
   self.session:SetPoint("BOTTOMRIGHT", pays, "TOPRIGHT", 0, 4)
   self.session:SetJustifyH("CENTER")
+  self:BuildLever(machine)
   -- (a pay table on hover)
   spin:HookScript("OnEnter", function() SU:PayTip(spin) end)
   spin:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -161,13 +172,28 @@ function SU:DrawReel(r)
   local base = math.floor(p)
   local frac = p - base
   for k = 0, SL.ROWS do
-    local t = reel.icons[k]
-    t:SetTexture(SL.Icon(strip[(base + k) % n + 1]))
+    local t, tile, tag = reel.icons[k], reel.tiles[k], reel.tags[k]
+    local sym = strip[(base + k) % n + 1]
+    local s = SL.SYMBOLS[sym]
+    t:SetTexture(SL.Icon(sym))
     t:ClearAllPoints()
     local y = (frac - k) * CELL
     t:SetPoint("TOP", reel.clip, "TOP", 0, y - 3)
+    tile:ClearAllPoints()
+    tile:SetPoint("TOP", reel.clip, "TOP", 0, y - 1)
+    if s.tint then
+      tile:SetColorTexture(s.tint[1], s.tint[2], s.tint[3], 0.55)
+      tag:SetText(s.tag)
+      tag:SetTextColor(math.min(1, s.tint[1] + 0.3), math.min(1, s.tint[2] + 0.3), math.min(1, s.tint[3] + 0.3))
+    else
+      tile:SetColorTexture(0, 0, 0, 0)
+      tag:SetText("")
+    end
     -- without clipping, a part-shown icon would spill over the machine's edge
-    if not reel.canClip then t:SetShown(y <= 0.5 and y >= -(SL.ROWS - 1) * CELL - 0.5) end
+    if not reel.canClip then
+      local inside = y <= 0.5 and y >= -(SL.ROWS - 1) * CELL - 0.5
+      t:SetShown(inside); tile:SetShown(inside); tag:SetShown(inside)
+    end
   end
 end
 
@@ -241,7 +267,132 @@ function SU:Roll(round, fast)
   self:Refresh()
 end
 
-function SU:Press()
+-- ---------------------------------------------------------------------------
+-- The handle on the side: pull it down and the reels go when it hits the bottom
+-- ---------------------------------------------------------------------------
+local ARM = 46             -- pivot to knob
+local PULL_DOWN, PULL_BACK = 0.2, 0.5
+
+function SU:BuildLever(machine)
+  local lv = CreateFrame("Button", nil, machine)
+  lv:SetSize(40, ARM * 2 + 30)
+  lv:SetPoint("LEFT", machine, "RIGHT", -2, 0)
+  lv:SetFrameLevel(machine:GetFrameLevel() + 2)
+  self.lever = lv
+  -- the arm comes out of the machine through a bracket
+  local bracket = lv:CreateTexture(nil, "BACKGROUND")
+  bracket:SetSize(12, 8)
+  bracket:SetPoint("LEFT", lv, "LEFT", 0, 0)
+  bracket:SetColorTexture(0.35, 0.33, 0.30, 1)
+  local hub = lv:CreateTexture(nil, "BORDER")
+  hub:SetSize(14, 26)
+  hub:SetPoint("CENTER", lv, "LEFT", 16, 0)
+  hub:SetColorTexture(0.55, 0.50, 0.42, 1)
+  local hubShade = lv:CreateTexture(nil, "ARTWORK")
+  hubShade:SetSize(4, 26)
+  hubShade:SetPoint("RIGHT", hub, "RIGHT", 0, 0)
+  hubShade:SetColorTexture(0.25, 0.23, 0.20, 1)
+  lv.pivotX = 16
+  local shaft = lv:CreateTexture(nil, "ARTWORK")
+  shaft:SetWidth(5)
+  shaft:SetColorTexture(0.78, 0.78, 0.82, 1)
+  lv.shaft = shaft
+  local shine = lv:CreateTexture(nil, "OVERLAY")
+  shine:SetWidth(1)
+  shine:SetColorTexture(1, 1, 1, 0.7)
+  lv.shine = shine
+  local ball = lv:CreateTexture(nil, "OVERLAY", nil, 2)
+  ball:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+  ball:SetVertexColor(0.85, 0.08, 0.06)
+  lv.ball = ball
+  local gleam = lv:CreateTexture(nil, "OVERLAY", nil, 3)
+  gleam:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+  gleam:SetVertexColor(1, 0.75, 0.7, 0.8)
+  lv.gleam = gleam
+  lv.a, lv.pull, lv.hot = 0, false, false
+  lv:RegisterForClicks("LeftButtonUp")
+  lv:SetScript("OnMouseDown", function() SU:Pull() end)
+  lv:SetScript("OnEnter", function()
+    lv.hot = true
+    SU:DrawLever()
+    GameTooltip:SetOwner(lv, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Pull to spin")
+    GameTooltip:Show()
+  end)
+  lv:SetScript("OnLeave", function() lv.hot = false; SU:DrawLever(); GameTooltip:Hide() end)
+  self:DrawLever()
+end
+
+-- a = 0 standing up, pi pulled all the way down (the knob swings toward you)
+function SU:DrawLever()
+  local lv = self.lever
+  if not lv then return end
+  local a = lv.a or 0
+  local y = ARM * math.cos(a)
+  local toward = math.sin(a)
+  local x = lv.pivotX + 4 * toward
+  local shaft = lv.shaft
+  shaft:ClearAllPoints()
+  if y >= 0 then
+    shaft:SetPoint("BOTTOM", lv, "LEFT", x, 0)
+  else
+    shaft:SetPoint("TOP", lv, "LEFT", x, 0)
+  end
+  shaft:SetHeight(math.max(1, math.abs(y)))
+  lv.shine:ClearAllPoints()
+  lv.shine:SetPoint("TOPLEFT", shaft, "TOPLEFT", 1, 0)
+  lv.shine:SetPoint("BOTTOMLEFT", shaft, "BOTTOMLEFT", 1, 0)
+  local size = 16 + 5 * toward
+  local glow = lv.hot and 1.25 or 1
+  lv.ball:SetSize(size, size)
+  lv.ball:ClearAllPoints()
+  lv.ball:SetPoint("CENTER", lv, "LEFT", x, y)
+  lv.ball:SetVertexColor(math.min(1, 0.85 * glow), 0.08 * glow, 0.06 * glow)
+  lv.gleam:SetSize(size * 0.35, size * 0.35)
+  lv.gleam:ClearAllPoints()
+  lv.gleam:SetPoint("CENTER", lv.ball, "CENTER", -size * 0.18, size * 0.18)
+end
+
+---Pull the handle: the spin starts when it reaches the bottom. While the reels roll it
+---works like the button (STOP / SKIP).
+function SU:Pull()
+  local lv = self.lever
+  if not lv or lv.pull then return end
+  if self.st or CS:Chips() < CUI().bet then
+    lv.pull = { t = 0, depth = 0.5, fired = true } -- (a short tug)
+    if self.st then self:Press() end
+    return
+  end
+  lv.pull = { t = 0, depth = math.pi, fired = false }
+  sound("UI_BONUS_LOOT_ROLL_START")
+end
+
+local function easeIn(u) return u * u end
+-- springs back past upright and settles
+local function spring(u) return 1 - (1 - u) * (1 - u) * (1 + 2.5 * u) end
+
+function SU:AnimateLever(e)
+  local lv = self.lever
+  local p = lv and lv.pull
+  if not p then return end
+  p.t = p.t + e
+  local down = PULL_DOWN * p.depth / math.pi + 0.05
+  if p.t < down then
+    lv.a = p.depth * easeIn(p.t / down)
+  else
+    if not p.fired then
+      p.fired = true
+      self:Press(p.force)
+    end
+    local u = math.min(1, (p.t - down) / PULL_BACK)
+    local back = spring(u)
+    lv.a = p.depth * (1 - back)
+    if u >= 1 then lv.pull, lv.a = false, 0 end
+  end
+  self:DrawLever()
+end
+
+function SU:Press(force)
   local st = self.st
   if st and st.rolling then
     -- STOP: every reel comes to rest now
@@ -253,12 +404,15 @@ function SU:Press()
   if st and st.phase == "free" then st.skip = true; return end
   if st then return end
   local bet = CUI().bet
-  local res = SL:Spin(bet)
+  local res = SL:Spin(bet, nil, force)
   if not res then
     self.result:SetText("|cffff6060Not enough chips for that bet.|r")
     return
   end
   self.st = { res = res, phase = "base", shown = 0 }
+  local lv = self.lever
+  if lv and lv.pull then lv.pull.fired = true -- (already going: it mustn't press again)
+  elseif lv then lv.pull = { t = 0, depth = math.pi, fired = true } end
   CUI().spinning = self.st
   CUI().pendingWin = res.back > 0 and res.back or nil
   sound("UI_BONUS_LOOT_ROLL_START")
@@ -509,6 +663,11 @@ end
 local function easeOut(u) u = 1 - u; return 1 - u * u * u end
 
 function SU:Animate(e)
+  self:AnimateLever(e)
+  if self.net then
+    self.netIn = (self.netIn or 0) - e
+    if self.netIn <= 0 then self.netIn = 0.5; self.net:Tick() end
+  end
   -- the count-up under the reels
   local c = self.count
   if c then
@@ -600,9 +759,52 @@ function SU:Stop()
   ui.spinning, ui.pendingWin = nil, nil
 end
 
+-- ---------------------------------------------------------------------------
+-- The shared jackpot: on the casino channel while the casino is open
+-- ---------------------------------------------------------------------------
+local PREFIX = "GoonSlots"
+
+function SU:Connect()
+  if self.net then return end
+  local ch = CUI().Channel
+  ch.Join("slots", PREFIX)
+  local net = SL.Net.New(UnitName and UnitName("player") or "Me", function(text) ch.Send(PREFIX, text) end)
+  self.net = net
+  net.onChange = function() SU:Refresh() end
+  net.onWon = function(who, chips)
+    FI:Print("|cffffd100%s won the Goon Jackpot: %s chips!|r A new pot starts at %s.", who, fmt(chips), fmt(SL.JACKPOT_SEED))
+    if CUI().frame and CUI().frame:IsShown() then
+      CUI():Celebrate("JACKPOT WON", C.gold, ("%s won %s chips"):format(who, fmt(chips)), 2.5)
+    end
+    SU:Refresh()
+  end
+  ch.WhenReady(function() if SU.net == net then net:Open() end end)
+end
+
+function SU:Disconnect()
+  if not self.net then return end
+  self.net:SendShare()
+  self.net:Close()
+  self.net = nil
+  CUI().Channel.Leave("slots")
+end
+
+-- your own jackpot: the channel hears it (Slots.lua calls this from the spin)
+SL.onWon = function(t, chips)
+  if SU.net then SU.net:Won(t, chips) end
+end
+
+FI:On("CHAT_MSG_ADDON", function(_, prefix, text, channel, sender)
+  if prefix ~= PREFIX or channel ~= "CHANNEL" or not SU.net then return end
+  SU.net:OnMessage(sender, text)
+end)
+
 function SU:Refresh()
   if not self.frame then return end
-  self.pot:SetText(("GOON JACKPOT  %s"):format(fmt(SL:Pot())))
+  local shares = 0
+  for _, n in pairs(SL:Shares()) do if n >= 1 then shares = shares + 1 end end
+  self.pot:SetText(("GOON JACKPOT  %s%s"):format(fmt(SL:Pot()),
+    shares > 1 and ("  |cff9e998f(%d players' bets)|r"):format(shares) or ""))
   local st = self.st
   local b = self.spinBtn
   if st and st.rolling then

@@ -84,4 +84,18 @@ SU:Press()
 while SU.st do now = now + 0.05; SU:Animate(0.05); if SU.st and SU.st.phase == "free" then SU:Press() end
   if SU.st and SU.st.phase == "box" then for i = 1, 9 do SU:PickBox(i) end end end
 assert(shown.gain == res.back)
+-- the handle: pulling it starts one spin when it reaches the bottom, once
+local spins = CS:Data().spins or 0
+SU:Pull()
+assert(not SU.st, "the spin started before the handle came down")
+for _ = 1, 6 do now = now + 0.05; SU:Animate(0.05) end
+assert(SU.st, "the handle came down and nothing spun")
+for _ = 1, 400 do now = now + 0.05; SU:Animate(0.05); if SU.st and SU.st.phase == "box" then for i = 1, 9 do SU:PickBox(i) end end end
+assert((CS:Data().spins or 0) == spins + 1, "one pull spun " .. ((CS:Data().spins or 0) - spins) .. " times")
+assert(not SU.lever.pull and SU.lever.a == 0, "the handle didn't come back up")
+-- a pull with the button pressed on the way down is still one spin
+spins = CS:Data().spins
+SU:Pull(); now = now + 0.05; SU:Animate(0.05); SU:Press()
+for _ = 1, 400 do now = now + 0.05; SU:Animate(0.05); if SU.st and SU.st.phase == "box" then for i = 1, 9 do SU:PickBox(i) end end end
+assert(CS:Data().spins == spins + 1, "the handle and the button spun twice")
 print("ok")

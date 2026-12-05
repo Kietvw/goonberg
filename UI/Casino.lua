@@ -1198,6 +1198,7 @@ function UI:Show(byFlight)
   self:Build()
   self.byFlight = byFlight or nil
   self.frame:Show()
+  FI.SlotsUI:Connect() -- (the shared jackpot)
   self:Refresh()
 end
 
@@ -1206,6 +1207,7 @@ function UI:Hide()
   FI.GoblinsUI:Closed()
   -- landing mid-spin: the reels just stop (everything the spin won is already paid)
   FI.SlotsUI:Stop()
+  FI.SlotsUI:Disconnect()
   CS:Finish()
   if self.table or self.lobby then self:ExitTables(); self.mode = "Solo" end
   self.byFlight = nil
@@ -1312,6 +1314,16 @@ function UI:Command(rest)
   if rest == "on" or rest == "off" then
     FI.settings.casino = rest == "on"
     return FI:Print("The Flight Path Casino %s.", rest == "on" and "is offered on flight paths again" or "won't be offered on flight paths (/goon casino still opens it mid-flight)")
+  end
+  -- a developer's test build only: /goon casino test free|box|wild|jackpot spins the
+  -- slots until they show it (the bet is taken and paid as usual)
+  local force = rest:match("^test%s+(%a+)$")
+  if force and FI.devCasino then
+    if not FI.Slots.FORCE[force] then return FI:Print("Test spins: free, box, wild, jackpot.") end
+    if not (self.frame and self.frame:IsShown()) then self:Show(false) end
+    self.tab = "Slots"
+    self:Refresh()
+    return FI.SlotsUI:Press(force)
   end
   local goblins = rest == "goblins" or rest == "goblins preview" or rest == "preview"
   if not goblins and self.frame and self.frame:IsShown() then return self:Hide() end

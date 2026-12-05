@@ -19,7 +19,9 @@
   - **Goblin Wild** on reels 2-4 stands in for every symbol but Black Lotus.
   - **Gold coins:** 3, 4 or 5 anywhere pay 2x, 5x or 20x the bet and start 8, 12 or 20 free spins with every win doubled (more coins add more spins). SKIP plays the rest at once.
   - **Lockbox bonus:** a lockbox on reels 1, 3 and 5 opens nine lockboxes: pick three, each worth 2x to 25x the bet.
-  - **Goon Jackpot:** 1% of every bet goes into the pot (it starts at 5,000 chips); five Black Lotus on a line wins all of it. Kept per account.
+  - **Wilds, coins and lockboxes stand out:** each sits on a coloured tile marked WILD, FREE or BONUS.
+  - **Goon Jackpot, shared:** 1% of every bet goes into one pot for everyone on your realm who has the casino open (it starts at 5,000 chips); five Black Lotus on a line wins all of it, and everyone's pot starts over. Pots meet over the casino channel when you open the casino. A player's own bets are their word; anyone else's share needs two players who agree, and no share can grow faster than real bets could add.
+  - **A pull handle** on the side of the machine: pull it down (click it) and the reels go when it hits the bottom. SPIN swings it too.
   - **Big wins** count up, shower coins and shake the machine; STOP brings the reels to rest at once. Hover SPIN for the pay table.
   - About 95% of chips come back from the reels over time, plus the 1% that goes to the jackpot (worked out exactly, and checked over 400,000 spins in `tools/tests/test_slots.lua`).
 
