@@ -45,6 +45,12 @@ local ARB = {}
 FI.Arbitrage = ARB
 
 ARB.HORIZON = 3          -- days: Net counts only what the other market buys in this long
+-- Horde <> Alliance routes are off: the only way to carry goods across factions is to
+-- hand them to your own character of the other faction through the neutral AH, and
+-- Blizzard treats swapping gold or goods across factions as an unsupported transaction
+-- (prohibited in Classic since 2025). Goonberg won't point players at it. The code
+-- stays for reference; nothing turns it on.
+ARB.CROSS_FACTION = false
 ARB.MIN_PROFIT = 100     -- 1s a unit: ignore crumbs
 ARB.MAX_DEPTH = 2000     -- units looked at on the buying side
 
@@ -180,7 +186,7 @@ function ARB:Begin(maxAge, now)
     local pack = FI.Pack and FI.Pack.Items and FI.Pack:Items(realm)
     if pack then for id in pairs(pack) do ids[id] = true end end
   end
-  local other = FI.OtherMarket and FI:OtherMarket()
+  local other = ARB.CROSS_FACTION and FI.OtherMarket and FI:OtherMarket() or nil
   if other then
     for id in pairs(other.items or {}) do ids[id] = true end
     local pack = FI.Pack and FI.Pack.Items and FI.Pack:Items(other)

@@ -198,8 +198,12 @@ function D:Build(parent)
   self.frame = f
 
   local fac, oth = UnitFactionGroup("player") or "Faction", otherFaction()
-  local way = W.Dropdown(f, { { "All routes", "All" }, { fac .. " > Neutral", "home>neutral" }, { "Neutral > " .. fac, "neutral>home" },
-    { fac .. " > " .. oth, "home>other" }, { oth .. " > " .. fac, "other>home" } },
+  local routes = { { "All routes", "All" }, { fac .. " > Neutral", "home>neutral" }, { "Neutral > " .. fac, "neutral>home" } }
+  if FI.Arbitrage.CROSS_FACTION then
+    routes[#routes + 1] = { fac .. " > " .. oth, "home>other" }
+    routes[#routes + 1] = { oth .. " > " .. fac, "other>home" }
+  end
+  local way = W.Dropdown(f, routes,
     function(v) D.arbWay = v; D:Refresh() end, 150, "Route")
   way:SetPoint("TOPLEFT", 16, -16)
   way:Select(self.arbWay)

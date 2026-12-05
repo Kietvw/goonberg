@@ -1,5 +1,10 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Fixed: Settings didn't load in 0.65.0.** One line of its text (the Flight Path Casino description) broke across two lines, which the game can't read: the whole Settings file failed to load, with a Lua error at login.
+- **Arbitrage shows only routes between your faction's auction house and the neutral one.** The Horde <> Alliance routes are gone: the only way to carry goods between factions is to hand them to your own character of the other faction through the neutral AH, and Blizzard treats trading goods or gold across factions as an unsupported transaction (prohibited in Classic since 2025). Goonberg won't point anyone at it. The other faction's Goonberg Data isn't loaded any more either.
+
 ## 0.65.0 - Goon Slots, Roulette, a real blackjack table and the Darkmoon tab
 
 - **Flight Path Casino: Roulette.** A single-zero wheel (0 to 36) drawn from the game's own art: a Golden Pearl for the ball and an engineer's gear turning in the middle. Every pocket shows its number. The ball races round the rim against the wheel, slows and comes off the rim a different way each spin: straight in with three bounces, a rattle back and forth over the pockets, a near miss that sits next door and then hops into its number, a slow spiral that drops at the last moment, or a skate along the pocket edges. How long it runs and how many turns it makes change too, all with the game's own sounds.

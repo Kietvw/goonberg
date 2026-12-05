@@ -457,9 +457,12 @@ FI:On("PLAYER_LOGIN", function()
   C_Timer.After(12, function()
     if FI.settings.pack == false or (InCombatLockdown and InCombatLockdown()) then return end
     packOf(FI:Market("neutral"))
-    C_Timer.After(3, function()
-      if InCombatLockdown and InCombatLockdown() then return end
-      if FI.OtherMarket then packOf((FI:OtherMarket())) end
-    end)
+    -- (the other faction's prices were for Arbitrage's Horde <> Alliance routes, which are off)
+    if FI.Arbitrage and FI.Arbitrage.CROSS_FACTION then
+      C_Timer.After(3, function()
+        if InCombatLockdown and InCombatLockdown() then return end
+        if FI.OtherMarket then packOf((FI:OtherMarket())) end
+      end)
+    end
   end)
 end)
