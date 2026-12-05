@@ -49,6 +49,20 @@ end
 local function n36(s) return s and tonumber(s, 36) end
 Y.b36, Y.n36 = b36, n36
 
+-- Numbers from a guildmate are checked before they are used: a version mismatch, a
+-- cut message or a broken copy of the addon must not save a price of 10^30 or an
+-- item that can't exist. Whole numbers only, inside what the game itself allows.
+local MAX_ITEM_ID = 10000000
+local MAX_PRICE = 1000000000000 -- 100 million gold, in copper
+local MAX_QUANTITY = 1000000000
+local function whole(n, lo, hi)
+  return type(n) == "number" and n == math.floor(n) and n >= lo and n <= hi
+end
+local function validItem(n) return whole(n, 1, MAX_ITEM_ID) end
+local function validPrice(n) return whole(n, 1, MAX_PRICE) end
+local function validCount(n) return whole(n, 0, MAX_QUANTITY) end
+Y.ValidItem, Y.ValidPrice, Y.ValidCount = validItem, validPrice, validCount
+
 -- ---------------------------------------------------------------------------
 -- Sending: a queue drained gently (the game throttles addon messages)
 -- ---------------------------------------------------------------------------
@@ -431,7 +445,9 @@ local function onBatch(key, rest)
   for entry in body:gmatch("[^;]+") do
     local a, b, c, d, e = entry:match("^(%w+),(%w+),(%w+),(%w+),(%w+)$")
     local id, mkt, mn, qty, cnt = n36(a), n36(b), n36(c), n36(d), n36(e)
-    if id and mkt and mkt > 0 and qty then s.buf[#s.buf + 1] = { id, mkt, mn, qty, cnt } end
+    if validItem(id) and validPrice(mkt) and whole(mn, 0, MAX_PRICE) and validCount(qty) and validCount(cnt) then
+      s.buf[#s.buf + 1] = { id, mkt, mn, qty, cnt }
+    end
   end
 end
 
@@ -443,7 +459,7 @@ local function onGone(key, rest)
   s.goneBuf = s.goneBuf or {}
   for v in body:gmatch("%w+") do
     local id = n36(v)
-    if id then s.goneBuf[#s.goneBuf + 1] = id end
+    if validItem(id) then s.goneBuf[#s.goneBuf + 1] = id end
   end
 end
 
@@ -710,13 +726,13 @@ local function onCatchup(from, rest)
   if not Y.wantCatchup then return end
   local id36, body = rest:match("^(%w+):(.*)$")
   local id = n36(id36)
-  if not id then return end
+  if not validItem(id) then return end
   local points = {}
   for entry in body:gmatch("[^;]+") do
     local t, p, q = entry:match("^(%w+),(%w+),(%w+)$")
     t, p, q = n36(t), n36(p), n36(q)
     -- only the gap we asked about, and nothing from the future
-    if t and p and p > 0 and t > (Y.catchSince or 0) and t <= time() + 300 then points[#points + 1] = { t, p, q } end
+    if whole(t, 1, time() + 300) and validPrice(p) and validCount(q) and t > (Y.catchSince or 0) then points[#points + 1] = { t, p, q } end
   end
   table.sort(points, function(a, b) return a[1] < b[1] end)
   local realm = home()
@@ -750,12 +766,14 @@ local function onHistory(from, rest)
   if not Y.wantHistory then return end
   local id36, body = rest:match("^(%w+):(.*)$")
   local id = n36(id36)
-  if not id then return end
+  if not validItem(id) then return end
   local points = {}
+  local today = math.floor(time() / 86400)
   for entry in body:gmatch("[^;]+") do
     local d, p, q = entry:match("^(%w+),(%w+),(%w+)$")
     d, p, q = n36(d), n36(p), n36(q)
-    if d and p and p > 0 then points[#points + 1] = { d * 86400 + 43200, p, q } end
+    -- (no day after today: a price from the future would stay the newest for good)
+    if whole(d, 1, today) and validPrice(p) and validCount(q) then points[#points + 1] = { d * 86400 + 43200, p, q } end
   end
   table.sort(points, function(a, b) return a[1] < b[1] end)
   local added = H.Merge(home(), id, points, { source = "guild history" })
@@ -804,22 +822,38 @@ end
 function Y:ShareKill(guid, instance, key, boss, items)
   if not canSync() or self:ActivePeers() == 0 then return end
   local ids = {}
-  for _, id in ipairs(items) do ids[#ids + 1] = b36(id) end
-  local msg = table.concat({ "L" .. guid, key, boss or "", instance or "", table.concat(ids, ",") }, "^")
-  if #msg > MSG_MAX then msg = msg:sub(1, MSG_MAX):gsub(",[^,]*$", "") end
+  for _, id in ipairs(items) do
+    if type(id) == "number" and id > 0 and id == math.floor(id) then ids[#ids + 1] = b36(id) end
+  end
+  local msg = table.concat({ "L" .. guid, key, boss or "", instance or "", "" }, "^")
+  if #msg > MSG_MAX then return end
+  -- whole item IDs only: a message cut mid-ID named another item
+  for n, id in ipairs(ids) do
+    local more = (n == 1 and "" or ",") .. id
+    if #msg + #more > MSG_MAX then break end
+    msg = msg .. more
+  end
   send(msg, "GUILD", nil, "loot")
 end
 
+-- A kill from a guildmate. Anything not shaped like what ShareKill sends is dropped
+-- whole: a bad item ID or a name with markup in it must not be saved.
 local function onKill(rest)
-  local guid, key, boss, instance, ids = strsplit("^", rest)
-  if not guid or not key or key == "" then return end
-  local items = {}
-  for v in (ids or ""):gmatch("[^,]+") do
-    local id = n36(v)
-    if id and id > 0 then items[#items + 1] = id end
-  end
+  if type(rest) ~= "string" or #rest > MSG_MAX then return end
+  local guid, key, boss, instance, ids, extra = strsplit("^", rest)
+  if not guid or guid == "" or not key or key == "" or extra then return end
+  boss, instance, ids = boss or "", instance or "", ids or ""
   local L = FI.Loot
-  if not L then return end
+  if not L or not L.NpcFromGUID(guid) or not L.ValidPeerLabel(key)
+    or not L.ValidPeerLabel(boss) or not L.ValidPeerLabel(instance) then return end
+  local items = {}
+  for v in ids:gmatch("[^,]+") do
+    if not v:match("^%w+$") then return end
+    local id = n36(v)
+    if not id or id <= 0 or id > 2147483647 then return end
+    items[#items + 1] = id
+  end
+  if #items > L.PEER_ITEMS_MAX then return end
   local d = L.DB()
   local npc = L.NpcFromGUID(guid)
   if npc and not d.bossNpc[npc] then d.bossNpc[npc] = { key = key, name = boss, instance = instance } end

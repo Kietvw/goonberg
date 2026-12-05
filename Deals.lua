@@ -565,13 +565,13 @@ function DL:Risks(it, now, o)
   return out
 end
 
-local function finish(d, now)
+local function finish(d, now, realm)
   d.cat = DL:Category(d.id)
   if d.kind == "Disenchant" then
     -- what matters is selling the materials: items' worth of them sold a day
     d.soldPerDay = d.pace
   else
-    local it = FI:Realm().items[d.id]
+    local it = (realm or FI:Realm()).items[d.id]
     d.soldPerDay = it and FI.History.Stats(it, now).soldPerDay
   end
   -- which way it's heading: its price over 7 days, and its sales (Deals tab columns)
@@ -625,7 +625,7 @@ function DL:Find(now)
     local d = evaluate(id, realm.items[id], now)
     if d then finish(d, now); raw[#raw + 1] = d end
   end
-  self.last = { scan = realm.lastScan, raw = raw, at = now }
+  self.last = { realm = realm, scan = realm.lastScan, raw = raw, at = now }
   return self:Filter(raw, self.minMargin)
 end
 
@@ -638,7 +638,11 @@ function DL:Run(onDone)
   local now = time()
   CUT = FI:CutRate()
   self.realmDays = scanDays60(realm, now)
-  self.job = { ids = candidates(realm, now, self.maxAge), i = 0, raw = {}, now = now, scan = realm.lastScan, onDone = onDone }
+  -- a quiet search replacing a search of the same scan that was going to show a pop-up
+  -- (the Deals tab opening mid-search, say) keeps the pop-up
+  local old = self.job
+  if not onDone and old and old.realm == realm and old.scan == realm.lastScan then onDone = old.onDone end
+  self.job = { realm = realm, ids = candidates(realm, now, self.maxAge), i = 0, raw = {}, now = now, scan = realm.lastScan, onDone = onDone }
   runner:Show()
 end
 function DL:Running() return self.job ~= nil end
@@ -646,7 +650,10 @@ function DL:Running() return self.job ~= nil end
 runner:SetScript("OnUpdate", function(self)
   local job = DL.job
   if not job then self:Hide(); return end
-  local items = FI:Realm().items
+  -- the market changed mid-search: these are the other market's items, at its prices
+  -- and cut. Drop it; the market change starts a search of its own.
+  if job.realm ~= FI:Realm() then DL.job = nil; self:Hide(); return end
+  local items = job.realm.items
   local last = math.min(#job.ids, job.i + PER_FRAME)
   local stopAt = FI:WorkUntil(6)
   for n = job.i + 1, last do
@@ -656,11 +663,11 @@ runner:SetScript("OnUpdate", function(self)
     local it = items[id]
     local d = it and evaluate(id, it, job.now)
     -- (finished here, inside the time limit: all at the end was one long frame)
-    if d then finish(d, job.now); job.raw[#job.raw + 1] = d end
+    if d then finish(d, job.now, job.realm); job.raw[#job.raw + 1] = d end
   end
   job.i = last
   if job.i >= #job.ids then
-    DL.last = { scan = job.scan, raw = job.raw, at = job.now }
+    DL.last = { realm = job.realm, scan = job.scan, raw = job.raw, at = job.now }
     DL.job = nil
     self:Hide()
     if job.onDone then job.onDone(job.raw) end
@@ -671,7 +678,7 @@ end)
 -- Cached deals for the latest scan (nil while none have been found yet)
 function DL:Latest()
   local realm = FI:Realm()
-  if self.last and self.last.scan == realm.lastScan then return self.last.raw end
+  if self.last and self.last.realm == realm and self.last.scan == realm.lastScan then return self.last.raw end
 end
 
 -- ---------------------------------------------------------------------------
@@ -743,13 +750,14 @@ end
 -- Pop-ups only come from your own scans: a guildmate's scan updates the Deals tab
 -- quietly (/goon deals guildalerts on brings their pop-ups back).
 local ownScan = false
+local function searchAfterScan()
+  local loud = ownScan
+  ownScan = false
+  DL:Run(loud and alert or nil)
+end
 FI:On("FI_SCAN_DONE", function(_, _, from)
   if from == nil or FI.settings.guildDealAlerts then ownScan = true end
-  FI:Debounce("deals", 2, function()
-    local loud = ownScan
-    ownScan = false
-    DL:Run(loud and alert or nil)
-  end)
+  FI:Debounce("deals", 2, searchAfterScan)
 end)
 
 -- Looking at the other market: its deals (quietly)
@@ -757,7 +765,8 @@ FI:On("FI_MARKET_CHANGED", function()
   FI:Debounce("deals", 0.2, function() DL:Run() end)
 end)
 
--- Found out an item can't be disenchanted (or can): search again without alerts
+-- Found out an item can't be disenchanted (or can): search again. Without alerts, unless
+-- this takes the place of the search waiting after your own scan (the same timer).
 FI:On("FI_DISENCHANT_LEARNED", function()
-  FI:Debounce("deals", 1, function() DL:Run() end)
+  FI:Debounce("deals", 1, searchAfterScan)
 end)

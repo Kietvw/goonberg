@@ -137,9 +137,10 @@ end
 -- maxAge for D:Value that takes every material's last known price, however old
 D.LAST_KNOWN = math.huge
 
-local resultsCache = {}
+local resultsCache, salesCache = {}, {}
 function D:ForgetCache() resultsCache = {} end
-FI:On("FI_MARKET_CHANGED", function() resultsCache = {} end) -- mats cost something else there
+-- mats cost something else there, and sell at another pace
+FI:On("FI_MARKET_CHANGED", function() resultsCache, salesCache = {}, {} end)
 ---@param itemID integer
 ---@return GT.DEResult[]?
 function D:Results(itemID)
@@ -370,7 +371,6 @@ function D:Spread(parts)
 end
 
 -- Estimated sales a day of one material (the whole AH), cached for 10 minutes
-local salesCache = {}
 local function soldPerDay(id, now)
   local c = salesCache[id]
   if c and now - c.t < 600 then return c.v end

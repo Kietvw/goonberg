@@ -150,13 +150,20 @@ end
 
 -- ...and back. Whatever arrives is someone else's text: nothing in a name may act as
 -- a color, a texture or a link when it's drawn, and no number may be absurd.
+local MAX_SEQUENCE = 2147483647
+local MAX_COPPER = 1000000000000 -- 100 million gold
+local function whole(n, lo, hi)
+  return type(n) == "number" and n == math.floor(n) and n >= lo and n <= hi
+end
 local function decode(s)
   local a, t, k, q, g, f, name = s:match("^(%w+),(%w+),([bs]),(%w+),(%w+),(%w+),(.+)$")
-  local sn, when = n36(a), n36(t)
-  if not sn or not when or when > time() + 86400 then return nil end
+  if not a then return nil end
+  local sn, when, qty, gross, fee = n36(a), n36(t), n36(q), n36(g), n36(f)
+  if not whole(sn, 1, MAX_SEQUENCE) or not whole(when, 1, time() + 86400)
+    or not whole(qty, 0, MAX_SEQUENCE) or not whole(gross, 0, MAX_COPPER) or not whole(fee, 0, MAX_COPPER) then return nil end
   name = name:gsub("|", ""):gsub("%c", " "):sub(1, NAME_MAX)
   if name:gsub("%s", "") == "" then return nil end
-  return { sn = sn, t = when, k = k == "b" and "buy" or "sale", q = math.max(1, n36(q) or 1), g = n36(g) or 0, f = n36(f) or 0, i = name }
+  return { sn = sn, t = when, k = k == "b" and "buy" or "sale", q = math.max(1, qty), g = gross, f = fee, i = name }
 end
 P.Encode, P.Decode = encode, decode
 
@@ -369,7 +376,8 @@ local function onStart(link, body)
   P.session = nil
   local epoch, a, b, c = body:match("^(%w+):(%w+):(%w+):(%w+)$")
   local from, through, count = n36(a), n36(b), n36(c)
-  if not epoch or not from or not through or not count or through < from then return end
+  if not epoch or #epoch > 64 or not whole(from, 0, MAX_SEQUENCE) or not whole(through, from, MAX_SEQUENCE)
+    or not whole(count, 0, MAX_SEQUENCE) then return end
   local fresh = epoch ~= link.epoch
   -- a ledger we don't hold must start at the beginning; one we do hold must carry on
   -- from where we are (or before: trades we already have are skipped)

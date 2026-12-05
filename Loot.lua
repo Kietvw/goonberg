@@ -16,6 +16,22 @@ local LT = {}
 FI.Loot = LT
 
 local KEEP_SEEN = 3 * 86400 -- corpse GUIDs remembered for de-duplication
+local PEER_LABEL_MAX = 100  -- well above the longest boss and dungeon names
+LT.PEER_ITEMS_MAX = 64      -- no boss drops this many different items in one kill
+
+-- Boss and dungeon names from a guildmate arrive in an addon message. Ones holding the
+-- message's separator, UI markup (|) or control characters are not saved.
+function LT.ValidPeerLabel(value)
+  return type(value) == "string" and #value <= PEER_LABEL_MAX
+    and not value:find("%c") and not value:find("|", 1, true) and not value:find("^", 1, true)
+end
+
+-- Names saved before that check still show as plain text: the game draws a doubled
+-- pipe as one visible pipe, and no markup.
+function LT.LiteralText(value)
+  if type(value) ~= "string" then return "" end
+  return (value:gsub("%c", " "):gsub("|", "||"))
+end
 local BOSS_WINDOW = 300     -- a boss corpse is looted within 5 minutes of the kill
 local MIN_QUALITY = 2       -- green and up
 
