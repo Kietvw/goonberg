@@ -716,7 +716,6 @@ local function alert(raw)
       if not top or d.profit > top.profit then top = d end
     end
   end
-  DL.alerted = now
   -- Rare finds: one pop-up for the best new one, whatever the total
   if FI.settings.rareAlerts ~= false then
     local rareSeen = DL.rareAlerted or {}
@@ -734,9 +733,12 @@ local function alert(raw)
         ("Rare find: %s"):format(bestRare.name),
         ("%s, %d%% under its usual %s (seen %d days). Click to view."):format(FI.Coins(bestRare.price), math.floor(bestRare.under), FI.Coins(bestRare.ref), bestRare.days),
         function() FI.DealsTab.kind = "Rare"; reveal(bestRare); FI.UI:Show("deals") end)
+      -- One pop-up at a time: the other new deals aren't marked as shown, so they
+      -- still get their pop-up after the next scan instead of being lost.
       return
     end
   end
+  DL.alerted = now
   if top and fresh > 0 and total >= threshold then
     FI.Alerts:Toast(top.id,
       ("%d new deal%s worth %s"):format(fresh, fresh == 1 and "" or "s", FI.Coins(total)),

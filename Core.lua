@@ -988,7 +988,7 @@ SlashCmdList.GOONBERG = function(msg)
       return FI:Print("Rare find pop-ups are now %s.", arg)
     end
     local pct = arg:match("^(%d+)%%?$")
-    local gold = arg:match("^min%s+([%d%.]+)")
+    local gold = tonumber(arg:match("^min%s+([%d%.]+)") or "") -- ("1..2" isn't a number)
     local days = arg:match("^days%s+(%d+)")
     if pct then st.rarePct = math.max(5, math.min(90, tonumber(pct))) / 100 end
     if gold then st.rareMinGold = math.floor(tonumber(gold) * 10000) end
@@ -1010,7 +1010,7 @@ SlashCmdList.GOONBERG = function(msg)
       return FI:Print("Deal pop-ups after a guildmate's scan are now %s. (Your own scans always %s.)",
         arg:sub(13), FI.settings.dealAlerts == false and "stay quiet: deal alerts are off" or "pop up")
     end
-    local gold = arg:match("^alert%s+([%d%.]+)")
+    local gold = tonumber(arg:match("^alert%s+([%d%.]+)") or "") -- ("1..2" isn't a number)
     if gold then
       FI.settings.dealAlertGold = math.floor(tonumber(gold) * 10000)
       FI.settings.dealAlerts = true

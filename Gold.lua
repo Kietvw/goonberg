@@ -15,13 +15,20 @@ FI.Gold = G
 ---@field class string?    English class token ("MAGE"), for the class colour
 ---@field money integer    copper
 ---@field t integer        when it was last seen
+---@field full boolean?    saved under the full name (0.65+); older entries used the first name
 
 local function store()
   FI.db.gold = FI.db.gold or {}
   return FI.db.gold
 end
 
+-- Keyed by full name (first name and surname, FI:Me), like everything else: two
+-- characters can share a first name, and keyed by that alone they'd overwrite each
+-- other's gold. Versions up to 0.64 used the first name alone.
 local function myKey()
+  return FI:Me() .. " - " .. (GetRealmName() or "?")
+end
+local function oldKey()
   return (UnitName("player") or "?") .. " - " .. (GetRealmName() or "?")
 end
 
@@ -35,14 +42,24 @@ function G:Record(quiet, changed)
   if type(money) ~= "number" then return end
   local name = UnitName("player")
   if not name or name == "" or name == UNKNOWNOBJECT then return end
-  local old = store()[myKey()]
+  local key = myKey()
+  if key:find("^%?") then return end -- full name not known yet
+  local legacy = oldKey()
+  local was = store()[legacy]
+  if legacy ~= key and type(was) == "table" and not was.full then
+    -- an old first-name entry (this character's, or a namesake's: theirs comes back
+    -- at their next login under their own full name). Entries saved by this version
+    -- are marked `full`, so a namesake with no surname keeps theirs.
+    store()[legacy] = nil
+  end
+  local old = store()[key]
   if money == 0 and not changed and old and (old.money or 0) > 0 then return end
   -- unchanged: just note when it was last seen, no new table and no redraw
-  if old and old.money == money and old.class then old.t = time(); return end
+  if old and old.money == money and old.class and old.full then old.t = time(); return end
   local _, class = UnitClass("player")
-  store()[myKey()] = {
-    name = name, realm = GetRealmName() or "?", faction = UnitFactionGroup("player"),
-    class = class, money = money, t = time(),
+  store()[key] = {
+    name = FI:Me(), realm = GetRealmName() or "?", faction = UnitFactionGroup("player"),
+    class = class, money = money, t = time(), full = true,
   }
   if not quiet and (not old or old.money ~= money) then FI:Fire("FI_GOLD_CHANGED") end
 end

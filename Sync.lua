@@ -913,9 +913,11 @@ FI:On("CHAT_MSG_ADDON", function(_, prefix, text, channel, from)
       end
     end
   else
-    -- (a version is no price data: noted from anyone who answers our hello)
-    if kind == "W" then Y:NoteVersion(who, rest); return end
+    -- Only guildmates answer our hello (it goes to the guild channel). Anyone can
+    -- whisper an addon message, so a stranger's "W" is dropped: otherwise a made-up
+    -- version would nag "update available" at every login from then on.
     if not fromGuildmate(who) then return end
+    if kind == "W" then Y:NoteVersion(who, rest); return end
     if kind == "H" then onHistory(who, rest)
     elseif kind == "F" then onHistoryDone(who)
     -- the newest scan we asked for at login
@@ -1020,7 +1022,9 @@ function Y:RemindUpdate(who)
 end
 
 function Y:NoteVersion(who, v)
-  if not who or not v or v == "" then return end
+  -- kept as plain digits only: the version is shown in chat, /goon sync and tooltips
+  v = vstr(v)
+  if not who or not v then return end
   self.versions[who] = v
   local n, fixed = vnum(v), vnum(FIXED_SPAM)
   if n and fixed and n < fixed then
@@ -1092,7 +1096,8 @@ local function periodStart(p, now)
     d.hour, d.min, d.sec = 0, 0, 0
     return time(d)
   end
-  return now - (p == "week" and 7 or 30) * 86400
+  -- to the minute, so the ledger's summary cache finds it again (see UI/PnL.lua since)
+  return now - now % 60 - (p == "week" and 7 or 30) * 86400
 end
 Y.PeriodStart = periodStart
 

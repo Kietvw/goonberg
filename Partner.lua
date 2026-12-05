@@ -119,7 +119,9 @@ end
 -- starts over.
 -- ---------------------------------------------------------------------------
 local function shareable(e)
-  return (e.k == "buy" or e.k == "sale") and e.i ~= nil and e.t ~= nil
+  -- Auction House trades only: a sale made in person (a player trade, via = "trade")
+  -- stays yours, as the README promises
+  return (e.k == "buy" or e.k == "sale") and e.via == nil and e.i ~= nil and e.t ~= nil
 end
 
 local function newEpoch(d)

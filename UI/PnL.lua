@@ -27,7 +27,9 @@ local function since(period)
     return time(d)
   end
   local p = PERIODS[period]
-  return p.span and (now - p.span) or 0
+  -- to the minute: a rolling start is a new second every redraw, and the ledger's
+  -- summary cache (keyed on it) would miss and go through the whole ledger each time
+  return p.span and (now - now % 60 - p.span) or 0
 end
 P.since = since
 

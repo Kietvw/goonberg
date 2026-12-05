@@ -1,5 +1,16 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Fixed: a stranger could fake a "new version" message.** Version replies are now only taken from guildmates, and only as plain digits, so nobody outside your guild can make the "update available" reminder show at every login.
+- **Quick buy on gear waits for the game.** A gear buyout said "Bought" before the game answered, and searched again straight away, which can make the server fail the purchase. It now says "Buying...", waits for the game, then says whether it went through.
+- **Quick buy only confirms its own Buy window.** The key used to confirm any open Buy window under your cap, even one you opened yourself for a big stack. Now it only confirms the window it opened, and only if the total is within your cap for that amount and your gold.
+- **Fixed: two characters with the same first name sharing one gold total.** Gold is now kept under the full name (first name and surname). Old entries move over at each character's next login.
+- **Fixed: a Rare find pop-up hiding the other new deals.** The other deals from that scan now get their pop-up after the next scan instead of being lost.
+- **P&L: 7D and 30D no longer go through the whole ledger on every redraw.**
+- **Ledger partner: sales made in person (player trades) are no longer shared**, as the README says: only Auction House purchases and sales are.
+- **Fixed: a Lua error from `/goon rare min 1..2` or `/goon deals alert 1.2.3`.** A bad number now shows the usage instead.
+
 ## 0.64.0 - P&L, scan and ledger fixes, safer guild data
 
 Fixes from ngabler's pull requests, thirteen merged and five more taken in part.
