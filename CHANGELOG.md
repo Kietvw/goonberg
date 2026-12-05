@@ -1,5 +1,20 @@
 # Goonberg Terminal
 
+## Unreleased
+
+Twelve fixes from ngabler's pull requests.
+
+- **Fixed: a 20-unit auction invoice showing up as 21** (#5).
+- **Fixed: daily imports counting as auction sales** (#4). A daily import is no longer read as a sale, and a scan replaces it.
+- **Fixed: a stack that sells in parts losing its posting time** (#14).
+- **Fixed: the Lab replaying a day with prices from later that day** (#7), and it runs again when its price pack changes (#15).
+- **Fixed: stock counts using the wrong time** (#12). A pack's stock count goes by the pack's own snapshot time.
+- **Live listings load again when the Auction House drops a search** (#27), still with no automatic searches while another addon is searching.
+- **Overview: empty rows stay hidden while the market list loads** (#26).
+- **Dungeon loot is built in the background** (#32) from the pinned Dungeon Codex tables (#19), and the tab no longer jumps while it loads.
+- **Smoother scans.** Finishing an auction scan is spread across frames, and it keeps listings newer than the scan (#29).
+- **Faster ledger with a long sales history** (#17).
+
 ## 0.63.0 - Windows 95 skins, blackjack splitting, tighter arbitrage
 
 - **Two new skins: Windows 95, light and dark.** The window as a Windows 95 program: a navy title bar with a close box, silver buttons with 3D edges that push in when you click them, sunken white lists with black text, combo boxes, real checkboxes and navy title bars on every panel. **Windows 95, dark** is the same in charcoal, with light text on near-black lists. `/goon skin win95` or `/goon skin win95dark`, then `/reload`.
