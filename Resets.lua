@@ -91,7 +91,7 @@ function RS:Rows()
     local id, units, cost, relist = e[1], e[2], e[3], e[4]
     local it = FI:Item(id)
     -- only while these are still the listings: a newer scan of the item replaces them
-    if it and (it.seen or 0) <= r.t then
+    if it and FI.History.StockTime(realm.items[id]) <= r.t then
       local st = FI.History.Stats(it, now)
       local spd = st and st.soldPerDay
       local dep = FI.Auctions:DepositEach(id)
