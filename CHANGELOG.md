@@ -4,6 +4,7 @@
 
 - **Fixed: Settings didn't load in 0.65.0.** One line of its text (the Flight Path Casino description) broke across two lines, which the game can't read: the whole Settings file failed to load, with a Lua error at login.
 - **Arbitrage shows only routes between your faction's auction house and the neutral one.** The Horde <> Alliance routes are gone: the only way to carry goods between factions is to hand them to your own character of the other faction through the neutral AH, and Blizzard treats trading goods or gold across factions as an unsupported transaction (prohibited in Classic since 2025). Goonberg won't point anyone at it. The other faction's Goonberg Data isn't loaded any more either.
+- **Fixed: Net Worth showed every character's line when you picked one.** Picking a character now charts that character's own net worth, and the change next to the headline is theirs too. Each character's line starts with this update (Goonberg only saved the account's total before), so it fills in as you play; with a single character, its line goes back as far as the account's.
 - **Fixed: stutters after logging in and in crowded places.**
   - Nothing is worked out in the background after login any more: P&L for every character, the busiest tabs, the Overview's rows and the neutral AH's prices were all made ready in the first 30 seconds, each a long frame while the game was still loading everyone around you. Each is now worked out the first time you open it, and kept.
   - P&L isn't worked out again behind your back after every guildmate's scan or trade.

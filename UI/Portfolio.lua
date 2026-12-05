@@ -263,12 +263,15 @@ function T:DrawChart()
   local PW, PH = canvas:GetWidth() or 0, canvas:GetHeight() or 0
   local now = time()
   local span = SPAN_SECONDS[self.span]
-  local pts = FI.Portfolio:History(span and (now - span) or 0)
+  -- (one character picked: their own line, not the account's)
+  local who = self.who ~= "*" and self.who or nil
+  local pts = FI.Portfolio:History(span and (now - span) or 0, who)
   -- your net worth right now ends the line, so it's never behind what the cards say
   local current = self.homeTotal
   if current and current > 0 then pts[#pts + 1] = { now, current } end
   if #pts < 2 or PW < 20 or PH < 20 then
-    box.empty:SetText("Your net worth line starts now. Goonberg saves a point each hour you play, so it fills in as you go.")
+    box.empty:SetText(who and ("%s's own line starts now. Goonberg saves a point each hour you play, so it fills in as you go."):format(who)
+      or "Your net worth line starts now. Goonberg saves a point each hour you play, so it fills in as you go.")
     box.empty:Show()
     return
   end
@@ -558,23 +561,29 @@ function T:Refresh()
   -- faction's prices, so the change is too)
   self.total:SetText(FI.Coins(s.total))
   self.homeTotal = FI.market == "home" and all.total or Pf:All("home").total
-  if self.who == "*" then
+  if self.who ~= "*" then
+    -- (the line is at your faction's prices: so is its last point)
+    local homeList = list
+    if FI.market ~= "home" then homeList = select(2, Pf:All("home")) end
+    self.homeTotal = nil
+    for _, c in ipairs(homeList) do if c.who == self.who then self.homeTotal = c.total end end
+  end
+  do
+    local who = self.who ~= "*" and self.who or nil
     local now = time()
-    local before = Pf:WorthAt(now - 7 * DAY)
+    local before = Pf:WorthAt(now - 7 * DAY, who)
     local label = "this week"
     if not before then
-      local h = Pf:History(0)
+      local h = Pf:History(0, who)
       if h[1] then before, label = h[1][2], "since " .. date("%b %d", h[1][1]) end
     end
-    if before and before > 0 then
+    if before and before > 0 and self.homeTotal then
       local d = self.homeTotal - before
       self.change:SetText(("%s (%s%.1f%%) %s"):format(signed(d), d >= 0 and "+" or "", d / before * 100, label))
       setColor(self.change, signColor(d))
     else
       self.change:SetText("")
     end
-  else
-    self.change:SetText("")
   end
 
   -- the cards
