@@ -11,12 +11,13 @@
 local _, FI = ...
 
 ---@class GT.Locale
-local L = { packs = {}, names = {} }
+local L = {}
 FI.Locale = L
 
 -- The languages there's a table for, in the order the Settings menu lists them.
--- (Chosen from the languages most WoW players play in; each a function, so only the
--- one in use is ever built.)
+-- (Chosen from the languages most WoW players play in.) Each table is its own
+-- load-on-demand add-on, GoonbergTerminal_<code>, packaged next to this one: only the
+-- one in use is ever loaded.
 L.LIST = {
   { "auto", "Game language" },
   { "enUS", "English" },
@@ -26,6 +27,7 @@ L.LIST = {
 }
 -- languages whose text needs a font with Chinese, Japanese or Korean characters
 L.CJK = { zhCN = true, zhTW = true, koKR = true }
+L.HAVE = { zhCN = true, deDE = true, esES = true }
 
 -- The language in use: the one picked in Settings, else the game's, else English.
 -- Fixed for the session (the window is built once; a change asks for a /reload).
@@ -33,15 +35,15 @@ function FI:Language()
   if L.current then return L.current end
   local pick = self.settings and self.settings.language
   local code
-  if pick and pick ~= "auto" and (pick == "enUS" or L.packs[pick]) then
+  if pick and pick ~= "auto" and (pick == "enUS" or L.HAVE[pick]) then
     code = pick
   else
     code = GetLocale and GetLocale() or "enUS"
     if code == "esMX" then code = "esES" end -- (one Spanish table for both)
     if code == "enGB" then code = "enUS" end
-    if not L.packs[code] then code = "enUS" end
+    if not L.HAVE[code] then code = "enUS" end
   end
-  if self.settings then L.current = code end -- (before login it may still change)
+  if self.settings then L.current = code end -- (before the saved settings are read it may still change)
   return code
 end
 
@@ -92,9 +94,13 @@ end
 local function load()
   loaded = true
   local code = FI:Language()
-  local pack = code ~= "enUS" and L.packs[code]
-  if not pack then return end
-  dict = pack()
+  if code == "enUS" then return end
+  local loadAddOn = (C_AddOns and C_AddOns.LoadAddOn) or _G.LoadAddOn
+  if loadAddOn then pcall(loadAddOn, "GoonbergTerminal_" .. code) end
+  local all = _G.GoonbergTerminalLocales
+  _G.GoonbergTerminalLocales = nil
+  dict = type(all) == "table" and all[code] or nil
+  if not dict then return end -- (its add-on is missing or turned off: English)
   byWord = {}
   for k in pairs(dict) do
     if k:find(SPEC) then
@@ -211,14 +217,9 @@ function FI.Tr(s)
   return tr(s)
 end
 
--- Is a translation in use? (for code that has to know, like the font)
-function FI:Translated()
-  return self:Language() ~= "enUS"
-end
-
 -- Saves the language for next login; it shows after a /reload.
 function FI:SetLanguage(code)
-  local ok = code == "auto" or code == "enUS" or L.packs[code]
+  local ok = code == "auto" or code == "enUS" or L.HAVE[code]
   if not ok then return end
   self.settings.language = code
   self:Print("Language saved. Type /reload to see it.")

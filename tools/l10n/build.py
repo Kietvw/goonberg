@@ -1,4 +1,4 @@
-"""Builds Locales/<code>.lua from the translations in tools/l10n/tr/<code>.txt.
+"""Builds Addons/GoonbergTerminal_<code>/ (a load-on-demand add-on per language) from the translations in tools/l10n/tr/<code>.txt.
 Each line there is "<n>\\t<translation>", n being the line of the English text in
 tools/l10n/strings.txt (from 1); "=" keeps the English. Usage: build.py"""
 import os, re, sys
@@ -37,14 +37,26 @@ def main():
                 elif kinds(a) != kinds(b) and len(b) > len(a):
                     print(code, n, 'specs differ:', en, '|', text); continue
                 tr[en] = text
+        # Each language is its own load-on-demand add-on (packaged next to
+        # GoonbergTerminal): only the one in use is ever read, the others cost nothing.
+        name_ = 'GoonbergTerminal_' + code
+        folder = os.path.join(ROOT, 'Addons', name_)
+        os.makedirs(folder, exist_ok=True)
         out = ['-- Goonberg Terminal: %s. Made by tools/l10n/build.py from tools/l10n/tr/%s.txt:' % (name, code),
                '-- English text -> translation. Missing text shows in English.',
-               '---@type string, GoonbergTerminal', 'local _, FI = ...',
-               'FI.Locale.packs.%s = function() return {' % code]
+               'GoonbergTerminalLocales = GoonbergTerminalLocales or {}',
+               'GoonbergTerminalLocales.%s = {' % code]
         for en in sorted(tr):
             out.append('  [%s] = %s,' % (quote(en), quote(tr[en])))
-        out.append('} end')
-        open(os.path.join(ROOT, 'Locales', code + '.lua'), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+        out.append('}')
+        open(os.path.join(folder, 'Strings.lua'), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+        iface = re.search(r'^## Interface: *(\S+)', open(os.path.join(ROOT, 'GoonbergTerminal.toc')).read(), re.M).group(1)
+        toc = ('## Interface: %s\n## Title: Goonberg Terminal (%s)\n'
+               '## Notes: Goonberg Terminal in %s. Loaded only when that language is in use.\n'
+               '## Author: Goonberg Terminal\n## Version: 1\n## LoadOnDemand: 1\n'
+               '## Dependencies: GoonbergTerminal\n## Group: GoonbergTerminal\n\nStrings.lua\n') % (iface, name, name)
+        for suffix in ('', '_Camelot'):
+            open(os.path.join(folder, name_ + suffix + '.toc'), 'w', encoding='utf-8', newline='\n').write(toc)
         print(code, len(tr), 'of', len(eng))
 
 if __name__ == '__main__': main()

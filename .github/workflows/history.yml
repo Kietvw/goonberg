@@ -53,7 +53,7 @@ jobs:
         run: |
           python3 tools/build_seed.py "$FILE" | tee /tmp/build.txt
           BRANCH="history/issue-$ISSUE"
-          if git diff --quiet -- Seed; then
+          if git diff --quiet -- Addons/GoonbergTerminal_Seed; then
             printf 'Thanks! The file is fine, but it adds nothing the shipped history doesn'"'"'t already have.\n' > /tmp/comment.md
             gh issue comment "$ISSUE" --body-file /tmp/comment.md
             exit 0
@@ -61,7 +61,7 @@ jobs:
           git config user.name "goonberg-history[bot]"
           git config user.email "goonberg-history@users.noreply.github.com"
           git checkout -B "$BRANCH"
-          git add Seed
+          git add Addons/GoonbergTerminal_Seed
           git commit -q -m "Shared price history from #$ISSUE"
           git push -q -f origin "$BRANCH"
           python3 - <<'PY' > /tmp/pr.md

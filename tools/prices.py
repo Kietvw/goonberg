@@ -581,7 +581,7 @@ def goonberg_index(house, hist):
     }
 
 
-SEED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Seed", "Data.lua")
+SEED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Addons", "GoonbergTerminal_Seed", "Data.lua")
 BACKFILL_SOURCE = "Goonberg players' own scans"
 
 

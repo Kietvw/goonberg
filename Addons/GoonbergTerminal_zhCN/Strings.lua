@@ -1,8 +1,7 @@
 -- Goonberg Terminal: Simplified Chinese. Made by tools/l10n/build.py from tools/l10n/tr/zhCN.txt:
 -- English text -> translation. Missing text shows in English.
----@type string, GoonbergTerminal
-local _, FI = ...
-FI.Locale.packs.zhCN = function() return {
+GoonbergTerminalLocales = GoonbergTerminalLocales or {}
+GoonbergTerminalLocales.zhCN = {
   ["%d  ·  +%s chips"] = "%d  ·  +%s 筹码",
   ["%d %s  @ %s each"] = "%d %s  @ 每个 %s",
   ["%d %s  @ %s each%s"] = "%d %s  @ 每个 %s%s",
@@ -2165,4 +2164,4 @@ FI.Locale.packs.zhCN = function() return {
   ["·  sharing"] = "·  共享中",
   ["·  |c%s%d wins in a row!|r"] = "·  |c%s连赢 %d 次！|r",
   ["·  |cffc8c8c8bets back|r"] = "·  |cffc8c8c8退还下注|r",
-} end
+}

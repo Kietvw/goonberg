@@ -842,6 +842,8 @@ FI:On("ADDON_LOADED", function(_, name)
   fill(GoonbergTerminalDB, defaults)
   FI.db = GoonbergTerminalDB
   FI.settings = FI.db.settings
+  -- (item histories saved as strings unpack when first read: History.lua)
+  if FI.History and FI.History.WatchPacked then FI.History.WatchPacked() end
   FI.settings.pnlHideOld = nil -- the "leave out trades from before 0.25" toggle is gone: they always count
   -- before anything is drawn: the window and panels take their colours when built
   FI:ApplySkin(FI:SkinName())

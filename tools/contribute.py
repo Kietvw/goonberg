@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks a player's shared price history before it can go into Seed/Data.lua.
+"""Checks a player's shared price history before it can go into Addons/GoonbergTerminal_Seed/Data.lua.
 
     tools/contribute.py fetch <issue body file> <out dir>   downloads the attached file
     tools/contribute.py check <GoonbergShare.lua>            exits 1 with why if it's wrong

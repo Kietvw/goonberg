@@ -406,7 +406,7 @@ Every hour the workflow also runs `tools/prices.py site`, which writes a small J
 - `v1/markets.json`: every market with fresh data (key such as `us-normal-horde` or `us-pvp-neutral`, label, last update) and the Blizzard credit line.
 - `v1/market/<key>.json`: that market's top 300 items by gold listed (price x quantity), plus up to 50 big 24-hour movers. Price, lowest price, quantity and the 1-hour, 24-hour and 7-day change. `usual` is the item's usual price (the median of its last week of 6-hour prices that had 5 or more listed) and `outlier` is true when the price now is over 10x away from it: a troll auction, or a few cheap stragglers selling out under a wall. No change is worked out from or to an outlier, and it ranks by its usual price. The once-a-day prices kept until 2 December 2026 (an older rule, often far under the 6-hour prices since) aren't used for changes or the usual price. A change is only given when it measures the market: 5 or more listed then and now (one troll auction would otherwise read as +80,000%). There is no cap on the size of a move: most moves over threefold hold at the new price. Anything that can't be worked out honestly is `null`: names, categories, sales and gold traded (Blizzard's auction data has no names, item classes or sales).
 - The **Goonberg Index**, worked out the way the addon does: from 100, each 6-hour step moves it by the weighted geometric mean of the price changes of the 25 busiest items (20+ listed in both slots, each move capped at -20%/+25%). The addon weighs by gold sold; Blizzard's data has no sales, so the feed weighs by gold listed in both slots (at most 10% each). It needs 8 slots of history.
-- **Backfill:** for the days before Blizzard's data starts, a market's history comes from the addon's seed (`Seed/Data.lua`, players' own scans, one price a day), so its 7-day changes and index work from day one. It's only used in the feed's files, never saved with Blizzard's history, and the market file says so in `backfill` (`source`, and `until`: when Blizzard's data takes over). Markets without seed data have `backfill: null`.
+- **Backfill:** for the days before Blizzard's data starts, a market's history comes from the addon's seed (`Addons/GoonbergTerminal_Seed/Data.lua`, players' own scans, one price a day), so its 7-day changes and index work from day one. It's only used in the feed's files, never saved with Blizzard's history, and the market file says so in `backfill` (`source`, and `until`: when Blizzard's data takes over). Markets without seed data have `backfill: null`.
 
 The market files go up first and `markets.json` last; files of markets that are gone are deleted. Without the settings below the step does nothing.
 
@@ -447,7 +447,7 @@ What you have to do:
 
 ## Shared price history (for maintainers)
 
-New installs can start with price history that ships with the addon in `Seed/Data.lua`.
+New installs can start with price history that ships with the addon in `Addons/GoonbergTerminal_Seed/Data.lua`.
 To build it, log out of WoW and run:
 
 ```
@@ -457,7 +457,7 @@ python tools/build_seed.py "C:/Program Files (x86)/World of Warcraft/_forever_/W
 Pass everyone's files at once to combine them. They're matched by market (region, ruleset and
 faction), so rulesets never mix; days imported from Auctionator and prices far off the usual are
 left out, and a scan several people share counts once. Only daily prices and quantities are written;
-character names, P&L, alerts and settings are never copied. Commit `Seed/Data.lua`, never the
+character names, P&L, alerts and settings are never copied. Commit `Addons/GoonbergTerminal_Seed/Data.lua`, never the
 SavedVariables file itself.
 
 ## Loot tab

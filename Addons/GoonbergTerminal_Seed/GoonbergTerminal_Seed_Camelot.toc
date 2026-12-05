@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: Goonberg Terminal (price history)
+## Notes: Price history that ships with Goonberg Terminal. Loaded only the first time a market needs it.
+## Author: Goonberg Terminal
+## Version: 1
+## LoadOnDemand: 1
+## Dependencies: GoonbergTerminal
+## Group: GoonbergTerminal
+## X-Built: 1796174070
+
+Data.lua

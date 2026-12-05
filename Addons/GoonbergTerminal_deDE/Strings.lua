@@ -1,8 +1,7 @@
 -- Goonberg Terminal: German. Made by tools/l10n/build.py from tools/l10n/tr/deDE.txt:
 -- English text -> translation. Missing text shows in English.
----@type string, GoonbergTerminal
-local _, FI = ...
-FI.Locale.packs.deDE = function() return {
+GoonbergTerminalLocales = GoonbergTerminalLocales or {}
+GoonbergTerminalLocales.deDE = {
   ["%d  ·  +%s chips"] = "%d  ·  +%s Chips",
   ["%d %s  @ %s each"] = "%d %s  @ %s pro Stück",
   ["%d %s  @ %s each%s"] = "%d %s  @ %s pro Stück%s",
@@ -2162,4 +2161,4 @@ FI.Locale.packs.deDE = function() return {
   ["·  sharing"] = "·  geteilt",
   ["·  |c%s%d wins in a row!|r"] = "·  |c%s%d Siege in Folge!|r",
   ["·  |cffc8c8c8bets back|r"] = "·  |cffc8c8c8Einsatz zurück|r",
-} end
+}

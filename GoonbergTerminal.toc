@@ -12,9 +12,6 @@
 
 Core.lua
 Locale.lua
-Locales\zhCN.lua
-Locales\deDE.lua
-Locales\esES.lua
 Log.lua
 Gold.lua
 History.lua
@@ -49,7 +46,6 @@ Books.lua
 QuickBuy.lua
 Sell.lua
 Ladder.lua
-Seed\Data.lua
 Seed.lua
 Pack.lua
 UI\Widgets.lua

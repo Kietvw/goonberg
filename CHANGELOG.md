@@ -3,6 +3,9 @@
 ## Unreleased
 
 - **Goonberg Terminal speaks Simplified Chinese, German and Spanish.** It shows in your game's language when it's one of those, or pick one in Settings > Appearance > Language (or `/goon language zh`, `de`, `es`, `en` or `auto`), then /reload. Item names come from the game as before. Chinese uses the game's Chinese font, since the Goonberg and Windows 95 skins' fonts don't have its characters. Anything not translated yet shows in English.
+- **Loads faster and uses half the memory.**
+  - Price history is saved in a compact form: the saved file shrinks by about 40%, the game reads it at login in about a fifth of the time, and it takes about half the memory. Each item's history is unpacked only when something first looks at it. (The first login after updating still reads the old form; the logout after it saves the new one.)
+  - The shipped price history and the three languages are now small add-ons of their own next to Goonberg Terminal (GoonbergTerminal_Seed, GoonbergTerminal_zhCN, _deDE, _esES), loaded only when they're needed. Most logins load none of them.
 
 ## 0.65.1 - Settings fixed, no more stutters, Net Worth by character
 

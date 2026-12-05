@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Goonberg Terminal (Simplified Chinese)
+## Notes: Goonberg Terminal in Simplified Chinese. Loaded only when that language is in use.
+## Author: Goonberg Terminal
+## Version: 1
+## LoadOnDemand: 1
+## Dependencies: GoonbergTerminal
+## Group: GoonbergTerminal
+
+Strings.lua

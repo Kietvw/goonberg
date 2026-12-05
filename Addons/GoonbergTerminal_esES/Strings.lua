@@ -1,8 +1,7 @@
 -- Goonberg Terminal: Spanish (Spain and Latin America). Made by tools/l10n/build.py from tools/l10n/tr/esES.txt:
 -- English text -> translation. Missing text shows in English.
----@type string, GoonbergTerminal
-local _, FI = ...
-FI.Locale.packs.esES = function() return {
+GoonbergTerminalLocales = GoonbergTerminalLocales or {}
+GoonbergTerminalLocales.esES = {
   ["%d  ·  +%s chips"] = "%d  ·  +%s fichas",
   ["%d %s  @ %s each"] = "%d %s  @ %s c/u",
   ["%d %s  @ %s each%s"] = "%d %s  @ %s c/u%s",
@@ -2162,4 +2161,4 @@ FI.Locale.packs.esES = function() return {
   ["·  sharing"] = "·  compartiendo",
   ["·  |c%s%d wins in a row!|r"] = "·  |c%s¡%d victorias seguidas!|r",
   ["·  |cffc8c8c8bets back|r"] = "·  |cffc8c8c8apuesta devuelta|r",
-} end
+}
