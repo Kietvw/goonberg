@@ -1,5 +1,9 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Goonberg Terminal speaks Simplified Chinese, German and Spanish.** It shows in your game's language when it's one of those, or pick one in Settings > Appearance > Language (or `/goon language zh`, `de`, `es`, `en` or `auto`), then /reload. Item names come from the game as before. Chinese uses the game's Chinese font, since the Goonberg and Windows 95 skins' fonts don't have its characters. Anything not translated yet shows in English.
+
 ## 0.65.1 - Settings fixed, no more stutters, Net Worth by character
 
 - **Fixed: Settings didn't load in 0.65.0.** One line of its text (the Flight Path Casino description) broke across two lines, which the game can't read: the whole Settings file failed to load, with a Lua error at login.

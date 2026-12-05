@@ -86,7 +86,7 @@ local function makeRow(parent, i)
   r:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
     GameTooltip:SetItemByID(self.itemID)
-    GameTooltip:AddLine("|cff9e998fClick to open the chart. Shift-click to link.|r")
+    GameTooltip:AddLine(FI.Tr("|cff9e998fClick to open the chart. Shift-click to link.|r"))
     GameTooltip:Show()
   end)
   r:SetScript("OnLeave", GameTooltip_Hide)
@@ -104,27 +104,27 @@ end
 local function updateRow(r, i)
   local row = O.rows[i]
   r.itemID = row.id
-  r.cells.rank:SetText(i)
+  r.cells.rank:SetText(FI.Tr(i))
   r.icon:SetTexture(FI:ItemIcon(row.id))
   if row.loading then row.name, row.loading = FI:ItemName(row.id); row.lname = nil end
-  r.name:SetText(row.name)
+  r.name:SetText(FI.Tr(row.name))
   r.name:SetTextColor(FI:ItemQualityColor(row.id))
   r.cat:ClearAllPoints()
   local room = r.name:GetWidth() or 200
   r.cat:SetPoint("LEFT", r.name, "LEFT", math.min(r.name:GetStringWidth(), room) + 8, 0)
   r.cat:SetShown(r.name:GetStringWidth() + 70 < room)
-  r.cat:SetText(row.cat)
+  r.cat:SetText(FI.Tr(row.cat))
   r.cells.price:SetMoney(row.price)
   local aKey = O:ColAKey()
   local cA, c7 = FI.ChangeColor(row[aKey]), FI.ChangeColor(row.c7)
-  r.cells.chgA:SetText(FI.Percent(row[aKey]))
+  r.cells.chgA:SetText(FI.Tr(FI.Percent(row[aKey])))
   if row.thin then cA = C.muted end -- 1-2 listings: shown, but greyed (could be one seller)
   r.cells.chgA:SetTextColor(cA[1], cA[2], cA[3])
-  r.cells.chg7:SetText(FI.Percent(row.c7))
+  r.cells.chg7:SetText(FI.Tr(FI.Percent(row.c7)))
   if row.thin then c7 = C.muted end
   r.cells.chg7:SetTextColor(c7[1], c7[2], c7[3])
-  r.cells.qty:SetText(FI.Number(row.qty))
-  r.cells.sold:SetText(FI.Number(row[TF[O.tf].sold]))
+  r.cells.qty:SetText(FI.Tr(FI.Number(row.qty)))
+  r.cells.sold:SetText(FI.Tr(FI.Number(row[TF[O.tf].sold])))
 end
 
 function O:Build(parent)
@@ -156,7 +156,7 @@ function O:Build(parent)
   local ROW_Y = -122
   local function above(ctrl, text)
     local fs = W.Text(tab, 11, C.soft)
-    fs:SetText(text)
+    fs:SetText(FI.Tr(text))
     fs:SetPoint("BOTTOMLEFT", ctrl, "TOPLEFT", 2, 3)
     return fs
   end
@@ -209,8 +209,8 @@ function O:Build(parent)
     e:SetScript("OnEnterPressed", e.ClearFocus)
     e:HookScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-      GameTooltip:AddLine("Price per unit")
-      GameTooltip:AddLine("Type 1g50s, 75s or 1.5 (gold). Leave a box blank for no limit.", 1, 1, 1, true)
+      GameTooltip:AddLine(FI.Tr("Price per unit"))
+      GameTooltip:AddLine(FI.Tr("Type 1g50s, 75s or 1.5 (gold). Leave a box blank for no limit."), 1, 1, 1, true)
       GameTooltip:Show()
     end)
     e:HookScript("OnLeave", GameTooltip_Hide)
@@ -219,7 +219,7 @@ function O:Build(parent)
   local maxBox = priceBox("max", "maxP")
   maxBox:SetPoint("RIGHT", hide, "LEFT", -20, 0)
   local to = W.Text(tab, 12, C.soft)
-  to:SetText("to")
+  to:SetText(FI.Tr("to"))
   to:SetPoint("RIGHT", maxBox, "LEFT", -6, 0)
   local minBox = priceBox("min", "minP")
   minBox:SetPoint("RIGHT", to, "LEFT", -6, 0)
@@ -292,7 +292,7 @@ function O:Build(parent)
   local note = W.Text(tbl, 10, C.muted)
   note:SetPoint("BOTTOMRIGHT", -14, 8)
   note:SetJustifyH("RIGHT")
-  note:SetText("Grey % = only 1-2 listed (could be one seller)   ·   Est. sold = units gone between scans")
+  note:SetText(FI.Tr("Grey % = only 1-2 listed (could be one seller)   ·   Est. sold = units gone between scans"))
 
   -- the heat map takes the table's place
   local heat = W.Box(tab, C.panel, C.border)
@@ -318,10 +318,10 @@ function O:UpdateHeaders()
       end
     end
     if b.col.key == "sold" then
-      b.text:SetText("Est. Sold " .. TF[self.tf].label)
+      b.text:SetText(FI.Tr("Est. Sold " .. TF[self.tf].label))
       b:SetWidth(b.text:GetStringWidth() + 2)
     elseif b.col.key == "chgA" then
-      b.text:SetText((self.tf == "7d" and "24h" or TF[self.tf].label) .. " %")
+      b.text:SetText(FI.Tr((self.tf == "7d" and "24h" or TF[self.tf].label) .. " %"))
       b:SetWidth(b.text:GetStringWidth() + 2)
     end
   end
@@ -333,13 +333,13 @@ function O:ColAKey()
 end
 
 local function setCard(c, value, extra, extraValue, sub)
-  c.value:SetText(value or "-")
+  c.value:SetText(FI.Tr(value or "-"))
   c.extra:ClearAllPoints()
   c.extra:SetPoint("LEFT", c.value, "LEFT", c.value:GetStringWidth() + 8, -1)
-  c.extra:SetText(extra or "")
+  c.extra:SetText(FI.Tr(extra or ""))
   local col = FI.ChangeColor(extraValue)
   c.extra:SetTextColor(col[1], col[2], col[3])
-  c.sub:SetText(sub or "")
+  c.sub:SetText(FI.Tr(sub or ""))
 end
 
 function O:Hidden()
@@ -484,15 +484,15 @@ function O:Refresh()
   self:UpdateHeaders()
 
   if #data.rows == 0 then
-    self.empty:SetText("No market data yet.\nOpen the Auction House: Goonberg Terminal scans it automatically.")
+    self.empty:SetText(FI.Tr("No market data yet.\nOpen the Auction House: Goonberg Terminal scans it automatically."))
     self.empty:Show()
   elseif #rows == 0 then
-    self.empty:SetText("No items match these filters.")
+    self.empty:SetText(FI.Tr("No items match these filters."))
     self.empty:Show()
   else
     self.empty:Hide()
   end
-  self.footer:SetText(("Showing %s of %s items  ·  scroll for more, shift-scroll pages"):format(FI.Number(#rows), FI.Number(#data.rows)))
+  self.footer:SetText(FI.Tr(("Showing %s of %s items  ·  scroll for more, shift-scroll pages"):format(FI.Number(#rows), FI.Number(#data.rows))))
 end
 
 function O:SetBuilding(on)
@@ -500,7 +500,7 @@ function O:SetBuilding(on)
   if not self.busy then
     self.busy = self.frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     self.busy:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -12, 6)
-    self.busy:SetText("Updating market data...")
+    self.busy:SetText(FI.Tr("Updating market data..."))
   end
   self.busy:SetShown(on)
 end

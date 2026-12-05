@@ -1,0 +1,2330 @@
+%d  ·  +%s chips
+%d %s  @ %s each
+%d %s  @ %s each%s
+%d %s  disenchanted (logged as used before 0.55)
+%d %s  from %s
+%d %s  gone: not in your bags, bank, mail or auctions, never seen sold
+%d %s  to %s @ %s each%s%s
+%d %s  to a vendor @ %s each
+%d %s  yourself
+%d (drank, ate, equipped...)
+%d at the AH price
+%d auction%s up
+%d character%s
+%d character%s not seen yet
+%d characters are called that; give the realm too, e.g. /goon gold forget %s
+%d day%s
+%d days (%s)
+%d deal%s  ·  |cff66c761+%s|r on the units counted  ·  after the %s AH cut  ·  scanned %s  ·  hover a header or a row for the math
+%d drop%s
+%d flip%s sold%s
+%d for sale on your market
+%d goblins  ·  %d of %d kinds
+%d gold coins
+%d item%s had no AH price, so the two sides can't be compared.
+%d items by gold traded (7 days, est.)  ·  colour: move over the %s  ·  grey: too thin (under %d listed) or a spike to trust
+%d kind%s of item at %s prices%s
+%d kind%s of item without an AH price (not counted).
+%d lines
+%d new deal%s worth %s
+%d of %d
+%d of %d banks seen
+%d of 8 cards with no price  ·  hover for each card
+%d of these came from the AH, cost
+%d of your characters haven't been seen with this version yet. Log in on them once.
+%d open · cost %s · %s
+%d player%s  ·  kept on this computer only  ·  right-click a row to take them off
+%d prize ticket%s
+%d recipes  ·  %d profitable right now  ·  *profit is after the %s AH cut  ·  materials: what buying them costs now (AH listings or vendor)
+%d reset%s from your full scan %s  ·  buys everything under 80%% of the usual price  ·  est. profit: what sells in %d days, after the %s cut and lost deposits
+%d route%s  ·  %s scanned %s, Neutral AH %s  ·  cuts: %s %s, Neutral %s  ·  Net: what the other AH buys in %d days
+%d sale%s in %d position%s
+%d scan%s in the last %d days had a lone price 4x off the scans around it
+%d soulbound item%s (can't be sold, not counted).
+%d spins, every win x%d
+%d times
+%d times in %d looted mobs
+%d to 1
+%d trade%s  ·  %d to look at  ·  items at their AH worth when you traded  ·  hover a row for what changed hands, right-click to watch the player
+%d trade%s with players%s.
+%d unit%s, cost %s
+%d unit(s) have no market price yet: scan the AH.
+%d up
+%d with all prices known
+%d with no market price there count at your buyout.
+%d won · %d lost (closed)
+%d x %s, less the %s cut
+%d%% of priced recipes
+%d%%%% under its usual price (%s): the market just dropped, maybe someone's cheap listing to bait sellers
+%dg %02ds
+%dg %02ds %02dc
+%dh %dm
+%dpx at the bottom
+%dpx at the top
+%dpx on the left
+%dpx on the right
+%ds %02dc
+%s  (%s each)
+%s  (buy + handoff)
+%s  disenchanted, no dust seen
+%s  into %s
+%s  |cff%s%s|r
+%s  |cff9e998fx%s|r
+%s  |cffffd100%s|r
+%s  ·  makes %s
+%s  ·  sharing
+%s  ·  this character only  ·  Auction House includes sale gold taken from the mailbox  ·  hover a header for what it means
+%s  ·  |cff66c761+%s chips|r
+%s  ·  |cffc8c8c8bets back|r
+%s  ·  |cffff6060-%s|r
+%s %s %s (lowest now %s).
+%s (%d a time)
+%s (%s at buyout)
+%s (%s made)
+%s (Goonberg admin) gave you %s Goon Chips for testing.
+%s (back as they sell)
+%s (back if it sells, lost if not)
+%s (back when they sell)
+%s (no AH cut)
+%s (not trusted)
+%s (slowest)
+%s - Neutral AH
+%s > Neutral
+%s PULL!
+%s ROI
+%s Your bet came back.
+%s accepted: you're linked. Your AH purchases and sales now show on each other's Ledger tab.
+%s ago
+%s and you are now linked: your AH purchases and sales show on each other's Ledger tab.
+%s at %s each is
+%s at %s each is %s. Press again within %d s to post anyway.
+%s bought %s
+%s can't be disenchanted.
+%s can't be sold on the Auction House.
+%s candles
+%s chips
+%s closed the table.
+%s d ago
+%s days ago
+%s declined to link ledgers.
+%s didn't answer: the table may have closed.
+%s disenchants for about %s%s:
+%s each
+%s each  %s  %s
+%s each (back when it sells, lost if it expires)
+%s ended the link: their trades are gone from your Ledger tab, and yours no longer go to them.
+%s for %s
+%s from %s: later trades don't count until /goon partner resume.
+%s h ago
+%s has come online.
+%s has gone offline.
+%s has gone: the table closed.
+%s id=%s qty=%s confMs=%d totalMs=%d
+%s in %d days
+%s is %s your alert
+%s is no longer counted in the Ledger totals.
+%s is now %s.
+%s is off your watchlist.
+%s is offline. They have to be online to accept.
+%s is on your watchlist%s
+%s is on your watchlist%s.
+%s is on your watchlist: you'll be warned when a trade with them opens.
+%s is turned off in the AddOns list
+%s isn't in your guild's roster. Check the spelling, or try again in a few seconds if you've just logged in.
+%s isn't on your watchlist.
+%s items tested on %d days (%d weeks, since %s), after the %s AH cut, %d%% undercut and a deposit. Seen %d+ times first; amber = fewer so far.
+%s items tracked
+%s left.
+%s lost
+%s min
+%s min ago
+%s minted |cff%s%s %s|r.
+%s of their trades, updated %s.
+%s of these
+%s old, from %s
+%s on the way
+%s or more
+%s overlaps %s
+%s owes you |c
+%s owes you |c%s%s|r.
+%s picked items
+%s price
+%s risk flags
+%s runs Goonberg %s, which spams "No player named ... is currently playing" in their chat when a guildmate logs off. Ask them to update (0.28.1 or newer).
+%s sat down.
+%s sold %s
+%s stacks of %s
+%s sticks out of its panel by %s
+%s taken out: the Ledger totals count every item again.
+%s things have no price yet and count as nothing until a scan prices them.
+%s this week
+%s trade%s made while paused %s left out.|r
+%s units have no price yet and count as nothing.
+%s used
+%s wants to link ledgers with you.|r You'd both see each other's AH purchases and sales here, nothing else.
+%s wants to link ledgers with you: /goon partner accept  |  /goon partner decline
+%s wants to link ledgers with you: you'd both see each other's AH purchases and sales. Accept on the Ledger tab or with /goon partner accept (decline: /goon partner decline).
+%s won
+%s won %s chips
+%s x%s, up to %s each.
+%s |cff8b95a3(%s)|r
+%s |cff8b95a3- %s|r
+%s%d item%s in %d dungeon%s  ·  %s boss kills counted
+%s%s  |cff8b95a3in %s|r
+%s's own line starts now. Goonberg saves a point each hour you play, so it fills in as you go.
+%s's table is full.
+%s's turn%s (%ds)
+%s, %d%% under its usual %s (seen %d days). Click to view.
+%s, ending %s ago
+%s, estimated
+%s, the lowest listing it saw that day
+%s-day
+%s-highlight
+%s-hour
+%s-minute
+%s-select
+%s. It may take a while to sell.
+%s. One or two listings can set a price like that: look at its chart before you buy.
+%s: %s each%s, %s
+%s: %s in, %s out, |cff%s%s%s|r net.
+%s: %s to sell %s
+%s: %s to sell back
+%s: buy cap %s. /goon buycap 1g50s sets it, /goon buycap off clears it.
+%s: nothing in your books yet.
+%s: price from %s%s, not your own scan.
+%s: quick buy (%s) buys at %s each or less.
+%s: those listings are gone. The ladder is refreshing.
+%sAll characters|r  %s
+%sCardBack
+%sChip
+%sFelt
+%sFired
+%sGlow
+%sIBMPlexMono-Regular.ttf
+%sIBMPlexMono-SemiBold.ttf
+%sPointer
+%sRays
+%sSuits
+%sx its usual price: other gold may have changed hands in that trade.
+'s table is full.
+(%d not priced)
+(%s ROI)
+(%s total)
+(+%d farmed, not counted)
+(3:1 essence)
+(Ctrl-scroll on the chart does the same zoom.)
+(Not at one now; if it isn't noticed, /goon salvager here.)
+(as 3:1 essence)
+(back as they sell)
+(back if it sells, lost if not)
+(back when they sell)
+(buy + handoff)
+(cost %s)
+(from AHBuyC)
+(hand %d of %d)
+(no AH cut)
+(no log entries yet for this filter — open the AH and use QuickBuy or Auctions)
+(none yet: they arrive when you're both online)
+(not trusted)
+(part yours)
+(price from
+(price from %s)
+(rare spawn)
+(sold: matched)
+(some materials not priced yet)
+(still held: today's price)
+(the lowest listing it saw that day)
++%d FREE SPINS
++%d more tables
++%s chips
+, %d to look at
+, after %s you %s
+, and
+, ending
+, estimated
+, min x
+, probably the cheapest of your stacks of it
+, quoted
+, quoted %s
+, the lowest listing it saw that day
+, updated
+, updated %s
+- Neutral AH
+-%d%%, %dd
+. It may take a while to sell.
+. One or two listings can set a price like that: look at its chart before you buy.
+. Press again within %d s to post anyway.
+...and %d older
+/goon import on|off%s
+1 day
+1 hour
+1 month
+1 risk flag
+1 week
+1% of every bet goes into the Goon Jackpot.
+1. They type /goon share and log out.
+12 hours
+14 days
+15 min
+1st 12
+24 hours
+2nd 12
+3 days
+3+ |cff33d94dFREE|r coins anywhere: free spins, wins x2. 3 |cffb359ffBONUS|r lockboxes: pick 3 for prizes. Five Black Lotus on a line: the Goon Jackpot.
+3. With the game closed, put it in that folder on your PC (replacing yours).
+30 days
+3: %dx   4: %dx   5: %s
+3rd 12
+4. Log in and click this (/goon import file).
+6 hours
+7 day change
+7 days
+7d Price
+9 lines, left to right. |cffffb31aWILD|r (reels 2-4) stands in for all but Black Lotus.
+: your chips came back.
+; %s already runs it
+; vendor ones at the vendor price.
+< 1 day
+=== Goonberg Terminal Diagnostic Log ===
+> Neutral
+? (known once you've posted there)
+? (needs a price for every card and the deck)
+? (no sales seen there yet)
+? (no sales seen yet)
+A buyer has been found for your auction of %s.
+A case costs %s Goon Chips: win them at the slots and the tables.
+A chat line when an item you watch goes below or above your alert price.
+A dungeon's row: its level range under Req, its best drop under AH Value, what a run's sellable boss drops are worth under Per Kill, and runs counted under Kills.
+A flag is a reason to look closer, not proof of anything.
+A full scan starts by itself whenever Blizzard's limit allows one (every 15 minutes).
+A guildmate runs a newer Goonberg Terminal (you have %s).
+A material wasn't listed in your latest scan: its cost is the last price seen.
+A player you want to be careful with. Opening a trade with them shows a warning; nothing is ever blocked. Right-click a row to take them off.
+A pop-up after a scan when new deals add up to your threshold (/goon deals alert 10 sets it in gold).
+A pop-up when a scan finds something far under its usual price (/goon rare sets how far).
+A rating is a private estimate from listing prices, not proof of anything. Gifts, crafting orders and guild help will look lopsided.
+A scan is already running.
+A small banner when you take a flight path: Play opens Goon Slots, Blackjack and Roulette (play chips only, never gold). /goon casino opens it mid-flight too; it never opens on the ground.
+A sound when a watched price or a deal alert fires.
+A summary of last week's gold in and out, shown once each week.
+ADDON_ACTION_BLOCKED addon=%s func=%s
+ADDON_ACTION_FORBIDDEN addon=%s func=%s
+AH Cut
+AH Fees
+AH Price
+AH Value
+AH cut
+AH cut (
+AH cut (%s)
+AH cut on the mats
+AH cut paid
+AH cut.|r
+AH popups open where the game puts them again (after a /reload for any that are open now).
+AH price
+AH price, minus the AH cut
+AH sales of items you can craft
+AH sales of things you didn't buy on the AH: farmed, looted, gathered, or bought by another character.
+AH value
+AH ·
+AH · %s old
+AH · none now
+AH_OPEN market=%s money=%s
+Accept
+Ace
+Actual
+Actual spread (each)
+Add
+Add a player you want to be careful with: you'll get a warning when a trade with them opens. Goonberg never blocks a trade.
+Add item or shift-click
+Add items to follow them here. Right-click an item to remove it.
+Added
+Added %s days of shared price history for %s items.
+Addon: %s | WoW: %s (%s, iface %s) | Time: %s
+Adds every day of prices Auctionator remembers to your charts, never over a day you scanned yourself.
+Admin: /goon admin chips <n>  ·  /goon admin give <player> <n>  ·  /goon admin log
+After
+After %s AH cut on the mats
+After cut
+After the %s AH cut, you keep
+Alert
+Alert %s
+Alert above
+Alert below
+Alert set: %s %s %s.
+Alert sound
+Alerts
+Alerts cleared for %s.
+All
+All 20 goblins (check each model shows)
+All banks
+All characters
+All characters (%d)
+All characters|r
+All deals
+All items
+All positions
+All routes
+All time
+All trades
+All your banks on this faction: %s (%d characters).
+Alliance
+Already asked a moment ago (or guild sync is off).
+Already asked a moment ago.
+Already buying it...
+Already importing a shared file.
+Already paused from %s. /goon partner resume counts trades again.
+Also after a guildmate's scan
+Ammo
+Amount
+An amber ! after the name means the item has risk flags (red: an unusual price). Hover the row for each one and the numbers behind it. Flips, rare finds and resets get them.
+An amber ! after the name means the item has risk flags (red: an unusual price). Hover the row for each one and the numbers behind it. The Deals view's Item header lists what sets each flag off.
+Any
+Appearance
+Arbitrage
+Arbitrage compares your faction's auction house with the neutral one (Booty Bay, Gadgetzan, Everlook). Scan the neutral AH once (or get a guildmate's scan of it) to see the routes.
+Arbitrage: buy at the %s, sell at the %s
+Arcane Salvager: %+d%% materials, from %d of your disenchants there. Used for values: %s.
+Arcane Salvager: %d of %d disenchants there measured so far. Disenchant at one and Goonberg works out its boost.%s
+Arcanite Bar
+Area
+Armor
+Arrives
+As of
+Ask the guild
+Asked %s for their newest trades and sent yours. It only works while you're both online.
+Asked %s to link ledgers. It starts when they accept (they need Goonberg %s or newer).
+Asked your guild for its newest scan...
+Asked your guild for price history...
+Asked your guild for prices since %s.
+Asked your guild for their totals: sharers answer within a few seconds.
+Asks your partner for their newest trades and sends yours. It happens by itself at login and after each mailbox visit; this is for when you don't want to wait. You both have to be online.
+Auction House
+Auction cancelled: %s
+Auction chat debug is now %s: chat lines that mention an auction are shown raw.
+Auction house
+Auctionator
+Auctionator import at login is now %s.
+Auctionator isn't loaded, so there's nothing to import.
+Auctionator isn't loaded. With it installed, Goonberg adds every day of prices it remembers to your charts.
+Auctionator,
+Auctionator, %s
+Auctions
+Auctions count at the market price of the auction house they're on, not your asking price.
+Auctions up
+Auctions: v=%s incomingRows=%d sold=%d incomingNet=%s
+Average, after the
+Average, after the %s AH cut
+Avg Return
+BID_%s id=%d aid=%s ms=%d
+BID_NO_ANSWER id=%d aid=%s
+BIG WIN!
+BOTTOM%s
+BUST %s
+Back
+Back to now
+Back to the standard size, scale 1, in the middle of the screen (/goon scale reset).
+Bags
+Bags last seen
+Bags worth
+Bags worth panel
+Bags worth |cffe6e0d1%s|r at market right now
+Bait Hustler
+Bank
+Bank last seen
+Bank worth
+Bank worth panel
+Baron Revilgaz
+Basic
+Basket
+Best
+Best / worst
+Best Position
+Best case, if every unit sells
+Best day
+Best flip: %s > %s  %s%+.1f%%|r (%d/%d)
+Best recipe
+Best: %s (%s)
+Best: %s, +%s each (%d%% margin). Click to view.
+Bet
+Bet %s
+Bet in
+Betting
+Bid
+Black
+Black Lotus
+Blackjack
+Blackjack!
+Blacksmithing
+Blizzard
+Blizzard data
+Blizzard prices
+Blizzard prices from
+Blizzard prices from %s
+Blizzard's auction house data
+Blizzard,
+Blizzard, %s
+Bold
+Booty Bay Bruiser
+Both of you
+Both sides are worth about the same.
+Bought
+Bought %s for %s (cap %s).
+Bought %s from %s (their answer came late).
+Bought %s from %s!
+Bought %s x%s at %s each%s.
+Bought %s x%s for %s.
+Bought but not sold yet
+Bought materials always count at what you paid; vendor materials at the vendor price.
+Bought on the AH for
+Bought, but no longer in your bags, bank, mailbox or auctions, and never seen sold: most likely disenchanted, used up, deleted or mailed to another character. What it cost is a loss.
+Brewmistress
+Builds up as you scan over the next days.
+Bust
+Button
+Button-
+Buy
+Buy %d%% under its 14-day median, sell back at it (or after %d days)
+Buy at
+Buy at the %s
+Buy cap
+Buy cap (ea)
+Buy every listing under %s
+Buy on
+Buy on %s, sell on %s
+Buy quantity
+Buy ready: %s x%s at %s each (your cap %s). Confirm in the popup.
+Buy the dip
+Buy the eight cards, complete the deck, sell it
+Buying
+Buying %s for %s (cap %s)...
+Buying %s from %s...
+Buying asks the game for its price first; nothing is bought until you click Buy.
+Buyout
+By Profession
+By item
+Can't bet now (betting closed, or not enough chips).
+Can't reach your guild right now.
+Cancel
+Candles
+Capital
+Capital (each)
+Card deck
+Cards cost
+Careful: that's far under its market price (%s).
+Casino sounds
+Catch up now
+Category
+Caught up: %s price points for %s items from %s, covering the time you were away.
+Chance
+Change
+Change 24h
+Change 7d
+Character
+Characters
+Chart
+ChatFrame%s
+Cheapest it typically goes for
+Cheapest listing left once you've bought
+Cheapest listings (%s): %s
+Cheapest on %s, dearest on %s (%d week%s).
+Check
+Check: you gave %d%%+ and %s+ more than you got, or an item had no AH price to compare.
+Checked on every scan against the lowest price. Enter to save, clear the box to remove.
+Checking the layout of every tab at the smallest window size...
+Chip
+Chips must be 1 to 1,000,000.
+Clear
+Clear bets
+Click a column header to sort
+Click a name to whisper them
+Click a position to see each step. Units are matched oldest first; a position closes once nothing is left. Worth = market price minus the %s AH cut.
+Click a price to buy up to it, right-click to post under it.
+Click a recipe to see its reagents and where each price comes from.
+Click a spot to put %s on it, as many as you like; right-click takes it off. A number pays 35 to 1, a dozen 2 to 1, the rest 1 to 1.
+Click items on the By item view to count only those (here and in the cards). /goon partner only clear counts every item again.
+Click to count every item again.
+Click to count only this item in the totals.
+Click to count this item in the totals too.
+Click to leave this item out of the totals.
+Click to reverse the order
+Click to see only this character.
+Click to sort by
+Click to sort by %s
+Click to whisper
+Click: buy all %s up to here for %s (%s each on average)
+Click: find it on the AH. Right-click: its profile.
+Click: find the deck on the AH. Right-click: its profile.
+Close
+Closed
+Cloth
+Collapse all
+Collection
+Collection %d/%d
+Come on!
+Commodity sweep under cap: x%s (%s to %s, total %s).
+Consumable
+Consumables
+Container
+ContainerFrame%s
+Cooking
+Copper
+Copper Ore
+Cost
+Cost to craft
+Couldn't buy %s: the game refused the buyout (sold already, or not enough gold).
+Couldn't buy %s: the listings changed. The ladder is refreshing.
+Couldn't find "%s". Shift-click the item, or scan the AH first.
+Couldn't find an item called "%s".
+Couldn't find that item. Shift-click it into the command, or scan the AH first.
+Couldn't find the Auction House's sell controls for %s.
+Couldn't post %s.
+Couldn't post: %s
+Couldn't read "%s". Try 3g50s or 3.5.
+Couldn't read that price. Try 1g50s, 75s or 40c.
+Couldn't read that quantity. Try /goon quant 20, or /goon quant 1 for any size.
+Couldn't read the price "%s". Try 3g50s or 3.5.
+Count trades again
+Counted in Net Worth
+Counted in the totals above.
+Counting what's in it...
+Counting your disenchants in the next 15 minutes as at an Arcane Salvager.
+Craft cost each
+Crafted
+Crafted Item
+Crafted by
+Crafted: %d sale%s
+Crafted: %s
+Crafting
+Crafting margin (after cut)
+Crafting uses: buying %s (%s)  ·  selling %s
+Crafts Sold, 7 Days
+Crafts, disenchants, vendor sales and things you use are tracked as they happen.
+Crazk Sparks
+Creature
+Current market price: %s  (from %s, %s)
+Custom
+Daily Profit Pool
+Daily prices are on. Type /reload to load them.
+Daily prices for %s: %s items, from %s, with %d %s of history%s.
+Darkmoon
+Darkmoon Card: Blue Dragon
+Darkmoon Card: Heroism
+Darkmoon Card: Maelstrom
+Darkmoon Card: Twisting Nether
+Darkmoon Faire: %s
+Data
+Date
+Days
+Days of prices
+Days to sell what's listed
+Deal
+Deal alerts are now %s.
+Deal alerts fire when new deals add up to %s.
+Deal pop-ups
+Deal pop-ups after a guildmate's scan are now %s. (Your own scans always %s.)
+Deal pop-ups for scans that come from guildmates too, not only your own.
+Dealer
+Dealer blackjack
+Dealer busts: you win
+Dealer stands on 17 · blackjack pays 3:2
+Dealer wins
+Dealer%s
+Dealer: %d%s
+Deals
+Deals come from the latest scan, and listings change fast.
+Deals tab
+Deals tab:
+Deals tab: %d flip%s
+Deals tab: %s
+Deck sells
+Decline
+Declined %s.
+Deposit
+Deposit to list them there
+Deposit to relist
+Deposit to relist them all
+Deposit unknown: Goonberg notes it when you post an auction.
+Desert Mayor
+Devices
+Diagnostic live chat echo is now |cffffd100%s|r.
+Diagnostic log cleared.
+Diagnostics
+Difference
+Dip
+Disabled
+Disenchant
+Disenchant values %s.
+Disenchant values count the Salvager's boost: %+d%% materials, measured on %d of your disenchants there.
+Disenchant |cff9e998f(mats %s)|r
+Disenchanted
+Disenchanted into
+Disenchanted, but no dust was seen: what it cost is a loss.
+Disenchanting
+Disenchants for (estimate)
+Disenchants into (est.)
+Dock Bruiser
+Done
+Double
+Double-click: fit the candles again
+Down
+Drag this box to where the Buy popup should open.
+Drag to make it bigger or smaller. Double-click for the normal size. Drag the top to move it.
+Drag to resize
+Drag up or down: move prices
+Drag: draw a line (Shift: extend it right)  ·  right-click: delete one  ·  Shift-right-click: delete all
+Draw
+Drop chance
+Drop chance, per trash mob
+Drops from
+Drops you can sell
+Each
+Each character's P&L is its own: something bought on one and mailed to another counts as farmed on the second.
+Each press refreshes or, when there's something at or under your cap, buys it (all of it up to your cap, with sweep on).
+Echo the diagnostic log in chat
+Eight
+Elemental
+Enchanting
+End the link
+Ends
+Engineering
+Epic
+Errors
+Est. Gold Traded
+Est. Sold
+Est. Sold %s
+Est. profit
+Est. profit in %d days
+Est. sales a day over the last 7 days, worked out from listings disappearing between scans. A dash means not measured yet: scan a few times a day. Green: sales picking up. Red: slowing down.
+Est. sales a day over the last 7 days, worked out from listings disappearing between scans. It can still count cancelled listings, so selling back can take longer.
+Est. sold / day
+Even
+Every AH sale and purchase sends you a mail with an invoice. Goonberg Terminal reads those when you open a mailbox, so trades since then show up after your next visit.
+Every quick buy and auction read event also goes to chat as it happens.
+Every trade that goes through is written down here, with what each side was worth.
+Everything up to that price is yours.
+Everything you gave: gold plus items at what they're worth on the AH (their usual price, from listings).
+Everything you got: gold plus items at what they're worth on the AH.
+Evie Whirlbrew
+Expand all
+Explosives
+FREE SPIN %d of %d  ·  wins x%d
+FREE SPINS!
+Faction
+Fair
+Fair: both sides about even, or you came out ahead.
+Falling
+Farmed
+Farmed / no cost known
+Farmed / no cost known:
+Farmed / no cost known: %s
+Farming
+Fee
+Felt
+Fills your charts from someone else's history on your market.
+Filter: %s | Entries: %d
+Finding deals in the latest scan...
+Finding routes...
+Fired
+Firework Fanatic
+Five
+Fixed %s prices that an Auctionator import had replaced with a single cheap listing.
+Flash the screen
+Flasks & elixirs
+Flight Path Casino
+Flights
+Flip
+Flip+
+Flip: listed under its market value, to relist. Rare: a seldom-listed item well under its 60-day price (Rare? = only 3 to 5 days of history). Vendor: under what an NPC pays. Disenchant: gear under what its materials sell for.
+Flipping
+Flipping %s  ·  Farming %s
+Flips
+Foil
+Food & drink
+For
+For sale
+For when you aren't working together. Trades from the moment you pause are left out on both Ledger tabs, yours and %s's, until either of you resumes. %s needs Goonberg 0.43 or newer to see the pause.
+Forgot %s's gold.
+Four
+Frame
+Free
+Free spins
+Free: they cost nothing, so a crafted item's profit is everything above what you actually spent on materials.
+Fri
+Friday
+From
+From the last scan. Click to load live listings.
+From the last scan. Open the Auction House to buy and post from this ladder.
+Full
+GOON JACKPOT
+GOON JACKPOT  %s%s
+GOON JACKPOT!
+GOONBERG TERMINAL
+Gadgetzan Bruiser
+Gain
+Gainers
+Gainers & losers
+Gave yourself %s Goon Chips (now %s).
+Gazlowe
+Gear
+Gem
+Get
+Get Goblin  ·  %s chips
+Get%sTexture
+Getting Less Profitable
+Getting More Profitable (vs. 7 Days Ago)
+Glow
+Goblin Wild
+Goblins
+Gold
+Gold Coin
+Gold between you and %s: you paid %s, you got %s.
+Gold coins: 3 / 4 / 5 pay 2x / 5x / 20x the bet and give 8 / 12 / 20 free spins.
+Gold from sales
+Gold in
+Gold last seen
+Gold on your characters
+Gold on your characters: %s in all (%d).
+Gold out
+Gold that came in from this source in the period.
+Gold that went out to this source in the period.
+Gold traded, 7 days (est.)
+Gold you gave / got
+Gold you trade or mail each other is taken off what's owed. One the addon didn't see: /goon partner paid 500g (or got 500g). /goon partner payments lists them.
+Gold, plus what your bags, bank, auctions up and mail on the way would bring at %s prices, less the AH cut (%s).
+Gone
+Goon Chips given (latest last):
+Goon Chips: |c
+Goon Chips: |c%s%s|r%s
+Goon Slots
+Goon Slots pays (times the bet per line)
+Goonberg
+Goonberg Data
+Goonberg Data (daily Blizzard prices)
+Goonberg Data is installed, but the game doesn't say which ruleset you're on. Set it once: /goon data normal, pvp, rp or rppvp.
+Goonberg Index
+Goonberg Share isn't installed: it comes in the Goonberg Terminal download (a folder named GoonbergShare next to GoonbergTerminal).
+Goonberg Terminal
+Goonberg Terminal  ·  /goon
+Goonberg Terminal error:
+Goonberg Terminal error: %s
+Goonberg Terminal: reload the interface now to change the skin?
+Goonberg files every change in your gold from now on: it can't see what happened before it was installed.
+Goonberg hadn't seen this auction's price. Open your auctions at the Auction House once so it knows them.
+Goonberg has no recent price for it, so this is TradeSkillMaster's %s.
+Goonberg learns what drops where by watching boss kills: loot a boss in any dungeon and its drops are counted. Guildmates running Goonberg share their kills too, so drop chances fill in quickly.
+Goonberg now uses TSM's %s.
+Goonberg terminal
+Goonberg terminal: goonberg.io's style, IBM Plex Mono, amber labels, square everything.
+Goonberg%s%s%d%s
+Goonberg: %s
+GoonbergData_%s_%s_%s
+GoonbergFontProbe%s
+Got
+Got %s days of price history for %s items from %s.
+Grease Monkey
+Grey % = only 1-2 listed (could be one seller)   ·   Est. sold = units gone between scans
+Guild sync
+Guild sync is %s. %d guildmate%s with Goonberg seen today%s.
+Guild sync is now %s.
+Guild sync is off (/goon sync on), so the board can't be shared or updated.
+Guild sync needs a guild (and /goon sync on).
+Guildmate's name
+Guildmates see your P&L totals (today, 7 and 30 days), nothing else.
+Guildmates who chose to share their totals, ranked by what they made on the AH. Yours stay private until you share them.
+HUGE WIN!
+Hand
+Hand %d of %d: %s
+Hand %s:
+Handoff: list at the Neutral AH, your %s alt buys it back
+Harbor Boss
+Hardcore
+Heat map
+Held (Worth)
+Herb
+Herbs
+Hide
+Hide flagged
+High
+High (%d days)
+Highlight
+History (newest first): %s
+Hit
+Hit or stand?
+Hit, stand or double?
+Hit, stand, double or split?
+Hold Alt and drag the Auction House's buy popup (or any popup at the AH) by its background; it opens there from then on. /goon buypopup reset puts them back.
+Hold up to
+Holding
+Holdings
+Horde
+Host a table
+Host one and others with Goonberg can join.
+Hover an option for what it does and its slash command.
+How its market price moved over the last 7 days. Orange on a flip: it fell %d%% or more, so this may be a falling price, not a bargain.
+How long the units take to sell back: units divided by est. sales a day. Orange over 3 days. A question mark: no sales measured yet.
+How many listings are counted. Flips and rare finds count at most what the AH buys in %d days at the item's est. sales a day; disenchant deals, what their materials' sales cover in %d days.
+How many to buy: every listing under %d%% of the item's usual price.
+How many trades with them are in your books.
+Hunting
+I disenchant at an Arcane Salvager
+Icon:0:0:2:0|t
+Ignored a scan from %s: it looks like another auction house's (much less listed, priced higher). Is their Goonberg up to date?
+Import Auctionator's history at login
+Import a shared history file
+Import from Auctionator now
+Imported %s days of price history for %s items from Auctionator.
+Imported %s prices for %s items from the shared file.
+Importing %s items from the shared file (%s)...
+Importing Auctionator's price history for %s items...
+In
+In minus Out.
+In your bags
+In your bank
+Income
+Innkeeper Skindle
+Interface\AddOns\%s\Fonts\
+Interface\Buttons\UI-ScrollBar-Scroll%sButton-
+Is that gold, silver or copper? Type /goon buycap %sg, %ss or %sc. The cap for %s wasn't changed.
+Item
+Item %s
+Item Tooltip
+Item cannot be disenchanted
+Item cheapest buyout: %s (auctionID %s).
+Item details unavailable for %d item%s  ·
+Items coming back
+Its cost moved onto those
+Its margin
+Its price is %s old: scan the AH for a current one.
+JACKPOT WON
+JUMP id=%s name=%s price=%s method=%s ok=%s
+Join
+Keep
+Key
+Kills
+Kilxx
+Kixxle
+Krazek
+LOCKBOX BONUS
+LOCKBOX BONUS: pick %d
+Lab
+Ladder: AH %s; live results %s; buy %s/%s; refresh %s; search %s.
+Landed mid-hand: the casino stays open until it's over.
+Landed with %s Goon Chips.
+Language
+Language: %s. /goon language auto (the game's), en, zh, de, fr or es.
+Last
+Last 3 days' price (falling: used instead)
+Last 3 days' price (lower: used instead)
+Last 30 days
+Last 7 days
+Last guild scan: %s items from %s, %s.
+Last import: %s.
+Last scan
+Last seen listed: %s  ·  %s listed%s
+Last week
+Last week's report at the first login of a week
+Last: %s
+Later
+Layout check: %d problem%s.
+Layout check: everything fits on all %d views.
+Leaderboard
+Leaderboard: who in your guild makes the most
+Leather
+Leatherworking
+Leave table
+Leaves out every row with a risk flag (the ! after its name): unusual price, falling, volatile, low volume, thin history or an old scan.
+Ledger
+Legacy targets: row %s; Buy button %s%s.
+Legendary
+Let go of Shift for the quick-buy key: with it held, the game won't pick the row and buys just 1.
+Level
+Levels
+Likely (8 times in 10)
+Line
+Linen Cloth
+Link
+Link ledgers with one guildmate you trade with. You both see each other's AH purchases and sales here, summed. They have to accept.
+Link up
+Linked with %s since %s. You hold %s of their trades%s.
+Linked with %s. Your AH purchases and sales now show on each other's Ledger tab.
+Linking ledgers needs a guild: your partner has to be a guildmate.
+List for sale
+List one of yours from your Collection: click a card.
+Listed (WoW Forever loot tables)
+Listed Now
+Listed at this price
+Listed for %s chips: players on your market can buy it while you're online.
+Listed in total
+Listed now
+Listings
+Listings on AH
+Live: Off
+Live: On
+Loading live listings first: click again in a moment.
+Loading live listings for %s: click again in a moment.
+Loading live listings...
+Lockbox
+Lockbox bonus
+Lockboxes: pick 3 of 9, each %dx to %dx the bet.
+Logged as "used" before 0.55. You're an enchanter and it's gear: it was disenchanted, so what it cost is a loss.
+Loot
+Lopsided
+Lopsided: you gave %d%%+ and %s+ more, or the player is on your watchlist.
+Losers
+Lost listing deposit
+Low
+Low (%d days)
+Low volume
+Lowest now
+Lumber Grunt
+MA 7/25
+MEGA WIN!
+Macro only needs: /click GoonBuy
+Made
+Mail
+Mail on the way
+Mail read
+Making It
+Margin
+Marin Noggenfogger
+Market
+Market (ea)
+Market Depth
+Market price
+Market price: counts what you'd have got selling your gathered materials instead, so the profit shows whether crafting beat selling the mats.
+Market value (14-day)
+Market |cff9e998f
+Market |cff9e998f%s|r
+Market |cff9e998f(any suffix)|r
+Master
+Master Tinker
+Materials
+Materials cost
+Materials you bought on the AH count at what you paid; your own at
+Materials you bought on the AH count at what you paid; your own at %s; vendor ones at the vendor price.
+Mats (chance)
+Mats sold a day cover
+Me
+Median
+Median Margin
+Median Margin of Your Recipes, Last 14 Days
+Median margin
+Merchant Supreme
+Metal & Stone
+Min margin
+Minimap button
+Minimap button is now %s.
+Minimap button moved back under the minimap.
+Mint |cffe6e0d1#%s|r
+Minted: %s / %s%s
+Miscellaneous
+Mon
+Monday
+More than one guildmate is called %s: %s. Type the whole name.
+Most earned from %s (%s).%s
+Most spent on %s (%s).
+Most valuable drop
+Move,
+Move, %s
+Moved. It opens there from now on (/goon buypopup reset puts it back).
+Movers
+Moves a day (average)
+Name
+Need
+Needs %d days of prices.
+Needs a week of scans to compare against.
+Needs level
+Net
+Net Worth
+Net worth
+Net worth over time
+Net: %s unit%s
+Neutral
+Neutral >
+Neutral > %s
+Neutral AH
+Neutral AH (Booty Bay)
+Never seen on the AH.
+Newest
+Next full scan in %s. Blizzard allows one every 15 minutes.
+Next hand in %ds
+Nice!
+Nixx Sprocketspring
+Nixxrax Fillamug
+No
+No "%s" in your bags.
+No %s deals right now. The Category filter is hiding the other %d deal%s: set it to All to see them.
+No %s in your bags.
+No %s positions in this period.
+No Auction House trades yet. Goonberg reads your purchases and sales from the AH mail: open a mailbox and they show up here.
+No Booty Bay scans yet: scan at a neutral AH
+No alert set for this item.
+No answer from
+No answer from %s: your chips came back.
+No auctions up right now.
+No big wall right now.
+No buy cap for %s now: the quick-buy key won't buy it.
+No character called %q in your gold list.
+No chips given yet.
+No daily prices: %s.
+No data yet
+No deals in the latest scan. Try a lower margin, or check back after the next scan.
+No deals match these filters (Category is set to %s).
+No deals match these filters.
+No dungeon loot recorded yet.
+No flips sold yet: buy low on the AH, sell it again.
+No goblins yet. Win chips at the slots and the tables, then open a case!
+No gold between you and %s yet. Trades and mail with them are noted by themselves; /goon partner paid 500g notes one the addon didn't see.
+No gold has moved in this period yet.
+No item in this basket dipped this far at least 3 times yet. Try a smaller dip or another basket.
+No item in this basket has made money with these days on at least 3 weeks yet. Try 'Best day', another basket, or turn off 'Sells daily'.
+No item is cheaper in one auction house than it sells for in the other, with prices from the last %s.
+No items match these filters.
+No market data yet.
+No market in the latest scan could be bought out and relisted for a profit.
+No open positions: buy or craft something to sell and it shows here.
+No payments to take back.
+No player named '%s' is currently playing.
+No positions yet. Buy something on the AH and sell it again, or craft or disenchant it first: each chain from buy to sale shows up here with its P&L. (Open your mailbox after trading so the AH invoices get read.)
+No price
+No price history in this window.
+No price history to share yet: scan the Auction House first.
+No quick buy cap set: a cap covers every suffix of %s, and this deal is %s only.
+No quick search for "%s".
+No quick searches yet: /goon search add Rugged Leather, or Add on the Quick search panel at the AH.
+No recipe you know uses it.
+No recipes match.
+No recipes yet.
+No reset fits these limits. Try spending more, allowing more days to sell back, or unticking Hide flagged.
+No reset fits these limits. Try spending more, or allow more days to sell back.
+No route fits these limits. Try a lower margin, or allow older prices.
+No scanned prices for %s yet. Scan the AH first.
+No sell preset for "%s".
+No sell preset for %s.
+No sell presets yet: /goon sell save Linen Cloth 25s x5, or Save on the Quick sell panel at the AH.
+No tables going yet.
+No trades of this kind in this period.
+No trades with players yet.
+No trades with them yet
+No trades yet. Open your mailbox after selling or buying on the AH: Goonberg Terminal reads the AH invoices there.
+Nobody else in your guild is sharing yet. Guildmates need Goonberg 0.31 or newer and turn on "Share my totals" (or /goon share on). Ask them, then press "Ask the guild".
+Nobody has asked to link ledgers with you.
+Nobody on your watchlist.
+Nominal
+Nominal spread (each)
+None listed in your latest scan: this is the last price seen (%s ago).
+Normal
+Not a full week of prices yet.
+Not a loss on a flip: it's no longer counted as held.
+Not bought on the AH (farmed, looted, or bought by another character): counts as farming.
+Not counted in the totals above: you picked other items.
+Not enough Goon Chips.
+Not known yet
+Not linked. /goon partner <guildmate> asks them to link ledgers: you both see each other's AH purchases and sales on the Ledger tab.
+Not read yet: open the Auction House.
+Not seen on the AH yet
+Noted for Settling Up: %s mailed you %s.
+Noted for Settling Up: %s traded you %s.
+Noted for Settling Up: you mailed %s %s.
+Noted for Settling Up: you traded %s %s.
+Noted: %s paid you %s.
+Noted: you paid %s %s.
+Nothing
+Nothing farmed and sold yet.
+Nothing for sale from players online right now.
+Nothing from them today yet: they show up once they've been online today.
+Nothing here for this period.
+Nothing in your books for this week.
+Nothing listed in the last scan.
+Nothing listed right now.
+Nothing matches these filters.
+Nothing on the way. When an auction sells, its money shows here with the time it reaches your mailbox.
+Nothing profitable right now with these filters.
+Nothing to show yet: your bags are read as you play, and your bank when you open it.
+Nothing traded in the last 7 days matches these filters.
+Nothing yet.
+Notify above
+Notify below
+Num
+Odd
+Odds include %d of your disenchants
+Odds: the disenchanting table (your own disenchants refine them).
+Odds: the disenchanting table plus %d of your own disenchants of this kind of gear.
+Off: Goonberg adds nothing to tooltips.
+Offer the casino on flight paths
+Old scan
+On AH
+On the AH
+On the table: |cffffd100%s|r  ·  %s
+On your watchlist
+On your watchlist%s
+On: /click GoonBuy buys outright, no Buy popup. Off: it opens the game's Buy popup and a second press confirms (needs the 4-line macro, see /goon quickbuy).
+On: one press buys every listing at or under your cap (as much as your gold covers). Off: only the cheapest listing.
+Once per Faire visit. The level 40 turn-ins are the ones you can repeat.
+Only %s goblins can be minted on your market (your ruleset and faction). The count is what Goonberg players' games have shared with each other on the casino channel, so it's the best known total, not an exact one. When it's full, cases close and the Market is the only way to get goblins.
+Only Bind on Equip and unbound drops are listed: what you can sell on the AH.
+Only guildmates who share are on the board. Totals come from each player's own P&L (since they installed Goonberg); "today" is their own day.
+Only items with at least 1 estimated sale a day: a strategy needs buyers to sell to.
+Only items you can sell on the AH are listed: Bind on Equip gear, recipes and materials.
+Only prices for your market are read. Your own scans and current prices are kept.
+Only things you could sell: not soulbound items, not items without an AH price.
+Only you
+Only you see this row: your totals are private until you share them.
+Only your partner
+Open
+Open Positions
+Open a Case
+Open a mailbox
+Open beside the Auction House
+Open chart
+Open each of your profession windows once and Goonberg reads your recipes.
+Open each of your profession windows once so Goonberg learns your recipes.
+Open the Auction House (or wait for a guildmate's scan) to find deals.
+Open the Auction House and scan to start.
+Open the Auction House first.
+Open the Auction House once and Goonberg reads your auctions. After that they show here anywhere, and you get a chat message when one sells.
+Open the Auction House to buy from the ladder.
+Open the Auction House to jump to %s.
+Open the Auction House to post from the ladder.
+Open the Auction House to refresh your auctions.
+Open the Auction House to scan.
+Open the Auction House to search for %s.
+Open the Auction House to trade from the ladder.
+Open the Auction House: Goonberg Terminal scans it and starts building charts.
+Open the Auction House: Goonberg Terminal scans it automatically.
+Open the diagnostic log
+Open the item at the Auction House (Buy or Sell), or name it: /goon buycap Mageweave Cloth 2s50c
+Open your bank at a banker once and it's counted from then on.
+Opened
+Opportunities
+Options: /goon quant 20, /goon quickbuy sweep on|off, /goon quickbuy mode direct|popup, /goon quickbuy debug, /goon log.
+Or turn it in at the Darkmoon Faire for
+Orange 12/200: 12 counted of the 200 listed. 1+: from a guild scan, only the lowest price is known.
+Order: %s x%s up to %s, %s%s.
+Ore & Bars
+Other
+Other sellers get some of those sales too, so treat it as the most to buy, not a promise.
+Ouch!
+Out
+Overview
+P%s:off
+P&L check couldn't run: %s
+P&L check: everything the P&L holds is in your bags, bank, mail or auctions.
+P&L check: wrote off %d item%s you no longer have.
+P&L: wrote off %d item%s you no longer have (not in your bags, bank, mail or auctions).
+PLACE_BID id=%d aid=%s buyout=%s cap=%s ok=%s%s
+POPUP_STALLED closed id=%s
+PRESS step=%s kind=%s id=%s cap=%s freshMs=%d ready=%s rows=[%s]
+Page %d / %d
+Paid
+Paid together
+Partner
+Partner paid
+Parts
+Pause
+Pause called off before it began: every trade counts, for you and %s.
+Paused
+Paused since %s|r with %s: trades don't count until you resume. %s
+Paused: trades from now on don't count, for you and %s. Resume when you work together again.
+Pausing
+Pausing at %s|r with %s: later trades won't count. %s
+Pays
+Per Kill
+Per ticket
+Period
+Pick an item to chart.
+Pick-Swing Peon
+Place your bets: %ds
+Play
+Player
+Player name
+Players
+Playing
+Pointer
+Pool / Day
+Popup mode needs the longer macro: /click GoonBuy, /click GoonBuyRow LeftButton 1, /click GoonBuyBtn LeftButton 1, /click GoonBuyOk LeftButton 1.
+Portfolio
+Position
+Positions
+Positions: every buy-to-sale chain
+Posted
+Posted %s %s at %s each (%s total, %s).
+Potion Peddler
+Potions
+Price
+Price Alerts
+Price Data and Sharing
+Price at the scan %s (falling: used instead)
+Price axis
+Price history
+Price in chips
+Price must be 1 to 1,000,000 chips.
+Price now
+Price of %s (item %d):
+Price per unit
+Price, last 7 days
+Priced by this suffix only
+Prices saved since the Nov 20 patch could be from more than one ruleset, so they're set aside. If every %s character you've used since is on %s, type /goon data claim.
+Prices within
+Prices: %s scanned %s  ·  Profit is after the AH's %s cut  ·  %s
+Prize tickets buy the Faire's rewards from Gelvas Grimegate.
+Profession
+Profile
+Profit
+Profit = what you got after the AH cut, minus what those exact units cost you. Units are matched oldest purchase first.
+Profit = what you sold for, minus the AH cut and what those units cost.
+Profit Each
+Profit Now
+Profit a week
+Profit on all %s
+Profit on the %d counted
+Profit per craft
+Profit per item
+Profit*
+Profitable
+Profitable Now
+Profitable only
+Projectile
+Pull to spin
+Push: bet back
+Pushed
+Put an item in the AH's Sell slot and set its price each, quantity (the stack size you want) and duration, then press Save. After that one click on its row posts it.
+Put an item in the AH's Sell slot and type its price first, or name it: /goon sell save Linen Cloth 25s x5
+Put some chips on the board first.
+QUEUED_REFRESH_SENT id=%d waitMs=%d
+QUOTE_CANCEL reason=%s id=%d qty=%d unit=%s total=%s cap=%s money=%s quoteMs=%d
+QUOTE_CONFIRM id=%d qty=%d unit=%s total=%s cap=%s quoteMs=%d ok=%s%s
+QUOTE_UNAVAILABLE id=%d qty=%d ms=%d
+Qty
+Quest
+Quests
+Quick buy (%s mode, sweep %s): open any item at the AH, set a cap with /goon buycap 1g50s, and press a one-line macro:
+Quick buy cap for %s set to %s: press /click GoonBuy.
+Quick buy everything under the cap
+Quick buy mode is |cffffd100%s|r (/goon quickbuy mode direct|popup).
+Quick buy mode set to |cffffd100%s|r.%s
+Quick buy mode: %s; view: %s (id %s); cap: %s; AH ready: %s.
+Quick buy multi-tier sweep is now |cffffd100%s|r.
+Quick buy multi-tier sweep is |cffffd100%s|r (/goon quickbuy sweep on|off).
+Quick buy now requires at least %s units under your cap.
+Quick buy requires %s or more units under your cap. /goon quant 1 takes any.
+Quick buy takes any quantity again.
+Quick buy takes any quantity under your cap. /goon quant 20 skips smaller lots.
+Quick buy without the popup
+Quick search
+Quick search panel
+Quick search saved: %s. Click it on the Quick search panel at the AH, or /goon search %s.
+Quick searches: %s
+Quick sell
+Quick sell panel
+Quiver
+READY: %s under %s — press /click GoonBuy
+READY: x%s under %s (from %s) — press /click GoonBuy
+REFRESH_FAILED id=%s kind=%s
+RESULTS commodity id=%d rttMs=%d underCapQty=%d lo=%s cap=%s rows=[%s]
+RESULTS item id=%d rttMs=%d cap=%s rows=[%s]
+ROI on what you sold
+Ran out without selling: the item comes back by mail.
+Rare
+Rare drops
+Rare find pop-ups
+Rare find pop-ups are now %s.
+Rare find: %s
+Rare finds: at least %d%% under the usual price and under its cheapest-typical price, worth %s+, seen on %d+ days. Pop-ups %s.
+Rare%s
+Rarity
+Ratchet Bruiser
+Rated Check: %d, Lopsided: %d
+Rating
+Rays
+Read at the Auction House %s. An auction moves to Mail on the way the moment it sells.
+Read each time you open the Auction House.
+Read from the AH mail, so the time is when the mail was sent.
+Read your auctions again
+Reading the full scan another addon just requested.
+Reading the list
+Reads Auctionator's price history again, every item (/goon import).
+Ready to share: %s items, %s prices from %s. Only prices are in it: no names, trades or gold.
+Reagent
+Reagents
+Realized P&L
+Really pause?
+Really unlink?
+Recipe
+Recipes
+Recipes & mats
+Recipes priced
+Red
+Refresh
+Relist at
+Relist at (its usual price)
+Relist at (just under it)
+Reload
+Removed the quick search for %s.
+Removed the sell preset for %s.
+Repairs
+Repeatable: turn in as many as you bring while the Faire is in town.
+Req
+Reset to
+Reset to %s
+Reset window size and position
+Reset: buy it out, relist higher
+Resets
+Resets are found during a full scan of the Auction House. Open the AH to run one.
+Resize the casino
+Resume
+Resumed: trades from now on count again, for you and %s.
+Return
+Right-click a card in your bags to combine all eight into the deck. The cards drop from monsters (Aces from bosses); every card and the deck trade on the AH, the trinket doesn't.
+Right-click: post yours at %s
+Right-click: take it off.
+Roleplay
+Roleplay PvP
+Roulette
+Route
+Runecloth
+Runs counted
+SET_MODE %s
+SET_SWEEP %s
+START_COMMODITY id=%d qty=%d lo=%s hi=%s cap=%s ok=%s%s
+STRAIGHT UP!
+Sale messages in chat
+Sale messages in chat are %s (/goon sales on|off).
+Sale messages in chat are now %s.
+Sales
+Sales pay out an hour later by mail; auctions that ran out send the item back.
+Sales, last 3 days
+Salvager
+Sandstorm Enforcer
+Sat
+Sat down at %s's table. You're in from the next hand.
+Saturday
+Save
+Save a quick search
+Save the Sell view as a preset
+Saved before 0.25: its quantity may be wrong.
+Saved: %s at %s each%s, %s. Click it on the Quick sell panel at the AH, or /goon sell %s.
+Saves what's in the AH's search box (or the item open in the Buy view). After that one click on its row searches for it.
+Scan AH
+Scan in %d:%02d
+Scan stopped because the Auction House closed.
+Scan stopped: %s. Try /goon scan again.
+Scan when the Auction House opens
+Scanned %s  ·  %d scans
+Scanned %s by %s
+Scanning
+Scanning %d%%
+Screenshot
+Scroll to zoom out, or drag to look further back.
+Scroll: zoom  ·  drag: move  ·  Ctrl-scroll: prices  ·  double-click: reset  ·  right-click: alert
+Scroll: zoom prices in or out
+Search
+Search deals
+Search items
+Search items, bosses, dungeons
+Seen
+Seen by you and your guild
+Seen on
+Select All
+Sell  ·  %d
+Sell at
+Sell at the %s
+Sell for
+Sell for (what you keep)
+Sell for minus Buy at, on the cheapest listing. Dearer units make less each.
+Sell now  ·  %d chips
+Sell on
+Sell presets:
+Sells back
+Sells back in
+Sells daily
+Sending your last scan: %d messages to go.
+Sent %s Goon Chips to %s. They get them if they're online with Goonberg (it's in your /goon admin log).
+Set
+Set up an item in the Sell view (price each, how many per post), then press Save. Click its row here to post it again.
+Set%sTexture
+Settings
+Settling Up
+Settling up
+Settling up now splits what you make together %d / %d (you / %s).
+Settling up splits what you make together %d / %d (you / %s): /goon partner split 60 changes your share.
+Seven
+Shady Fixer
+Share
+Share in chat
+Share my totals
+Show
+Show Goonberg prices on item tooltips
+Show last week's report at the first login of a week
+Show my P&L on the guild leaderboard
+Showing %s  ·  %d total entries saved  ·  Ctrl+A then Ctrl+C to copy
+Showing %s of %s items  ·  scroll for more, shift-scroll pages
+Shows after a /reload.
+Silver
+Since you linked
+Sitting down at %s's table...
+Sitting out
+Six
+Skin
+Skin set to %s. Type /reload to see it.
+Skin: %s. /goon skin goonberg (goonberg.io's terminal look), /goon skin win95 (Windows 95), /goon skin win95dark (Windows 95, dark) or /goon skin classic (the game's own).
+Skipped %s x%s: price moved to %s each (over cap %s).
+Slots
+Slots, Blackjack & Roulette · %s chips
+Sold
+Sold %s for %d chips.
+Sold %s to %s for %s chips.
+Sold %s x%d at %s each, %s total.
+Sold %s x%d for %s%s.
+Sold %s x%d for %s.
+Sold %s x%d.
+Sold %s. Open your auctions at the Auction House once and Goonberg will know their prices.
+Sold %s: part or all of your x%d at %s each%s.
+Sold %s: part or all of your x%d.
+Sold (after AH cut)
+Sold a day
+Sold a day (est.)
+Sold a day at the %s (est.)
+Sold amounts are after the AH cut.
+Sold by trade
+Sold by trade to
+Sold by trade: %s x%s to %s for %s.%s
+Sold for
+Sold for (after the AH cut)
+Sold on the AH for
+Sold to a vendor for
+Sold while you were away: it arrives by this time at the latest.
+Solid
+Solo
+Some materials have no AH price yet
+Sorting by Req, Per Kill or Kills reorders the dungeons too; the other columns sort the drops inside each one.
+Soulbound items and gear you're wearing don't count. An alt's gold and bags are as of when you last played them; their bank, when you last opened it.
+Source
+Source: Blizzard Entertainment's Game Data API. Your own scans count whenever they're newer.
+Spend up to
+Split
+Stand
+StaticPopup%s
+Status
+Still held
+Still loading that item's name. Try again in a moment.
+Stop any time: your row disappears from everyone's board.
+Stop counting for now
+Stop sharing
+Stopped sharing: your row is gone from your guild's leaderboard.
+Stopped watching %s.
+Strategy
+Suits
+Summary
+Sun
+Sunday
+Swap scans with guildmates who run Goonberg: everyone's prices stay fresh from anyone's scan.
+Sync now
+THINKING %ds
+TOP%s
+TSM couldn't read that price.
+TSM doesn't know "%s"%s
+TSM market
+TSM price
+TSM |cff9e998f
+TSM |cff9e998f%s|r
+Table
+Tables
+Tables  ·
+Tables  ·  %s seats each
+Take it back
+Test spins: free, box, wild, jackpot.
+Testing %s items on %d days of prices...
+Text
+Texture
+That listing is gone.
+That's %s for %s, more than you have (%s).
+That's the character you're on; it's counted while you play it.
+That's you. Name the guildmate you trade with.
+That's your own.
+The %s skin is on.
+The AH market price of one (shown on stacks)
+The AH market price of the whole stack
+The Auction House hasn't sent the scan yet. If it arrives while the AH is open it will still be read.
+The Auction House refused the scan request (%s).
+The Barkeep
+The Baron
+The Buy popup opens there from now on (/goon buypopup reset puts it back).
+The Flight Path Casino %s.
+The Flight Path Casino only opens on a flight path. Take a flight, then press Play on the banner (or /goon casino).
+The Foreman
+The Innkeeper
+The Lab needs at least %d days of prices to test on; this market has %d so far. Scans add a day at a time.
+The Ledger totals already count every item.
+The Ledger totals count every item again.
+The Ledger totals count every item. /goon partner only <item> counts only the items you pick (or click them on the Ledger tab's By item view).
+The Ledger totals count only %s. /goon partner only <item> adds or takes one out; /goon partner only clear counts every item.
+The Ledger totals now count only %s.
+The Quick search panel at the AH is now %s.
+The Quick search panel goes back beside the AH.
+The Quick sell panel at the AH is now %s.
+The Quick sell panel goes back beside the AH.
+The Salvager's boost isn't known yet: %d of %d disenchants there measured. Disenchant at one and Goonberg works it out; values stay normal until then.
+The bags worth panel beside your backpack is now %s.
+The bags worth panel is back beside your backpack.
+The bank worth panel is back under the bank window.
+The bank worth panel on the bank window is now %s.
+The cards cost
+The cheapest listing in the latest scan. Dearer listings that still pay are counted in Units.
+The coin button under the minimap: click opens the window.
+The deal is on |cffffd100%s|r only: other suffixes are priced differently.
+The dearest listing you'd buy. Stop there: the next one is the price you relist under.
+The deck sells for
+The game blocked a direct buy (%s): nothing was bought. Use popup mode: /goon quickbuy mode popup (it needs the 4-line macro, see /goon quickbuy).
+The game is still loading %s: press again.
+The game only tells you a range for how long is left. Each visit to the Auction House narrows it.
+The game wouldn't price that purchase. Try again.
+The game's own
+The game's own: Blizzard's buttons, tabs and frames.
+The gold each character carries, saved whenever it changes.
+The host
+The language Goonberg Terminal is shown in. Game language: the one your game is in, if Goonberg has it (Simplified Chinese, German, French and Spanish), else English. Item names always come from the game.
+The lobby lists every Blackjack table going: join one, or host your own. Up to 5 Goonberg players a table, wherever they are. Everyone bets their own Goon Chips.
+The other %d weren't bought on the AH: that part counts as farming.
+The panel beside the AH: one click posts an item at its saved price and stack size.
+The panel under Quick sell: one click runs a saved search.
+The player you traded with. Right-click a row to put them on your watchlist, or take them off.
+The price ladder is Market Depth on the Chart tab. With the Auction House open: click a price to buy everything up to it, right-click to post just under it.
+The price to list each one at, before the AH cut: the item's usual price (its 14-day market value, or its last 3 days' price if that's lower), or just under the cheapest listing left when that's lower.
+The profit on the units counted, each at its own price, after the AH cut. The deposit isn't taken off: you get it back when an auction sells and lose it when one expires.
+The reels, wins and the jackpot use the game's own sounds. Off: the casino is silent.
+The relist price starts at the item's 14-day market value. It's lowered to the last 3 days' price, or the scan before this one, when the item is falling, and to just under the cheapest listing you'd leave when that's lower. Hover a row to see which applied.
+The scan arrived, reading it now.
+The screen edge flashes when a watched price alert fires.
+The shared file has nothing for your market (%s). It has: %s.
+The smallest listing your quick-buy key takes (/goon quantity), shown under a buy cap
+The totals count only %s.|r Faded rows are left out. Click an item on By item to change it; /goon partner only clear counts every item.
+The totals count only %s: /goon partner only clear counts every item.
+The weekly report at login is %s.
+The window opens next to the AH when you open it, and closes with it.
+The window's look.
+The zero loses it.
+Their trades are arriving...
+Their trades are removed from your Ledger tab and yours from theirs, and nothing more is sent. You can link up again any time.
+Their trades arrive when you're both online.
+Then the cheapest left
+Then visit the AH so it has prices.
+There are no prices set aside.
+These are listing prices: the game doesn't show what things actually sold for.
+They cost you
+They had cost
+Thin
+Thin history
+Things you bought and haven't sold yet aren't a loss: they show as "holding".
+Things you bought on the AH and sold again (or crafted / disenchanted first).
+This client can't buy from an addon's list. Buy at the Auction House itself.
+This client has no Auction House scan API Goonberg Terminal knows about.
+This scan only had %s of the %s items seen last time; items missing from it aren't counted as sold.
+This sitting: |c%s%s%s chips|r
+This suffix's price (14-day)
+This week
+Thorium Ore
+Three
+Thu
+Thursday
+Ticket turn-in
+Tickets
+Time frame
+To
+To look at
+Today
+Together
+Took back the last payment: %s %s %s on %s.
+Took back your question to %s.
+Top %d items by gold traded
+Top Gainer
+Top Loser
+Top seller: |cffe6e0d1%s|r |cff66c761+%s|r
+Total
+Total Made on the AH
+Total Profit
+Total made
+Total made on the AH
+Totals for flipping and farming, ready to share.
+Trade Goods
+Trade with %s
+Trade with %s noted as |cff%s%s|r: %s
+TradeSkillMaster (%s): %s
+TradeSkillMaster isn't loaded.
+TradeSkillMaster isn't loaded. With it installed, Goonberg shows its prices on tooltips and uses them in crafting when it has no recent price of its own.
+TradeSkillMaster prices
+TradeSkillMaster prices are now %s.
+TradeSkillMaster prices: %s, using %s.
+TradeSkillMaster's price for the whole stack, when TSM is installed (/goon tsm picks which)
+Traded
+Trades
+Trades come from each player's AH mail, read when they open a mailbox. Net is sold (after the AH cut) minus bought, so stock not sold yet counts as spent. Click an item on By item to count only it.
+Trades from now on count again on both Ledger tabs, yours and %s's.
+Trades with players
+Trades with you: %d
+Trading
+Training
+Trash
+Trash (any mob)
+Trash in
+Trash in %s
+Triggered.|r Re-arms when the price moves back.
+Tue
+Tuesday
+Turn in
+Turns in for
+Turns in for %s  ·  hover for each card
+Twink %d
+Twink gear
+Two
+Two cards of the same rank, or any two 10s, Js, Qs and Ks, become two hands, with the same bet again on the new one. Up to 4 hands; split aces get one card each.
+Type
+Type /reload first, then /goon data claim.
+Type 1g50s, 75s or 1.5 (gold). Leave a box blank for no limit.
+Type a guildmate's name: /goon partner <name>
+Type a price in the Sell view first.
+Type a search in the AH's search box and press Add. Click its row here to search for it again.
+Type something in the AH's search box first, or name it: /goon search add Rugged Leather
+Typical Low
+Typical Low %s
+Typical low
+UI_ERROR_MESSAGE type=%s msg=%s
+Uncommon
+Under its usual price
+Units
+Unknown
+Unlink
+Unlinked from %s: their trades are gone from your Ledger tab, and yours no longer go to them.
+Unlist
+Unrealized
+Unrealized gains
+Unusual price
+Up
+Up to
+Update available: %s
+Update it with your addon manager (WowUp, CurseForge app) or from github.com/gusnino123/goonberg/releases, then /reload.
+Updated
+Updating dungeon loot...
+Updating market data...
+Usage: /goon admin chips <1 to 1,000,000>
+Usage: /goon admin give <player name> <chips>
+Usage: /goon alert <item> below|above <price>, or /goon alert <item> clear
+Usage: /goon de <item>  (or /goon de watch)
+Usage: /goon partner %s 500g  (gold you %s %s outside a trade or mail)
+Usage: /goon partner only <item>  (again to take it out; /goon partner only clear counts every item)
+Usage: /goon partner split 50  (your share in percent, 0 to 100)
+Usage: /goon post <item> [guild|party|raid|say]
+Usage: /goon price [item]  (shift-click the item in)
+Usage: /goon search <item> runs it on the AH  |  search add [<item>]  |  remove <item>  |  list  |  panel on|off|reset
+Usage: /goon sell <item> <price each> [x<how many>] [%s|%s|%s], e.g. /goon sell Linen Cloth 25s. /goon sell save keeps a price for one-click selling.
+Usage: /goon sell save <item> <price each> [x<stack size>] [%s|%s|%s], or /goon sell save with the item in the AH's Sell view.
+Use /goon quickbuy mode direct (1-press, no popup) or /goon quickbuy mode popup (legacy).
+Use /goon quickbuy sweep on (buy all tiers <= cap) or off (cheapest tier only).
+Used
+Used In
+Used In (%d)
+Used yourself
+Used yourself |cffaab4c0%s|r
+Uses Blizzard's BuyDialog popup.
+Using TSM's %s again.
+Usual
+Usual %s
+Usual (14 days)
+Usual (60-day median)
+Usual price
+Usual price (14-day, or last 3 days' if lower)
+Usual price (60-day median)
+Usual price (60-day)
+Vault Keeper
+Vehicle
+Vendor
+Vendor (ea)
+Vendor pays
+Vendor price forgotten.
+Vendor price recorded: %s  (|cffe8b84acrafting uses it when it's cheaper than the AH|r; wrong? /goon price [item] forget vendor)
+Vendored
+Vendors
+Vendors pay (no cut)
+Venture Co. Foreman
+Venture Co. Lumberjack
+Venture Co. Miner
+Venture Co. Tinkerer
+Version
+Versions: %s  (you: %s)
+Viznik Goldgrubber
+Volatile
+WIN +%s
+Waiting
+Waiting for %s to accept your question (asked %s). /goon partner unlink takes it back.
+Waiting for %s to accept. They need Goonberg %s or newer: the question shows on their Ledger tab.
+Waiting for players...
+Waiting for the Auction House...
+Wall: |cffe6e0d1%s|r at %s. Only %s below it.
+Watch
+Watch reagents
+Watching
+Watching %s.
+Watching every disenchant material.
+Watchlist
+Watchlist alerts in chat
+Weapon
+Wed
+Wednesday
+Week
+Week Pattern
+Weekly flip
+Wharf Muscle
+What a vendor pays for one (shown on stacks)
+What a vendor pays for the whole stack
+What buying all of them costs.
+What it's usually worth (its last 3 days), shown when the market price right now is far above that: one odd listing can't make it look valuable. Net Worth counts this.
+What its disenchant materials are worth
+What quick buy and your auction reads did, with the game's errors, ready to copy (/goon log).
+What the two of you made together in this period (sold after the AH cut, minus bought), split by your shares. Whoever holds more than their share owes the difference.
+What you bought and at what price, what you crafted or disenchanted it into, what it sold for, and the P&L.
+What you hold that the P&L has no purchase for: looted, gathered, or from before Goonberg. It's all value, but there's no cost to measure a gain against.
+What you keep for each one you sell: the relist price minus the AH's %s cut (a vendor pays in full).
+What you were doing when your gold changed: quests, loot, vendors, the Auction House (buys, deposits and sales, including sale gold taken from the mailbox), mail, trades with players, repairs, training and flights. Other: anything Goonberg couldn't place.
+What you'd likely make in %d days, not if every unit sold: the units that sell in that time at its est. sales a day, after the %s cut, minus the deposits lost relisting the rest each day. Units still unsold count at what they cost. A dash: no sales measured yet.
+What you've bought or crafted and not sold yet, at today's market price less the AH cut, against what it cost you. From your P&L (open positions).
+What your bags are worth at market, beside your backpack (Alt + drag moves it).
+What your bank is worth at market, on the bank window (Alt + drag moves it).
+What your guild sees
+What's in your bags at market price less the AH cut. Saved whenever your bags change; an alt's as of when you last played them.
+What's in your bank at market price less the AH cut, as of the last time you opened it.
+When
+When "your own mats" count at market price, what they earned inside crafts you sold is added here too, so Flipping + Farming is exactly the gold you made.
+When one of your auctions sells, the chat line says how many and for how much.
+When the trade went through.
+When you added them.
+Where the drop chances come from
+Where these numbers come from
+Which auction house's prices to show
+Who
+Who? Usage: /goon admin give <player name> <chips>
+Why (optional)
+Win Rate
+Window
+Window size, scale and position reset.
+Windows 95
+Windows 95, dark
+Windows 95, dark: the same in charcoal, with light text on near-black lists.
+Windows 95: silver buttons with 3D edges, a navy title bar, white lists and black text.
+With TSM installed: its market value on tooltips, and in crafting for anything Goonberg has no recent price for. Never saved or sent.
+With the Goonberg Data addon installed, daily prices for every item on your market. Turning it back on may need a /reload.
+WoW Forever's loot tables, plus boss kills seen by you and guildmates running Goonberg.
+Won
+Work
+Works at the Auction House. Goonberg also reads them each time you open it.
+Worst
+Worth
+Worth (market)
+Worth Panels
+Worth now
+Worth now (after the AH cut)
+Worth per chest, on average
+Worth per kill, on average
+Worth per run (bosses and chests)
+Worth per trash mob, on average
+Worth you gave / got
+Worth |cff9e998f(usual price)|r
+Written off
+YOU WIN
+YOUR MOVE
+You
+You already own it.
+You aren't linked with anyone.
+You aren't paused.
+You came out %s ahead.
+You can list up to 20 goblins at once.
+You cancelled this auction. The stack comes back by mail.
+You crafted these: the cost is what their materials cost.
+You create: %s.
+You create: %sx%d.
+You don't own that goblin.
+You gave
+You gave %s more than you got back (%d%% of what you gave).
+You get
+You got
+You got %s  |cff%s(%s)|r
+You got minus You gave. Green: you came out ahead. Red: you gave more than you got.
+You opened this from the Deals tab.
+You owe %s |c
+You owe %s |c%s%s|r.
+You paid
+You receive item: %s.
+You receive item: %sx%d.
+You receive loot: %s.
+You receive loot: %sx%d.
+You sat out %d hands at %s's table: the seat went back.
+You win
+You're ahead by
+You're already linked with %s. Unlink first: /goon partner unlink
+You're behind by
+You're hosting a table. Others can join from the lobby.
+You're not a Goonberg admin.
+You're on %s, so it only shows %s prices.
+You're on your guild's leaderboard: guildmates see your P&L totals (today, 7 and 30 days), nothing else.
+You: %d
+Your %s is still busy from the last post: press again in a moment.
+Your AH
+Your AH purchases and sales, from your AH mail. Net is sold (after the AH cut) minus bought, so stock not sold yet counts as spent. Click an item on By item to count only it.
+Your P&L card and recent trades
+Your P&L totals for today, 7 and 30 days: total made, flipping, farming and number of sales. Nothing else: not your trades, your gold or your bags.
+Your P&L, recipes, watchlist and the leaderboard are the same in both.
+Your and your guild's kills
+Your auction of %s has expired.
+Your auctions
+Your auctions up right now, at the market price of the auction house they're on (less its cut), not your asking price.
+Your bags at AH prices (
+Your bags at AH prices (%s)
+Your bags: %s at market (%s).
+Your bank at AH prices (
+Your bank at AH prices (%s)
+Your bank: %s at market (%s), as of %s.
+Your bet came back.
+Your bet covers all 9 lines (bet per line = bet / 9).
+Your books: |cffffd100/goon income|r. (|cffffd100/goon report off|r stops this weekly report.)
+Your chips on it
+Your crafting materials
+Your dealings with a player on their tooltip and under the target frame: %s.
+Your faction
+Your faction's AH and the neutral one (Booty Bay, Gadgetzan, Everlook) are separate markets with their own prices. Scans are kept apart; at a neutral AH this switches by itself.
+Your market's goblin supply
+Your net worth line starts now. Goonberg saves a point each hour you play, so it fills in as you go.
+Your other characters' banks
+Your own materials, when you craft with them
+Your own mats count as
+Your quick-buy cap for the item, if you set one
+Your ruleset isn't known yet. Set it first: /goon data normal, pvp, rp or rppvp.
+Your saved prices for %s items are now kept as %s.
+Your share is 50% unless you change it: /goon partner split 60
+Your totals are private: only you see your row. Share them to join your guild's board (just totals, never your trades or gold).
+Your turn%s: %s (%ds)
+Your watchlist
+Your watchlist is empty. Add a player: |cffffd100/goon player add Name: why|r
+Yours
+Zixil
+[Goonberg] %s %s
+[Goonberg] %s on the AH: %s
+a buy from the Deals tab
+a buy on the AH
+a craft
+a day at today's sales pace
+a guildmate's scan
+a player
+a sale of what you bought on the AH first
+a sale of what you crafted
+a sale of what you didn't buy
+a sale, only part of it bought first
+a stack of
+a stack of %s
+about %s day%s
+alert off
+alert on
+all history
+all time
+all you have
+already runs it
+an item in your bags hasn't loaded yet: try again in a moment
+an item in your bank hasn't loaded yet: try again in a moment
+an item on its way by mail hasn't loaded yet: try again in a moment
+and %d more
+are for normal disenchanting
+at buyout)
+auction house
+awaiting return
+best flip %s
+boss%s
+bought and sold on the AH
+buy ready: press again or click Buy Now (
+buy ready: press again or click Buy Now (%s)
+buy ready: waiting for quote (
+buy ready: waiting for quote (%s)
+cap %s%s
+cheapest %s, over %s: press to refresh
+cheapest listed there now
+cheapest tickets: %s at %s each
+close the
+close the %s first
+closed the table.
+confirming x%s at %s each...
+couldn't find the game's Buy button
+couldn't refresh the list
+d ago
+days ago
+days. Prices only last until the next scan: check both before you carry anything over.|r
+didn't answer: the table may have closed.
+dropped below
+each (back when it sells, lost if it expires)
+err=%s
+error: %s
+far under its market price (%s)
+farming %s
+farming (found, then sold)
+filter:%s
+flipping %s%s
+flipping (bought, then sold)
+for |cffffffff%s|r (%s each).%s
+found, looted or crafted, then sold
+from %s
+from Auctionator
+goblins preview
+gold and returned items
+gold from sales
+got from
+guild bank
+guild history
+guildalerts off
+guildalerts on
+h ago
+has gone: the table closed.
+have %s
+hit or stand
+hit, stand or double
+hit, stand, double or split
+holding |cffe6e0d1%s|r unsold
+hover one for details
+in %s to %s
+in stacks of
+in stacks of %s
+incl. |cff66c761+%s|r from your own mats in crafts you sold
+is offered on flight paths again
+is turned off in the AddOns list
+it's for another market
+it's over 28 days old: update it
+it's so over
+item %s
+item not seen on the AH
+its format isn't one this version of Goonberg reads: update both addons
+its last 3 days there
+its price fell %d%% in 7 days: this may be a falling price, not a bargain.
+its price is up %d%% in 7 days
+its price moves about %d%% from one day to the next (%s to %s in the last %d days): the price you relist at may not hold.
+its usual price there
+just now
+last %s
+less the %s's %d%% cut
+less the AH's %s cut
+less the neutral AH's 15%% on the handoff
+list it there at
+log in on them once
+lost to its 15% cut
+market price
+min ago
+missing prices
+name:%s
+needs prices
+neutral AH price now
+never priced
+no (/goon salvager on)
+no AH data
+no AH price
+no buy cap for this item (/goon buycap 1g50s)
+no data yet
+no longer available: press again to close and refresh
+no price
+no price yet
+no sales yet
+nobody you know
+none listed
+none seen selling in the last 7 days
+none yet
+none: you set the price
+not enough gold for cheapest listing (
+not enough gold for cheapest listing (%s)
+not found
+not in combat
+not loaded
+not loaded yet
+not seen drop yet
+not seen on the AH
+not seen yet
+not set
+not yet
+not yet: log in on them once
+not yet: open their bank once
+nothing held
+nothing on the way
+now count the Arcane Salvager's boost (once measured)
+of which your own / vendor materials
+on %d picked item%s
+on closed positions
+on the way
+one of your auctions hasn't loaded yet: try again in a moment
+only %d day%s of prices in the last 60: its usual price may be off.
+only %d listed in all, so one seller can set the price
+open their bank once
+open your bank once, so Goonberg knows what's in it
+open your mailbox once (and close it), so Goonberg knows what's in it
+or more
+pack%s
+past 12 hours
+past 15 minutes
+past 24 hours
+past 30 days
+past 6 hours
+past 7 days
+past hour
+picked items
+picking up
+pop up
+popup:%s
+positions in this period.
+press to refresh (%s, %s)
+price moved over cap: confirm or cancel in popup (
+price moved over cap: confirm or cancel in popup (%s)
+print:%s
+purchase blocked or failed: press to refresh (
+purchase blocked or failed: press to refresh (%s)
+put down the item on your cursor first
+put them on your watchlist
+quoting x%s for instant confirm (%s)...
+refresh queued: fires on AH ready (
+refresh queued: fires on AH ready (%s)
+refreshing (
+refreshing (%s)...
+risk flags
+rose above
+sat down.
+sat out %d hands: seat freed.
+scan more to price all reagents
+scan the AH to price the turn-ins
+scanned %s
+search stalled: retrying %d of %d (%s)
+seats each
+seen %dx
+seen %s
+shared file
+shared%s
+showing %s
+since %s
+slowing down
+so far (it grows a day at a time, up to %d)
+sold %s
+sold to a vendor
+someone bought it before you (the game's "Internal auction error"): nothing was bought, press for the next one (
+someone bought it before you (the game's "Internal auction error"): nothing was bought, press for the next one (%s)
+stacks of
+stay quiet: deal alerts are off
+sticks out of its panel by
+take them off your watchlist
+that listing was gone before the buy went in: press again (
+that listing was gone before the buy went in: press again (%s)
+the %s buys about
+the AH never priced that buy, so the popup was closed (nothing bought): press again (
+the AH never priced that buy, so the popup was closed (nothing bought): press again (%s)
+the Goonberg Data addon isn't installed
+the game blocked the direct buy: use /goon quickbuy mode popup (
+the game blocked the direct buy: use /goon quickbuy mode popup (%s)
+the game doesn't say which ruleset you're on (/goon data normal, pvp, rp or rppvp)
+the group with
+the group with %s
+the listing deposit lost when you cancelled an auction
+the units worth buying, up to
+there are none for this market yet
+these listings are from a scan %s: they may be gone or repriced. Scan again before you buy.
+this suffix
+this week
+to load trades
+to the moon
+trinket, bind on pickup
+turned off (/goon data on)
+under a day
+used it yourself
+wall of %d at %s
+while you were away
+won't be offered on flight paths (/goon casino still opens it mid-flight)
+written off |cffff7366%s|r
+you got
+you paid
+your bags haven't loaded yet
+your gear hasn't loaded yet: try again in a moment
+your mailbox is only partly loaded: let it finish, or collect some mail and open it again
+your mailbox is still loading: try again in a moment
+your partner
+your ruleset changed (/reload loads its prices)
+your scan
+|TInterface\MoneyFrame\UI-%sIcon:0:0:2:0|t
+|c%s%s trade%s made while paused %s left out.|r
+|c%s%s wants to link ledgers with you.|r You'd both see each other's AH purchases and sales here, nothing else.
+|c%s%s:|r and %d more
+|c%s%s|r  -  alert at %s  -  24h %s
+|c%sPaused since %s|r with %s: trades don't count until you resume. %s
+|c%sPausing at %s|r with %s: later trades won't count. %s
+|c%sThe totals count only %s.|r Faded rows are left out. Click an item on By item to change it; /goon partner only clear counts every item.
+|c%sTriggered.|r Re-arms when the price moves back.
+|cff%s%s %s%s|r
+|cff%s%s: +%s chips|r
+|cff%s%s:|r %s
+|cff%s%s|r %s%%
+|cff40c040Goonberg Terminal %s is out|r (you have %s%s). Update it with your addon manager (WowUp, CurseForge app) or from github.com/gusnino123/goonberg/releases, then /reload.
+|cff66adffMA7 %s|r
+|cff66adffRare drop|r
+|cff66adffRare drop|r worth real gold.
+|cff66c761%d sold|r
+|cff66c761Free spins: +%s chips|r
+|cff66c761Linked with %s|r since %s. %s
+|cff66c761Live|r  ·
+|cff66c761You're even.|r
+|cff66c761You're on the board.|r Your guild sees your totals (today, 7 and 30 days), nothing else.
+|cff66c761in your mailbox|r
+|cff8b95a3(as of
+|cff8b95a3(as of %s)|r
+|cff8b95a3Alt + drag to move it (/goon bags reset puts it back). /goon bags off hides this.|r
+|cff8b95a3Each character is counted once you log in on it. /goon gold lists them; /goon gold forget <name> drops one.|r
+|cff8b95a3Log in on your other characters once and they're counted too.|r
+|cff8b95a3Or type /goon search add Rugged Leather|r
+|cff8b95a3Or type /goon sell save Linen Cloth 25s x5|r
+|cff8b95a3Prices from the market picked in Goonberg (Horde/Alliance or Neutral AH). Alt + drag to move it (/goon bank reset puts it back). /goon bank off hides this.|r
+|cff8b95a3Shift + right-click removes it. To change it, set it up in the Sell view and press Save.|r
+|cff8b95a3Shift + right-click removes it.|r
+|cff8b95a3neutral AH|r
+|cff8b95a3not today yet|r
+|cff8b95a3you · private|r
+|cff9e998f%s + ?|r
+|cff9e998f%s%s open|r
+|cff9e998f%s|r
+|cff9e998f(%d players' bets)|r
+|cff9e998f(%s)|r
+|cff9e998f(No sales measured there yet: estimated from listings going, and never more than are listed there now.)|r
+|cff9e998f/goon price <item> shows where any price comes from.|r
+|cff9e998f/goon scale 0.9 makes everything smaller|r
+|cff9e998fClick to hide its drops.|r
+|cff9e998fClick to hide the steps.|r
+|cff9e998fClick to open its chart.|r
+|cff9e998fClick to open the chart. Shift-click to link.|r
+|cff9e998fClick to open the chart.|r
+|cff9e998fClick to see each step.|r
+|cff9e998fClick to see these recipes.|r
+|cff9e998fClick to show its drops.|r
+|cff9e998fClick to show what it takes to craft.|r
+|cff9e998fClick: find it on the AH. Right-click: chart. Shift-click: link.|r
+|cff9e998fClick: find it on the AH. Right-click: its profile.|r
+|cff9e998fClick: open it on the AH. Ctrl-click: also set its quick buy cap to this price. Right-click: chart. Shift-click: link.|r
+|cff9e998fClick: profile. Right-click: chart. Shift-click: link.|r
+|cff9e998fClick: put %s on it.%s|r
+|cff9e998fClick|r open or close the terminal
+|cff9e998fDeposit: known once you've posted something with Goonberg watching (it's back when they sell, lost if they expire).|r
+|cff9e998fDisenchant deals need a %d%%+ margin and mats priced in the last day.|r
+|cff9e998fDrag|r move this button
+|cff9e998fEach sale is counted %d%% under the day's price (you get undercut), less one deposit for a relist.|r
+|cff9e998fEst. profit: what sells back in %d days at its est. sales a day, after the %s cut, minus deposits lost relisting the rest daily; units left over count at what they cost. Relist price: its usual 14-day price, or just under the cheapest listing left. Est. sold can still count cancelled listings, so selling back can take longer than shown. Others may relist cheap: only spend what you can hold.|r
+|cff9e998fFrom a guild scan: only the lowest price is known.|r
+|cff9e998fGetting the game's price...|r
+|cff9e998fGreen pays the most after the
+|cff9e998fGreen pays the most after the %s AH cut.|r
+|cff9e998fGrey: its price right now is a lone spike off its neighbours (one odd listing), not a move.|r
+|cff9e998fGrey: no scan back then with %d+ listed and no spike to measure the move from.|r
+|cff9e998fGrey: under %d listed, so one seller can move the price alone.|r
+|cff9e998fItems are counted at their price when you traded. A rating is a private estimate, not proof of anything.|r
+|cff9e998fIts usual price, not today's %s: an odd listing doesn't count.|r
+|cff9e998fLeft out: prices nobody pays (listings sitting for days with none going) and 5x spreads with under 5 listed. Where only 1 or 2 are listed, it's priced at the lowest listing there in 3 days.|r
+|cff9e998fLink up with a guildmate to see both sides and who owes whom.|r
+|cff9e998fModel: %s|r
+|cff9e998fNo AH price yet: not counted in Net Worth.|r
+|cff9e998fNo luck. Spin again?|r
+|cff9e998fNo weekly flip with 3+ weeks yet.|r
+|cff9e998fNominal: what it sells for there minus what it costs here. Actual: after that AH's cut (15% at the neutral AH, 5% at yours). Net: every unit that still pays, cheapest first, up to what the other AH buys in
+|cff9e998fNominal: what it sells for there minus what it costs here. Actual: after that AH's cut (15%% at the neutral AH, 5%% at yours). Net: every unit that still pays, cheapest first, up to what the other AH buys in %s days. Prices only last until the next scan: check both before you carry anything over.|r
+|cff9e998fOdds: the disenchanting table plus %d of your own disenchants of this kind of gear.|r
+|cff9e998fOdds: the disenchanting table. Your own disenchants refine them.|r
+|cff9e998fPlace your bets.|r
+|cff9e998fPriced by this suffix's own 14-day price, not the other suffixes'. Sold a day is every suffix together.|r
+|cff9e998fRight-click: %s.|r
+|cff9e998fRight-click|r your P&L
+|cff9e998fSeen %s.|r
+|cff9e998fSplit %d / %d of %s made together%s%s.|r
+|cff9e998fTested walk-forward: each week's days were picked from the weeks before it only, then that week was traded. These are its latest picks.|r
+|cff9e998fThe handoff is priced %d%% over the best anyone could get for it (here, there or at the neutral AH), so nobody snipes it. Your alt needs that gold to buy it back; 85%% of it comes back to you, 15%% is the leakage.|r
+|cff9e998fTotal to craft  ·  you get %s after the %s AH cut|r
+|cff9e998fTotal to craft|r
+|cff9e998fTwo gold coins... so close!|r
+|cff9e998fUnits a time: a tenth of a day's estimated sales (%s a day), so selling them doesn't crash the price.|r
+|cff9e998fYou're warned when a trade with them opens. Right-click: take them off.|r
+|cff9e998fYour bets stay on for the next spin.|r
+|cff9e998fYour kills will sharpen this as you play.|r
+|cff9e998f[GT:%s]|r %s
+|cff9e998fno AH data|r
+|cff9e998f· TSM price|r
+|cff9e998f· some TSM prices|r
+|cffbf8cfaMA25 %s|r
+|cffc8c8c8Dealer plays...|r
+|cffe8b84a(%sx its usual price)|r
+|cffe8b84a(%sx its usual price: marked in the P&L)|r
+|cffe8b84aDeposits are lost on any that expire unsold.|r
+|cffe8b84aEarly: seen only %d times. A pattern to watch, not a sure thing.|r
+|cffe8b84aFalling:|r down %d%%+ in 7 days.
+|cffe8b84aLost on any that expire unsold: relisting slow sellers costs it again each time.|r
+|cffe8b84aLow volume:|r under %d sold a day, or fewer than %d listed.
+|cffe8b84aOld scan|r (resets): the scan is over %d hours old.
+|cffe8b84aOnly the cheapest price here is known (not how many are listed), so Net counts one.|r
+|cffe8b84aThin history:|r under %d days of prices.
+|cffe8b84aUnusual price:|r a lone price 4x off the scans around it in the last %d days, up %d%%+ in 7 days, or a 14-day price %dx its 60-day one.
+|cffe8b84aVolatile:|r moves %d%%+ from one day to the next.
+|cffe8b84afrom your scan
+|cffe8b84afrom your scan %s|r
+|cffe8b84a· a material isn't listed now|r
+|cffe8b84a· none listed now|r
+|cffe8b84a· prices %s old|r
+|cfff0603a%s %s (update!)|r
+|cffff6060%s|r
+|cffff6060All %s goblins on your market are minted. Buy one on the Market!|r
+|cffff6060More than your %s chips: take some off.|r
+|cffff6060Not enough chips for another
+|cffff6060Not enough chips for another %s.|r
+|cffff6060Not enough chips for that bet.|r
+|cffff6060Not enough chips for these bets: take some off.|r
+|cffff6060Not enough chips: a case costs %s.|r
+|cffff6060Sure? Click again|r
+|cffff6060sold out|r
+|cffff7366%s|r
+|cffff7366Careful:|r %s
+|cffff7366How fast the mats sell isn't known yet, so every unit is counted.|r
+|cffff7366None seen selling in the last 7 days: only one is counted, and it may sit.|r
+|cffff7366Only %d of the %d listed are counted: mats from more would take over %d days to sell.|r
+|cffff7366Only %d of the %d listed are counted: more would take over %d days to sell.|r
+|cffff7366Sales not measured yet: how long it takes to sell isn't known, and every unit is counted. Scanning a few times a day measures it.|r
+|cffff7366Trending down: its 14-day price is well under its 60-day one.|r
+|cffff7366old data, quantity may be off|r
+|cffffb34dUp %s since the ladder: listings moved.|r
+|cffffd100%s won the Goon Jackpot: %s chips!|r A new pot starts at %s.
+|cffffd100Click:|r post %s at %s each (%s)
+|cffffd100Click:|r search the AH for
+|cffffd100Click:|r search the AH for %s
+|cffffd100Goonberg Diagnostic Log|r
+|cffffd100Goonberg Terminal|r
+|cffffd100Goonberg Terminal|r:
+|cffffd100Goonberg Terminal|r: %s
+|cffffd100Goonberg debug:|r
+|cffffd100Goonberg debug:|r %s%s
+|cffffd100Goonberg quick buy:|r
+|cffffd100Goonberg quick buy:|r %s
+|cffffd100Goonberg|r%s
+|cffffd100This spin paid +%s chips in all|r
+|cffffd100Twink gear:|r one of the priciest items for the %d bracket.
+~%s day%s
+·  %d boss%s
+·  %s unpriced
+·  best win +%s
+·  best: |cffe6e0d1%s|r |cff66c761+%s|r
+·  hosted by
+·  hover for each card
+·  lowest
+·  lowest %s
+·  repeatable
+·  sharing
+·  |c%s%d wins in a row!|r
+·  |cffc8c8c8bets back|r
+Language: %s. /goon language auto (the game's), en, zh, de or es.
+The language Goonberg Terminal is shown in. Game language: the one your game is in, if Goonberg has it (Simplified Chinese, German and Spanish), else English. Item names always come from the game.
+Game language
+Language saved. Type /reload to see it.
+Reload the interface to show Goonberg Terminal in the new language?
+never
+P&L
+min
+max
+to
+Table
+Sold/day

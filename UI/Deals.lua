@@ -119,7 +119,7 @@ function D.PriceSteps(d)
   local m, a = C.soft, { 0.91, 0.72, 0.29 }
   local function step(label, value, c)
     c = c or m
-    GameTooltip:AddDoubleLine(label, value, c[1], c[2], c[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine(FI.Tr(label), FI.Tr(value), c[1], c[2], c[3], 1, 1, 1)
   end
   if d.basis == "recent" then
     step(d.kind == "Rare" and "Last 3 days' price (lower: used instead)" or "Last 3 days' price (falling: used instead)", FI.Coins(d.base), a)
@@ -142,23 +142,23 @@ function D.SalesLines(d, capped)
   if d.soldPerDay and d.soldPerDay > 0 then
     local days = d.units / d.soldPerDay
     local took = days < 1 and "under a day" or ("about %s day%s"):format((("%.1f"):format(days):gsub("%.0$", "")), days < 1.05 and "" or "s")
-    GameTooltip:AddDoubleLine("Sold a day (est.)", ("%s: %s to sell %s"):format(D.PerDay(d.soldPerDay), took, d.units == 1 and "it" or "these"), m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine(FI.Tr("Sold a day (est.)"), FI.Tr(("%s: %s to sell %s"):format(D.PerDay(d.soldPerDay), took, d.units == 1 and "it" or "these")), m[1], m[2], m[3], 1, 1, 1)
   elseif d.noSales then
-    GameTooltip:AddLine("|cffff7366Sales not measured yet: how long it takes to sell isn't known, and every unit is counted. Scanning a few times a day measures it.|r", 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr("|cffff7366Sales not measured yet: how long it takes to sell isn't known, and every unit is counted. Scanning a few times a day measures it.|r"), 1, 1, 1, true)
   else
-    GameTooltip:AddLine("|cffff7366None seen selling in the last 7 days: only one is counted, and it may sit.|r", 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr("|cffff7366None seen selling in the last 7 days: only one is counted, and it may sit.|r"), 1, 1, 1, true)
   end
   if capped then
-    GameTooltip:AddLine(("|cffff7366Only %d of the %d listed are counted: more would take over %d days to sell.|r")
-      :format(d.units, d.listed, DL.SELL_DAYS), 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr(("|cffff7366Only %d of the %d listed are counted: more would take over %d days to sell.|r")
+      :format(d.units, d.listed, DL.SELL_DAYS)), 1, 1, 1, true)
   end
   if d.histDays then
-    GameTooltip:AddDoubleLine("Price history", ("%d day%s"):format(d.histDays, d.histDays == 1 and "" or "s"), m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine(FI.Tr("Price history"), FI.Tr(("%d day%s"):format(d.histDays, d.histDays == 1 and "" or "s")), m[1], m[2], m[3], 1, 1, 1)
   end
   if d.qtyKnown then
     local listed = 0
     for i = 2, #d.levels, 2 do listed = listed + d.levels[i] end
-    GameTooltip:AddDoubleLine("Listed in total", FI.Number(listed), m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine(FI.Tr("Listed in total"), FI.Tr(FI.Number(listed)), m[1], m[2], m[3], 1, 1, 1)
   end
 end
 
@@ -166,9 +166,9 @@ end
 function D.RiskLines(risks)
   if not risks or not risks[1] then return end
   GameTooltip:AddLine(" ")
-  GameTooltip:AddLine(#risks == 1 and "1 risk flag" or (#risks .. " risk flags"), 1, 0.82, 0)
+  GameTooltip:AddLine(FI.Tr(#risks == 1 and "1 risk flag" or (#risks .. " risk flags")), 1, 0.82, 0)
   for _, r in ipairs(risks) do
-    GameTooltip:AddLine(("|cff%s%s:|r %s"):format(r.key == "odd" and "ff7366" or "e8b84a", r.label, r.why), 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr(("|cff%s%s:|r %s"):format(r.key == "odd" and "ff7366" or "e8b84a", r.label, r.why)), 1, 1, 1, true)
   end
 end
 
@@ -198,8 +198,8 @@ function D:FlagToggle(tbl, footer)
   t:SetPoint("BOTTOMRIGHT", -10, 3)
   t:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:AddLine("Hide flagged", 1, 0.82, 0)
-    GameTooltip:AddLine("Leaves out every row with a risk flag (the ! after its name): unusual price, falling, volatile, low volume, thin history or an old scan.", 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr("Hide flagged"), 1, 0.82, 0)
+    GameTooltip:AddLine(FI.Tr("Leaves out every row with a risk flag (the ! after its name): unusual price, falling, volatile, low volume, thin history or an old scan."), 1, 1, 1, true)
     GameTooltip:Show()
   end)
   t:SetScript("OnLeave", GameTooltip_Hide)
@@ -220,9 +220,9 @@ function D:HeaderTips(headers, tips, state)
     if b then
       b:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:AddLine(self.col.label, 1, 0.82, 0)
-        GameTooltip:AddLine(type(tip) == "function" and tip() or tip, 1, 1, 1, true)
-        GameTooltip:AddLine(state.sort == key and "Click to reverse the order" or ("Click to sort by " .. self.col.label:lower()), C.soft[1], C.soft[2], C.soft[3])
+        GameTooltip:AddLine(FI.Tr(self.col.label), 1, 0.82, 0)
+        GameTooltip:AddLine(FI.Tr(type(tip) == "function" and tip() or tip), 1, 1, 1, true)
+        GameTooltip:AddLine(FI.Tr(state.sort == key and "Click to reverse the order" or ("Click to sort by " .. self.col.label:lower())), C.soft[1], C.soft[2], C.soft[3])
         GameTooltip:Show()
       end)
     end
@@ -260,50 +260,50 @@ local function makeRow(parent)
     GameTooltip:SetItemByID(d.id)
     GameTooltip:AddLine(" ")
     local muted = FI.colors.soft
-    GameTooltip:AddDoubleLine("Buy at", FI.Coins(d.price), muted[1], muted[2], muted[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine(FI.Tr("Buy at"), FI.Tr(FI.Coins(d.price)), muted[1], muted[2], muted[3], 1, 1, 1)
     if d.kind == "Rare" then
-      GameTooltip:AddDoubleLine("Usual price (60-day median)", FI.Coins(d.ref), muted[1], muted[2], muted[3], 1, 1, 1)
-      GameTooltip:AddDoubleLine("Cheapest it typically goes for", FI.Coins(d.typicalLow), muted[1], muted[2], muted[3], 1, 1, 1)
-      GameTooltip:AddDoubleLine("Under its usual price", ("%d%%"):format(math.floor(d.under)), muted[1], muted[2], muted[3], C.up[1], C.up[2], C.up[3])
-      GameTooltip:AddDoubleLine("Seen on", ("%d days (%s)"):format(d.days, d.confidence), muted[1], muted[2], muted[3], 1, 1, 1)
+      GameTooltip:AddDoubleLine(FI.Tr("Usual price (60-day median)"), FI.Tr(FI.Coins(d.ref)), muted[1], muted[2], muted[3], 1, 1, 1)
+      GameTooltip:AddDoubleLine(FI.Tr("Cheapest it typically goes for"), FI.Tr(FI.Coins(d.typicalLow)), muted[1], muted[2], muted[3], 1, 1, 1)
+      GameTooltip:AddDoubleLine(FI.Tr("Under its usual price"), FI.Tr(("%d%%"):format(math.floor(d.under))), muted[1], muted[2], muted[3], C.up[1], C.up[2], C.up[3])
+      GameTooltip:AddDoubleLine(FI.Tr("Seen on"), FI.Tr(("%d days (%s)"):format(d.days, d.confidence)), muted[1], muted[2], muted[3], 1, 1, 1)
       D.PriceSteps(d)
-      if d.trendDown then GameTooltip:AddLine("|cffff7366Trending down: its 14-day price is well under its 60-day one.|r") end
+      if d.trendDown then GameTooltip:AddLine(FI.Tr("|cffff7366Trending down: its 14-day price is well under its 60-day one.|r")) end
     elseif d.kind == "Flip" then
       if d.basis ~= "suffix" then
-        GameTooltip:AddDoubleLine("Market value (14-day)", FI.Coins(d.fair14 or d.ref), muted[1], muted[2], muted[3], 1, 1, 1)
+        GameTooltip:AddDoubleLine(FI.Tr("Market value (14-day)"), FI.Tr(FI.Coins(d.fair14 or d.ref)), muted[1], muted[2], muted[3], 1, 1, 1)
       end
       if d.usual60 then
-        GameTooltip:AddDoubleLine("Usual price (60-day)", FI.Coins(d.usual60), muted[1], muted[2], muted[3], 1, 1, 1)
+        GameTooltip:AddDoubleLine(FI.Tr("Usual price (60-day)"), FI.Tr(FI.Coins(d.usual60)), muted[1], muted[2], muted[3], 1, 1, 1)
       end
       D.PriceSteps(d)
     elseif d.kind == "Vendor" then
-      GameTooltip:AddDoubleLine("Vendors pay (no cut)", FI.Coins(d.worth), muted[1], muted[2], muted[3], 1, 1, 1)
+      GameTooltip:AddDoubleLine(FI.Tr("Vendors pay (no cut)"), FI.Tr(FI.Coins(d.worth)), muted[1], muted[2], muted[3], 1, 1, 1)
     else
-      GameTooltip:AddDoubleLine("Disenchants for (estimate)", FI.Coins(d.ref), muted[1], muted[2], muted[3], 1, 1, 1)
-      GameTooltip:AddDoubleLine("After " .. FI:CutText() .. " AH cut on the mats", FI.Coins(d.worth), muted[1], muted[2], muted[3], 1, 1, 1)
+      GameTooltip:AddDoubleLine(FI.Tr("Disenchants for (estimate)"), FI.Tr(FI.Coins(d.ref)), muted[1], muted[2], muted[3], 1, 1, 1)
+      GameTooltip:AddDoubleLine(FI.Tr("After " .. FI:CutText() .. " AH cut on the mats"), FI.Tr(FI.Coins(d.worth)), muted[1], muted[2], muted[3], 1, 1, 1)
       -- each material: its chance and how many sell a day; the slowest sets the pace
       if d.mats and d.mats[1] then
         GameTooltip:AddLine(" ")
-        GameTooltip:AddDoubleLine("Mats (chance)", "Sold a day", muted[1], muted[2], muted[3], muted[1], muted[2], muted[3])
+        GameTooltip:AddDoubleLine(FI.Tr("Mats (chance)"), FI.Tr("Sold a day"), muted[1], muted[2], muted[3], muted[1], muted[2], muted[3])
         for _, m in ipairs(d.mats) do
           local name = FI:ItemName(m.id)
           local left = ("%s%s  %d%%"):format(name, m.converted and " (converted)" or "", math.floor(m.chance * 100 + 0.5))
           local right, c = perDay(m.sold), m.counts and FI.colors.text or muted
           if not m.sold then right = "Not known yet"; if m.counts then c = C.down end
           elseif m.id == d.slowest then right, c = right .. " (slowest)", C.down end
-          GameTooltip:AddDoubleLine(left, right, 1, 1, 1, c[1], c[2], c[3])
+          GameTooltip:AddDoubleLine(FI.Tr(left), FI.Tr(right), 1, 1, 1, c[1], c[2], c[3])
         end
       end
       if d.pace then
-        GameTooltip:AddDoubleLine("Mats sold a day cover", ("%s of these"):format(perDay(d.pace)), muted[1], muted[2], muted[3], 1, 1, 1)
+        GameTooltip:AddDoubleLine(FI.Tr("Mats sold a day cover"), FI.Tr(("%s of these"):format(perDay(d.pace))), muted[1], muted[2], muted[3], 1, 1, 1)
       else
-        GameTooltip:AddLine("|cffff7366How fast the mats sell isn't known yet, so every unit is counted.|r", 1, 1, 1, true)
+        GameTooltip:AddLine(FI.Tr("|cffff7366How fast the mats sell isn't known yet, so every unit is counted.|r"), 1, 1, 1, true)
       end
     end
-    GameTooltip:AddDoubleLine("Profit per item", ("+%s (%d%%)"):format(FI.Coins(d.perItem), math.floor(d.margin)), muted[1], muted[2], muted[3], C.up[1], C.up[2], C.up[3])
+    GameTooltip:AddDoubleLine(FI.Tr("Profit per item"), FI.Tr(("+%s (%d%%)"):format(FI.Coins(d.perItem), math.floor(d.margin))), muted[1], muted[2], muted[3], C.up[1], C.up[2], C.up[3])
     local capped = d.qtyKnown and d.listed and d.listed > d.units
     local allLabel = capped and ("Profit on the %d counted"):format(d.units) or ("Profit on all %s"):format(d.qtyKnown and d.units or "1+")
-    GameTooltip:AddDoubleLine(allLabel, "+" .. FI.Coins(d.profit), muted[1], muted[2], muted[3], C.up[1], C.up[2], C.up[3])
+    GameTooltip:AddDoubleLine(FI.Tr(allLabel), FI.Tr("+" .. FI.Coins(d.profit)), muted[1], muted[2], muted[3], C.up[1], C.up[2], C.up[3])
     if d.kind == "Flip" or d.kind == "Rare" then D.SalesLines(d, capped) end
     if d.kind == "Disenchant" then
       -- disenchanting is luck: the range you'd land in 8 times out of 10
@@ -312,42 +312,42 @@ local function makeRow(parent)
         local lo, hi = d.profit - spread, d.profit + spread
         local function signed(v) return (v >= 0 and "+" or "") .. FI.Coins(v) end
         local c = lo < 0 and FI.colors.down or FI.colors.up
-        GameTooltip:AddDoubleLine("Likely (8 times in 10)", signed(lo) .. " to " .. signed(hi), muted[1], muted[2], muted[3], c[1], c[2], c[3])
+        GameTooltip:AddDoubleLine(FI.Tr("Likely (8 times in 10)"), FI.Tr(signed(lo) .. " to " .. signed(hi)), muted[1], muted[2], muted[3], c[1], c[2], c[3])
       end
       if capped then
-        GameTooltip:AddLine(("|cffff7366Only %d of the %d listed are counted: mats from more would take over %d days to sell.|r")
-          :format(d.units, d.listed, FI.Deals.DE_SELL_DAYS), 1, 1, 1, true)
+        GameTooltip:AddLine(FI.Tr(("|cffff7366Only %d of the %d listed are counted: mats from more would take over %d days to sell.|r")
+          :format(d.units, d.listed, FI.Deals.DE_SELL_DAYS)), 1, 1, 1, true)
       end
       local n = FI.Disenchant:Samples(d.id)
-      GameTooltip:AddLine(n > 0 and ("|cff9e998fOdds: the disenchanting table plus %d of your own disenchants of this kind of gear.|r"):format(n)
-        or "|cff9e998fOdds: the disenchanting table. Your own disenchants refine them.|r", 1, 1, 1, true)
-      GameTooltip:AddLine(("|cff9e998fDisenchant deals need a %d%%+ margin and mats priced in the last day.|r")
-        :format(FI.Deals.DE_MIN_MARGIN * 100), 1, 1, 1, true)
+      GameTooltip:AddLine(FI.Tr(n > 0 and ("|cff9e998fOdds: the disenchanting table plus %d of your own disenchants of this kind of gear.|r"):format(n)
+        or "|cff9e998fOdds: the disenchanting table. Your own disenchants refine them.|r"), 1, 1, 1, true)
+      GameTooltip:AddLine(FI.Tr(("|cff9e998fDisenchant deals need a %d%%+ margin and mats priced in the last day.|r")
+        :format(FI.Deals.DE_MIN_MARGIN * 100)), 1, 1, 1, true)
     end
     if d.suffixName then
-      GameTooltip:AddLine("|cff9e998fPriced by this suffix's own 14-day price, not the other suffixes'. Sold a day is every suffix together.|r", 1, 1, 1, true)
+      GameTooltip:AddLine(FI.Tr("|cff9e998fPriced by this suffix's own 14-day price, not the other suffixes'. Sold a day is every suffix together.|r"), 1, 1, 1, true)
     end
     if d.kind == "Flip" or d.kind == "Rare" then
       local dep = FI.Auctions:DepositEach(d.id)
       if dep and dep > 0 then
-        GameTooltip:AddDoubleLine("Deposit to relist", FI.Coins(dep) .. " each (back when it sells, lost if it expires)", muted[1], muted[2], muted[3], 1, 1, 1)
+        GameTooltip:AddDoubleLine(FI.Tr("Deposit to relist"), FI.Tr(FI.Coins(dep) .. " each (back when it sells, lost if it expires)"), muted[1], muted[2], muted[3], 1, 1, 1)
       end
     end
     if d.c7 then
       local c = FI.ChangeColor(d.c7)
-      GameTooltip:AddDoubleLine("Price, last 7 days", ("%+.1f%%"):format(d.c7), muted[1], muted[2], muted[3], c[1], c[2], c[3])
+      GameTooltip:AddDoubleLine(FI.Tr("Price, last 7 days"), FI.Tr(("%+.1f%%"):format(d.c7)), muted[1], muted[2], muted[3], c[1], c[2], c[3])
     end
     if d.volTrend then
       local v = d.volTrend
       local word = v >= 1.25 and "picking up" or v <= 0.8 and "slowing down" or "steady"
       local c = v >= 1.25 and C.up or v <= 0.8 and C.down or FI.colors.text
-      GameTooltip:AddDoubleLine("Sales, last 3 days", ("%s (%+d%%)"):format(word, math.floor((v - 1) * 100 + 0.5)), muted[1], muted[2], muted[3], c[1], c[2], c[3])
+      GameTooltip:AddDoubleLine(FI.Tr("Sales, last 3 days"), FI.Tr(("%s (%+d%%)"):format(word, math.floor((v - 1) * 100 + 0.5))), muted[1], muted[2], muted[3], c[1], c[2], c[3])
     end
     D.RiskLines(d.risks)
     if d.risks and d.risks[1] then GameTooltip:AddLine(" ") end
-    GameTooltip:AddLine(("|cff9e998fSeen %s.|r"):format(FI.Ago(d.seen)))
-    if not d.qtyKnown then GameTooltip:AddLine("|cff9e998fFrom a guild scan: only the lowest price is known.|r") end
-    GameTooltip:AddLine("|cff9e998fClick: open it on the AH. Ctrl-click: also set its quick buy cap to this price. Right-click: chart. Shift-click: link.|r", 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr(("|cff9e998fSeen %s.|r"):format(FI.Ago(d.seen))))
+    if not d.qtyKnown then GameTooltip:AddLine(FI.Tr("|cff9e998fFrom a guild scan: only the lowest price is known.|r")) end
+    GameTooltip:AddLine(FI.Tr("|cff9e998fClick: open it on the AH. Ctrl-click: also set its quick buy cap to this price. Right-click: chart. Shift-click: link.|r"), 1, 1, 1, true)
     GameTooltip:Show()
   end)
   r:SetScript("OnLeave", GameTooltip_Hide)
@@ -385,12 +385,12 @@ local function updateRow(r, i)
   local d = D.rows[i]
   r.deal = d
   r.icon:SetTexture(FI:ItemIcon(d.id))
-  r.name:SetText(d.name)
+  r.name:SetText(FI.Tr(d.name))
   r.name:SetTextColor(FI:ItemQualityColor(d.id))
   r.flag:Set(d.risks)
   -- rare finds: "RARE?" when only a few days back the usual price; orange when the
   -- whole item is trending down (cheap because the market is falling)
-  r.cells.kind:SetText(d.kind == "Rare" and ("Rare" .. (d.confidence == "Thin" and "?" or "")) or d.kind)
+  r.cells.kind:SetText(FI.Tr(d.kind == "Rare" and ("Rare" .. (d.confidence == "Thin" and "?" or "")) or d.kind))
   -- the type is a plain label; only a rare find on a falling market is flagged
   setColor(r.cells.kind, (d.kind == "Rare" and d.trendDown) and C.down or C.soft)
   r.cells.price:SetMoney(d.price)
@@ -402,7 +402,7 @@ local function updateRow(r, i)
   setColor(r.cells.perItem, C.text)
   -- its price over 7 days: a flip on a falling price is flagged in orange
   if d.c7 then
-    r.cells.trend:SetText(("%s%d%%"):format(d.c7 >= 0 and "+" or "", math.floor(d.c7 + (d.c7 >= 0 and 0.5 or -0.5))))
+    r.cells.trend:SetText(FI.Tr(("%s%d%%"):format(d.c7 >= 0 and "+" or "", math.floor(d.c7 + (d.c7 >= 0 and 0.5 or -0.5)))))
     setColor(r.cells.trend, (d.kind == "Flip" and d.c7 <= D.FALLING) and C.down or FI.ChangeColor(d.c7))
   else
     r.cells.trend:SetText("-")
@@ -410,15 +410,15 @@ local function updateRow(r, i)
   end
   -- capped by how fast it sells (disenchant: its mats): counted / listed, in orange
   if d.qtyKnown and d.listed and d.listed > d.units then
-    r.cells.units:SetText(FI.Number(d.units) .. "/" .. FI.Number(d.listed))
+    r.cells.units:SetText(FI.Tr(FI.Number(d.units) .. "/" .. FI.Number(d.listed)))
     setColor(r.cells.units, C.down)
   else
-    r.cells.units:SetText(d.qtyKnown and FI.Number(d.units) or "1+")
+    r.cells.units:SetText(FI.Tr(d.qtyKnown and FI.Number(d.units) or "1+"))
     setColor(r.cells.units, C.text)
   end
   r.cells.profit:SetMoney(d.profit, true)
   setColor(r.cells.profit, C.up)
-  r.cells.sold:SetText(d.soldPerDay and perDay(d.soldPerDay) or "-")
+  r.cells.sold:SetText(FI.Tr(d.soldPerDay and perDay(d.soldPerDay) or "-"))
   -- sales picking up (green) or drying up (red), last 3 days against the week before
   local v = d.volTrend
   setColor(r.cells.sold, not v and C.text or v >= 1.25 and C.up or v <= 0.8 and C.down or C.text)
@@ -555,9 +555,9 @@ function D:Refresh()
     if realm.lastScan and realm.lastScan > 0 and time() - realm.lastScan <= FI.Deals.maxAge then
       -- a search is already queued right after each scan; only start one if not
       if not FI.Deals:Running() and not FI:Pending("deals") then FI.Deals:Run() end
-      self.empty:SetText("Finding deals in the latest scan...")
+      self.empty:SetText(FI.Tr("Finding deals in the latest scan..."))
     else
-      self.empty:SetText("Deals come from the latest scan, and listings change fast.\nOpen the Auction House (or wait for a guildmate's scan) to find deals.")
+      self.empty:SetText(FI.Tr("Deals come from the latest scan, and listings change fast.\nOpen the Auction House (or wait for a guildmate's scan) to find deals."))
     end
     self.empty:Show()
     self.footer:SetText("")
@@ -605,7 +605,7 @@ function D:Refresh()
 
   local realm = FI:Realm()
   if not realm.lastScan or realm.lastScan == 0 or time() - realm.lastScan > FI.Deals.maxAge then
-    self.empty:SetText("Deals come from the latest scan, and listings change fast.\nOpen the Auction House (or wait for a guildmate's scan) to find deals.")
+    self.empty:SetText(FI.Tr("Deals come from the latest scan, and listings change fast.\nOpen the Auction House (or wait for a guildmate's scan) to find deals."))
     self.empty:Show()
   elseif #rows == 0 then
     local msg
@@ -620,13 +620,13 @@ function D:Refresh()
     else
       msg = "No deals match these filters."
     end
-    self.empty:SetText(msg)
+    self.empty:SetText(FI.Tr(msg))
     self.empty:Show()
   else
     self.empty:Hide()
   end
-  self.footer:SetText(("%d deal%s  ·  |cff66c761+%s|r on the units counted  ·  after the %s AH cut  ·  scanned %s  ·  hover a header or a row for the math")
-    :format(#rows, #rows == 1 and "" or "s", FI.Coins(total), FI:CutText(), FI.Ago(realm.lastScan)))
+  self.footer:SetText(FI.Tr(("%d deal%s  ·  |cff66c761+%s|r on the units counted  ·  after the %s AH cut  ·  scanned %s  ·  hover a header or a row for the math")
+    :format(#rows, #rows == 1 and "" or "s", FI.Coins(total), FI:CutText(), FI.Ago(realm.lastScan))))
 end
 
 FI:On("FI_DEALS_READY", function() if D.frame and D.frame:IsShown() then D:Refresh() end end)

@@ -75,10 +75,10 @@ end
 local function panel(card, title, sub)
   local f = W.Box(card, C.panel, C.border)
   f.title = W.Text(f, 12, C.gold)
-  f.title:SetText(title)
+  f.title:SetText(FI.Tr(title))
   f.title:SetPoint("TOPLEFT", 14, -12)
   f.sub = W.Text(f, 11, C.muted)
-  f.sub:SetText(sub)
+  f.sub:SetText(FI.Tr(sub))
   f.sub:SetPoint("LEFT", f.title, "RIGHT", 8, 0)
   f.value = W.Text(f, 24, C.up, true)
   f.value:SetPoint("TOPLEFT", 14, -34)
@@ -122,7 +122,7 @@ end
 local function setBadge(b, text, col)
   if not text then b:Hide(); return end
   b:Show()
-  b.text:SetText(text)
+  b.text:SetText(FI.Tr(text))
   b.text:SetTextColor(col[1], col[2], col[3])
   b:SetWidth(b.text:GetStringWidth() + 2)
 end
@@ -152,7 +152,7 @@ local function buildCard(tab)
   end
 
   local brand = W.Text(card, 13, C.gold)
-  brand:SetText("GOONBERG TERMINAL")
+  brand:SetText(FI.Tr("GOONBERG TERMINAL"))
   brand:SetPoint("TOPLEFT", 26, -24)
   card.period = W.Text(card, 13, C.muted)
   card.period:SetPoint("LEFT", brand, "RIGHT", 10, 0)
@@ -181,8 +181,8 @@ local function buildCard(tab)
     f:EnableMouse(true)
     f:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
-      GameTooltip:AddLine(title)
-      for _, l in ipairs(lines) do GameTooltip:AddLine(l, 0.82, 0.82, 0.82, true) end
+      GameTooltip:AddLine(FI.Tr(title))
+      for _, l in ipairs(lines) do GameTooltip:AddLine(FI.Tr(l), 0.82, 0.82, 0.82, true) end
       GameTooltip:Show()
     end)
     f:SetScript("OnLeave", GameTooltip_Hide)
@@ -205,7 +205,7 @@ local function buildCard(tab)
   card.stamp = W.Text(card, 11, C.muted)
   card.stamp:SetPoint("BOTTOMLEFT", 26, 12)
   local mark = W.Text(card, 11, C.gold)
-  mark:SetText("Goonberg Terminal  ·  /goon")
+  mark:SetText(FI.Tr("Goonberg Terminal  ·  /goon"))
   mark:SetPoint("BOTTOMRIGHT", -16, 12)
   mark:SetJustifyH("RIGHT")
 end
@@ -244,7 +244,7 @@ local function buildSide(tab)
   -- materials you gathered yourself, when you craft with them
   -- (the label sits above, so the dropdown fits however narrow the panel gets)
   local ownLabel = W.Text(side, 12, C.soft)
-  ownLabel:SetText("Your own mats count as")
+  ownLabel:SetText(FI.Tr("Your own mats count as"))
   ownLabel:SetPoint("TOPLEFT", 14, -92)
   local own = W.Dropdown(side, { "Market price", "Free" }, function(v)
     FI.settings.ownMats = (v == "Free") and "free" or "market"
@@ -253,17 +253,17 @@ local function buildSide(tab)
   own:SetPoint("TOPLEFT", 14, -108)
   own:Select(FI.settings and FI.settings.ownMats == "free" and "Free" or "Market price")
   own:SetTooltip(function(tip)
-    tip:AddLine("Your own materials, when you craft with them")
-    tip:AddLine("Market price: counts what you'd have got selling your gathered materials instead, so the profit shows whether crafting beat selling the mats.", 0.82, 0.82, 0.82, true)
-    tip:AddLine("Free: they cost nothing, so a crafted item's profit is everything above what you actually spent on materials.", 0.82, 0.82, 0.82, true)
-    tip:AddLine("Bought materials always count at what you paid; vendor materials at the vendor price.", 0.55, 0.58, 0.64, true)
+    tip:AddLine(FI.Tr("Your own materials, when you craft with them"))
+    tip:AddLine(FI.Tr("Market price: counts what you'd have got selling your gathered materials instead, so the profit shows whether crafting beat selling the mats."), 0.82, 0.82, 0.82, true)
+    tip:AddLine(FI.Tr("Free: they cost nothing, so a crafted item's profit is everything above what you actually spent on materials."), 0.82, 0.82, 0.82, true)
+    tip:AddLine(FI.Tr("Bought materials always count at what you paid; vendor materials at the vendor price."), 0.55, 0.58, 0.64, true)
   end)
 
   local head = W.PanelTitle(side, "Trades")
   head:SetPoint("TOPLEFT", 14, -146)
   local hint = W.Text(side, W.SIZE.hint, C.muted)
   hint:SetPoint("LEFT", head, "RIGHT", 8, 0)
-  hint:SetText("hover one for details")
+  hint:SetText(FI.Tr("hover one for details"))
   local show = W.Dropdown(side, { { "All trades", "All" }, "Flips", "Farmed", "Bought", "Used" }, function(v) P.show = v; P:Refresh() end, 120, "Show")
   show:SetPoint("TOPLEFT", 14, -161)
   show:Select(P.show)
@@ -288,7 +288,7 @@ local function buildSide(tab)
       { "Made", "a craft" }, { "Used", "used it yourself" }, { "DE'd", "disenchanted" },
       { "Deposit", "the listing deposit lost when you cancelled an auction" },
     }) do
-      GameTooltip:AddDoubleLine(l[1], l[2], 1, 1, 1, soft[1], soft[2], soft[3])
+      GameTooltip:AddDoubleLine(FI.Tr(l[1]), FI.Tr(l[2]), 1, 1, 1, soft[1], soft[2], soft[3])
     end
     GameTooltip:Show()
   end)
@@ -313,11 +313,11 @@ local function buildSide(tab)
   end, function(r, i)
     local e = P.recent[i]
     r.e = e
-    r.when:SetText(date("%b %d", e.t))
+    r.when:SetText(FI.Tr(date("%b %d", e.t)))
     local kind = P:Kind(e)
     local sale = e.k == "sale" or e.k == "vendor"
-    r.kind:SetText(KINDS[kind])
-    r.item:SetText((e.q and e.q > 1) and (e.i .. " x" .. e.q) or e.i)
+    r.kind:SetText(FI.Tr(KINDS[kind]))
+    r.item:SetText(FI.Tr((e.q and e.q > 1) and (e.i .. " x" .. e.q) or e.i))
     r.item:SetTextColor(C.text[1], C.text[2], C.text[3])
     if kind == "gone" then
       -- written off: what it cost is a loss
@@ -329,7 +329,7 @@ local function buildSide(tab)
       local s = P.summary
       local cost = s and ((kind == "made" and s.craftCostOf[e]) or (kind == "de" and s.deCostOf[e]) or s.usedCostOf[e])
       if kind == "used" and s and (s.usedOf[e] or 0) ~= (e.q or 1) then
-        r.item:SetText((s.usedOf[e] or 0) > 1 and (e.i .. " x" .. s.usedOf[e]) or e.i)
+        r.item:SetText(FI.Tr((s.usedOf[e] or 0) > 1 and (e.i .. " x" .. s.usedOf[e]) or e.i))
       end
       if cost then r.amt:SetMoney(cost) else r.amt:SetText("") end
       r.amt:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
@@ -345,7 +345,7 @@ local function buildSide(tab)
   P.empty:SetPoint("TOPLEFT", 14, -224)
   P.empty:SetPoint("RIGHT", -14, 0)
   P.empty:SetWordWrap(true)
-  P.empty:SetText("No trades yet. Open your mailbox after selling or buying on the AH: Goonberg Terminal reads the AH invoices there.")
+  P.empty:SetText(FI.Tr("No trades yet. Open your mailbox after selling or buying on the AH: Goonberg Terminal reads the AH invoices there."))
 
 end
 
@@ -367,8 +367,8 @@ function P:Build(parent)
         Positions = { "Positions: every buy-to-sale chain", "What you bought and at what price, what you crafted or disenchanted it into, what it sold for, and the P&L." },
         Leaderboard = { "Leaderboard: who in your guild makes the most", "Guildmates who chose to share their totals, ranked by what they made on the AH. Yours stay private until you share them." },
       }
-      GameTooltip:AddLine(tips[v][1])
-      GameTooltip:AddLine(tips[v][2], 0.82, 0.82, 0.82, true)
+      GameTooltip:AddLine(FI.Tr(tips[v][1]))
+      GameTooltip:AddLine(FI.Tr(tips[v][2]), 0.82, 0.82, 0.82, true)
       GameTooltip:Show()
     end)
     b:HookScript("OnLeave", GameTooltip_Hide)
@@ -392,9 +392,9 @@ function P:Build(parent)
   self.fresh:SetWordWrap(true)
   fresh:SetScript("OnEnter", function(f)
     GameTooltip:SetOwner(f, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("Where these numbers come from")
-    GameTooltip:AddLine("Every AH sale and purchase sends you a mail with an invoice. Goonberg Terminal reads those when you open a mailbox, so trades since then show up after your next visit.", 0.82, 0.82, 0.82, true)
-    GameTooltip:AddLine("Crafts, disenchants, vendor sales and things you use are tracked as they happen.", 0.55, 0.58, 0.64, true)
+    GameTooltip:AddLine(FI.Tr("Where these numbers come from"))
+    GameTooltip:AddLine(FI.Tr("Every AH sale and purchase sends you a mail with an invoice. Goonberg Terminal reads those when you open a mailbox, so trades since then show up after your next visit."), 0.82, 0.82, 0.82, true)
+    GameTooltip:AddLine(FI.Tr("Crafts, disenchants, vendor sales and things you use are tracked as they happen."), 0.55, 0.58, 0.64, true)
     GameTooltip:Show()
   end)
   fresh:SetScript("OnLeave", GameTooltip_Hide)
@@ -411,7 +411,7 @@ end
 local function tip(l, v, c)
   local soft = C.soft
   c = c or C.text
-  GameTooltip:AddDoubleLine(l, v, soft[1], soft[2], soft[3], c[1], c[2], c[3])
+  GameTooltip:AddDoubleLine(FI.Tr(l), FI.Tr(v), soft[1], soft[2], soft[3], c[1], c[2], c[3])
 end
 local function money(v) return FI.Coins(math.floor((v or 0) + 0.5)) end
 local function signedMoney(v) return (v >= 0 and "+" or "-") .. money(math.abs(v)) end
@@ -422,13 +422,13 @@ function P:TradeTooltip(owner, e)
   if not s then return end
   local q = math.max(1, e.q or 1)
   GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
-  GameTooltip:AddLine(((q > 1) and (q .. "x ") or "") .. e.i)
+  GameTooltip:AddLine(FI.Tr(((q > 1) and (q .. "x ") or "") .. e.i))
   tip("When", date("%b %d, %H:%M", e.t))
   local kind = self:Kind(e)
   if e.k == "buy" then
     tip("Bought on the AH for", money(e.g), C.down)
     if q > 1 then tip("Each", money(e.g / q)) end
-    if e.deal then GameTooltip:AddLine("You opened this from the Deals tab.", C.gold[1], C.gold[2], C.gold[3]) end
+    if e.deal then GameTooltip:AddLine(FI.Tr("You opened this from the Deals tab."), C.gold[1], C.gold[2], C.gold[3]) end
   elseif e.k == "sale" or e.k == "vendor" then
     local got, cost = s.flipOf[e] or 0, (s.saleCostOf or {})[e] or 0
     if e.k == "vendor" then
@@ -447,11 +447,11 @@ function P:TradeTooltip(owner, e)
       tip("Profit", signedMoney(profit), profit >= 0 and C.up or C.down)
       if cost > 0 then tip("Return", FI.Percent(profit / cost * 100), profit >= 0 and C.up or C.down) end
       if got < q then
-        GameTooltip:AddLine(("The other %d weren't bought on the AH: that part counts as farming."):format(q - got), 0.55, 0.58, 0.64, true)
+        GameTooltip:AddLine(FI.Tr(("The other %d weren't bought on the AH: that part counts as farming."):format(q - got)), 0.55, 0.58, 0.64, true)
       end
-      if kind == "crafted" then GameTooltip:AddLine("You crafted these: the cost is what their materials cost.", 0.55, 0.58, 0.64, true) end
+      if kind == "crafted" then GameTooltip:AddLine(FI.Tr("You crafted these: the cost is what their materials cost."), 0.55, 0.58, 0.64, true) end
     else
-      GameTooltip:AddLine("Not bought on the AH (farmed, looted, or bought by another character): counts as farming.", 0.55, 0.58, 0.64, true)
+      GameTooltip:AddLine(FI.Tr("Not bought on the AH (farmed, looted, or bought by another character): counts as farming."), 0.55, 0.58, 0.64, true)
     end
   elseif e.k == "deposit" then
     tip("Lost listing deposit", money(e.f), C.down)
@@ -461,21 +461,21 @@ function P:TradeTooltip(owner, e)
       tip("  " .. m[2] .. "x " .. m[1], m[4] and "vendor" or "", C.muted)
     end
     tip("Materials cost", money(s.craftCostOf[e]))
-    GameTooltip:AddLine("Materials you bought on the AH count at what you paid; your own at "
-      .. ((FI.settings.ownMats == "free") and "nothing" or "market price") .. "; vendor ones at the vendor price.", 0.55, 0.58, 0.64, true)
+    GameTooltip:AddLine(FI.Tr("Materials you bought on the AH count at what you paid; your own at "
+      .. ((FI.settings.ownMats == "free") and "nothing" or "market price") .. "; vendor ones at the vendor price."), 0.55, 0.58, 0.64, true)
   elseif kind == "gone" then
     tip("Written off", money(s.goneCostOf[e]), C.down)
     if e.k == "de" then
-      GameTooltip:AddLine("Disenchanted, but no dust was seen: what it cost is a loss.", 0.55, 0.58, 0.64, true)
+      GameTooltip:AddLine(FI.Tr("Disenchanted, but no dust was seen: what it cost is a loss."), 0.55, 0.58, 0.64, true)
     elseif e.wasUse then
-      GameTooltip:AddLine("Logged as \"used\" before 0.55. You're an enchanter and it's gear: it was disenchanted, so what it cost is a loss.", 0.55, 0.58, 0.64, true)
+      GameTooltip:AddLine(FI.Tr("Logged as \"used\" before 0.55. You're an enchanter and it's gear: it was disenchanted, so what it cost is a loss."), 0.55, 0.58, 0.64, true)
     else
-      GameTooltip:AddLine("Bought, but no longer in your bags, bank, mailbox or auctions, and never seen sold: most likely disenchanted, used up, deleted or mailed to another character. What it cost is a loss.", 0.55, 0.58, 0.64, true)
+      GameTooltip:AddLine(FI.Tr("Bought, but no longer in your bags, bank, mailbox or auctions, and never seen sold: most likely disenchanted, used up, deleted or mailed to another character. What it cost is a loss."), 0.55, 0.58, 0.64, true)
     end
   elseif e.k == "use" then
     tip("Used yourself", ("%d (drank, ate, equipped...)"):format(s.usedOf[e] or q))
     tip("They had cost", money(s.usedCostOf[e]))
-    GameTooltip:AddLine("Not a loss on a flip: it's no longer counted as held.", 0.55, 0.58, 0.64, true)
+    GameTooltip:AddLine(FI.Tr("Not a loss on a flip: it's no longer counted as held."), 0.55, 0.58, 0.64, true)
   elseif e.k == "de" then
     local outs = {}
     for _, o in ipairs(e.out or {}) do outs[#outs + 1] = o[2] .. "x " .. o[1] end
@@ -483,7 +483,7 @@ function P:TradeTooltip(owner, e)
     tip("Its cost moved onto those", money(s.deCostOf[e]))
   end
   if not e.v and (e.k == "buy" or e.k == "sale") then
-    GameTooltip:AddLine("Saved before 0.25: its quantity may be wrong.", 0.94, 0.38, 0.23, true)
+    GameTooltip:AddLine(FI.Tr("Saved before 0.25: its quantity may be wrong."), 0.94, 0.38, 0.23, true)
   end
   GameTooltip:Show()
 end
@@ -529,9 +529,9 @@ function P:Refresh()
     local ago = time() - last
     local txt = ago < 3600 and (math.floor(ago / 60) .. " min ago") or ago < 86400 and (math.floor(ago / 3600) .. " h ago")
       or (math.floor(ago / 86400) .. " days ago")
-    self.fresh:SetText("Mail read\n" .. txt)
+    self.fresh:SetText(FI.Tr("Mail read\n" .. txt))
   else
-    self.fresh:SetText("Open a mailbox\nto load trades")
+    self.fresh:SetText(FI.Tr("Open a mailbox\nto load trades"))
   end
   local card = self.card
   card.goblin.Load()
@@ -539,27 +539,27 @@ function P:Refresh()
   local s = FI.Ledger:Summary(from)
   self.summary = s
 
-  card.period:SetText("P&L  ·  " .. PERIODS[self.period].label)
-  card.who:SetText(("%s  ·  %s"):format(FI:Me(), FI.Markets.Name() or GetRealmName() or ""))
+  card.period:SetText(FI.Tr("P&L  ·  " .. PERIODS[self.period].label))
+  card.who:SetText(FI.Tr(("%s  ·  %s"):format(FI:Me(), FI.Markets.Name() or GetRealmName() or "")))
   local col = colorOf(s.total)
-  card.total:SetText((s.total >= 0 and "+" or "-") .. FI.Coins(math.abs(s.total)))
+  card.total:SetText(FI.Tr((s.total >= 0 and "+" or "-") .. FI.Coins(math.abs(s.total))))
   card.total:SetTextColor(col[1], col[2], col[3])
-  card.split:SetText(("Flipping %s  ·  Farming %s"):format(signed(s.net), signed(s.farmed)))
+  card.split:SetText(FI.Tr(("Flipping %s  ·  Farming %s"):format(signed(s.net), signed(s.farmed))))
 
   -- Flipping
   local f = card.flip
   col = colorOf(s.net)
-  f.value:SetText((s.net >= 0 and "+" or "-") .. FI.Coins(math.abs(s.net)))
+  f.value:SetText(FI.Tr((s.net >= 0 and "+" or "-") .. FI.Coins(math.abs(s.net))))
   f.value:SetTextColor(col[1], col[2], col[3])
   setBadge(f.badge, s.roi and (FI.Percent(s.roi) .. " ROI"), col)
   local labels = { "Sold for", "Cost", "AH Fees" }
   local values = { s.income, s.spent, s.fees }
-  for i, st in ipairs(f.stats) do st.label:SetText(labels[i]); st.value:SetText(FI.Coins(values[i])) end
+  for i, st in ipairs(f.stats) do st.label:SetText(FI.Tr(labels[i])); st.value:SetText(FI.Tr(FI.Coins(values[i]))) end
   if s.sales > 0 then
     local best = s.best and s.best.net > 0 and ("  ·  best: |cffe6e0d1%s|r |cff66c761+%s|r"):format(s.best.name, FI.Coins(s.best.net)) or ""
-    f.line1:SetText(("%d flip%s sold%s"):format(s.sales, s.sales == 1 and "" or "s", best))
+    f.line1:SetText(FI.Tr(("%d flip%s sold%s"):format(s.sales, s.sales == 1 and "" or "s", best)))
   else
-    f.line1:SetText("No flips sold yet: buy low on the AH, sell it again.")
+    f.line1:SetText(FI.Tr("No flips sold yet: buy low on the AH, sell it again."))
   end
   -- line 2: crafted and Deals-tab results; line 3: what you used yourself and still hold
   local function res(v, roi)
@@ -582,33 +582,33 @@ function P:Refresh()
   if s.holdingUnits > 0 then parts[#parts + 1] = ("holding |cffe6e0d1%s|r unsold"):format(FI.Coins(s.holding)) end
   if #parts > 0 then lines[#lines + 1] = table.concat(parts, "  ·  ") end
   if #lines == 0 then lines[1] = "Profit = what you sold for, minus the AH cut and what those units cost." end
-  f.line2:SetText(lines[1])
-  f.line3:SetText(lines[2] or "")
+  f.line2:SetText(FI.Tr(lines[1]))
+  f.line3:SetText(FI.Tr(lines[2] or ""))
 
   -- Farming
   local m = card.farm
-  m.value:SetText("+" .. FI.Coins(s.farmed))
+  m.value:SetText(FI.Tr("+" .. FI.Coins(s.farmed)))
   m.value:SetTextColor(C.up[1], C.up[2], C.up[3])
   setBadge(m.badge, nil)
   labels = { "Sold for", "AH Cut", "Sales" }
-  for i, st in ipairs(m.stats) do st.label:SetText(labels[i]) end
-  m.stats[1].value:SetText(FI.Coins(s.farmGross))
-  m.stats[2].value:SetText(FI.Coins(s.farmFees))
-  m.stats[3].value:SetText(FI.Number(s.farmedSales))
-  m.line1:SetText(s.farmTop and ("Top seller: |cffe6e0d1%s|r |cff66c761+%s|r"):format(s.farmTop.name, FI.Coins(s.farmTop.net))
-    or "Nothing farmed and sold yet.")
+  for i, st in ipairs(m.stats) do st.label:SetText(FI.Tr(labels[i])) end
+  m.stats[1].value:SetText(FI.Tr(FI.Coins(s.farmGross)))
+  m.stats[2].value:SetText(FI.Tr(FI.Coins(s.farmFees)))
+  m.stats[3].value:SetText(FI.Tr(FI.Number(s.farmedSales)))
+  m.line1:SetText(FI.Tr(s.farmTop and ("Top seller: |cffe6e0d1%s|r |cff66c761+%s|r"):format(s.farmTop.name, FI.Coins(s.farmTop.net))
+    or "Nothing farmed and sold yet."))
   -- what's in your bags at market (your bank's worth is shown on the bank itself)
   local worth = ("Bags worth |cffe6e0d1%s|r at market right now"):format(FI.Coins(FI.Ledger:BagValue()))
   if (s.ownMatsSold or 0) > 0 then
-    m.line2:SetText(("incl. |cff66c761+%s|r from your own mats in crafts you sold"):format(FI.Coins(s.ownMatsSold)))
-    m.line3:SetText(worth)
+    m.line2:SetText(FI.Tr(("incl. |cff66c761+%s|r from your own mats in crafts you sold"):format(FI.Coins(s.ownMatsSold))))
+    m.line3:SetText(FI.Tr(worth))
     m.worthLine = "line3"
   else
-    m.line2:SetText(worth)
+    m.line2:SetText(FI.Tr(worth))
     m.line3:SetText("")
     m.worthLine = "line2"
   end
-  card.stamp:SetText(date("%B %d, %Y"))
+  card.stamp:SetText(FI.Tr(date("%B %d, %Y")))
 
   local recent = {}
   local want = ({ Flips = { flip = true, part = true, crafted = true, made = true, de = true, vendor = true, gone = true, deposit = true }, Farmed = { farmed = true, part = true },
@@ -640,9 +640,9 @@ function P:Refresh()
   if key ~= self.listKey then self.listKey = key; self.list.offset = 0 end
   self.list:SetCount(#recent)
   self.empty:SetShown(#recent == 0)
-  self.empty:SetText(#FI.Ledger:Data().entries == 0
+  self.empty:SetText(FI.Tr(#FI.Ledger:Data().entries == 0
     and "No trades yet. Open your mailbox after selling or buying on the AH: Goonberg Terminal reads the AH invoices there."
-    or "No trades of this kind in this period.")
+    or "No trades of this kind in this period."))
 end
 
 function P:Share()

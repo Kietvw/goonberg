@@ -56,7 +56,7 @@ end
 local function showItem(r, id, name, tag)
   r.icon:SetTexture(id and FI:ItemIcon(id) or 134400)
   local n = (id and FI:ItemName(id)) or name or "?"
-  r.name:SetText(n .. (tag or ""))
+  r.name:SetText(FI.Tr(n .. (tag or "")))
   if id then r.name:SetTextColor(FI:ItemQualityColor(id)) else setColor(r.name, C.text) end
 end
 
@@ -64,7 +64,7 @@ local function itemTooltip(self)
   local e = self.entry
   if not e then return end
   GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
-  if e.id then GameTooltip:SetItemByID(e.id) else GameTooltip:AddLine(e.n or "?") end
+  if e.id then GameTooltip:SetItemByID(e.id) else GameTooltip:AddLine(FI.Tr(e.n or "?")) end
   return e
 end
 
@@ -94,21 +94,21 @@ local function makeRow(parent)
     if not e then return end
     local soft = C.soft
     GameTooltip:AddLine(" ")
-    GameTooltip:AddDoubleLine("Auction house", e.m == "neutral" and "Neutral" or "Your faction", soft[1], soft[2], soft[3], 1, 1, 1)
-    if e.posted then GameTooltip:AddDoubleLine("Posted", FI.Ago(e.posted), soft[1], soft[2], soft[3], 1, 1, 1) end
+    GameTooltip:AddDoubleLine(FI.Tr("Auction house"), FI.Tr(e.m == "neutral" and "Neutral" or "Your faction"), soft[1], soft[2], soft[3], 1, 1, 1)
+    if e.posted then GameTooltip:AddDoubleLine(FI.Tr("Posted"), FI.Tr(FI.Ago(e.posted)), soft[1], soft[2], soft[3], 1, 1, 1) end
     local fee = FI.Auctions.Fee(e)
     if fee then
-      GameTooltip:AddDoubleLine(("AH cut (%d%%) if it sells"):format(FI.Auctions.CutRate(e.m) * 100), FI.Coins(fee), soft[1], soft[2], soft[3], 1, 1, 1)
+      GameTooltip:AddDoubleLine(FI.Tr(("AH cut (%d%%) if it sells"):format(FI.Auctions.CutRate(e.m) * 100)), FI.Tr(FI.Coins(fee)), soft[1], soft[2], soft[3], 1, 1, 1)
     end
     if e.dep then
-      GameTooltip:AddDoubleLine("Deposit", FI.Coins(e.dep) .. " (back if it sells, lost if not)", soft[1], soft[2], soft[3], 1, 1, 1)
+      GameTooltip:AddDoubleLine(FI.Tr("Deposit"), FI.Tr(FI.Coins(e.dep) .. " (back if it sells, lost if not)"), soft[1], soft[2], soft[3], 1, 1, 1)
     else
-      GameTooltip:AddLine("Deposit unknown: Goonberg notes it when you post an auction.", 0.55, 0.58, 0.64, true)
+      GameTooltip:AddLine(FI.Tr("Deposit unknown: Goonberg notes it when you post an auction."), 0.55, 0.58, 0.64, true)
     end
     if e.sold then
-      GameTooltip:AddDoubleLine("Sold", e.soldAt and FI.Ago(e.soldAt) or "while you were away", soft[1], soft[2], soft[3], C.up[1], C.up[2], C.up[3])
+      GameTooltip:AddDoubleLine(FI.Tr("Sold"), FI.Tr(e.soldAt and FI.Ago(e.soldAt) or "while you were away"), soft[1], soft[2], soft[3], C.up[1], C.up[2], C.up[3])
     elseif e.expHi and e.expLo and e.expHi - e.expLo >= 300 then
-      GameTooltip:AddLine("The game only tells you a range for how long is left. Each visit to the Auction House narrows it.", 0.55, 0.58, 0.64, true)
+      GameTooltip:AddLine(FI.Tr("The game only tells you a range for how long is left. Each visit to the Auction House narrows it."), 0.55, 0.58, 0.64, true)
     end
     GameTooltip:Show()
   end)
@@ -121,7 +121,7 @@ local function updateRow(r, i)
   r.entry = row.e
   if r.bg.SetStripe then r.bg:SetStripe(i) end
   showItem(r, row.e.id, row.e.n, row.e.m == "neutral" and "  |cff8b95a3neutral AH|r" or nil)
-  r.cells.q:SetText(FI.Number(row.e.q or 1))
+  r.cells.q:SetText(FI.Tr(FI.Number(row.e.q or 1)))
   r.cells.each:SetMoney(row.each)
   r.cells.buy:SetMoney(row.buy)
   r.cells.bid:SetMoney(row.bid)
@@ -129,7 +129,7 @@ local function updateRow(r, i)
   r.cells.fee:SetMoney(row.fee)
   r.cells.dep:SetMoney(row.dep)
   setColor(r.cells.dep, row.dep and C.text or C.muted)
-  r.cells.ends:SetText(row.endsText)
+  r.cells.ends:SetText(FI.Tr(row.endsText))
 end
 
 -- ---------------------------------------------------------------------------
@@ -159,17 +159,17 @@ local function makeMailRow(parent)
     local soft = C.soft
     GameTooltip:AddLine(" ")
     if m.canceled then
-      GameTooltip:AddLine("You cancelled this auction. The stack comes back by mail.", soft[1], soft[2], soft[3], true)
+      GameTooltip:AddLine(FI.Tr("You cancelled this auction. The stack comes back by mail."), soft[1], soft[2], soft[3], true)
     elseif m.expired then
-      GameTooltip:AddLine("Ran out without selling: the item comes back by mail.", soft[1], soft[2], soft[3], true)
+      GameTooltip:AddLine(FI.Tr("Ran out without selling: the item comes back by mail."), soft[1], soft[2], soft[3], true)
     else
-      if m.soldAt then GameTooltip:AddDoubleLine("Sold", date("%H:%M", m.soldAt) .. " (" .. FI.Ago(m.soldAt) .. ")", soft[1], soft[2], soft[3], 1, 1, 1) end
-      GameTooltip:AddDoubleLine("Arrives", date("%H:%M", m.due), soft[1], soft[2], soft[3], 1, 1, 1)
+      if m.soldAt then GameTooltip:AddDoubleLine(FI.Tr("Sold"), FI.Tr(date("%H:%M", m.soldAt) .. " (" .. FI.Ago(m.soldAt) .. ")"), soft[1], soft[2], soft[3], 1, 1, 1) end
+      GameTooltip:AddDoubleLine(FI.Tr("Arrives"), FI.Tr(date("%H:%M", m.due)), soft[1], soft[2], soft[3], 1, 1, 1)
       if m.approx then
-        GameTooltip:AddLine("Sold while you were away: it arrives by this time at the latest.", 0.55, 0.58, 0.64, true)
+        GameTooltip:AddLine(FI.Tr("Sold while you were away: it arrives by this time at the latest."), 0.55, 0.58, 0.64, true)
       end
       if not m.gross then
-        GameTooltip:AddLine("Goonberg hadn't seen this auction's price. Open your auctions at the Auction House once so it knows them.", 0.55, 0.58, 0.64, true)
+        GameTooltip:AddLine(FI.Tr("Goonberg hadn't seen this auction's price. Open your auctions at the Auction House once so it knows them."), 0.55, 0.58, 0.64, true)
       end
     end
     GameTooltip:Show()
@@ -183,7 +183,7 @@ local function updateMailRow(r, i)
   r.entry = m
   if r.bg.SetStripe then r.bg:SetStripe(i) end
   showItem(r, m.id, m.n, m.expired and "  |cff8b95a3returned|r" or nil)
-  r.cells.q:SetText(m.q and FI.Number(m.q) or "-")
+  r.cells.q:SetText(FI.Tr(m.q and FI.Number(m.q) or "-"))
   if m.expired then
     r.cells.gross:SetText("-"); r.cells.net:SetText("-")
     setColor(r.cells.net, C.muted)
@@ -194,11 +194,11 @@ local function updateMailRow(r, i)
   end
   local left = m.due - time()
   if m.canceled then
-    r.cells.due:SetText("awaiting return")
+    r.cells.due:SetText(FI.Tr("awaiting return"))
   elseif left <= 0 then
-    r.cells.due:SetText("|cff66c761in your mailbox|r")
+    r.cells.due:SetText(FI.Tr("|cff66c761in your mailbox|r"))
   else
-    r.cells.due:SetText((m.approx and "by " or "") .. date("%H:%M", m.due) .. "  |cff8b95a3in " .. FI.Duration(left) .. "|r")
+    r.cells.due:SetText(FI.Tr((m.approx and "by " or "") .. date("%H:%M", m.due) .. "  |cff8b95a3in " .. FI.Duration(left) .. "|r"))
   end
 end
 
@@ -220,8 +220,8 @@ function T:Build(parent)
   end)
   self.refresh:HookScript("OnEnter", function(b)
     GameTooltip:SetOwner(b, "ANCHOR_BOTTOMLEFT")
-    GameTooltip:AddLine("Read your auctions again")
-    GameTooltip:AddLine("Works at the Auction House. Goonberg also reads them each time you open it.", 0.76, 0.79, 0.83, true)
+    GameTooltip:AddLine(FI.Tr("Read your auctions again"))
+    GameTooltip:AddLine(FI.Tr("Works at the Auction House. Goonberg also reads them each time you open it."), 0.76, 0.79, 0.83, true)
     GameTooltip:Show()
   end)
   self.refresh:HookScript("OnLeave", GameTooltip_Hide)
@@ -270,7 +270,7 @@ function T:Build(parent)
   self.mailEmpty:SetPoint("RIGHT", -24, 0)
   self.mailEmpty:SetJustifyH("LEFT")
   self.mailEmpty:SetWordWrap(true)
-  self.mailEmpty:SetText("Nothing on the way. When an auction sells, its money shows here with the time it reaches your mailbox.")
+  self.mailEmpty:SetText(FI.Tr("Nothing on the way. When an auction sells, its money shows here with the time it reaches your mailbox."))
 
   -- countdowns tick while the tab is open
   local tick = 0
@@ -328,18 +328,18 @@ function T:Refresh()
   for _, m in ipairs(mail) do if not m.expired then sold = sold + 1 end end
   if sold > 0 then parts[#parts + 1] = ("|cff66c761%d sold|r"):format(sold) end
   if coming > 0 then parts[#parts + 1] = FI.Coins(coming) .. " on the way" end
-  self.summary:SetText(table.concat(parts, "  ·  "))
+  self.summary:SetText(FI.Tr(table.concat(parts, "  ·  ")))
 
   local seen = 0
   for _, t in pairs(d.seen) do seen = math.max(seen, t) end
   self.empty:SetShown(#rows == 0)
   if seen == 0 then
-    self.empty:SetText("Open the Auction House once and Goonberg reads your auctions. After that they show here anywhere, and you get a chat message when one sells.")
+    self.empty:SetText(FI.Tr("Open the Auction House once and Goonberg reads your auctions. After that they show here anywhere, and you get a chat message when one sells."))
   else
-    self.empty:SetText("No auctions up right now.")
+    self.empty:SetText(FI.Tr("No auctions up right now."))
   end
-  self.footer:SetText(seen > 0 and ("Read at the Auction House %s. An auction moves to Mail on the way the moment it sells."):format(FI.Ago(seen))
-    or "Not read yet: open the Auction House.")
+  self.footer:SetText(FI.Tr(seen > 0 and ("Read at the Auction House %s. An auction moves to Mail on the way the moment it sells."):format(FI.Ago(seen))
+    or "Not read yet: open the Auction House."))
 end
 
 local function refreshIfShown()

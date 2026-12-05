@@ -87,8 +87,8 @@ local function setCard(f, card, facing)
     pcall(f.model.SetCamDistanceScale, f.model, 1.15)
   end
   pcall(f.model.SetFacing, f.model, facing or 0.35)
-  f.name:SetText(c.name)
-  f.tier:SetText(r.name)
+  f.name:SetText(FI.Tr(c.name))
+  f.tier:SetText(FI.Tr(r.name))
   f.tier:SetTextColor(r.color[1], r.color[2], r.color[3])
   if c.r == 6 then shining[f] = true; f.shine:Show() else shining[f] = nil; f.shine:Hide() end
 end
@@ -138,8 +138,8 @@ function G:Build(parent)
   hover:EnableMouse(true)
   hover:SetScript("OnEnter", function(s)
     GameTooltip:SetOwner(s, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("Your market's goblin supply", 1, 0.82, 0)
-    GameTooltip:AddLine(("Only %s goblins can be minted on your market (your ruleset and faction). The count is what Goonberg players' games have shared with each other on the casino channel, so it's the best known total, not an exact one. When it's full, cases close and the Market is the only way to get goblins."):format(FI.Number(GB.SUPPLY)), 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr("Your market's goblin supply"), 1, 0.82, 0)
+    GameTooltip:AddLine(FI.Tr(("Only %s goblins can be minted on your market (your ruleset and faction). The count is what Goonberg players' games have shared with each other on the casino channel, so it's the best known total, not an exact one. When it's full, cases close and the Market is the only way to get goblins."):format(FI.Number(GB.SUPPLY))), 1, 1, 1, true)
     GameTooltip:Show()
   end)
   hover:SetScript("OnLeave", GameTooltip_Hide)
@@ -268,8 +268,8 @@ function G:Build(parent)
     parts[#parts + 1] = ("|cff%s%s|r %s%%"):format(hex(r.color), r.name, (tostring(r.odds / 10):gsub("%.0$", "")))
   end
   -- (two lines of odds, so no rarity wraps onto a line of its own)
-  odds:SetText(table.concat(parts, "  ·  ", 1, 3) .. "\n" .. table.concat(parts, "  ·  ", 4, #parts)
-    .. ("\nA case costs %s Goon Chips: win them at the slots and the tables."):format(FI.Number(GB.CASE_PRICE)))
+  odds:SetText(FI.Tr(table.concat(parts, "  ·  ", 1, 3) .. "\n" .. table.concat(parts, "  ·  ", 4, #parts)
+    .. ("\nA case costs %s Goon Chips: win them at the slots and the tables."):format(FI.Number(GB.CASE_PRICE))))
 
   -- Collection
   local col = CreateFrame("Frame", nil, f)
@@ -308,7 +308,7 @@ function G:Build(parent)
   self.pageText:SetPoint("LEFT", nextP, "RIGHT", 8, 0)
   self.emptyCol = W.Text(col, 12, C.muted)
   self.emptyCol:SetPoint("CENTER", 0, 10)
-  self.emptyCol:SetText("No goblins yet. Win chips at the slots and the tables, then open a case!")
+  self.emptyCol:SetText(FI.Tr("No goblins yet. Win chips at the slots and the tables, then open a case!"))
 
   -- A card up close (over the collection)
   local det = W.Box(f, C.bg, C.gold, 1)
@@ -333,7 +333,7 @@ function G:Build(parent)
   self.priceBox = priceBox
   local pl = W.Text(det, 11, C.muted)
   pl:SetPoint("BOTTOMLEFT", priceBox, "TOPLEFT", -4, 2)
-  pl:SetText("Price in chips")
+  pl:SetText(FI.Tr("Price in chips"))
   local list = W.Button(det, "List for sale", 110, 22, "gold")
   list:SetPoint("LEFT", priceBox, "RIGHT", 8, 0)
   list:SetScript("OnClick", function() G:ListSelected() end)
@@ -494,9 +494,9 @@ function G:Spin()
   local card, c = GB:Open()
   if not card then
     if c == "soldout" then
-      self.result:SetText(("|cffff6060All %s goblins on your market are minted. Buy one on the Market!|r"):format(FI.Number(GB.SUPPLY)))
+      self.result:SetText(FI.Tr(("|cffff6060All %s goblins on your market are minted. Buy one on the Market!|r"):format(FI.Number(GB.SUPPLY))))
     else
-      self.result:SetText(("|cffff6060Not enough chips: a case costs %s.|r"):format(FI.Number(GB.CASE_PRICE)))
+      self.result:SetText(FI.Tr(("|cffff6060Not enough chips: a case costs %s.|r"):format(FI.Number(GB.CASE_PRICE))))
     end
     return
   end
@@ -625,7 +625,7 @@ function G:Animate(elapsed)
     show:Show()
     self:ShowReel(false)
     self.shown = { t = 0 }
-    self.result:SetText(("You got %s  |cff%s(%s)|r"):format(cardName(s.card), hex(r.color), r.name))
+    self.result:SetText(FI.Tr(("You got %s  |cff%s(%s)|r"):format(cardName(s.card), hex(r.color), r.name)))
     if c.r >= 5 then sound("UI_LEGENDARY_LOOT_TOAST")
     elseif c.r >= 3 then sound("UI_EPICLOOT_TOAST")
     else sound("LOOT_WINDOW_COIN_SOUND") end
@@ -646,13 +646,13 @@ function G:Detail(entry)
   local c = GB.CARDS[entry.g]
   setCard(self.bigCard, entry.g)
   local listed = GB.Market.Mine()[entry.m]
-  self.detInfo:SetText(("%s\n|cff%s%s|r\n\nMint |cffe6e0d1#%s|r\n%s %s\n\n|cff9e998fModel: %s|r"):format(
+  self.detInfo:SetText(FI.Tr(("%s\n|cff%s%s|r\n\nMint |cffe6e0d1#%s|r\n%s %s\n\n|cff9e998fModel: %s|r"):format(
     cardName(entry.g), hex(GB.RARITY[c.r].color), GB.RARITY[c.r].name, entry.m,
-    entry.how == "bought" and "Bought" or "Opened", date("%b %d %H:%M", entry.t), c.from))
+    entry.how == "bought" and "Bought" or "Opened", date("%b %d %H:%M", entry.t), c.from)))
   self.priceBox:SetText(listed and tostring(listed) or "")
   self:ResetSell(self.sellBtn)
   self.listBtn:SetLabel(listed and "Unlist" or "List for sale")
-  self.detNote:SetText(listed and ("Listed for %s chips: players on your market can buy it while you're online."):format(FI.Number(listed)) or "")
+  self.detNote:SetText(FI.Tr(listed and ("Listed for %s chips: players on your market can buy it while you're online."):format(FI.Number(listed)) or ""))
   self.detail:Show()
 end
 
@@ -684,7 +684,7 @@ function G:QuickSell(mint, btn)
   if self.shownMint == mint then
     self.shownMint = nil
     self:Unshow()
-    self.result:SetText(msg)
+    self.result:SetText(FI.Tr(msg))
   end
   if self.selected and self.selected.m == mint then
     self.selected = nil
@@ -703,7 +703,7 @@ function G:ListSelected()
     self.market:Unlist(e.m)
   else
     local ok, why = self.market:List(e.m, tonumber(self.priceBox:GetText() or ""))
-    if not ok then self.detNote:SetText("|cffff6060" .. why .. "|r"); return end
+    if not ok then self.detNote:SetText(FI.Tr("|cffff6060" .. why .. "|r")); return end
   end
   self:Detail(e)
   self:Refresh()
@@ -802,10 +802,10 @@ function G:RefreshHeader()
   if not self.frame then return end
   self.points:SetText("")
   -- (the casino's balance at the top is the one currency: keep it current)
-  if CUI.frame and CUI.chips and CUI.ChipsText then CUI.chips:SetText(CUI.ChipsText()) end
+  if CUI.frame and CUI.chips and CUI.ChipsText then CUI.chips:SetText(FI.Tr(CUI.ChipsText())) end
   local supply = GB:Supply()
-  self.supply:SetText(("Minted: %s / %s%s"):format(FI.Number(math.min(supply, GB.SUPPLY)), FI.Number(GB.SUPPLY),
-    supply >= GB.SUPPLY and "  |cffff6060sold out|r" or ""))
+  self.supply:SetText(FI.Tr(("Minted: %s / %s%s"):format(FI.Number(math.min(supply, GB.SUPPLY)), FI.Number(GB.SUPPLY),
+    supply >= GB.SUPPLY and "  |cffff6060sold out|r" or "")))
 end
 
 function G:Refresh()
@@ -825,15 +825,15 @@ function G:Refresh()
   local list = GB:Collection(self.sort)
   local pages = math.max(1, math.ceil(#list / PER_PAGE))
   self.page = math.min(self.page, pages)
-  self.colCount:SetText(("%d goblins  ·  %d of %d kinds"):format(#list, have, all))
-  self.pageText:SetText(("Page %d / %d"):format(self.page, pages))
+  self.colCount:SetText(FI.Tr(("%d goblins  ·  %d of %d kinds"):format(#list, have, all)))
+  self.pageText:SetText(FI.Tr(("Page %d / %d"):format(self.page, pages)))
   local mine = GB.Market.Mine()
   for i, cell in ipairs(self.grid) do
     local e = list[(self.page - 1) * PER_PAGE + i]
     cell.entry = e
     if e then
       setCard(cell, e.g)
-      if mine[e.m] then cell.tier:SetText("For sale") end
+      if mine[e.m] then cell.tier:SetText(FI.Tr("For sale")) end
     else
       cell:Hide()
     end
@@ -853,17 +853,17 @@ function G:Refresh()
   end
   local mpages = math.max(1, math.ceil(#rows / MPER_PAGE))
   self.mpage = math.min(self.mpage, mpages)
-  self.mpageText:SetText(("Page %d / %d"):format(self.mpage, mpages))
-  self.mktCount:SetText(("%d for sale on your market"):format(#rows))
+  self.mpageText:SetText(FI.Tr(("Page %d / %d"):format(self.mpage, mpages)))
+  self.mktCount:SetText(FI.Tr(("%d for sale on your market"):format(#rows)))
   for i, r in ipairs(self.rows) do
     local l = rows[(self.mpage - 1) * MPER_PAGE + i]
     r.listing = l
     if l then
       local col = rarity(l.card).color
       r.swatch:SetColorTexture(col[1], col[2], col[3], 1)
-      r.name:SetText(cardName(l.card))
-      r.seller:SetText(l.mine and "|cff66c761you|r" or l.seller)
-      r.price:SetText(FI.Number(l.price) .. " chips")
+      r.name:SetText(FI.Tr(cardName(l.card)))
+      r.seller:SetText(FI.Tr(l.mine and "|cff66c761you|r" or l.seller))
+      r.price:SetText(FI.Tr(FI.Number(l.price) .. " chips"))
       r.btn:SetLabel(l.mine and "Unlist" or "Buy")
       r.btn:SetEnabled(l.mine or GB:Points() >= l.price)
       r:Show()
@@ -871,8 +871,8 @@ function G:Refresh()
       r:Hide()
     end
   end
-  self.emptyMkt:SetText(#rows == 0 and "Nothing for sale from players online right now.\nList one of yours from your Collection: click a card." or "")
-  self.mktNote:SetText(self.note or "")
+  self.emptyMkt:SetText(FI.Tr(#rows == 0 and "Nothing for sale from players online right now.\nList one of yours from your Collection: click a card." or ""))
+  self.mktNote:SetText(FI.Tr(self.note or ""))
 end
 
 function G:Show(on)
@@ -908,7 +908,7 @@ function G:Preview()
     p:EnableMouse(true)
     local t = W.Text(p, 13, C.gold)
     t:SetPoint("TOPLEFT", 10, -10)
-    t:SetText("All 20 goblins (check each model shows)")
+    t:SetText(FI.Tr("All 20 goblins (check each model shows)"))
     local x = W.Button(p, "X", 24, 20)
     x:SetPoint("TOPRIGHT", -6, -6)
     x:SetScript("OnClick", function() p:Hide() end)

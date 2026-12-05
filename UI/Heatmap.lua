@@ -192,25 +192,25 @@ local function tile(parent)
     local label = O.TF and O.TF[O.tf] and O.TF[O.tf].long or O.tf
     if t.chg then
       local c = t.chg >= 0 and C.up or C.down
-      GameTooltip:AddDoubleLine("Move, " .. label, FI.Percent(t.chg), m[1], m[2], m[3], c[1], c[2], c[3])
+      GameTooltip:AddDoubleLine(FI.Tr("Move, " .. label), FI.Tr(FI.Percent(t.chg)), m[1], m[2], m[3], c[1], c[2], c[3])
     elseif t.raw then
-      GameTooltip:AddDoubleLine("Move, " .. label, FI.Percent(t.raw) .. " (not trusted)", m[1], m[2], m[3], C.muted[1], C.muted[2], C.muted[3])
+      GameTooltip:AddDoubleLine(FI.Tr("Move, " .. label), FI.Tr(FI.Percent(t.raw) .. " (not trusted)"), m[1], m[2], m[3], C.muted[1], C.muted[2], C.muted[3])
     else
-      GameTooltip:AddDoubleLine("Move, " .. label, "-", m[1], m[2], m[3], C.muted[1], C.muted[2], C.muted[3])
+      GameTooltip:AddDoubleLine(FI.Tr("Move, " .. label), "-", m[1], m[2], m[3], C.muted[1], C.muted[2], C.muted[3])
     end
-    GameTooltip:AddDoubleLine("Price now", s.price and FI.Coins(s.price) or "-", m[1], m[2], m[3], 1, 1, 1)
-    GameTooltip:AddDoubleLine("Gold traded, 7 days (est.)", FI.Coins(math.floor(t.value + 0.5)), m[1], m[2], m[3], 1, 1, 1)
-    GameTooltip:AddDoubleLine("Listed now", FI.Number(s.qty or 0), m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine(FI.Tr("Price now"), FI.Tr(s.price and FI.Coins(s.price) or "-"), m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine(FI.Tr("Gold traded, 7 days (est.)"), FI.Tr(FI.Coins(math.floor(t.value + 0.5))), m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine(FI.Tr("Listed now"), FI.Tr(FI.Number(s.qty or 0)), m[1], m[2], m[3], 1, 1, 1)
     if not t.chg and t.raw then
       if (s.qty or 0) < HM.MIN_LISTED then
-        GameTooltip:AddLine(("|cff9e998fGrey: under %d listed, so one seller can move the price alone.|r"):format(HM.MIN_LISTED), 1, 1, 1, true)
+        GameTooltip:AddLine(FI.Tr(("|cff9e998fGrey: under %d listed, so one seller can move the price alone.|r"):format(HM.MIN_LISTED)), 1, 1, 1, true)
       elseif HM.SpikeNow(s.id) then
-        GameTooltip:AddLine("|cff9e998fGrey: its price right now is a lone spike off its neighbours (one odd listing), not a move.|r", 1, 1, 1, true)
+        GameTooltip:AddLine(FI.Tr("|cff9e998fGrey: its price right now is a lone spike off its neighbours (one odd listing), not a move.|r"), 1, 1, 1, true)
       else
-        GameTooltip:AddLine(("|cff9e998fGrey: no scan back then with %d+ listed and no spike to measure the move from.|r"):format(HM.MIN_LISTED), 1, 1, 1, true)
+        GameTooltip:AddLine(FI.Tr(("|cff9e998fGrey: no scan back then with %d+ listed and no spike to measure the move from.|r"):format(HM.MIN_LISTED)), 1, 1, 1, true)
       end
     end
-    GameTooltip:AddLine("|cff9e998fClick to open the chart.|r")
+    GameTooltip:AddLine(FI.Tr("|cff9e998fClick to open the chart.|r"))
     GameTooltip:Show()
   end)
   b:SetScript("OnLeave", GameTooltip_Hide)
@@ -294,8 +294,8 @@ function HM:Draw()
     if big then
       local s = t.row
       if not s.name or s.loading then s.name, s.loading = FI:ItemName(s.id) end
-      b.name:SetText(s.name)
-      b.pct:SetText(t.chg and FI.Percent(t.chg) or (t.raw and "~" or "-"))
+      b.name:SetText(FI.Tr(s.name))
+      b.pct:SetText(FI.Tr(t.chg and FI.Percent(t.chg) or (t.raw and "~" or "-")))
     end
     b.name:SetShown(big)
     b.pct:SetShown(big)
@@ -309,7 +309,7 @@ function HM:Draw()
       l:ClearAllPoints()
       l:SetPoint("TOPLEFT", panel, "TOPLEFT", math.floor(g.x + 0.5), -math.floor(g.y + 0.5))
       l:SetSize(math.max(1, math.floor(g.w + 0.5) - 1), g.head)
-      l.text:SetText(g.cat)
+      l.text:SetText(FI.Tr(g.cat))
       l:Show()
     else
       l:Hide()
@@ -320,11 +320,11 @@ function HM:Draw()
     local c = HM.Color((i - 4) / 3 * scale, scale)
     t:SetVertexColor(c[1], c[2], c[3], 1)
   end
-  self.legendText[1]:SetText(("-%d%%"):format(scale))
+  self.legendText[1]:SetText(FI.Tr(("-%d%%"):format(scale)))
   self.legendText[2]:SetText("0%")
-  self.legendText[3]:SetText(("+%d%%"):format(scale))
+  self.legendText[3]:SetText(FI.Tr(("+%d%%"):format(scale)))
   self.empty:SetShown(#map.tiles == 0)
-  self.empty:SetText("Nothing traded in the last 7 days matches these filters.")
-  self.note:SetText(#map.tiles > 0 and ("%d items by gold traded (7 days, est.)  ·  colour: move over the %s  ·  grey: too thin (under %d listed) or a spike to trust"):format(
-    map.shown, O.TF and O.TF[self.tf] and O.TF[self.tf].long or self.tf, HM.MIN_LISTED) or "")
+  self.empty:SetText(FI.Tr("Nothing traded in the last 7 days matches these filters."))
+  self.note:SetText(FI.Tr(#map.tiles > 0 and ("%d items by gold traded (7 days, est.)  ·  colour: move over the %s  ·  grey: too thin (under %d listed) or a spike to trust"):format(
+    map.shown, O.TF and O.TF[self.tf] and O.TF[self.tf].long or self.tf, HM.MIN_LISTED) or ""))
 end

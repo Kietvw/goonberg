@@ -75,7 +75,7 @@ end
 
 local function faceUp(f, c)
   local col = (c.s == 2 or c.s == 3) and RED or INK
-  f.rank:SetText(CS.RANKS[c.r])
+  f.rank:SetText(FI.Tr(CS.RANKS[c.r]))
   f.rank:SetTextColor(col[1], col[2], col[3])
   f.rank:Show()
   local l = (c.s - 1) / 4
@@ -279,7 +279,7 @@ local function setStack(st, amount)
     end
   end
   for i = n + 1, MAX_CHIPS do st.chips[i]:Hide() end
-  st.text:SetText(n > 0 and FI.Number(amount) or "")
+  st.text:SetText(FI.Tr(n > 0 and FI.Number(amount) or ""))
   st:SetShown(n > 0)
 end
 
@@ -350,7 +350,7 @@ function UI:Build()
 
   local title = W.Text(f, 15, C.gold)
   title:SetPoint("TOPLEFT", 14, -12)
-  title:SetText("Flight Path Casino")
+  title:SetText(FI.Tr("Flight Path Casino"))
   local close = W.Button(f, "X", 26, 22)
   close:SetPoint("TOPRIGHT", -8, -8)
   close:SetScript("OnClick", function() UI:Hide() end)
@@ -376,7 +376,7 @@ function UI:Build()
   local betLabel = W.Text(f, 12, C.muted)
   self.betLabel = betLabel
   betLabel:SetPoint("TOPLEFT", 14, -74)
-  betLabel:SetText("Bet")
+  betLabel:SetText(FI.Tr("Bet"))
   self.betBtns = {}
   local prev = betLabel
   for _, b in ipairs(CS.BETS) do
@@ -404,14 +404,14 @@ function UI:Build()
   self.felt = feltUnder(bj)
   local soloBtn = W.Button(bj, "Solo", 70, 22, "pill")
   soloBtn:SetPoint("TOPRIGHT", -84, 2)
-  local tableBtn = W.Button(bj, "Table", 70, 22, "pill")
+  local tableBtn = W.Button(bj, "Tables", 70, 22, "pill")
   tableBtn:SetPoint("LEFT", soloBtn, "RIGHT", 4, 0)
   soloBtn:SetScript("OnClick", function() UI:SetMode("Solo") end)
   tableBtn:SetScript("OnClick", function() UI:SetMode("Table") end)
   tableBtn:HookScript("OnEnter", function(b)
     GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
-    GameTooltip:AddLine("Tables", 1, 0.82, 0)
-    GameTooltip:AddLine("The lobby lists every Blackjack table going: join one, or host your own. Up to 5 Goonberg players a table, wherever they are. Everyone bets their own Goon Chips.", 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr("Tables"), 1, 0.82, 0)
+    GameTooltip:AddLine(FI.Tr("The lobby lists every Blackjack table going: join one, or host your own. Up to 5 Goonberg players a table, wherever they are. Everyone bets their own Goon Chips."), 1, 1, 1, true)
     GameTooltip:Show()
   end)
   tableBtn:HookScript("OnLeave", GameTooltip_Hide)
@@ -467,8 +467,8 @@ function UI:Build()
   self.bjBtns = { Deal = row[1], Hit = row[2], Stand = row[3], Double = row[4], Split = row[5] }
   row[5]:HookScript("OnEnter", function(b)
     GameTooltip:SetOwner(b, "ANCHOR_TOP")
-    GameTooltip:AddLine("Split", 1, 0.82, 0)
-    GameTooltip:AddLine("Two cards of the same rank, or any two 10s, Js, Qs and Ks, become two hands, with the same bet again on the new one. Up to 4 hands; split aces get one card each.", 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr("Split"), 1, 0.82, 0)
+    GameTooltip:AddLine(FI.Tr("Two cards of the same rank, or any two 10s, Js, Qs and Ks, become two hands, with the same bet again on the new one. Up to 4 hands; split aces get one card each."), 1, 1, 1, true)
     GameTooltip:Show()
   end)
   row[5]:HookScript("OnLeave", GameTooltip_Hide)
@@ -575,7 +575,7 @@ function UI:Build()
   self.lobbyView = lv
   local head = W.Text(lv, 12, C.muted)
   head:SetPoint("TOPLEFT", 14, -4)
-  head:SetText("Tables  ·  " .. FI.CasinoTable.SEATS .. " seats each")
+  head:SetText(FI.Tr("Tables  ·  " .. FI.CasinoTable.SEATS .. " seats each"))
   self.lRows = {}
   for i = 1, LOBBY_ROWS do
     local r = W.Box(lv, { 0.07, 0.07, 0.06 }, C.border, 0.85, true)
@@ -622,7 +622,7 @@ function UI:Build()
   local hint = W.Text(lv, 11, C.muted)
   hint:SetPoint("LEFT", refresh, "RIGHT", 10, 0)
   hint:SetPoint("RIGHT", lv, "RIGHT", -24, 0)
-  hint:SetText("Click a name to whisper them")
+  hint:SetText(FI.Tr("Click a name to whisper them"))
 
   -- broke (under 10 chips): back to 1,000
   local refill = W.Button(f, "Reset to " .. FI.Number(CS.START), 120, 22, "gold")
@@ -696,8 +696,8 @@ function UI:BuildGrip(f)
   grip:SetScript("OnDoubleClick", function() UI:SetCasinoScale(1) end)
   grip:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine("Resize the casino", 1, 0.82, 0)
-    GameTooltip:AddLine("Drag to make it bigger or smaller. Double-click for the normal size. Drag the top to move it.", 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr("Resize the casino"), 1, 0.82, 0)
+    GameTooltip:AddLine(FI.Tr("Drag to make it bigger or smaller. Double-click for the normal size. Drag the top to move it."), 1, 1, 1, true)
     GameTooltip:Show()
   end)
   grip:SetScript("OnLeave", GameTooltip_Hide)
@@ -741,11 +741,11 @@ function UI:Celebrate(text, color, sub, secs)
   if not self.frame then return end
   local x = fxFrame()
   color = color or C.gold
-  x.text:SetText(text)
+  x.text:SetText(FI.Tr(text))
   x.text:SetTextColor(color[1], color[2], color[3])
   x.top:SetColorTexture(color[1], color[2], color[3], 0.9)
   x.bottom:SetColorTexture(color[1], color[2], color[3], 0.9)
-  x.sub:SetText(sub or "")
+  x.sub:SetText(FI.Tr(sub or ""))
   x.pop:ClearAllPoints()
   x.pop:SetPoint("CENTER", self.frame, "CENTER", 0, 20)
   x.pop:SetAlpha(1)
@@ -826,7 +826,7 @@ end
 
 function UI:Act(what)
   if what == "Deal" then
-    if not CS:Deal(self.bet) then self.bjResult:SetText("|cffff6060Not enough chips for that bet.|r"); return end
+    if not CS:Deal(self.bet) then self.bjResult:SetText(FI.Tr("|cffff6060Not enough chips for that bet.|r")); return end
   elseif what == "Hit" then CS:Hit()
   elseif what == "Stand" then CS:Stand()
   elseif what == "Double" then CS:Double()
@@ -872,7 +872,7 @@ end
 -- a win shows next to your balance for a few seconds
 function UI:ShowGain(n)
   self.gain, self.gainUntil = n, GetTime() + 3
-  C_Timer.After(3.1, function() if UI.frame and UI.frame:IsShown() then UI.chips:SetText(chipsText()) end end)
+  C_Timer.After(3.1, function() if UI.frame and UI.frame:IsShown() then UI.chips:SetText(FI.Tr(chipsText())) end end)
 end
 
 
@@ -917,7 +917,7 @@ function UI:DrawHands(bj)
         elseif active then hex, edge = "ffd100", "ffd100"
         else hex = h.done and "e6e0d1" or "9e998f" end
       end
-      hb.label:SetText(("|cff%s%s|r"):format(hex, text))
+      hb.label:SetText(FI.Tr(("|cff%s%s|r"):format(hex, text)))
       if edge then hb:SetBackdropBorderColor(rgb(edge))
       else hb:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], C.border[4] or 1) end
       -- the hands still to come wait dimmed
@@ -930,7 +930,7 @@ end
 
 function UI:Refresh()
   if not self.frame then return end
-  self.chips:SetText(chipsText())
+  self.chips:SetText(FI.Tr(chipsText()))
   for name, b in pairs(self.tabBtns) do b:SetSelected(name == self.tab) end
   local bj = CS:Table()
   local RU = FI.RouletteUI
@@ -951,7 +951,7 @@ function UI:Refresh()
   if goblins then self.refillBtn:Hide() end
   FI.GoblinsUI:Show(goblins)
   -- Roulette (UI/Roulette.lua): the bet buttons are the chip you put down
-  self.betLabel:SetText(self.tab == "Roulette" and "Chip" or "Bet")
+  self.betLabel:SetText(FI.Tr(self.tab == "Roulette" and "Chip" or "Bet"))
   self.mode = self.mode or "Solo"
   for name, b in pairs(self.modeBtns) do b:SetSelected(name == self.mode) end
   self.solo:SetShown(self.mode == "Solo")
@@ -975,8 +975,8 @@ function UI:Refresh()
     if ss.best > 0 then line = line .. ("  ·  best win +%s"):format(FI.Number(ss.best)) end
     if ss.streak >= 2 then line = line .. ("  ·  |c%s%d wins in a row!|r"):format(FI.hex.gold, ss.streak) end
   end
-  self.slotSession:SetText(line)
-  self.bjSession:SetText(line)
+  self.slotSession:SetText(FI.Tr(line))
+  self.bjSession:SetText(FI.Tr(line))
   self.sessionLine = line
   RU:Build(self.frame)
   RU:Show(self.tab == "Roulette")
@@ -1014,27 +1014,27 @@ function UI:Refresh()
   local revealing = self:Revealing()
   if h1 then
     local dt, more = shownTotal(self.dealerCards, bj.dealer)
-    self.dealerLabel:SetText(("Dealer: %d%s"):format(dt, more and " + ?" or ""))
-    self.playerLabel:SetText(("You: %d"):format((shownTotal(self.playerCards, h1.cards))))
+    self.dealerLabel:SetText(FI.Tr(("Dealer: %d%s"):format(dt, more and " + ?" or "")))
+    self.playerLabel:SetText(FI.Tr(("You: %d"):format((shownTotal(self.playerCards, h1.cards)))))
   else
-    self.dealerLabel:SetText("Dealer")
-    self.playerLabel:SetText("You")
+    self.dealerLabel:SetText(FI.Tr("Dealer"))
+    self.playerLabel:SetText(FI.Tr("You"))
   end
   local stake = 0
   for _, h in ipairs(hands) do stake = stake + (h.bet or 0) end
   setStack(self.betStack, (playing or bj.state == "done") and stake or 0)
   if bj.state == "done" and revealing then
-    self.bjResult:SetText("|cffc8c8c8Dealer plays...|r")
+    self.bjResult:SetText(FI.Tr("|cffc8c8c8Dealer plays...|r"))
   elseif bj.state == "done" then
     local net = (bj.paid or 0) - bj.bet
     local col = net > 0 and "66c761" or net < 0 and "ff6060" or "c8c8c8"
-    self.bjResult:SetText(("|cff%s%s%s|r"):format(col, bj.result,
-      net ~= 0 and ("  (%s%s)"):format(net > 0 and "+" or "-", FI.Number(math.abs(net))) or ""))
+    self.bjResult:SetText(FI.Tr(("|cff%s%s%s|r"):format(col, bj.result,
+      net ~= 0 and ("  (%s%s)"):format(net > 0 and "+" or "-", FI.Number(math.abs(net))) or "")))
   elseif playing then
     local moves = CS:CanSplit() and "Hit, stand, double or split?" or CS:CanDouble() and "Hit, stand or double?" or "Hit or stand?"
-    self.bjResult:SetText(one and moves or ("Hand %d of %d: %s"):format(bj.hand, #hands, moves:sub(1, 1):lower() .. moves:sub(2)))
+    self.bjResult:SetText(FI.Tr(one and moves or ("Hand %d of %d: %s"):format(bj.hand, #hands, moves:sub(1, 1):lower() .. moves:sub(2))))
   else
-    self.bjResult:SetText("Dealer stands on 17 · blackjack pays 3:2")
+    self.bjResult:SetText(FI.Tr("Dealer stands on 17 · blackjack pays 3:2"))
   end
   -- (moves once your cards are down)
   self.bjBtns.Deal:SetEnabled(not playing and not revealing and CS:Chips() >= self.bet)
@@ -1260,8 +1260,8 @@ function UI:WhisperButton(parent)
   b:SetScript("OnEnter", function(self)
     if not self.who or self.who == shortName(myName()) then return end
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:AddLine(self.who, 1, 0.82, 0)
-    GameTooltip:AddLine("Click to whisper", 1, 1, 1)
+    GameTooltip:AddLine(FI.Tr(self.who), 1, 0.82, 0)
+    GameTooltip:AddLine(FI.Tr("Click to whisper"), 1, 1, 1)
     GameTooltip:Show()
   end)
   b:SetScript("OnLeave", GameTooltip_Hide)
@@ -1311,20 +1311,20 @@ function UI:DrawSeat(col, s, t, playing, done, left)
   if turn then col:SetBackdropBorderColor(gold[1], gold[2], gold[3], 1)
   elseif me then col:SetBackdropBorderColor(0.4, 0.78, 0.38, 0.9)
   else col:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], C.border[4] or 1) end
-  col.name:SetText((me and "|cff66c761%s|r" or "%s"):format(me and "You" or s.name))
+  col.name:SetText(FI.Tr((me and "|cff66c761%s|r" or "%s"):format(me and "You" or s.name)))
   col.nameBtn.who = s.name
   local hands = s.hands or {}
   local h = TB.Hand(s)
   local cards = h and h.cards or {}
   fan(col.cards, cards, SEAT_W - 8, 26, 28, -19, 4)
   local total = shownTotal(col.cards, cards)
-  col.total:SetText(#cards > 0 and tostring(total) or "")
+  col.total:SetText(FI.Tr(#cards > 0 and tostring(total) or ""))
   local cc = s.bet and CHIP_COLOR[s.bet]
   if cc then col.chip:SetVertexColor(cc[1], cc[2], cc[3]) end
   col.chip:SetShown(cc ~= nil)
   local staked = 0
   for _, x in ipairs(hands) do staked = staked + TB.Stake(s, x) end
-  col.bet:SetText(s.bet and FI.Number(math.max(staked, s.bet)) or "")
+  col.bet:SetText(FI.Tr(s.bet and FI.Number(math.max(staked, s.bet)) or ""))
   -- the hands: their totals, the one in play gold, then how each did
   local multi, net = #hands > 1, 0
   for j, p in ipairs(col.pills) do
@@ -1338,7 +1338,7 @@ function UI:DrawSeat(col, s, t, playing, done, left)
       elseif turn and j == s.hand then hex, edge = "ffd100", "ffd100"
       elseif total > 21 then hex = "ff6060"
       elseif not x.done then hex = "9e998f" end
-      p.text:SetText(("|cff%s%d|r"):format(hex, total))
+      p.text:SetText(FI.Tr(("|cff%s%d|r"):format(hex, total)))
       if edge then p:SetBackdropBorderColor(rgb(edge))
       else p:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], C.border[4] or 1) end
       p:Show()
@@ -1356,7 +1356,7 @@ function UI:DrawSeat(col, s, t, playing, done, left)
       text, hex, net = OUTCOME[kind][1], OUTCOME[kind][2], n
     end
     -- what it made or lost, where the bet was
-    col.bet:SetText(net ~= 0 and ("|cff%s%s%s|r"):format(net > 0 and "66c761" or "ff6060", net > 0 and "+" or "-", FI.Number(math.abs(net))) or "0")
+    col.bet:SetText(FI.Tr(net ~= 0 and ("|cff%s%s%s|r"):format(net > 0 and "66c761" or "ff6060", net > 0 and "+" or "-", FI.Number(math.abs(net))) or "0"))
   elseif turn then
     text, hex = me and "YOUR MOVE" or ("THINKING %ds"):format(left), "ffd100"
   elseif h and h.action then
@@ -1375,7 +1375,7 @@ function UI:DrawSeat(col, s, t, playing, done, left)
   end
   -- a fresh move shows bright for a moment
   local fresh = h and h.actedAt and GetTime() - h.actedAt < 1.2 and not done and not turn
-  col.action:SetText(("|cff%s%s|r"):format(fresh and "ffffff" or hex, text))
+  col.action:SetText(FI.Tr(("|cff%s%s|r"):format(fresh and "ffffff" or hex, text)))
 end
 
 -- hovering a seat: every hand's cards, total, bet and (once the dealer's played) result
@@ -1385,7 +1385,7 @@ function UI:SeatTooltip(col)
   local TB = FI.CasinoTable
   local done = t.phase == "done" and #t.dealer >= 2
   GameTooltip:SetOwner(col, "ANCHOR_TOP")
-  GameTooltip:AddLine(s.name == t.me and "You" or s.name, 1, 0.82, 0)
+  GameTooltip:AddLine(FI.Tr(s.name == t.me and "You" or s.name), 1, 0.82, 0)
   for i, h in ipairs(s.hands) do
     local cs = {}
     for j, c in ipairs(h.cards) do cs[j] = cardText(c) end
@@ -1396,7 +1396,7 @@ function UI:SeatTooltip(col)
       right = ("|cff%s%s %s%s|r"):format(o[2], o[1], net > 0 and "+" or net < 0 and "-" or "", net ~= 0 and FI.Number(math.abs(net)) or "")
     end
     local left = ("%s%s  =  %d"):format(#s.hands > 1 and ("Hand " .. i .. ":  ") or "", table.concat(cs, " "), CS.Total(h.cards))
-    GameTooltip:AddDoubleLine(left, right, 1, 1, 1, 1, 1, 1)
+    GameTooltip:AddDoubleLine(FI.Tr(left), FI.Tr(right), 1, 1, 1, 1, 1, 1)
   end
   GameTooltip:Show()
 end
@@ -1413,13 +1413,13 @@ function UI:RefreshLobby()
       r:Show()
       r.who = t.host
       r.hostBtn.who = t.host
-      r.host:SetText(t.host)
+      r.host:SetText(FI.Tr(t.host))
       local full = #t.seats >= max
-      r.count:SetText(("|cff%s%d/%d|r"):format(full and "ff6060" or "66c761", #t.seats, max))
-      r.phase:SetText(PHASE_NAME[t.phase] or t.phase)
+      r.count:SetText(FI.Tr(("|cff%s%d/%d|r"):format(full and "ff6060" or "66c761", #t.seats, max)))
+      r.phase:SetText(FI.Tr(PHASE_NAME[t.phase] or t.phase))
       local others = {}
       for _, n in ipairs(t.seats) do if n ~= t.host then others[#others + 1] = n end end
-      r.players:SetText(table.concat(others, ", "))
+      r.players:SetText(FI.Tr(table.concat(others, ", ")))
       r.join:SetEnabled(not full)
       r.join:SetLabel(full and "Full" or "Join")
     else
@@ -1427,20 +1427,20 @@ function UI:RefreshLobby()
     end
   end
   if #list > #self.lRows then
-    self.lEmpty:SetText(("+%d more tables"):format(#list - #self.lRows))
+    self.lEmpty:SetText(FI.Tr(("+%d more tables"):format(#list - #self.lRows)))
     self.lEmpty:ClearAllPoints()
     self.lEmpty:SetPoint("TOP", self.lRows[#self.lRows], "BOTTOM", 0, -4)
   else
     self.lEmpty:ClearAllPoints()
     self.lEmpty:SetPoint("TOP", self.lobbyView, "TOP", 0, -70)
-    self.lEmpty:SetText(#list == 0 and "No tables going yet.\nHost one and others with Goonberg can join." or "")
+    self.lEmpty:SetText(FI.Tr(#list == 0 and "No tables going yet.\nHost one and others with Goonberg can join." or ""))
   end
-  self.lNote:SetText(self.lobbyNote or "")
+  self.lNote:SetText(FI.Tr(self.lobbyNote or ""))
 end
 
 function UI:RefreshTable()
   if not self.frame or self.mode ~= "Table" then return end
-  self.chips:SetText(chipsText())
+  self.chips:SetText(FI.Tr(chipsText()))
   local t = self.table
   self.lobbyView:SetShown(t == nil)
   self.tableView:SetShown(t ~= nil)
@@ -1472,8 +1472,8 @@ function UI:RefreshTable()
     elseif f.key then self:DropCard(f) else f:Hide() end
   end
   local dt, more = shownTotal(self.tDealerCards, shown)
-  self.tDealerLabel:SetText(#shown > 0 and ("Dealer: %d%s"):format(dt, (more or holeHidden) and " + ?" or "")
-    or ("Dealer" .. (t.host and ("  ·  hosted by " .. (t.hosting and "you" or t.host)) or "")))
+  self.tDealerLabel:SetText(FI.Tr(#shown > 0 and ("Dealer: %d%s"):format(dt, (more or holeHidden) and " + ?" or "")
+    or ("Dealer" .. (t.host and ("  ·  hosted by " .. (t.hosting and "you" or t.host)) or ""))))
   -- the seats (how each did shows once the dealer's cards are down)
   local done = t.phase == "done" and #t.dealer >= 2 and not self:Revealing()
   for i, col in ipairs(self.tSeats) do
@@ -1496,10 +1496,10 @@ function UI:RefreshTable()
     end
   elseif t.phase == "done" then status = ("Next hand in %ds"):format(left)
   else status = "Waiting for players..." end
-  self.tStatus:SetText(status)
+  self.tStatus:SetText(FI.Tr(status))
   -- (the last 3 lines: the seats are tall enough for split hands' pills)
   local log = t.log or {}
-  self.tLog:SetText(table.concat(log, "\n", math.max(1, #log - 2)))
+  self.tLog:SetText(FI.Tr(table.concat(log, "\n", math.max(1, #log - 2))))
   local mine = t:MySeat()
   self.tBtns.Bet:SetEnabled(t.phase == "betting" and mine and not mine.bet and CS:Chips() >= self.bet or false)
   self.tBtns.Bet:SetLabel("Bet " .. FI.Number(self.bet))
@@ -1601,7 +1601,7 @@ function UI:Banner()
     b.icon = icon
     local title = W.Text(b, 13, C.gold)
     title:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, 1)
-    title:SetText("Flight Path Casino")
+    title:SetText(FI.Tr("Flight Path Casino"))
     b.sub = W.Text(b, 11, C.muted)
     b.sub:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 8, 0)
     local close = W.Button(b, "X", 24, 22)
@@ -1614,7 +1614,7 @@ function UI:Banner()
     self.banner = b
   end
   b.icon:SetTexture(FI.Slots.Icon(FI.Slots.LOTUS))
-  b.sub:SetText(("Slots, Blackjack & Roulette · %s chips"):format(FI.Number(CS:Chips())))
+  b.sub:SetText(FI.Tr(("Slots, Blackjack & Roulette · %s chips"):format(FI.Number(CS:Chips()))))
   b:Show()
 end
 

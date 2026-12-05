@@ -11,6 +11,10 @@
 ## AddonCompartmentFunc: GoonbergTerminal_OnAddonCompartmentClick
 
 Core.lua
+Locale.lua
+Locales\zhCN.lua
+Locales\deDE.lua
+Locales\esES.lua
 Log.lua
 Gold.lua
 History.lua

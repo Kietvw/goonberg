@@ -58,9 +58,9 @@ local function makeRow(parent)
     local row = self.row
     if not row then return end
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
-    GameTooltip:AddLine(row.who .. (row.me and " (you)" or ""))
+    GameTooltip:AddLine(FI.Tr(row.who .. (row.me and " (you)" or "")))
     local soft = C.soft
-    local function line(l, v) GameTooltip:AddDoubleLine(l, v, soft[1], soft[2], soft[3], 1, 1, 1) end
+    local function line(l, v) GameTooltip:AddDoubleLine(FI.Tr(l), FI.Tr(v), soft[1], soft[2], soft[3], 1, 1, 1) end
     if row.v then
       line("Total made on the AH", FI.Money(row.v.total))
       line("  flipping (bought, then sold)", FI.Money(row.v.flip))
@@ -70,9 +70,9 @@ local function makeRow(parent)
     line("Updated", ago(row.t))
     if row.version then line("Goonberg", row.version) end
     if row.me and not FI.Sync:Sharing() then
-      GameTooltip:AddLine("Only you see this row: your totals are private until you share them.", 0.55, 0.58, 0.64, true)
+      GameTooltip:AddLine(FI.Tr("Only you see this row: your totals are private until you share them."), 0.55, 0.58, 0.64, true)
     elseif row.stale then
-      GameTooltip:AddLine("Nothing from them today yet: they show up once they've been online today.", 0.55, 0.58, 0.64, true)
+      GameTooltip:AddLine(FI.Tr("Nothing from them today yet: they show up once they've been online today."), 0.55, 0.58, 0.64, true)
     end
     GameTooltip:Show()
   end)
@@ -86,21 +86,21 @@ local function updateRow(r, i)
   if r.bg.SetStripe then r.bg:SetStripe(i) end
   r.mine:SetShown(row.me)
   local medal = row.rank and MEDALS[row.rank]
-  r.rank:SetText(row.rank and tostring(row.rank) or "-")
+  r.rank:SetText(FI.Tr(row.rank and tostring(row.rank) or "-"))
   if medal then r.rank:SetTextColor(medal[1], medal[2], medal[3]) else r.rank:SetTextColor(C.soft[1], C.soft[2], C.soft[3]) end
   local tag = ""
   if row.me then tag = FI.Sync:Sharing() and "  |cffe8b84ayou|r" or "  |cff8b95a3you · private|r" end
-  r.name:SetText(row.who .. tag)
+  r.name:SetText(FI.Tr(row.who .. tag))
   if row.v and not row.stale then
     r.cells.total:SetMoney(row.v.total, true)
     r.cells.flip:SetMoney(row.v.flip, true)
     r.cells.farm:SetMoney(row.v.farm, true)
-    r.cells.sales:SetText(FI.Number(row.v.sales))
+    r.cells.sales:SetText(FI.Tr(FI.Number(row.v.sales)))
   else
-    r.cells.total:SetText("|cff8b95a3not today yet|r")
+    r.cells.total:SetText(FI.Tr("|cff8b95a3not today yet|r"))
     r.cells.flip:SetText("-"); r.cells.farm:SetText("-"); r.cells.sales:SetText("-")
   end
-  r.cells.t:SetText(row.me and "live" or ago(row.t))
+  r.cells.t:SetText(FI.Tr(row.me and "live" or ago(row.t)))
 end
 
 function B:Build(parent)
@@ -138,9 +138,9 @@ function B:Build(parent)
   share.button:SetScript("OnClick", function() FI.Sync:SetSharing(not FI.Sync:Sharing()); B:Refresh() end)
   share.button:HookScript("OnEnter", function(b)
     GameTooltip:SetOwner(b, "ANCHOR_BOTTOMLEFT")
-    GameTooltip:AddLine("What your guild sees")
-    GameTooltip:AddLine("Your P&L totals for today, 7 and 30 days: total made, flipping, farming and number of sales. Nothing else: not your trades, your gold or your bags.", 0.76, 0.79, 0.83, true)
-    GameTooltip:AddLine("Stop any time: your row disappears from everyone's board.", 0.55, 0.58, 0.64, true)
+    GameTooltip:AddLine(FI.Tr("What your guild sees"))
+    GameTooltip:AddLine(FI.Tr("Your P&L totals for today, 7 and 30 days: total made, flipping, farming and number of sales. Nothing else: not your trades, your gold or your bags."), 0.76, 0.79, 0.83, true)
+    GameTooltip:AddLine(FI.Tr("Stop any time: your row disappears from everyone's board."), 0.55, 0.58, 0.64, true)
     GameTooltip:Show()
   end)
   share.button:HookScript("OnLeave", GameTooltip_Hide)
@@ -170,7 +170,7 @@ function B:Build(parent)
   self.footer:SetPoint("BOTTOMLEFT", 14, 10)
   self.footer:SetPoint("RIGHT", -14, 0)
   self.footer:SetJustifyH("LEFT")
-  self.footer:SetText("Only guildmates who share are on the board. Totals come from each player's own P&L (since they installed Goonberg); \"today\" is their own day.")
+  self.footer:SetText(FI.Tr("Only guildmates who share are on the board. Totals come from each player's own P&L (since they installed Goonberg); \"today\" is their own day."))
   self.rows = {}
   return f
 end
@@ -182,14 +182,14 @@ function B:Refresh()
   self.periodChoice:Select(self.period)
   local s = self.share
   if sharing then
-    s.text:SetText("|cff66c761You're on the board.|r Your guild sees your totals (today, 7 and 30 days), nothing else.")
+    s.text:SetText(FI.Tr("|cff66c761You're on the board.|r Your guild sees your totals (today, 7 and 30 days), nothing else."))
     s.button:SetLabel("Stop sharing")
   else
-    s.text:SetText("Your totals are private: only you see your row. Share them to join your guild's board (just totals, never your trades or gold).")
+    s.text:SetText(FI.Tr("Your totals are private: only you see your row. Share them to join your guild's board (just totals, never your trades or gold)."))
     s.button:SetLabel("Share my totals")
   end
   if FI.settings.guildSync == false then
-    s.text:SetText("Guild sync is off (/goon sync on), so the board can't be shared or updated.")
+    s.text:SetText(FI.Tr("Guild sync is off (/goon sync on), so the board can't be shared or updated."))
   end
 
   local p = self.period
@@ -232,7 +232,7 @@ function B:Refresh()
   self.list:SetCount(#rows)
   local others = #rows - 1
   self.empty:SetShown(others == 0)
-  self.empty:SetText(others == 0 and "Nobody else in your guild is sharing yet. Guildmates need Goonberg 0.31 or newer and turn on \"Share my totals\" (or /goon share on). Ask them, then press \"Ask the guild\"." or "")
+  self.empty:SetText(FI.Tr(others == 0 and "Nobody else in your guild is sharing yet. Guildmates need Goonberg 0.31 or newer and turn on \"Share my totals\" (or /goon share on). Ask them, then press \"Ask the guild\"." or ""))
 end
 
 FI:On("FI_BOARD_CHANGED", function()

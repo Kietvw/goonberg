@@ -365,6 +365,9 @@ end
 -- ---------------------------------------------------------------------------
 function FI:Print(msg, ...)
   if select("#", ...) > 0 then msg = msg:format(...) end
+  -- (in the player's language: Locale.lua. After formatting, so a translation can put
+  -- the parts in its own order.)
+  msg = FI.Tr and FI.Tr(msg) or msg
   DEFAULT_CHAT_FRAME:AddMessage("|cffffd100Goonberg Terminal|r: " .. tostring(msg))
 end
 
@@ -1292,6 +1295,11 @@ SlashCmdList.GOONBERG = function(msg)
     FI.UI:CheckLayout()
   elseif cmd == "options" then
     FI.UI:ShowOptions()
+  elseif cmd == "language" or cmd == "lang" then
+    local arg = rest:lower()
+    local codes = { auto = "auto", en = "enUS", zh = "zhCN", cn = "zhCN", de = "deDE", es = "esES" }
+    if codes[arg] then return FI:SetLanguage(codes[arg]) end
+    FI:Print("Language: %s. /goon language auto (the game's), en, zh, de or es.", FI:Language())
   elseif cmd == "skin" or cmd == "theme" then
     local arg = rest:lower()
     if FI.SKINS[arg] then return FI:SetSkin(arg) end

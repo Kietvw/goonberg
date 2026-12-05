@@ -190,7 +190,7 @@ local function update()
   end
   local text = statusText()
   if text then
-    status:SetText("|cffffd100Goonberg quick buy:|r " .. text)
+    status:SetText(FI.Tr("|cffffd100Goonberg quick buy:|r " .. text))
     status:Show()
   else
     status:Hide()

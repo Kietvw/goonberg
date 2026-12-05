@@ -1,0 +1,2329 @@
+1	%d  ·  +%s fichas
+2	%d %s  @ %s c/u
+3	%d %s  @ %s c/u%s
+4	%d %s  desencantado (registrado como usado antes de 0.55)
+5	%d %s  de %s
+6	%d %s  desaparecido: no está en bolsas, banco, correo ni subastas, nunca visto vendido
+7	%d %s  a %s @ %s c/u%s%s
+8	%d %s  a un vendedor @ %s c/u
+9	%d %s  tú mismo
+10	%d (bebido, comido, equipado...)
+11	%d al precio de la casa de subastas
+12	Subastas activas: %1$d
+13	Personajes: %1$d
+14	Personajes aún no vistos: %1$d
+15	Hay %d personajes con ese nombre; indica también el reino, p. ej. /goon gold forget %s
+16	Días: %1$d
+17	%d días (%s)
+18	Ofertas: %1$d  ·  |cff66c761+%3$s|r en las unidades contadas  ·  tras la comisión de la CS de %4$s  ·  escaneado %5$s  ·  pasa el ratón por un encabezado o fila para ver el cálculo
+19	Botines: %1$d
+20	Reventas vendidas: %1$d%3$s
+21	%d en venta en tu mercado
+22	%d goblins  ·  %d de %d tipos
+23	%d monedas de oro
+24	Objetos sin precio en la CS: %1$d, así que no se pueden comparar los dos lados.
+25	%d objetos por oro negociado (7 días, est.)  ·  color: cambio en %s  ·  gris: muy escaso (menos de %d en venta) o un pico poco fiable
+26	Tipos de objeto: %1$d a precios de %3$s%4$s
+27	Tipos de objeto sin precio en la CS: %1$d (no contados).
+28	%d líneas
+29	Ofertas nuevas: %1$d, valor %3$s
+30	%d de %d
+31	%d de %d bancos vistos
+32	%d de 8 tarjetas sin precio  ·  pasa el ratón por cada una
+33	%d de estos vinieron de la CS, coste
+34	%d de tus personajes aún no se han visto con esta versión. Conéctate con ellos una vez.
+35	%d abiertas · coste %s · %s
+36	Jugadores: %1$d  ·  guardado solo en este ordenador  ·  clic derecho en una fila para quitarlo
+37	Boletos de premio: %1$d
+38	%d recetas  ·  %d rentables ahora  ·  *beneficio tras la comisión de la CS de %s  ·  materiales: lo que cuesta comprarlos ahora (CS o vendedor)
+39	Reventas de tu escaneo completo %3$s: %1$d  ·  compra todo por debajo del 80%% del precio habitual  ·  beneficio est.: lo que se vende en %4$d días, tras la comisión de %5$s y los depósitos perdidos
+40	Rutas: %1$d  ·  %3$s escaneado %4$s, CS neutral %5$s  ·  comisiones: %6$s %7$s, neutral %8$s  ·  Neto: lo que la otra CS compra en %9$d días
+41	Ventas: %1$d en posiciones: %3$d
+42	Escaneos de los últimos %3$d días con un precio aislado 4x lejos de los de alrededor: %1$d
+43	Objetos ligados: %1$d (no se pueden vender, no contados).
+44	%d giros, cada premio x%d
+45	%d veces
+46	%d veces en %d enemigos saqueados
+47	%d a 1
+48	Intercambios: %1$d  ·  por revisar: %3$d  ·  objetos a su valor en la CS al comerciar  ·  pasa el ratón por una fila para ver qué cambió de manos, clic derecho para vigilar al jugador
+49	Intercambios con jugadores: %1$d%3$s.
+50	Unidades: %1$d, coste %3$s
+51	%d unidad(es) aún sin precio de mercado: escanea la CS.
+52	%d en venta
+53	%d con todos los precios conocidos
+54	%d sin precio de mercado allí cuentan a tu precio de compra inmediata.
+55	%d ganadas · %d perdidas (cerradas)
+56	%d x %s, menos la comisión de %s
+57	%d%% de las recetas con precio
+58	=
+59	=
+60	=
+61	%dh %dm
+62	%dpx abajo
+63	%dpx arriba
+64	%dpx a la izquierda
+65	%dpx a la derecha
+66	=
+67	%s  (%s c/u)
+68	%s  (compra + entrega)
+69	%s  desencantado, sin polvo visto
+70	%s  en %s
+71	=
+72	=
+73	=
+74	%s  ·  produce %s
+75	%s  ·  compartiendo
+76	%s  ·  solo este personaje  ·  la casa de subastas incluye el oro de ventas recogido del buzón  ·  pasa el ratón por un encabezado para ver qué significa
+77	%s  ·  |cff66c761+%s fichas|r
+78	%s  ·  |cffc8c8c8apuesta devuelta|r
+79	=
+80	%s %s %s (mínimo ahora %s).
+81	%s (%d cada vez)
+82	%s (%s a compra inmediata)
+83	%s (%s ganado)
+84	%s (admin de Goonberg) te dio %s Goon Chips para pruebas.
+85	%s (vuelve a medida que se venden)
+86	%s (vuelve si se vende, se pierde si no)
+87	%s (vuelve cuando se venden)
+88	%s (sin comisión de la CS)
+89	%s (no fiable)
+90	%s (el más lento)
+91	%s - CS neutral
+92	%s > Neutral
+93	¡%s TIRA!
+94	=
+95	%s Tu apuesta se devolvió.
+96	%s aceptó: estáis vinculados. Vuestras compras y ventas en la CS aparecen ahora en la pestaña Libro del otro.
+97	hace %s
+98	%s y tú estáis vinculados: vuestras compras y ventas en la CS aparecen en la pestaña Libro del otro.
+99	%s a %s c/u es
+100	%s a %s c/u es %s. Pulsa de nuevo en %d s para publicarlo igualmente.
+101	%s compró %s
+102	%s no se puede desencantar.
+103	%s no se puede vender en la casa de subastas.
+104	%s velas
+105	%s fichas
+106	%s cerró la mesa.
+107	hace %s d
+108	hace %s días
+109	%s rechazó vincular los libros.
+110	%s no respondió: puede que la mesa se haya cerrado.
+111	%s se desencanta en aproximadamente %s%s:
+112	%s c/u
+113	%s c/u  %s  %s
+114	%s c/u (vuelve al venderse, se pierde si caduca)
+115	%s terminó el vínculo: sus intercambios ya no están en tu pestaña Libro, y los tuyos ya no le llegan.
+116	%s por %s
+117	%s desde %s: los intercambios posteriores no cuentan hasta /goon partner resume.
+118	hace %s h
+119	%s se ha conectado.
+120	%s se ha desconectado.
+121	%s se ha ido: la mesa se cerró.
+122	=
+123	%s en %d días
+124	%s está %s tu alerta
+125	%s ya no cuenta en los totales del Libro.
+126	%s ahora es %s.
+127	%s ya no está en tu lista de vigilancia.
+128	%s está desconectado. Tiene que estar conectado para aceptar.
+129	%s está en tu lista de vigilancia%s
+130	%s está en tu lista de vigilancia%s.
+131	%s está en tu lista de vigilancia: se te avisará cuando se abra un intercambio con él.
+132	%s está desactivado en la lista de accesorios
+133	%s no está en la lista de tu hermandad. Revisa la ortografía, o inténtalo en unos segundos si acabas de conectarte.
+134	%s no está en tu lista de vigilancia.
+135	%s objetos probados en %d días (%d semanas, desde %s), tras la comisión de la CS de %s, %d%% de rebaja y un depósito. Vistos %d+ veces primero; ámbar = menos hasta ahora.
+136	%s objetos seguidos
+137	Quedan %s.
+138	%s perdido
+139	%s min
+140	hace %s min
+141	%s acuñó |cff%s%s %s|r.
+142	%s de sus intercambios, actualizado %s.
+143	%s de estos
+144	%s de antigüedad, de %s
+145	%s en camino
+146	%s o más
+147	%s se solapa con %s
+148	%s te debe |c
+149	%s te debe |c%s%s|r.
+150	%s objetos elegidos
+151	precio %s
+152	%s señales de riesgo
+153	%s usa Goonberg %s, que llena su chat de "No hay ningún jugador llamado ... conectado" cuando un miembro de la hermandad se desconecta. Pídele que actualice (0.28.1 o posterior).
+154	%s se sentó.
+155	%s vendió %s
+156	%s montones de %s
+157	%s sobresale de su panel %s
+158	%s quitado: los totales del Libro vuelven a contar todos los objetos.
+159	%s cosas aún no tienen precio y cuentan como nada hasta que un escaneo les ponga precio.
+160	%s esta semana
+161	Intercambios hechos en pausa: %1$s, no contados.|r
+162	%s unidades aún no tienen precio y cuentan como nada.
+163	%s usado
+164	%s quiere vincular libros contigo.|r Ambos veríais las compras y ventas en la CS del otro aquí, nada más.
+165	%s quiere vincular libros contigo: /goon partner accept  |  /goon partner decline
+166	%s quiere vincular libros contigo: ambos veríais las compras y ventas en la CS del otro. Acepta en la pestaña Libro o con /goon partner accept (rechazar: /goon partner decline).
+167	%s ganado
+168	%s ganó %s fichas
+169	%s x%s, hasta %s c/u.
+170	=
+171	=
+172	%1$sObjetos: %2$d en mazmorras: %4$d  ·  %6$s jefes muertos contados
+173	%s%s  |cff8b95a3en %s|r
+174	La línea propia de %s empieza ahora. Goonberg guarda un punto por cada hora que juegas, así que se va llenando.
+175	La mesa de %s está llena.
+176	Turno de %s%s (%ds)
+177	%s, %d%% por debajo de su %s habitual (visto %d días). Haz clic para verlo.
+178	%s, terminó hace %s
+179	%s, estimado
+180	%s, la oferta más baja vista ese día
+181	%s días
+182	=
+183	%s horas
+184	%s minutos
+185	=
+186	%s. Puede tardar en venderse.
+187	%s. Una o dos ofertas pueden fijar un precio así: mira su gráfico antes de comprar.
+188	%s: %s c/u%s, %s
+189	%s: %s entra, %s sale, |cff%s%s%s|r neto.
+190	%s: %s para vender %s
+191	%s: %s para revender
+192	%s: límite de compra %s. /goon buycap 1g50s lo fija, /goon buycap off lo quita.
+193	%s: aún nada en tus libros.
+194	%s: precio de %s%s, no de tu propio escaneo.
+195	%s: la compra rápida (%s) compra a %s c/u o menos.
+196	%s: esas ofertas ya no están. La escalera se está actualizando.
+197	%sTodos los personajes|r  %s
+198	=
+199	=
+200	=
+201	=
+202	=
+203	=
+204	=
+205	=
+206	=
+207	=
+208	%sx su precio habitual: puede que otro oro cambiara de manos en ese intercambio.
+209	: la mesa está llena.
+210	(%d sin precio)
+211	(%s ROI)
+212	(%s en total)
+213	(+%d recolectado, no contado)
+214	(esencia 3:1)
+215	(Ctrl + rueda en el gráfico hace el mismo zoom.)
+216	(Ahora no estás en uno; si no se detecta, /goon salvager here.)
+217	(como esencia 3:1)
+218	(vuelve a medida que se venden)
+219	(vuelve si se vende, se pierde si no)
+220	(vuelve cuando se venden)
+221	(compra + entrega)
+222	(coste %s)
+223	(de AHBuyC)
+224	(mano %d de %d)
+225	(sin comisión de la CS)
+226	(aún no hay registros para este filtro — abre la CS y usa Compra rápida o Subastas)
+227	(ninguno aún: llegan cuando ambos estáis conectados)
+228	(no fiable)
+229	(en parte tuyo)
+230	(precio de
+231	(precio de %s)
+232	(aparición rara)
+233	(vendido: emparejado)
+234	(algunos materiales aún sin precio)
+235	(aún en posesión: precio de hoy)
+236	(la oferta más baja vista ese día)
+237	+%d GIROS GRATIS
+238	+%d mesas más
+239	+%s fichas
+240	, %d por revisar
+241	, tras %s tú %s
+242	, y
+243	, terminando
+244	, estimado
+245	, mín. x
+246	, probablemente el más barato de tus montones
+247	, cotizado
+248	, cotizado %s
+249	, la oferta más baja vista ese día
+250	, actualizado
+251	, actualizado %s
+252	- CS neutral
+253	-%d%%, %dd
+254	. Puede tardar en venderse.
+255	. Una o dos ofertas pueden fijar un precio así: mira su gráfico antes de comprar.
+256	. Pulsa de nuevo en %d s para publicarlo igualmente.
+257	...y %d anteriores
+258	=
+259	1 día
+260	1 hora
+261	1 mes
+262	1 señal de riesgo
+263	1 semana
+264	El 1% de cada apuesta va al bote de Goon.
+265	1. Escribe /goon share y se desconecta.
+266	12 horas
+267	14 días
+268	15 min
+269	1.ª docena
+270	24 horas
+271	2.ª docena
+272	3 días
+273	3+ monedas |cff33d94dGRATIS|r en cualquier sitio: giros gratis, premios x2. 3 cofres |cffb359ffBONUS|r: elige 3 para premios. Cinco Loto negro en una línea: el bote de Goon.
+274	3. Con el juego cerrado, ponlo en esa carpeta de tu PC (sustituyendo la tuya).
+275	30 días
+276	=
+277	3.ª docena
+278	4. Conéctate y haz clic aquí (/goon import file).
+279	6 horas
+280	Cambio en 7 días
+281	7 días
+282	Precio 7d
+283	9 líneas, de izquierda a derecha. |cffffb31aCOMODÍN|r (rodillos 2-4) sustituye a todo salvo al Loto negro.
+284	: tus fichas se devolvieron.
+285	; %s ya lo usa
+286	; los de vendedor al precio de vendedor.
+287	< 1 día
+288	=
+289	> Neutral
+290	? (se sabe cuando hayas publicado allí)
+291	? (necesita un precio para cada carta y la baraja)
+292	? (aún no se han visto ventas allí)
+293	? (aún no se han visto ventas)
+294	=
+295	Una caja cuesta %s Goon Chips: gánalas en las tragaperras y las mesas.
+296	Una línea en el chat cuando un objeto vigilado baja o sube de tu precio de alerta.
+297	La fila de una mazmorra: su rango de nivel en Req., su mejor botín en Valor CS, lo que valen los botines vendibles de los jefes de una partida en Por muerte, y las partidas contadas en Muertes.
+298	Una señal es un motivo para mirar mejor, no una prueba de nada.
+299	Un escaneo completo empieza solo siempre que el límite de Blizzard lo permite (cada 15 minutos).
+300	Un compañero de hermandad usa un Goonberg Terminal más nuevo (tú tienes %s).
+301	Un material no estaba en tu último escaneo: su coste es el último precio visto.
+302	Un jugador con el que quieres tener cuidado. Abrir un intercambio con él muestra un aviso; nunca se bloquea nada. Clic derecho en una fila para quitarlo.
+303	Una ventana tras un escaneo cuando las ofertas nuevas alcanzan tu umbral (/goon deals alert 10 lo fija en oro).
+304	Una ventana cuando un escaneo encuentra algo muy por debajo de su precio habitual (/goon rare fija cuánto).
+305	Una valoración es una estimación privada a partir de precios de oferta, no una prueba de nada. Regalos, encargos de fabricación y ayuda de hermandad parecerán desiguales.
+306	Ya hay un escaneo en curso.
+307	Un pequeño banner al tomar una ruta de vuelo: Jugar abre Goon Slots, Blackjack y Ruleta (solo fichas de juego, nunca oro). /goon casino también lo abre en pleno vuelo; nunca se abre en tierra.
+308	Un sonido cuando salta un precio vigilado o una alerta de oferta.
+309	Un resumen del oro que entró y salió la semana pasada, mostrado una vez por semana.
+310	=
+311	=
+312	Comisión CS
+313	Tasas CS
+314	Precio CS
+315	Valor CS
+316	Comisión CS
+317	Comisión CS (
+318	Comisión CS (%s)
+319	Comisión CS de los materiales
+320	Comisión CS pagada
+321	comisión de la CS.|r
+322	Las ventanas de la CS se abren de nuevo donde las pone el juego (tras un /reload para las que estén abiertas ahora).
+323	Precio CS
+324	Precio CS, menos la comisión
+325	Ventas en la CS de objetos que puedes fabricar
+326	Ventas en la CS de cosas que no compraste en la CS: recolectadas, saqueadas, reunidas o compradas por otro personaje.
+327	Valor CS
+328	CS ·
+329	CS · hace %s
+330	CS · ninguna ahora
+331	=
+332	Aceptar
+333	As
+334	Real
+335	Margen real (c/u)
+336	Añadir
+337	Añade un jugador con el que quieras tener cuidado: recibirás un aviso cuando se abra un intercambio con él. Goonberg nunca bloquea un intercambio.
+338	Añade un objeto o Mayús+clic
+339	Añade objetos para seguirlos aquí. Clic derecho en un objeto para quitarlo.
+340	Añadido
+341	Añadidos %s días de historial de precios compartido para %s objetos.
+342	=
+343	Añade a tus gráficos cada día de precios que Auctionator recuerda, nunca encima de un día que escaneaste tú.
+344	Admin: /goon admin chips <n>  ·  /goon admin give <player> <n>  ·  /goon admin log
+345	Después
+346	Tras la comisión de la CS de %s en los materiales
+347	Tras comisión
+348	Tras la comisión de la CS de %s, te quedas
+349	Alerta
+350	Alerta %s
+351	Alerta por encima
+352	Alerta por debajo
+353	Alerta fijada: %s %s %s.
+354	Sonido de alerta
+355	Alertas
+356	Alertas borradas para %s.
+357	Todo
+358	Los 20 goblins (comprueba que se ve cada modelo)
+359	Todos los bancos
+360	Todos los personajes
+361	Todos los personajes (%d)
+362	Todos los personajes|r
+363	Todas las ofertas
+364	Todos los objetos
+365	Todas las posiciones
+366	Todas las rutas
+367	Siempre
+368	Todos los intercambios
+369	Todos tus bancos en esta facción: %s (%d personajes).
+370	Alianza
+371	Ya se preguntó hace un momento (o la sincronización de hermandad está apagada).
+372	Ya se preguntó hace un momento.
+373	Ya se está comprando...
+374	Ya se está importando un archivo compartido.
+375	Ya en pausa desde %s. /goon partner resume vuelve a contar los intercambios.
+376	También tras el escaneo de un compañero
+377	Munición
+378	Cantidad
+379	Un ! ámbar tras el nombre indica que el objeto tiene señales de riesgo (rojo: precio inusual). Pasa el ratón por la fila para ver cada una y sus números. Las reventas, hallazgos raros y reinicios las reciben.
+380	Un ! ámbar tras el nombre indica que el objeto tiene señales de riesgo (rojo: precio inusual). Pasa el ratón por la fila para ver cada una y sus números. El encabezado Objeto de la vista Ofertas indica qué activa cada señal.
+381	Cualquiera
+382	Apariencia
+383	Arbitraje
+384	El arbitraje compara la casa de subastas de tu facción con la neutral (Bahía del Botín, Gadgetzan, Vista Eterna). Escanea la CS neutral una vez (o consigue el escaneo de un compañero) para ver las rutas.
+385	Arbitraje: compra en la %s, vende en la %s
+386	Recuperador arcano: %+d%% materiales, de %d de tus desencantamientos allí. Usado para valores: %s.
+387	Recuperador arcano: %d de %d desencantamientos allí medidos hasta ahora. Desencanta en uno y Goonberg calcula su bonificación.%s
+388	Barra de arcanita
+389	Zona
+390	Armadura
+391	Llega
+392	A fecha de
+393	Preguntar a la hermandad
+394	Se pidieron a %s sus intercambios más recientes y se enviaron los tuyos. Solo funciona mientras ambos estéis conectados.
+395	Se pidió a %s vincular libros. Empieza cuando acepte (necesita Goonberg %s o posterior).
+396	Se pidió a la hermandad su escaneo más reciente...
+397	Se pidió a la hermandad el historial de precios...
+398	Se pidieron a la hermandad los precios desde %s.
+399	Se pidieron a la hermandad sus totales: quienes comparten responden en unos segundos.
+400	Pide a tu socio sus intercambios más recientes y envía los tuyos. Ocurre solo al conectarte y tras cada visita al buzón; esto es para cuando no quieres esperar. Ambos tenéis que estar conectados.
+401	Casa de subastas
+402	=
+403	La depuración del chat de subastas está ahora %s: las líneas que mencionan una subasta se muestran tal cual.
+404	Casa de subastas
+405	Auctionator
+406	La importación de Auctionator al conectarte está ahora %s.
+407	Auctionator no está cargado, así que no hay nada que importar.
+408	Auctionator no está cargado. Si lo instalas, Goonberg añade a tus gráficos cada día de precios que recuerda.
+409	Auctionator,
+410	Auctionator, %s
+411	Subastas
+412	Las subastas cuentan al precio de mercado de la casa de subastas donde están, no a tu precio pedido.
+413	Subastas activas
+414	=
+415	Media, tras la
+416	Media, tras la comisión de la CS de %s
+417	Rend. medio
+418	=
+419	=
+420	¡GRAN PREMIO!
+421	=
+422	TE PASAS %s
+423	Atrás
+424	Volver a ahora
+425	Vuelve al tamaño estándar, escala 1, en el centro de la pantalla (/goon scale reset).
+426	Bolsas
+427	Bolsas vistas por última vez
+428	Valor de las bolsas
+429	Panel del valor de las bolsas
+430	Las bolsas valen |cffe6e0d1%s|r a precio de mercado ahora
+431	=
+432	Banco
+433	Banco visto por última vez
+434	Valor del banco
+435	Panel del valor del banco
+436	=
+437	Básico
+438	Cesta
+439	Mejor
+440	Mejor / peor
+441	Mejor posición
+442	En el mejor caso, si se vende todo
+443	Mejor día
+444	Mejor reventa: %s > %s  %s%+.1f%%|r (%d/%d)
+445	Mejor receta
+446	Mejor: %s (%s)
+447	Mejor: %s, +%s c/u (%d%% de margen). Haz clic para verlo.
+448	Apostar
+449	Apuesta %s
+450	Apostado
+451	Apuestas
+452	Puja
+453	Negro
+454	Loto negro
+455	Blackjack
+456	¡Blackjack!
+457	Herrería
+458	Blizzard
+459	Datos de Blizzard
+460	Precios de Blizzard
+461	Precios de Blizzard de
+462	Precios de Blizzard de %s
+463	Datos de la casa de subastas de Blizzard
+464	Blizzard,
+465	Blizzard, %s
+466	Negrita
+467	=
+468	Los dos
+469	Ambos lados valen más o menos lo mismo.
+470	Comprado
+471	Compraste %s por %s (límite %s).
+472	Compraste %s a %s (su respuesta llegó tarde).
+473	¡Compraste %s a %s!
+474	Compraste %s x%s a %s c/u%s.
+475	Compraste %s x%s por %s.
+476	Comprado pero aún no vendido
+477	Los materiales comprados siempre cuentan a lo que pagaste; los de vendedor al precio de vendedor.
+478	Comprado en la CS por
+479	Comprado, pero ya no está en tus bolsas, banco, buzón ni subastas, y nunca visto vendido: lo más probable es que se desencantara, se usara, se borrara o se enviara a otro personaje. Lo que costó es una pérdida.
+480	=
+481	Se va completando a medida que escaneas en los próximos días.
+482	Te pasas
+483	=
+484	=
+485	Comprar
+486	Compra un %d%% por debajo de su mediana de 14 días, revende a ella (o tras %d días)
+487	Comprar a
+488	Comprar en la %s
+489	Límite de compra
+490	Límite de compra (c/u)
+491	Comprar todas las ofertas por debajo de %s
+492	Comprar en
+493	Compra en %s, vende en %s
+494	Cantidad a comprar
+495	Compra lista: %s x%s a %s c/u (tu límite %s). Confirma en la ventana.
+496	Comprar la caída
+497	Compra las ocho cartas, completa la baraja, véndela
+498	Comprando
+499	Comprando %s por %s (límite %s)...
+500	Comprando %s a %s...
+501	Comprar pide primero el precio al juego; no se compra nada hasta que hagas clic en Comprar.
+502	Compra inmediata
+503	Por profesión
+504	Por objeto
+505	No se puede apostar ahora (apuestas cerradas o fichas insuficientes).
+506	Ahora no se puede contactar con tu hermandad.
+507	Cancelar
+508	Velas
+509	Capital
+510	Capital (c/u)
+511	Baraja de cartas
+512	Coste de las cartas
+513	Cuidado: eso está muy por debajo de su precio de mercado (%s).
+514	Sonidos del casino
+515	Ponerse al día
+516	Categoría
+517	Al día: %s puntos de precio para %s objetos de %s, cubriendo el tiempo que estuviste fuera.
+518	Probabilidad
+519	Cambio
+520	Cambio 24h
+521	Cambio 7d
+522	Personaje
+523	Personajes
+524	Gráfico
+525	=
+526	Lo más barato que suele venderse
+527	La oferta más barata que queda tras comprar
+528	Ofertas más baratas (%s): %s
+529	Más barato el %1$s, más caro el %2$s (%3$d semanas).
+530	Revisar
+531	Revisar: diste un %d%%+ y %s+ más de lo que recibiste, o un objeto no tenía precio en la CS para comparar.
+532	Se compara en cada escaneo con el precio más bajo. Intro para guardar, vacía la casilla para quitarlo.
+533	Comprobando la disposición de cada pestaña con la ventana más pequeña...
+534	Ficha
+535	Las fichas deben ser de 1 a 1.000.000.
+536	Borrar
+537	Borrar apuestas
+538	Haz clic en un encabezado para ordenar
+539	Haz clic en un nombre para susurrarle
+540	Haz clic en una posición para ver cada paso. Las unidades se emparejan de la más antigua a la más nueva; una posición se cierra cuando no queda nada. Valor = precio de mercado menos la comisión de la CS de %s.
+541	Haz clic en un precio para comprar hasta él, clic derecho para publicar por debajo.
+542	Haz clic en una receta para ver sus componentes y de dónde viene cada precio.
+543	Haz clic en una casilla para poner %s, tantas como quieras; clic derecho la quita. Un número paga 35 a 1, una docena 2 a 1, el resto 1 a 1.
+544	Haz clic en objetos en la vista Por objeto para contar solo esos (aquí y en las tarjetas). /goon partner only clear vuelve a contar todos.
+545	Haz clic para volver a contar todos los objetos.
+546	Haz clic para contar solo este objeto en los totales.
+547	Haz clic para contar también este objeto en los totales.
+548	Haz clic para dejar este objeto fuera de los totales.
+549	Haz clic para invertir el orden
+550	Haz clic para ver solo este personaje.
+551	Haz clic para ordenar por
+552	Haz clic para ordenar por %s
+553	Haz clic para susurrar
+554	Clic: compra todo %s hasta aquí por %s (%s c/u de media)
+555	Clic: búscalo en la CS. Clic derecho: su perfil.
+556	Clic: busca la baraja en la CS. Clic derecho: su perfil.
+557	Cerrar
+558	Cerrado
+559	Tela
+560	Contraer todo
+561	Colección
+562	Colección %d/%d
+563	¡Vamos!
+564	Barrido de mercancías bajo el límite: x%s (%s a %s, total %s).
+565	Consumible
+566	Consumibles
+567	Contenedor
+568	=
+569	Cocina
+570	Cobre
+571	=
+572	Coste
+573	Coste de fabricación
+574	No se pudo comprar %s: el juego rechazó la compra inmediata (ya vendido o falta oro).
+575	No se pudo comprar %s: las ofertas cambiaron. La escalera se está actualizando.
+576	No se encontró "%s". Haz Mayús+clic en el objeto o escanea primero la CS.
+577	No se encontró ningún objeto llamado "%s".
+578	No se encontró ese objeto. Haz Mayús+clic para ponerlo en el comando o escanea primero la CS.
+579	No se encontraron los controles de venta de la casa de subastas para %s.
+580	No se pudo publicar %s.
+581	No se pudo publicar: %s
+582	No se pudo leer "%s". Prueba 3g50s o 3.5.
+583	No se pudo leer ese precio. Prueba 1g50s, 75s o 40c.
+584	No se pudo leer esa cantidad. Prueba /goon quant 20, o /goon quant 1 para cualquier tamaño.
+585	No se pudo leer el precio "%s". Prueba 3g50s o 3.5.
+586	Volver a contar los intercambios
+587	Contado en el patrimonio neto
+588	Contado en los totales de arriba.
+589	Contando lo que contiene...
+590	Tus desencantamientos de los próximos 15 minutos cuentan como hechos en un Recuperador arcano.
+591	Coste de fabricación c/u
+592	Fabricado
+593	Objeto fabricado
+594	Fabricado por
+595	Fabricado: %1$d ventas
+596	Fabricado: %s
+597	Fabricación
+598	Margen de fabricación (tras comisión)
+599	La fabricación usa: compra %s (%s)  ·  venta %s
+600	Fabricaciones vendidas, 7 días
+601	Las fabricaciones, desencantamientos, ventas a vendedor y lo que usas se registran cuando ocurren.
+602	=
+603	Criatura
+604	Precio de mercado actual: %s  (de %s, %s)
+605	Personalizado
+606	Bote diario de beneficios
+607	Los precios diarios están activados. Escribe /reload para cargarlos.
+608	Precios diarios de %s: %s objetos, de %s, con %d %s de historial%s.
+609	Luna Negra
+610	=
+611	=
+612	=
+613	=
+614	Feria de la Luna Negra: %s
+615	Datos
+616	Fecha
+617	Días
+618	Días de precios
+619	Días para vender lo publicado
+620	Repartir
+621	Las alertas de ofertas están ahora %s.
+622	Las alertas de ofertas saltan cuando las ofertas nuevas suman %s.
+623	Ventanas de ofertas
+624	Las ventanas de ofertas tras el escaneo de un compañero están ahora %s. (Tus propios escaneos siempre %s.)
+625	Ventanas de ofertas también para escaneos de compañeros, no solo los tuyos.
+626	Crupier
+627	Blackjack contra el crupier
+628	El crupier se pasa: ganas
+629	El crupier se planta en 17 · blackjack paga 3:2
+630	Gana el crupier
+631	Crupier%s
+632	Crupier: %d%s
+633	Ofertas
+634	Las ofertas vienen del último escaneo, y las ofertas de la CS cambian rápido.
+635	Pestaña Ofertas
+636	Pestaña Ofertas:
+637	Pestaña Ofertas: %1$d reventas
+638	Pestaña Ofertas: %s
+639	La baraja se vende a
+640	Rechazar
+641	Rechazado %s.
+642	Depósito
+643	Depósito para publicarlos allí
+644	Depósito para volver a publicar
+645	Depósito para volver a publicarlos todos
+646	Depósito desconocido: Goonberg lo anota cuando publicas una subasta.
+647	=
+648	Dispositivos
+649	El eco en vivo del diagnóstico en el chat está ahora |cffffd100%s|r.
+650	Registro de diagnóstico borrado.
+651	Diagnóstico
+652	Diferencia
+653	Caída
+654	Desactivado
+655	Desencantar
+656	Valores de desencantamiento %s.
+657	Los valores de desencantamiento cuentan la bonificación del Recuperador: %+d%% materiales, medida en %d de tus desencantamientos allí.
+658	Desencantar |cff9e998f(materiales %s)|r
+659	Desencantado
+660	Desencantado en
+661	Desencantado, pero no se vio polvo: lo que costó es una pérdida.
+662	Desencantamiento
+663	Se desencanta por (estimación)
+664	Se desencanta en (est.)
+665	=
+666	Hecho
+667	Doblar
+668	Doble clic: ajustar de nuevo las velas
+669	Abajo
+670	Arrastra este recuadro a donde debe abrirse la ventana de compra.
+671	Arrastra para agrandar o reducir. Doble clic para el tamaño normal. Arrastra la parte superior para moverla.
+672	Arrastra para cambiar el tamaño
+673	Arrastra arriba o abajo: mover precios
+674	Arrastrar: dibujar una línea (Mayús: extenderla a la derecha)  ·  clic derecho: borrar una  ·  Mayús+clic derecho: borrar todas
+675	Dibujar
+676	Prob. de botín
+677	Prob. de botín, por enemigo común
+678	Cae de
+679	Botín vendible
+680	C/u
+681	Las PyG de cada personaje son propias: algo comprado en uno y enviado a otro cuenta como recolectado en el segundo.
+682	Cada pulsación actualiza o, cuando hay algo a tu límite o por debajo, lo compra (todo hasta tu límite, con barrido activado).
+683	Mostrar el registro de diagnóstico en el chat
+684	Ocho
+685	Elemental
+686	Encantamiento
+687	Terminar el vínculo
+688	Termina
+689	Ingeniería
+690	Épico
+691	Errores
+692	Oro negociado est.
+693	Vendido est.
+694	Vendido est. %s
+695	Beneficio est.
+696	Beneficio est. en %d días
+697	Ventas est. por día en los últimos 7 días, calculadas a partir de ofertas que desaparecen entre escaneos. Un guion significa aún sin medir: escanea unas cuantas veces al día. Verde: ventas al alza. Rojo: frenando.
+698	Ventas est. por día en los últimos 7 días, calculadas a partir de ofertas que desaparecen entre escaneos. Aún puede contar ofertas canceladas, así que revender puede tardar más.
+699	Vendido est. / día
+700	Par
+701	Cada venta y compra en la CS te envía un correo con una factura. Goonberg Terminal las lee al abrir un buzón, así que los intercambios desde entonces aparecen tras tu próxima visita.
+702	Cada compra rápida y evento de lectura de subastas también va al chat al ocurrir.
+703	Cada intercambio que se completa queda anotado aquí, con lo que valía cada lado.
+704	Todo hasta ese precio es tuyo.
+705	Todo lo que diste: oro más objetos a su valor en la CS (su precio habitual, de las ofertas).
+706	Todo lo que recibiste: oro más objetos a su valor en la CS.
+707	=
+708	Expandir todo
+709	Explosivos
+710	GIRO GRATIS %d de %d  ·  premios x%d
+711	¡GIROS GRATIS!
+712	Facción
+713	Justo
+714	Justo: ambos lados más o menos iguales, o saliste ganando.
+715	Bajando
+716	Recolectado
+717	Recolectado / coste desconocido
+718	Recolectado / coste desconocido:
+719	Recolectado / coste desconocido: %s
+720	Recolección
+721	Tasa
+722	=
+723	Rellena tus gráficos con el historial de otra persona en tu mercado.
+724	Filtro: %s | Entradas: %d
+725	Buscando ofertas en el último escaneo...
+726	Buscando rutas...
+727	=
+728	=
+729	Cinco
+730	Se corrigieron %s precios que una importación de Auctionator había sustituido por una única oferta barata.
+731	Destello en pantalla
+732	Frascos y elixires
+733	Casino de las rutas de vuelo
+734	Vuelos
+735	Reventa
+736	Reventa+
+737	Reventa: publicado por debajo de su valor de mercado, para volver a publicar. Raro: un objeto poco publicado muy por debajo de su precio de 60 días (¿Raro? = solo 3 a 5 días de historial). Vendedor: por debajo de lo que paga un PNJ. Desencantar: equipo por debajo de lo que valen sus materiales.
+738	Reventa
+739	Reventa %s  ·  Recolección %s
+740	Reventas
+741	Lámina
+742	Comida y bebida
+743	Para
+744	En venta
+745	Para cuando no trabajáis juntos. Los intercambios desde la pausa se dejan fuera en ambas pestañas Libro, la tuya y la de %s, hasta que uno de los dos reanude. %s necesita Goonberg 0.43 o posterior para ver la pausa.
+746	Olvidado el oro de %s.
+747	Cuatro
+748	=
+749	Gratis
+750	Giros gratis
+751	Gratis: no cuestan nada, así que el beneficio de un objeto fabricado es todo lo que supere lo que realmente gastaste en materiales.
+752	Vie
+753	Viernes
+754	De
+755	Del último escaneo. Haz clic para cargar las ofertas en vivo.
+756	Del último escaneo. Abre la casa de subastas para comprar y publicar desde esta escalera.
+757	Lleno
+758	BOTE GOON
+759	BOTE GOON  %s%s
+760	¡BOTE GOON!
+761	=
+762	=
+763	Ganancia
+764	Suben
+765	Suben y bajan
+766	Te diste %s Goon Chips (ahora %s).
+767	=
+768	Equipo
+769	Gema
+770	Obtener
+771	Obtener goblin  ·  %s fichas
+772	=
+773	Menos rentable
+774	Más rentable (frente a hace 7 días)
+775	=
+776	=
+777	Goblins
+778	Oro
+779	Moneda de oro
+780	Oro entre tú y %s: pagaste %s, recibiste %s.
+781	Monedas de oro: 3 / 4 / 5 pagan 2x / 5x / 20x la apuesta y dan 8 / 12 / 20 giros gratis.
+782	Oro de ventas
+783	Oro que entra
+784	Oro visto por última vez
+785	Oro en tus personajes
+786	Oro en tus personajes: %s en total (%d).
+787	Oro que sale
+788	Oro que entró de esta fuente en el periodo.
+789	Oro que salió hacia esta fuente en el periodo.
+790	Oro negociado, 7 días (est.)
+791	Oro que diste / recibiste
+792	El oro que os intercambiáis o enviáis por correo se descuenta de lo que se debe. Uno que el accesorio no vio: /goon partner paid 500g (o got 500g). /goon partner payments los lista.
+793	Oro, más lo que darían tus bolsas, banco, subastas activas y correo en camino a precios de %s, menos la comisión de la CS (%s).
+794	Desaparecido
+795	Goon Chips dadas (las últimas al final):
+796	Goon Chips: |c
+797	Goon Chips: |c%s%s|r%s
+798	Goon Slots
+799	Pagos de Goon Slots (veces la apuesta por línea)
+800	=
+801	Goonberg Data
+802	Goonberg Data (precios diarios de Blizzard)
+803	Goonberg Data está instalado, pero el juego no dice en qué tipo de reino estás. Fíjalo una vez: /goon data normal, pvp, rp o rppvp.
+804	Índice Goonberg
+805	Goonberg Share no está instalado: viene en la descarga de Goonberg Terminal (una carpeta llamada GoonbergShare junto a GoonbergTerminal).
+806	=
+807	=
+808	Error de Goonberg Terminal:
+809	Error de Goonberg Terminal: %s
+810	Goonberg Terminal: ¿recargar la interfaz ahora para cambiar el aspecto?
+811	Goonberg registra cada cambio en tu oro a partir de ahora: no puede ver lo que pasó antes de instalarlo.
+812	Goonberg no había visto el precio de esta subasta. Abre tus subastas en la casa de subastas una vez para que las conozca.
+813	Goonberg no tiene un precio reciente, así que este es el %s de TradeSkillMaster.
+814	Goonberg aprende qué cae dónde observando muertes de jefes: saquea un jefe en cualquier mazmorra y se cuenta su botín. Los compañeros con Goonberg también comparten sus muertes, así que las probabilidades se completan rápido.
+815	Goonberg ahora usa el %s de TSM.
+816	Terminal Goonberg
+817	Terminal Goonberg: el estilo de goonberg.io, IBM Plex Mono, etiquetas ámbar, todo cuadrado.
+818	=
+819	=
+820	=
+821	=
+822	Recibido
+823	Recibidos %s días de historial de precios para %s objetos de %s.
+824	=
+825	% gris = solo 1-2 en venta (podría ser un solo vendedor)   ·   Vendido est. = unidades desaparecidas entre escaneos
+826	Sincronización de hermandad
+827	La sincronización de hermandad está %1$s. Compañeros con Goonberg vistos hoy: %2$d%4$s.
+828	La sincronización de hermandad está ahora %s.
+829	La sincronización de hermandad está apagada (/goon sync on), así que la clasificación no se puede compartir ni actualizar.
+830	La sincronización de hermandad necesita una hermandad (y /goon sync on).
+831	Nombre del compañero
+832	Tus compañeros ven tus totales de PyG (hoy, 7 y 30 días), nada más.
+833	Compañeros que eligieron compartir sus totales, ordenados por lo que ganaron en la CS. Los tuyos siguen siendo privados hasta que los compartas.
+834	¡PREMIO ENORME!
+835	Mano
+836	Mano %d de %d: %s
+837	Mano %s:
+838	Entrega: publica en la CS neutral, tu alter de %s lo vuelve a comprar
+839	=
+840	Hardcore
+841	Mapa de calor
+842	En posesión (valor)
+843	Hierba
+844	Hierbas
+845	Ocultar
+846	Ocultar señalados
+847	Alto
+848	Alto (%d días)
+849	=
+850	Historial (lo más nuevo primero): %s
+851	Pedir
+852	¿Pedir o plantarse?
+853	¿Pedir, plantarse o doblar?
+854	¿Pedir, plantarse, doblar o dividir?
+855	Mantén Alt y arrastra la ventana de compra de la casa de subastas (o cualquier ventana de la CS) por su fondo; a partir de entonces se abrirá ahí. /goon buypopup reset las devuelve a su sitio.
+856	Mantener hasta
+857	En posesión
+858	Posesiones
+859	Horda
+860	Abrir una mesa
+861	Abre una y otros con Goonberg podrán unirse.
+862	Pasa el ratón por una opción para ver qué hace y su comando.
+863	Cómo se movió su precio de mercado en los últimos 7 días. Naranja en una reventa: bajó un %d%% o más, así que puede ser un precio en caída, no una ganga.
+864	Cuánto tardan las unidades en revenderse: unidades divididas por ventas est. al día. Naranja si más de 3 días. Un signo de interrogación: aún sin ventas medidas.
+865	Cuántas ofertas se cuentan. Las reventas y hallazgos raros cuentan como mucho lo que la CS compra en %d días según las ventas est. al día del objeto; las ofertas de desencantamiento, lo que cubren las ventas de sus materiales en %d días.
+866	Cuántas comprar: todas las ofertas por debajo del %d%% del precio habitual del objeto.
+867	Cuántos intercambios con él hay en tus libros.
+868	Caza
+869	Desencanto en un Recuperador arcano
+870	=
+871	Se ignoró un escaneo de %s: parece de otra casa de subastas (mucho menos en venta, precios más altos). ¿Tiene su Goonberg actualizado?
+872	Importar el historial de Auctionator al conectarse
+873	Importar un archivo de historial compartido
+874	Importar de Auctionator ahora
+875	Importados %s días de historial de precios para %s objetos de Auctionator.
+876	Importados %s precios para %s objetos del archivo compartido.
+877	Importando %s objetos del archivo compartido (%s)...
+878	Importando el historial de precios de Auctionator para %s objetos...
+879	Entra
+880	Entra menos sale.
+881	En tus bolsas
+882	En tu banco
+883	Ingresos
+884	=
+885	=
+886	=
+887	¿Es oro, plata o cobre? Escribe /goon buycap %sg, %ss o %sc. No se cambió el límite de %s.
+888	Objeto
+889	Objeto %s
+890	Descripción emergente del objeto
+891	El objeto no se puede desencantar
+892	Compra inmediata más barata del objeto: %s (ID de subasta %s).
+893	Detalles no disponibles para objetos: %1$d  ·
+894	Objetos que vuelven
+895	Su coste pasó a estos
+896	Su margen
+897	Su precio es de hace %s: escanea la CS para uno actual.
+898	BOTE GANADO
+899	=
+900	Unirse
+901	Quedarse
+902	Leyenda
+903	Muertes
+904	=
+905	=
+906	=
+907	BONUS DE COFRE
+908	BONUS DE COFRE: elige %d
+909	Laboratorio
+910	=
+911	Aterrizaste a mitad de mano: el casino sigue abierto hasta que termine.
+912	Aterrizaste con %s Goon Chips.
+913	Idioma
+914	=
+915	Último
+916	Precio de los últimos 3 días (en caída: se usa este)
+917	Precio de los últimos 3 días (más bajo: se usa este)
+918	Últimos 30 días
+919	Últimos 7 días
+920	Último escaneo de la hermandad: %s objetos de %s, %s.
+921	Última importación: %s.
+922	Último escaneo
+923	Visto en venta por última vez: %s  ·  %s en venta%s
+924	La semana pasada
+925	Informe de la semana pasada en la primera conexión de cada semana
+926	Último: %s
+927	Más tarde
+928	Comprobación de diseño: problemas: %1$d.
+929	Comprobación de diseño: todo cabe en las %d vistas.
+930	Clasificación
+931	Clasificación: quién gana más en tu hermandad
+932	Cuero
+933	Peletería
+934	Dejar la mesa
+935	Deja fuera todas las filas con una señal de riesgo (el ! tras el nombre): precio inusual, en caída, volátil, poco volumen, poco historial o un escaneo antiguo.
+936	Libro
+937	=
+938	Legendario
+939	Suelta Mayús para la tecla de compra rápida: si la mantienes, el juego no elige la fila y compra solo 1.
+940	Nivel
+941	Niveles
+942	Probable (8 de cada 10 veces)
+943	Línea
+944	=
+945	Vincular
+946	Vincula libros con un compañero de hermandad con el que comercias. Ambos veis aquí las compras y ventas en la CS del otro, sumadas. Tiene que aceptar.
+947	Vincular
+948	Vinculado con %s desde %s. Tienes %s de sus intercambios%s.
+949	Vinculado con %s. Vuestras compras y ventas en la CS aparecen ahora en la pestaña Libro del otro.
+950	Vincular libros necesita una hermandad: tu socio tiene que ser compañero de hermandad.
+951	Poner en venta
+952	Pon una de tu colección: haz clic en una carta.
+953	En la lista (tablas de botín de WoW Forever)
+954	En venta ahora
+955	En venta a este precio
+956	En venta por %s fichas: los jugadores de tu mercado pueden comprarla mientras estés conectado.
+957	En venta en total
+958	En venta ahora
+959	Ofertas
+960	Ofertas en la CS
+961	En vivo: no
+962	En vivo: sí
+963	Cargando primero las ofertas en vivo: vuelve a hacer clic en un momento.
+964	Cargando ofertas en vivo de %s: vuelve a hacer clic en un momento.
+965	Cargando ofertas en vivo...
+966	Cofre
+967	Bonus de cofre
+968	Cofres: elige 3 de 9, cada uno de %dx a %dx la apuesta.
+969	Registrado como "usado" antes de 0.55. Eres encantador y es equipo: se desencantó, así que lo que costó es una pérdida.
+970	Botín
+971	Desigual
+972	Desigual: diste un %d%%+ y %s+ más, o el jugador está en tu lista de vigilancia.
+973	Bajan
+974	Depósito de oferta perdido
+975	Bajo
+976	Bajo (%d días)
+977	Poco volumen
+978	Mínimo ahora
+979	=
+980	=
+981	¡MEGA PREMIO!
+982	La macro solo necesita: /click GoonBuy
+983	Ganado
+984	Correo
+985	Correo en camino
+986	Correo leído
+987	Fabricarlo
+988	Margen
+989	=
+990	Mercado
+991	Mercado (c/u)
+992	Profundidad de mercado
+993	Precio de mercado
+994	Precio de mercado: cuenta lo que habrías obtenido vendiendo tus materiales recolectados, así el beneficio muestra si fabricar fue mejor que vender los materiales.
+995	Valor de mercado (14 días)
+996	Mercado |cff9e998f
+997	Mercado |cff9e998f%s|r
+998	Mercado |cff9e998f(cualquier sufijo)|r
+999	Maestro
+1000	=
+1001	Materiales
+1002	Coste de materiales
+1003	Los materiales que compraste en la CS cuentan a lo que pagaste; los tuyos a
+1004	Los materiales que compraste en la CS cuentan a lo que pagaste; los tuyos a %s; los de vendedor al precio de vendedor.
+1005	Materiales (prob.)
+1006	Las ventas diarias de materiales cubren
+1007	Yo
+1008	Mediana
+1009	Margen mediano
+1010	Margen mediano de tus recetas, últimos 14 días
+1011	Margen mediano
+1012	=
+1013	Metal y piedra
+1014	Margen mín.
+1015	Botón del minimapa
+1016	El botón del minimapa está ahora %s.
+1017	Botón del minimapa devuelto bajo el minimapa.
+1018	Acuñación |cffe6e0d1#%s|r
+1019	Acuñados: %s / %s%s
+1020	Miscelánea
+1021	Lun
+1022	Lunes
+1023	Hay más de un compañero llamado %s: %s. Escribe el nombre completo.
+1024	Lo que más ganaste vino de %s (%s).%s
+1025	En lo que más gastaste fue %s (%s).
+1026	Botín más valioso
+1027	Mover,
+1028	Mover, %s
+1029	Movido. A partir de ahora se abre ahí (/goon buypopup reset lo devuelve).
+1030	Movimientos
+1031	Movimiento diario (media)
+1032	Nombre
+1033	Necesidad
+1034	Necesita %d días de precios.
+1035	Necesita una semana de escaneos para comparar.
+1036	Necesita nivel
+1037	Neto
+1038	Patrimonio neto
+1039	Patrimonio neto
+1040	Patrimonio neto en el tiempo
+1041	Neto: %1$s unidades
+1042	Neutral
+1043	Neutral >
+1044	Neutral > %s
+1045	CS neutral
+1046	CS neutral (Bahía del Botín)
+1047	Nunca visto en la CS.
+1048	Lo más nuevo
+1049	Próximo escaneo completo en %s. Blizzard permite uno cada 15 minutos.
+1050	Siguiente mano en %ds
+1051	¡Bien!
+1052	=
+1053	=
+1054	No
+1055	No hay "%s" en tus bolsas.
+1056	No hay ofertas de %1$s ahora. El filtro de categoría oculta las otras ofertas (%2$d): ponlo en Todo para verlas.
+1057	No hay %s en tus bolsas.
+1058	No hay posiciones de %s en este periodo.
+1059	Aún no hay intercambios en la casa de subastas. Goonberg lee tus compras y ventas del correo de la CS: abre un buzón y aparecerán aquí.
+1060	Aún no hay escaneos de Bahía del Botín: escanea en una CS neutral
+1061	No hay alerta para este objeto.
+1062	Sin respuesta de
+1063	Sin respuesta de %s: tus fichas se devolvieron.
+1064	No hay subastas activas ahora.
+1065	Ahora no hay un gran muro.
+1066	Ahora %s no tiene límite de compra: la tecla de compra rápida no lo comprará.
+1067	No hay ningún personaje llamado %q en tu lista de oro.
+1068	Aún no se han dado fichas.
+1069	Sin precios diarios: %s.
+1070	Aún sin datos
+1071	No hay ofertas en el último escaneo. Prueba un margen menor o vuelve tras el próximo escaneo.
+1072	Ninguna oferta coincide con estos filtros (la categoría es %s).
+1073	Ninguna oferta coincide con estos filtros.
+1074	Aún no se ha registrado botín de mazmorra.
+1075	Aún no has vendido reventas: compra barato en la CS y vuelve a venderlo.
+1076	Aún no tienes goblins. Gana fichas en las tragaperras y las mesas, ¡y abre una caja!
+1077	Aún no hay oro entre tú y %s. Los intercambios y correos con él se anotan solos; /goon partner paid 500g anota uno que el accesorio no vio.
+1078	Aún no se ha movido oro en este periodo.
+1079	Ningún objeto de esta cesta ha bajado tanto al menos 3 veces todavía. Prueba una caída menor u otra cesta.
+1080	Ningún objeto de esta cesta ha dado dinero en estos días durante al menos 3 semanas todavía. Prueba 'Mejor día', otra cesta o desactiva 'Se vende a diario'.
+1081	Ningún objeto es más barato en una casa de subastas de lo que se vende en la otra, con precios de los últimos %s.
+1082	Ningún objeto coincide con estos filtros.
+1083	Aún no hay datos de mercado.
+1084	Ningún mercado del último escaneo se podía comprar entero y volver a publicar con beneficio.
+1085	No hay posiciones abiertas: compra o fabrica algo para vender y aparecerá aquí.
+1086	No hay pagos que deshacer.
+1087	=
+1088	Aún no hay posiciones. Compra algo en la CS y véndelo de nuevo, o fabrícalo o desencántalo primero: cada cadena de compra a venta aparece aquí con su PyG. (Abre el buzón tras comerciar para que se lean las facturas de la CS.)
+1089	Sin precio
+1090	No hay historial de precios en este periodo.
+1091	Aún no hay historial de precios para compartir: escanea primero la casa de subastas.
+1092	No hay límite de compra rápida: un límite cubre todos los sufijos de %s, y esta oferta es solo %s.
+1093	No hay búsqueda rápida para "%s".
+1094	Aún no hay búsquedas rápidas: /goon search add Rugged Leather, o Añadir en el panel de Búsqueda rápida de la CS.
+1095	Ninguna receta que conozcas lo usa.
+1096	Ninguna receta coincide.
+1097	Aún no hay recetas.
+1098	Ningún reinicio cabe en estos límites. Prueba a gastar más, permitir más días para revender o desmarcar Ocultar señalados.
+1099	Ningún reinicio cabe en estos límites. Prueba a gastar más o permitir más días para revender.
+1100	Ninguna ruta cabe en estos límites. Prueba un margen menor o permite precios más antiguos.
+1101	Aún no hay precios escaneados de %s. Escanea primero la CS.
+1102	No hay ajuste de venta para "%s".
+1103	No hay ajuste de venta para %s.
+1104	Aún no hay ajustes de venta: /goon sell save Linen Cloth 25s x5, o Guardar en el panel de Venta rápida de la CS.
+1105	Aún no hay mesas.
+1106	No hay intercambios de este tipo en este periodo.
+1107	Aún no hay intercambios con jugadores.
+1108	Aún no hay intercambios con él
+1109	Aún no hay intercambios. Abre el buzón tras vender o comprar en la CS: Goonberg Terminal lee allí las facturas de la CS.
+1110	Nadie más en tu hermandad comparte todavía. Tus compañeros necesitan Goonberg 0.31 o posterior y activar "Compartir mis totales" (o /goon share on). Pídeselo y luego pulsa "Preguntar a la hermandad".
+1111	Nadie ha pedido vincular libros contigo.
+1112	No hay nadie en tu lista de vigilancia.
+1113	Nominal
+1114	Margen nominal (c/u)
+1115	No está en tu último escaneo: este es el último precio visto (hace %s).
+1116	Normal
+1117	Aún no hay una semana completa de precios.
+1118	No es una pérdida en una reventa: ya no cuenta como en posesión.
+1119	No comprado en la CS (recolectado, saqueado o comprado por otro personaje): cuenta como recolección.
+1120	No contado en los totales de arriba: elegiste otros objetos.
+1121	No tienes suficientes Goon Chips.
+1122	Aún no se sabe
+1123	No vinculado. /goon partner <compañero> le pide vincular libros: ambos veis las compras y ventas en la CS del otro en la pestaña Libro.
+1124	Aún no leído: abre la casa de subastas.
+1125	Aún no visto en la CS
+1126	Anotado para el ajuste de cuentas: %s te envió %s por correo.
+1127	Anotado para el ajuste de cuentas: %s te dio %s en un intercambio.
+1128	Anotado para el ajuste de cuentas: enviaste a %s %s por correo.
+1129	Anotado para el ajuste de cuentas: diste a %s %s en un intercambio.
+1130	Anotado: %s te pagó %s.
+1131	Anotado: pagaste a %s %s.
+1132	Nada
+1133	Aún no has recolectado y vendido nada.
+1134	Ahora no hay nada en venta de jugadores conectados.
+1135	Hoy aún nada de ellos: aparecen cuando se hayan conectado hoy.
+1136	Nada aquí en este periodo.
+1137	Nada en tus libros esta semana.
+1138	Nada en venta en el último escaneo.
+1139	Nada en venta ahora.
+1140	Nada coincide con estos filtros.
+1141	Nada en camino. Cuando se vende una subasta, su dinero aparece aquí con la hora a la que llega a tu buzón.
+1142	Ahora nada es rentable con estos filtros.
+1143	Aún no hay nada que mostrar: tus bolsas se leen mientras juegas, y tu banco cuando lo abres.
+1144	Nada negociado en los últimos 7 días coincide con estos filtros.
+1145	Aún nada.
+1146	Avisar por encima
+1147	Avisar por debajo
+1148	Cant.
+1149	Impar
+1150	Las probabilidades incluyen %d de tus desencantamientos
+1151	Probabilidades: la tabla de desencantamiento (tus propios desencantamientos la afinan).
+1152	Probabilidades: la tabla de desencantamiento más %d de tus propios desencantamientos de este tipo de equipo.
+1153	Desactivado: Goonberg no añade nada a las descripciones emergentes.
+1154	Ofrecer el casino en las rutas de vuelo
+1155	Escaneo antiguo
+1156	En la CS
+1157	En la CS
+1158	En la mesa: |cffffd100%s|r  ·  %s
+1159	En tu lista de vigilancia
+1160	En tu lista de vigilancia%s
+1161	Activado: /click GoonBuy compra directamente, sin ventana de compra. Desactivado: abre la ventana de compra del juego y una segunda pulsación confirma (necesita la macro de 4 líneas, ver /goon quickbuy).
+1162	Activado: una pulsación compra todas las ofertas a tu límite o por debajo (tanto como cubra tu oro). Desactivado: solo la oferta más barata.
+1163	Una vez por visita a la Feria. Las entregas de nivel 40 se pueden repetir.
+1164	Solo se pueden acuñar %s goblins en tu mercado (tu tipo de reino y facción). La cifra es lo que los juegos de los jugadores de Goonberg se han compartido en el canal del casino, así que es el mejor total conocido, no uno exacto. Cuando se llena, las cajas se cierran y el Mercado es la única forma de conseguir goblins.
+1165	Solo se listan botines que se ligan al equiparse o sin ligar: lo que puedes vender en la CS.
+1166	Solo los compañeros que comparten aparecen en la clasificación. Los totales vienen de las PyG de cada jugador (desde que instaló Goonberg); "hoy" es su propio día.
+1167	Solo objetos con al menos 1 venta estimada al día: una estrategia necesita compradores.
+1168	Solo se listan objetos que puedes vender en la CS: equipo que se liga al equiparse, recetas y materiales.
+1169	Solo se leen los precios de tu mercado. Se conservan tus propios escaneos y precios actuales.
+1170	Solo cosas que podrías vender: ni objetos ligados ni objetos sin precio en la CS.
+1171	Solo tú
+1172	Solo tú ves esta fila: tus totales son privados hasta que los compartas.
+1173	Solo tu socio
+1174	Abrir
+1175	Posiciones abiertas
+1176	Abrir una caja
+1177	Abre un buzón
+1178	Abrir junto a la casa de subastas
+1179	Abrir gráfico
+1180	Abre cada ventana de profesión una vez y Goonberg leerá tus recetas.
+1181	Abre cada ventana de profesión una vez para que Goonberg aprenda tus recetas.
+1182	Abre la casa de subastas (o espera al escaneo de un compañero) para encontrar ofertas.
+1183	Abre la casa de subastas y escanea para empezar.
+1184	Abre primero la casa de subastas.
+1185	Abre la casa de subastas una vez y Goonberg leerá tus subastas. Después aparecerán aquí en cualquier sitio, y recibirás un mensaje en el chat cuando se venda una.
+1186	Abre la casa de subastas para comprar desde la escalera.
+1187	Abre la casa de subastas para ir a %s.
+1188	Abre la casa de subastas para publicar desde la escalera.
+1189	Abre la casa de subastas para actualizar tus subastas.
+1190	Abre la casa de subastas para escanear.
+1191	Abre la casa de subastas para buscar %s.
+1192	Abre la casa de subastas para comerciar desde la escalera.
+1193	Abre la casa de subastas: Goonberg Terminal la escanea y empieza a construir gráficos.
+1194	Abre la casa de subastas: Goonberg Terminal la escanea automáticamente.
+1195	Abrir el registro de diagnóstico
+1196	Abre el objeto en la casa de subastas (Comprar o Vender), o nómbralo: /goon buycap Mageweave Cloth 2s50c
+1197	Abre tu banco con un banquero una vez y se contará a partir de entonces.
+1198	Abierto
+1199	Oportunidades
+1200	Opciones: /goon quant 20, /goon quickbuy sweep on|off, /goon quickbuy mode direct|popup, /goon quickbuy debug, /goon log.
+1201	O entrégalo en la Feria de la Luna Negra por
+1202	Naranja 12/200: 12 contadas de las 200 en venta. 1+: de un escaneo de hermandad, solo se conoce el precio más bajo.
+1203	Pedido: %s x%s hasta %s, %s%s.
+1204	Minerales y barras
+1205	Otro
+1206	Otros vendedores también se llevan parte de esas ventas, así que tómalo como lo máximo a comprar, no como una promesa.
+1207	¡Ay!
+1208	Sale
+1209	Resumen
+1210	=
+1211	La comprobación de PyG no pudo ejecutarse: %s
+1212	Comprobación de PyG: todo lo que tienen las PyG está en tus bolsas, banco, correo o subastas.
+1213	Comprobación de PyG: se dieron por perdidos objetos que ya no tienes: %1$d.
+1214	PyG: se dieron por perdidos objetos que ya no tienes: %1$d (no están en bolsas, banco, correo ni subastas).
+1215	=
+1216	=
+1217	=
+1218	Página %d / %d
+1219	Pagado
+1220	Pagado juntos
+1221	Socio
+1222	El socio pagó
+1223	Partes
+1224	Pausar
+1225	Pausa cancelada antes de empezar: todos los intercambios cuentan, para ti y para %s.
+1226	En pausa
+1227	En pausa desde %s|r con %s: los intercambios no cuentan hasta que reanudes. %s
+1228	En pausa: los intercambios desde ahora no cuentan, para ti y para %s. Reanuda cuando volváis a trabajar juntos.
+1229	Pausando
+1230	Pausa a las %s|r con %s: los intercambios posteriores no contarán. %s
+1231	Paga
+1232	Por muerte
+1233	Por boleto
+1234	Periodo
+1235	Elige un objeto para el gráfico.
+1236	=
+1237	Hagan sus apuestas: %ds
+1238	Jugar
+1239	Jugador
+1240	Nombre del jugador
+1241	Jugadores
+1242	Jugando
+1243	=
+1244	Bote / día
+1245	El modo ventana necesita la macro larga: /click GoonBuy, /click GoonBuyRow LeftButton 1, /click GoonBuyBtn LeftButton 1, /click GoonBuyOk LeftButton 1.
+1246	Cartera
+1247	Posición
+1248	Posiciones
+1249	Posiciones: cada cadena de compra a venta
+1250	Publicado
+1251	Publicaste %s %s a %s c/u (%s en total, %s).
+1252	=
+1253	Pociones
+1254	Precio
+1255	Alertas de precio
+1256	Datos de precios y compartir
+1257	Precio en el escaneo %s (en caída: se usa este)
+1258	Eje de precio
+1259	Historial de precios
+1260	Precio en fichas
+1261	El precio debe ser de 1 a 1.000.000 fichas.
+1262	Precio ahora
+1263	Precio de %s (objeto %d):
+1264	Precio por unidad
+1265	Precio, últimos 7 días
+1266	Precio solo por este sufijo
+1267	Los precios guardados desde el parche del 20 de nov. podrían ser de más de un tipo de reino, así que se apartan. Si todos los personajes de %s que has usado desde entonces están en %s, escribe /goon data claim.
+1268	Precios dentro de
+1269	Precios: %s escaneado %s  ·  El beneficio es tras la comisión de la CS de %s  ·  %s
+1270	Los boletos de premio compran las recompensas de la Feria a Gelvas Grimegate.
+1271	Profesión
+1272	Perfil
+1273	Beneficio
+1274	Beneficio = lo que recibiste tras la comisión de la CS, menos lo que te costaron exactamente esas unidades. Las unidades se emparejan empezando por la compra más antigua.
+1275	Beneficio = precio de venta, menos la comisión de la CS y lo que costaron esas unidades.
+1276	Beneficio c/u
+1277	Beneficio ahora
+1278	Beneficio por semana
+1279	Beneficio de los %s
+1280	Beneficio de los %d contados
+1281	Beneficio por fabricación
+1282	Beneficio por objeto
+1283	Beneficio*
+1284	Rentable
+1285	Rentable ahora
+1286	Solo rentables
+1287	Proyectil
+1288	Tira para girar
+1289	Empate: apuesta devuelta
+1290	Empujado
+1291	Pon un objeto en la ranura de venta de la CS y fija su precio c/u, la cantidad (el tamaño de montón que quieras) y la duración, y pulsa Guardar. Después, un clic en su fila lo publica.
+1292	Pon un objeto en la ranura de venta de la CS y escribe primero su precio, o nómbralo: /goon sell save Linen Cloth 25s x5
+1293	Pon primero algunas fichas en el tablero.
+1294	=
+1295	=
+1296	=
+1297	=
+1298	Cant.
+1299	Misión
+1300	Misiones
+1301	Compra rápida (modo %s, barrido %s): abre cualquier objeto en la CS, fija un límite con /goon buycap 1g50s y pulsa una macro de una línea:
+1302	Límite de compra rápida para %s fijado en %s: pulsa /click GoonBuy.
+1303	Compra rápida de todo lo que esté bajo el límite
+1304	El modo de compra rápida es |cffffd100%s|r (/goon quickbuy mode direct|popup).
+1305	Modo de compra rápida fijado en |cffffd100%s|r.%s
+1306	Modo de compra rápida: %s; vista: %s (ID %s); límite: %s; CS lista: %s.
+1307	El barrido por niveles de la compra rápida está ahora |cffffd100%s|r.
+1308	El barrido por niveles de la compra rápida está |cffffd100%s|r (/goon quickbuy sweep on|off).
+1309	La compra rápida ahora exige al menos %s unidades bajo tu límite.
+1310	La compra rápida exige %s o más unidades bajo tu límite. /goon quant 1 acepta cualquiera.
+1311	La compra rápida vuelve a aceptar cualquier cantidad.
+1312	La compra rápida acepta cualquier cantidad bajo tu límite. /goon quant 20 omite los lotes más pequeños.
+1313	Compra rápida sin ventana
+1314	Búsqueda rápida
+1315	Panel de búsqueda rápida
+1316	Búsqueda rápida guardada: %s. Haz clic en ella en el panel de Búsqueda rápida de la CS, o /goon search %s.
+1317	Búsquedas rápidas: %s
+1318	Venta rápida
+1319	Panel de venta rápida
+1320	Carcaj
+1321	LISTO: %s por debajo de %s — pulsa /click GoonBuy
+1322	LISTO: x%s por debajo de %s (de %s) — pulsa /click GoonBuy
+1323	=
+1324	=
+1325	=
+1326	ROI de lo vendido
+1327	Caducó sin venderse: el objeto vuelve por correo.
+1328	Raro
+1329	Botines raros
+1330	Ventanas de hallazgos raros
+1331	Las ventanas de hallazgos raros están ahora %s.
+1332	Hallazgo raro: %s
+1333	Hallazgos raros: al menos un %d%% por debajo del precio habitual y de su precio mínimo típico, con valor de %s+, vistos en %d+ días. Ventanas %s.
+1334	Raro%s
+1335	Rareza
+1336	=
+1337	Valorados Revisar: %d, Desigual: %d
+1338	Valoración
+1339	=
+1340	Leído en la casa de subastas %s. Una subasta pasa a Correo en camino en cuanto se vende.
+1341	Se lee cada vez que abres la casa de subastas.
+1342	Leído del correo de la CS, así que la hora es la de envío del correo.
+1343	Volver a leer tus subastas
+1344	Leyendo el escaneo completo que otro accesorio acaba de pedir.
+1345	Leyendo la lista
+1346	Vuelve a leer el historial de precios de Auctionator, todos los objetos (/goon import).
+1347	Listo para compartir: %s objetos, %s precios de %s. Solo contiene precios: ni nombres, ni intercambios ni oro.
+1348	Componente
+1349	Componentes
+1350	PyG realizadas
+1351	¿Seguro que quieres pausar?
+1352	¿Seguro que quieres desvincular?
+1353	Receta
+1354	Recetas
+1355	Recetas y materiales
+1356	Recetas con precio
+1357	Rojo
+1358	Actualizar
+1359	Volver a publicar a
+1360	Volver a publicar a (su precio habitual)
+1361	Volver a publicar a (justo por debajo)
+1362	Recargar
+1363	Se quitó la búsqueda rápida de %s.
+1364	Se quitó el ajuste de venta de %s.
+1365	Reparaciones
+1366	Repetible: entrega tantos como traigas mientras la Feria esté en la ciudad.
+1367	Req.
+1368	Restablecer a
+1369	Restablecer a %s
+1370	Restablecer tamaño y posición de la ventana
+1371	Reinicio: compra todo, vuelve a publicar más caro
+1372	Reinicios
+1373	Los reinicios se encuentran durante un escaneo completo de la casa de subastas. Abre la CS para hacer uno.
+1374	Cambiar el tamaño del casino
+1375	Reanudar
+1376	Reanudado: los intercambios desde ahora vuelven a contar, para ti y para %s.
+1377	Rendimiento
+1378	Haz clic derecho en una carta de tus bolsas para combinar las ocho en la baraja. Las cartas caen de monstruos (los Ases de jefes); cada carta y la baraja se venden en la CS, el abalorio no.
+1379	Clic derecho: publica el tuyo a %s
+1380	Clic derecho: quitarlo.
+1381	Rol
+1382	Rol JcJ
+1383	Ruleta
+1384	Ruta
+1385	Paño rúnico
+1386	Partidas contadas
+1387	=
+1388	=
+1389	=
+1390	¡PLENO!
+1391	Mensajes de venta en el chat
+1392	Los mensajes de venta en el chat están %s (/goon sales on|off).
+1393	Los mensajes de venta en el chat están ahora %s.
+1394	Ventas
+1395	Las ventas se pagan una hora después por correo; las subastas caducadas devuelven el objeto.
+1396	Ventas, últimos 3 días
+1397	Recuperador
+1398	=
+1399	Sáb
+1400	Te sentaste en la mesa de %s. Entras desde la siguiente mano.
+1401	Sábado
+1402	Guardar
+1403	Guardar una búsqueda rápida
+1404	Guardar la vista Vender como ajuste
+1405	Guardado antes de 0.25: su cantidad puede estar mal.
+1406	Guardado: %s a %s c/u%s, %s. Haz clic en él en el panel de Venta rápida de la CS, o /goon sell %s.
+1407	Guarda lo que hay en la casilla de búsqueda de la CS (o el objeto abierto en la vista Comprar). Después, un clic en su fila lo busca.
+1408	Escanear CS
+1409	Escaneo en %d:%02d
+1410	Escaneo detenido porque se cerró la casa de subastas.
+1411	Escaneo detenido: %s. Vuelve a probar /goon scan.
+1412	Escanear al abrir la casa de subastas
+1413	Escaneado %s  ·  %d escaneos
+1414	Escaneado %s por %s
+1415	Escaneando
+1416	Escaneando %d%%
+1417	Captura de pantalla
+1418	Rueda para alejar, o arrastra para ver más atrás.
+1419	Rueda: zoom  ·  arrastrar: mover  ·  Ctrl+rueda: precios  ·  doble clic: restablecer  ·  clic derecho: alerta
+1420	Rueda: acercar o alejar precios
+1421	Buscar
+1422	Buscar ofertas
+1423	Buscar objetos
+1424	Buscar objetos, jefes, mazmorras
+1425	Visto
+1426	Visto por ti y tu hermandad
+1427	Visto el
+1428	Seleccionar todo
+1429	Vender  ·  %d
+1430	Vender a
+1431	Vender en la %s
+1432	Vender por
+1433	Vender por (lo que te quedas)
+1434	Precio de venta menos precio de compra, en la oferta más barata. Las unidades más caras dejan menos cada una.
+1435	Vender ahora  ·  %d fichas
+1436	Vender en
+1437	Ajustes de venta:
+1438	Se revende
+1439	Se revende en
+1440	Se vende a diario
+1441	Enviando tu último escaneo: quedan %d mensajes.
+1442	Se enviaron %s Goon Chips a %s. Las recibe si está conectado con Goonberg (queda en tu /goon admin log).
+1443	Fijar
+1444	Prepara un objeto en la vista Vender (precio c/u, cuántos por publicación) y pulsa Guardar. Haz clic en su fila aquí para publicarlo otra vez.
+1445	=
+1446	Configuración
+1447	Ajuste de cuentas
+1448	Ajuste de cuentas
+1449	El ajuste de cuentas ahora reparte lo que ganáis juntos %d / %d (tú / %s).
+1450	El ajuste de cuentas reparte lo que ganáis juntos %d / %d (tú / %s): /goon partner split 60 cambia tu parte.
+1451	Siete
+1452	=
+1453	Compartir
+1454	Compartir en el chat
+1455	Compartir mis totales
+1456	Mostrar
+1457	Mostrar los precios de Goonberg en las descripciones de objetos
+1458	Mostrar el informe de la semana pasada en la primera conexión de cada semana
+1459	Mostrar mis PyG en la clasificación de la hermandad
+1460	Mostrando %s  ·  %d entradas guardadas en total  ·  Ctrl+A y luego Ctrl+C para copiar
+1461	Mostrando %s de %s objetos  ·  desplaza para ver más, Mayús+rueda cambia de página
+1462	Se ve tras un /reload.
+1463	Plata
+1464	Desde que os vinculasteis
+1465	Sentándote en la mesa de %s...
+1466	Fuera de la mano
+1467	Seis
+1468	Aspecto
+1469	Aspecto fijado en %s. Escribe /reload para verlo.
+1470	Aspecto: %s. /goon skin goonberg (el aspecto de terminal de goonberg.io), /goon skin win95 (Windows 95), /goon skin win95dark (Windows 95, oscuro) o /goon skin classic (el del juego).
+1471	Se omitió %s x%s: el precio subió a %s c/u (por encima del límite %s).
+1472	Tragaperras
+1473	Tragaperras, Blackjack y Ruleta · %s fichas
+1474	Vendido
+1475	Vendiste %s por %d fichas.
+1476	Vendiste %s a %s por %s fichas.
+1477	Vendiste %s x%d a %s c/u, %s en total.
+1478	Vendiste %s x%d por %s%s.
+1479	Vendiste %s x%d por %s.
+1480	Vendiste %s x%d.
+1481	Vendiste %s. Abre tus subastas en la casa de subastas una vez y Goonberg sabrá sus precios.
+1482	Vendiste %s: parte o la totalidad de tus x%d a %s c/u%s.
+1483	Vendiste %s: parte o la totalidad de tus x%d.
+1484	Vendido (tras la comisión de la CS)
+1485	Vendido al día
+1486	Vendido al día (est.)
+1487	Vendido al día en la %s (est.)
+1488	Los importes vendidos son tras la comisión de la CS.
+1489	Vendido por intercambio
+1490	Vendido por intercambio a
+1491	Vendido por intercambio: %s x%s a %s por %s.%s
+1492	Vendido por
+1493	Vendido por (tras la comisión de la CS)
+1494	Vendido en la CS por
+1495	Vendido a un vendedor por
+1496	Vendido mientras estabas fuera: llega como muy tarde a esta hora.
+1497	Sólido
+1498	Solo
+1499	Algunos materiales aún no tienen precio en la CS
+1500	Ordenar por Req., Por muerte o Muertes reordena también las mazmorras; las demás columnas ordenan el botín dentro de cada una.
+1501	No cuentan los objetos ligados ni el equipo que llevas puesto. El oro y las bolsas de un alter son de la última vez que lo jugaste; su banco, de la última vez que lo abriste.
+1502	Fuente
+1503	Fuente: la Game Data API de Blizzard Entertainment. Tus propios escaneos cuentan siempre que sean más recientes.
+1504	Gastar hasta
+1505	Dividir
+1506	Plantarse
+1507	=
+1508	Estado
+1509	Aún en posesión
+1510	Aún se está cargando el nombre de ese objeto. Inténtalo en un momento.
+1511	Para cuando quieras: tu fila desaparece de la clasificación de todos.
+1512	Dejar de contar por ahora
+1513	Dejar de compartir
+1514	Dejaste de compartir: tu fila ya no está en la clasificación de tu hermandad.
+1515	Dejaste de vigilar a %s.
+1516	Estrategia
+1517	=
+1518	Resumen
+1519	Dom
+1520	Domingo
+1521	Intercambia escaneos con compañeros que usan Goonberg: los precios de todos se mantienen al día con el escaneo de cualquiera.
+1522	Sincronizar ahora
+1523	PENSANDO %ds
+1524	=
+1525	TSM no pudo leer ese precio.
+1526	TSM no conoce "%s"%s
+1527	Mercado TSM
+1528	Precio TSM
+1529	TSM |cff9e998f
+1530	TSM |cff9e998f%s|r
+1532	Mesas
+1533	Mesas  ·
+1534	Mesas  ·  %s asientos cada una
+1535	Deshacer
+1536	Giros de prueba: gratis, cofre, comodín, bote.
+1537	Probando %s objetos con %d días de precios...
+1538	=
+1539	=
+1540	Esa oferta ya no está.
+1541	Eso es %s por %s, más de lo que tienes (%s).
+1542	Ese es el personaje con el que estás; se cuenta mientras lo juegas.
+1543	Ese eres tú. Nombra al compañero con el que comercias.
+1544	Ese es tuyo.
+1545	El aspecto %s está activo.
+1546	El precio de mercado en la CS de una unidad (se muestra en los montones)
+1547	El precio de mercado en la CS del montón entero
+1548	La casa de subastas aún no ha enviado el escaneo. Si llega con la CS abierta, se leerá igualmente.
+1549	La casa de subastas rechazó la petición de escaneo (%s).
+1550	=
+1551	=
+1552	La ventana de compra se abre ahí a partir de ahora (/goon buypopup reset la devuelve).
+1553	El Casino de las rutas de vuelo %s.
+1554	El Casino de las rutas de vuelo solo se abre en una ruta de vuelo. Toma un vuelo y pulsa Jugar en el banner (o /goon casino).
+1555	=
+1556	=
+1557	El Laboratorio necesita al menos %d días de precios para probar; este mercado tiene %d por ahora. Cada escaneo añade un día.
+1558	Los totales del Libro ya cuentan todos los objetos.
+1559	Los totales del Libro vuelven a contar todos los objetos.
+1560	Los totales del Libro cuentan todos los objetos. /goon partner only <objeto> cuenta solo los objetos que elijas (o haz clic en ellos en la vista Por objeto de la pestaña Libro).
+1561	Los totales del Libro cuentan solo %s. /goon partner only <objeto> añade o quita uno; /goon partner only clear cuenta todos los objetos.
+1562	Los totales del Libro cuentan ahora solo %s.
+1563	El panel de Búsqueda rápida de la CS está ahora %s.
+1564	El panel de Búsqueda rápida vuelve junto a la CS.
+1565	El panel de Venta rápida de la CS está ahora %s.
+1566	El panel de Venta rápida vuelve junto a la CS.
+1567	Aún no se conoce la bonificación del Recuperador: %d de %d desencantamientos medidos allí. Desencanta en uno y Goonberg la calcula; hasta entonces los valores son normales.
+1568	El panel del valor de las bolsas junto a tu mochila está ahora %s.
+1569	El panel del valor de las bolsas vuelve junto a tu mochila.
+1570	El panel del valor del banco vuelve bajo la ventana del banco.
+1571	El panel del valor del banco en la ventana del banco está ahora %s.
+1572	Las cartas cuestan
+1573	La oferta más barata del último escaneo. Las ofertas más caras que aún compensan se cuentan en Unidades.
+1574	El botón de la moneda bajo el minimapa: un clic abre la ventana.
+1575	La oferta es solo de |cffffd100%s|r: otros sufijos tienen otros precios.
+1576	La oferta más cara que comprarías. Para ahí: la siguiente es el precio por debajo del que vuelves a publicar.
+1577	La baraja se vende por
+1578	El juego bloqueó una compra directa (%s): no se compró nada. Usa el modo ventana: /goon quickbuy mode popup (necesita la macro de 4 líneas, ver /goon quickbuy).
+1579	El juego aún está cargando %s: vuelve a pulsar.
+1580	El juego solo indica un rango del tiempo restante. Cada visita a la casa de subastas lo acota.
+1581	El juego no pudo poner precio a esa compra. Inténtalo de nuevo.
+1582	El del juego
+1583	El del juego: los botones, pestañas y marcos de Blizzard.
+1584	El oro que lleva cada personaje, guardado cada vez que cambia.
+1585	El anfitrión
+1586	=
+1587	El vestíbulo lista todas las mesas de Blackjack abiertas: únete a una o abre la tuya. Hasta 5 jugadores de Goonberg por mesa, estén donde estén. Cada uno apuesta sus propias Goon Chips.
+1588	Las otras %d no se compraron en la CS: esa parte cuenta como recolección.
+1589	El panel junto a la CS: un clic publica un objeto a su precio y montón guardados.
+1590	El panel bajo Venta rápida: un clic lanza una búsqueda guardada.
+1591	El jugador con el que comerciaste. Clic derecho en una fila para ponerlo en tu lista de vigilancia o quitarlo.
+1592	La escalera de precios es Profundidad de mercado en la pestaña Gráfico. Con la casa de subastas abierta: haz clic en un precio para comprar todo hasta él, clic derecho para publicar justo por debajo.
+1593	El precio al que publicar cada uno, antes de la comisión de la CS: el precio habitual del objeto (su valor de mercado de 14 días, o el de los últimos 3 días si es menor), o justo por debajo de la oferta más barata restante si es menor.
+1594	El beneficio de las unidades contadas, cada una a su precio, tras la comisión de la CS. No se resta el depósito: lo recuperas cuando una subasta se vende y lo pierdes cuando caduca.
+1595	Los rodillos, premios y el bote usan los sonidos del juego. Desactivado: el casino está en silencio.
+1596	El precio de reventa empieza en el valor de mercado de 14 días del objeto. Baja al precio de los últimos 3 días, o al del escaneo anterior, cuando el objeto está cayendo, y a justo por debajo de la oferta más barata que dejarías si es menor. Pasa el ratón por una fila para ver cuál se aplicó.
+1597	Llegó el escaneo, leyéndolo ahora.
+1598	El borde de la pantalla destella cuando salta una alerta de precio vigilado.
+1599	El archivo compartido no tiene nada para tu mercado (%s). Tiene: %s.
+1600	La oferta más pequeña que acepta tu tecla de compra rápida (/goon quantity), mostrada bajo un límite de compra
+1601	Los totales cuentan solo %s.|r Las filas atenuadas quedan fuera. Haz clic en un objeto en Por objeto para cambiarlo; /goon partner only clear cuenta todos los objetos.
+1602	Los totales cuentan solo %s: /goon partner only clear cuenta todos los objetos.
+1603	El informe semanal al conectarse está %s.
+1604	La ventana se abre junto a la CS cuando la abres, y se cierra con ella.
+1605	El aspecto de la ventana.
+1606	El cero la pierde.
+1607	Llegando sus intercambios...
+1608	Sus intercambios se quitan de tu pestaña Libro y los tuyos de la suya, y no se envía nada más. Podéis volver a vincularos cuando queráis.
+1609	Sus intercambios llegan cuando ambos estáis conectados.
+1610	Luego la más barata que quede
+1611	Luego visita la CS para que tenga precios.
+1612	No hay precios apartados.
+1613	Son precios de oferta: el juego no muestra a cuánto se vendieron realmente las cosas.
+1614	Te costaron
+1615	Habían costado
+1616	Escaso
+1617	Poco historial
+1618	Lo que compraste y aún no has vendido no es una pérdida: aparece como "en posesión".
+1619	Cosas que compraste en la CS y volviste a vender (o fabricaste / desencantaste primero).
+1620	Este cliente no puede comprar desde la lista de un accesorio. Compra en la propia casa de subastas.
+1621	Este cliente no tiene ninguna API de escaneo de subastas que Goonberg Terminal conozca.
+1622	Este escaneo solo tenía %s de los %s objetos vistos la última vez; los que faltan no cuentan como vendidos.
+1623	Esta sesión: |c%s%s%s fichas|r
+1624	Precio de este sufijo (14 días)
+1625	Esta semana
+1626	=
+1627	Tres
+1628	Jue
+1629	Jueves
+1630	Entrega de boletos
+1631	Boletos
+1632	Periodo
+1633	A
+1634	Por revisar
+1635	Hoy
+1636	Juntos
+1637	Se deshizo el último pago: %s %s %s el %s.
+1638	Se retiró tu petición a %s.
+1639	Los %d objetos con más oro negociado
+1640	El que más sube
+1641	El que más baja
+1642	Más vendido: |cffe6e0d1%s|r |cff66c761+%s|r
+1643	Total
+1644	Total ganado en la CS
+1645	Beneficio total
+1646	Total ganado
+1647	Total ganado en la CS
+1648	Totales de reventa y recolección, listos para compartir.
+1649	Objetos comerciables
+1650	Intercambio con %s
+1651	Intercambio con %s anotado como |cff%s%s|r: %s
+1652	TradeSkillMaster (%s): %s
+1653	TradeSkillMaster no está cargado.
+1654	TradeSkillMaster no está cargado. Si lo instalas, Goonberg muestra sus precios en las descripciones y los usa en fabricación cuando no tiene un precio reciente propio.
+1655	Precios de TradeSkillMaster
+1656	Los precios de TradeSkillMaster están ahora %s.
+1657	Precios de TradeSkillMaster: %s, usando %s.
+1658	El precio de TradeSkillMaster del montón entero, cuando TSM está instalado (/goon tsm elige cuál)
+1659	Negociado
+1660	Intercambios
+1661	Los intercambios vienen del correo de la CS de cada jugador, leído al abrir un buzón. Neto es lo vendido (tras la comisión de la CS) menos lo comprado, así que el inventario aún sin vender cuenta como gastado. Haz clic en un objeto en Por objeto para contar solo ese.
+1662	Los intercambios desde ahora vuelven a contar en ambas pestañas Libro, la tuya y la de %s.
+1663	Intercambios con jugadores
+1664	Intercambios contigo: %d
+1665	Comercio
+1666	Entrenamiento
+1667	Enemigos comunes
+1668	Enemigos comunes (cualquiera)
+1669	Enemigos comunes en
+1670	Enemigos comunes en %s
+1671	Activada.|r Se rearma cuando el precio vuelve.
+1672	Mar
+1673	Martes
+1674	Entregar
+1675	Se entrega por
+1676	Se entrega por %s  ·  pasa el ratón por cada carta
+1677	Twink %d
+1678	Equipo de twink
+1679	Dos
+1680	Dos cartas del mismo rango, o dos cualesquiera de 10, J, Q y K, se convierten en dos manos, con la misma apuesta otra vez en la nueva. Hasta 4 manos; los ases divididos reciben una carta cada uno.
+1681	Tipo
+1682	Escribe primero /reload, luego /goon data claim.
+1683	Escribe 1g50s, 75s o 1.5 (oro). Deja una casilla vacía para no poner límite.
+1684	Escribe el nombre de un compañero: /goon partner <nombre>
+1685	Escribe primero un precio en la vista Vender.
+1686	Escribe una búsqueda en la casilla de búsqueda de la CS y pulsa Añadir. Haz clic en su fila aquí para buscarla de nuevo.
+1687	Escribe algo primero en la casilla de búsqueda de la CS, o nómbralo: /goon search add Rugged Leather
+1688	Mínimo típico
+1689	Mínimo típico %s
+1690	Mínimo típico
+1691	=
+1692	Poco común
+1693	Por debajo de su precio habitual
+1694	Unidades
+1695	Desconocido
+1696	Desvincular
+1697	Desvinculado de %s: sus intercambios ya no están en tu pestaña Libro, y los tuyos ya no le llegan.
+1698	Retirar
+1699	No realizado
+1700	Ganancias no realizadas
+1701	Precio inusual
+1702	Arriba
+1703	Hasta
+1704	Actualización disponible: %s
+1705	Actualízalo con tu gestor de accesorios (WowUp, app de CurseForge) o desde github.com/gusnino123/goonberg/releases, y luego /reload.
+1706	Actualizado
+1707	Actualizando el botín de mazmorras...
+1708	Actualizando datos de mercado...
+1709	Uso: /goon admin chips <1 a 1.000.000>
+1710	Uso: /goon admin give <nombre del jugador> <fichas>
+1711	Uso: /goon alert <objeto> below|above <precio>, o /goon alert <objeto> clear
+1712	Uso: /goon de <objeto>  (o /goon de watch)
+1713	Uso: /goon partner %s 500g  (oro que %s %s fuera de un intercambio o correo)
+1714	Uso: /goon partner only <objeto>  (otra vez para quitarlo; /goon partner only clear cuenta todos los objetos)
+1715	Uso: /goon partner split 50  (tu parte en porcentaje, de 0 a 100)
+1716	Uso: /goon post <objeto> [guild|party|raid|say]
+1717	Uso: /goon price [objeto]  (mete el objeto con Mayús+clic)
+1718	Uso: /goon search <objeto> la lanza en la CS  |  search add [<objeto>]  |  remove <objeto>  |  list  |  panel on|off|reset
+1719	Uso: /goon sell <objeto> <precio c/u> [x<cuántos>] [%s|%s|%s], p. ej. /goon sell Linen Cloth 25s. /goon sell save guarda un precio para vender con un clic.
+1720	Uso: /goon sell save <objeto> <precio c/u> [x<tamaño del montón>] [%s|%s|%s], o /goon sell save con el objeto en la vista Vender de la CS.
+1721	Usa /goon quickbuy mode direct (1 pulsación, sin ventana) o /goon quickbuy mode popup (antiguo).
+1722	Usa /goon quickbuy sweep on (comprar todos los niveles <= límite) u off (solo el nivel más barato).
+1723	Usado
+1724	Se usa en
+1725	Se usa en (%d)
+1726	Usado por ti
+1727	Usado por ti |cffaab4c0%s|r
+1728	Usa la ventana BuyDialog de Blizzard.
+1729	Usando de nuevo el %s de TSM.
+1730	Habitual
+1731	Habitual %s
+1732	Habitual (14 días)
+1733	Habitual (mediana de 60 días)
+1734	Precio habitual
+1735	Precio habitual (14 días, o el de los últimos 3 días si es menor)
+1736	Precio habitual (mediana de 60 días)
+1737	Precio habitual (60 días)
+1738	=
+1739	Vehículo
+1740	Vendedor
+1741	Vendedor (c/u)
+1742	El vendedor paga
+1743	Precio de vendedor olvidado.
+1744	Precio de vendedor registrado: %s  (|cffe8b84ala fabricación lo usa cuando es más barato que la CS|r; ¿incorrecto? /goon price [objeto] forget vendor)
+1745	Vendido a vendedor
+1746	Vendedores
+1747	Los vendedores pagan (sin comisión)
+1748	=
+1749	=
+1750	=
+1751	=
+1752	Versión
+1753	Versiones: %s  (tú: %s)
+1754	=
+1755	Volátil
+1756	GANAS +%s
+1757	Esperando
+1758	Esperando a que %s acepte tu petición (enviada %s). /goon partner unlink la retira.
+1759	Esperando a que %s acepte. Necesita Goonberg %s o posterior: la petición aparece en su pestaña Libro.
+1760	Esperando jugadores...
+1761	Esperando a la casa de subastas...
+1762	Muro: |cffe6e0d1%s|r a %s. Solo %s por debajo.
+1763	Vigilar
+1764	Vigilar componentes
+1765	Vigilando
+1766	Vigilando %s.
+1767	Vigilando todos los materiales de desencantamiento.
+1768	Lista de vigilancia
+1769	Alertas de la lista de vigilancia en el chat
+1770	Arma
+1771	Mié
+1772	Miércoles
+1773	Semana
+1774	Patrón semanal
+1775	Reventa semanal
+1776	=
+1777	Lo que paga un vendedor por una unidad (se muestra en los montones)
+1778	Lo que paga un vendedor por el montón entero
+1779	Lo que cuesta comprarlas todas.
+1780	Lo que suele valer (sus últimos 3 días), mostrado cuando el precio de mercado actual está muy por encima: una oferta rara no puede hacerlo parecer valioso. El patrimonio neto cuenta este valor.
+1781	Lo que valen sus materiales de desencantamiento
+1782	Lo que hicieron la compra rápida y las lecturas de tus subastas, con los errores del juego, listo para copiar (/goon log).
+1783	Lo que ganasteis juntos en este periodo (vendido tras la comisión de la CS, menos comprado), repartido según vuestras partes. Quien tenga más que su parte debe la diferencia.
+1784	Qué compraste y a qué precio, en qué lo fabricaste o desencantaste, por cuánto se vendió, y las PyG.
+1785	Lo que tienes y para lo que las PyG no tienen compra: saqueado, recolectado o de antes de Goonberg. Todo es valor, pero no hay coste con el que medir una ganancia.
+1786	Lo que te quedas por cada uno que vendes: el precio de reventa menos la comisión de la CS de %s (un vendedor paga completo).
+1787	Lo que hacías cuando cambió tu oro: misiones, botín, vendedores, la casa de subastas (compras, depósitos y ventas, incluido el oro de ventas recogido del buzón), correo, intercambios con jugadores, reparaciones, entrenamiento y vuelos. Otro: lo que Goonberg no pudo ubicar.
+1788	Lo que probablemente ganarías en %d días, no si se vendiera todo: las unidades que se venden en ese tiempo según sus ventas est. al día, tras la comisión de %s, menos los depósitos perdidos al volver a publicar el resto cada día. Las unidades sin vender cuentan a lo que costaron. Un guion: aún sin ventas medidas.
+1789	Lo que has comprado o fabricado y aún no has vendido, al precio de mercado de hoy menos la comisión de la CS, frente a lo que te costó. De tus PyG (posiciones abiertas).
+1790	Lo que valen tus bolsas a precio de mercado, junto a tu mochila (Alt + arrastrar lo mueve).
+1791	Lo que vale tu banco a precio de mercado, en la ventana del banco (Alt + arrastrar lo mueve).
+1792	Lo que ve tu hermandad
+1793	Lo que hay en tus bolsas a precio de mercado menos la comisión de la CS. Se guarda cada vez que cambian tus bolsas; el de un alter, de la última vez que lo jugaste.
+1794	Lo que hay en tu banco a precio de mercado menos la comisión de la CS, de la última vez que lo abriste.
+1795	Cuándo
+1796	Cuando "tus propios materiales" cuentan a precio de mercado, lo que ganaron dentro de las fabricaciones que vendiste también se suma aquí, así que Reventa + Recolección es exactamente el oro que ganaste.
+1797	Cuando se vende una de tus subastas, la línea del chat dice cuántas y por cuánto.
+1798	Cuándo se completó el intercambio.
+1799	Cuándo los añadiste.
+1800	De dónde vienen las probabilidades de botín
+1801	De dónde vienen estos números
+1802	Qué precios de casa de subastas mostrar
+1803	Quién
+1804	¿Quién? Uso: /goon admin give <nombre del jugador> <fichas>
+1805	Por qué (opcional)
+1806	Tasa de victorias
+1807	Ventana
+1808	Se restablecieron el tamaño, la escala y la posición de la ventana.
+1809	=
+1810	Windows 95, oscuro
+1811	Windows 95, oscuro: lo mismo en gris carbón, con texto claro sobre listas casi negras.
+1812	Windows 95: botones plateados con bordes en 3D, una barra de título azul marino, listas blancas y texto negro.
+1813	Con TSM instalado: su valor de mercado en las descripciones, y en fabricación para lo que Goonberg no tenga precio reciente. Nunca se guarda ni se envía.
+1814	Con el accesorio Goonberg Data instalado, precios diarios de cada objeto de tu mercado. Reactivarlo puede necesitar un /reload.
+1815	Las tablas de botín de WoW Forever, más las muertes de jefes vistas por ti y por compañeros con Goonberg.
+1816	Ganado
+1817	Trabajo
+1818	Funciona en la casa de subastas. Goonberg también las lee cada vez que la abres.
+1819	Peor
+1820	Valor
+1821	Valor (mercado)
+1822	Paneles de valor
+1823	Valor ahora
+1824	Valor ahora (tras la comisión de la CS)
+1825	Valor por cofre, de media
+1826	Valor por muerte, de media
+1827	Valor por partida (jefes y cofres)
+1828	Valor por enemigo común, de media
+1829	Valor que diste / recibiste
+1830	Valor |cff9e998f(precio habitual)|r
+1831	Dado por perdido
+1832	GANAS
+1833	TU TURNO
+1834	Tú
+1835	Ya lo tienes.
+1836	No estás vinculado con nadie.
+1837	No estás en pausa.
+1838	Saliste ganando %s.
+1839	Puedes poner en venta hasta 20 goblins a la vez.
+1840	Cancelaste esta subasta. El montón vuelve por correo.
+1841	Tú los fabricaste: el coste es lo que costaron sus materiales.
+1842	=
+1843	=
+1844	Ese goblin no es tuyo.
+1845	Diste
+1846	Diste %s más de lo que recibiste (%d%% de lo que diste).
+1847	Recibes
+1848	Recibiste
+1849	Recibiste %s  |cff%s(%s)|r
+1850	Lo que recibiste menos lo que diste. Verde: saliste ganando. Rojo: diste más de lo que recibiste.
+1851	Abriste esto desde la pestaña Ofertas.
+1852	Debes a %s |c
+1853	Debes a %s |c%s%s|r.
+1854	Pagaste
+1855	=
+1856	=
+1857	=
+1858	=
+1859	Te saltaste %d manos en la mesa de %s: el asiento se liberó.
+1860	Ganas
+1861	Vas ganando por
+1862	Ya estás vinculado con %s. Desvincúlate primero: /goon partner unlink
+1863	Vas perdiendo por
+1864	Estás alojando una mesa. Otros pueden unirse desde el vestíbulo.
+1865	No eres administrador de Goonberg.
+1866	Estás en %s, así que solo muestra precios de %s.
+1867	Estás en la clasificación de tu hermandad: tus compañeros ven tus totales de PyG (hoy, 7 y 30 días), nada más.
+1868	Tú: %d
+1869	Tu %s aún está ocupado con la última publicación: vuelve a pulsar en un momento.
+1870	Tu CS
+1871	Tus compras y ventas en la CS, de tu correo de la CS. Neto es lo vendido (tras la comisión de la CS) menos lo comprado, así que el inventario aún sin vender cuenta como gastado. Haz clic en un objeto en Por objeto para contar solo ese.
+1872	Tu tarjeta de PyG e intercambios recientes
+1873	Tus totales de PyG de hoy, 7 y 30 días: total ganado, reventa, recolección y número de ventas. Nada más: ni tus intercambios, ni tu oro ni tus bolsas.
+1874	Tus PyG, recetas, lista de vigilancia y la clasificación son las mismas en ambas.
+1875	Tus muertes y las de tu hermandad
+1876	=
+1877	Tus subastas
+1878	Tus subastas activas, al precio de mercado de la casa de subastas donde están (menos su comisión), no a tu precio pedido.
+1879	Tus bolsas a precios de la CS (
+1880	Tus bolsas a precios de la CS (%s)
+1881	Tus bolsas: %s a precio de mercado (%s).
+1882	Tu banco a precios de la CS (
+1883	Tu banco a precios de la CS (%s)
+1884	Tu banco: %s a precio de mercado (%s), a fecha de %s.
+1885	Tu apuesta se devolvió.
+1886	Tu apuesta cubre las 9 líneas (apuesta por línea = apuesta / 9).
+1887	Tus libros: |cffffd100/goon income|r. (|cffffd100/goon report off|r detiene este informe semanal.)
+1888	Tus fichas en ella
+1889	Tus materiales de fabricación
+1890	Tus tratos con un jugador en su descripción y bajo el marco de objetivo: %s.
+1891	Tu facción
+1892	La CS de tu facción y la neutral (Bahía del Botín, Gadgetzan, Vista Eterna) son mercados separados con sus propios precios. Los escaneos se guardan aparte; en una CS neutral cambia sola.
+1893	Reserva de goblins de tu mercado
+1894	Tu línea de patrimonio neto empieza ahora. Goonberg guarda un punto por cada hora que juegas, así que se va llenando.
+1895	Los bancos de tus otros personajes
+1896	Tus propios materiales, cuando fabricas con ellos
+1897	Tus propios materiales cuentan como
+1898	Tu límite de compra rápida para el objeto, si fijaste uno
+1899	Aún no se conoce tu tipo de reino. Fíjalo primero: /goon data normal, pvp, rp o rppvp.
+1900	Tus precios guardados de %s objetos se guardan ahora como %s.
+1901	Tu parte es del 50% salvo que la cambies: /goon partner split 60
+1902	Tus totales son privados: solo tú ves tu fila. Compártelos para entrar en la clasificación de tu hermandad (solo totales, nunca tus intercambios ni tu oro).
+1903	Tu turno%s: %s (%ds)
+1904	Tu lista de vigilancia
+1905	Tu lista de vigilancia está vacía. Añade un jugador: |cffffd100/goon player add Name: why|r
+1906	Tuyos
+1907	=
+1908	=
+1909	[Goonberg] %s en la CS: %s
+1910	una compra desde la pestaña Ofertas
+1911	una compra en la CS
+1912	una fabricación
+1913	al día al ritmo de ventas de hoy
+1914	el escaneo de un compañero
+1915	un jugador
+1916	una venta de lo que compraste antes en la CS
+1917	una venta de lo que fabricaste
+1918	una venta de lo que no compraste
+1919	una venta, comprada antes solo en parte
+1920	un montón de
+1921	un montón de %s
+1922	unos %1$s días
+1923	alerta desactivada
+1924	alerta activada
+1925	todo el historial
+1926	siempre
+1927	todo lo que tienes
+1928	ya lo usa
+1929	un objeto de tus bolsas aún no se ha cargado: inténtalo en un momento
+1930	un objeto de tu banco aún no se ha cargado: inténtalo en un momento
+1931	un objeto que llega por correo aún no se ha cargado: inténtalo en un momento
+1932	y %d más
+1933	son para desencantamiento normal
+1934	a compra inmediata)
+1935	casa de subastas
+1936	esperando devolución
+1937	mejor reventa %s
+1938	jefes
+1939	comprado y vendido en la CS
+1940	compra lista: pulsa otra vez o haz clic en Comprar ya (
+1941	compra lista: pulsa otra vez o haz clic en Comprar ya (%s)
+1942	compra lista: esperando cotización (
+1943	compra lista: esperando cotización (%s)
+1944	límite %s%s
+1945	más barato %s, por encima de %s: pulsa para actualizar
+1946	lo más barato en venta allí ahora
+1947	boletos más baratos: %s a %s c/u
+1948	cierra la
+1949	cierra primero %s
+1950	cerró la mesa.
+1951	confirmando x%s a %s c/u...
+1952	no se encontró el botón Comprar del juego
+1953	no se pudo actualizar la lista
+1954	d
+1955	días
+1956	días. Los precios solo duran hasta el próximo escaneo: comprueba ambos antes de llevar nada.|r
+1957	no respondió: puede que la mesa se haya cerrado.
+1958	bajó de
+1959	c/u (vuelve al venderse, se pierde si caduca)
+1960	=
+1961	error: %s
+1962	muy por debajo de su precio de mercado (%s)
+1963	recolección %s
+1964	recolección (encontrado y vendido)
+1965	=
+1966	reventa %s%s
+1967	reventa (comprado y vendido)
+1968	por |cffffffff%s|r (%s c/u).%s
+1969	encontrado, saqueado o fabricado y luego vendido
+1970	de %s
+1971	de Auctionator
+1972	=
+1973	oro y objetos devueltos
+1974	oro de ventas
+1975	recibido de
+1976	banco de hermandad
+1977	historial de hermandad
+1978	=
+1979	=
+1980	h
+1981	se ha ido: la mesa se cerró.
+1982	tienes %s
+1983	pedir o plantarse
+1984	pedir, plantarse o doblar
+1985	pedir, plantarse, doblar o dividir
+1986	tienes |cffe6e0d1%s|r sin vender
+1987	pasa el ratón por una para ver detalles
+1988	en %s a %s
+1989	en montones de
+1990	en montones de %s
+1991	incl. |cff66c761+%s|r de tus propios materiales en fabricaciones vendidas
+1992	se vuelve a ofrecer en las rutas de vuelo
+1993	está desactivado en la lista de accesorios
+1994	es de otro mercado
+1995	tiene más de 28 días: actualízalo
+1996	se acabó
+1997	objeto %s
+1998	objeto no visto en la CS
+1999	su formato no lo lee esta versión de Goonberg: actualiza ambos accesorios
+2000	sus últimos 3 días allí
+2001	su precio bajó un %d%% en 7 días: puede ser un precio en caída, no una ganga.
+2002	su precio subió un %d%% en 7 días
+2003	su precio se mueve un %d%% de un día a otro (de %s a %s en los últimos %d días): el precio al que vuelves a publicar puede no mantenerse.
+2004	su precio habitual allí
+2005	ahora mismo
+2006	últimos %s
+2007	menos la comisión del %2$d%% de la %1$s
+2008	menos la comisión de la CS de %s
+2009	menos el 15%% de la CS neutral en la entrega
+2010	publícalo allí a
+2011	conéctate con ellos una vez
+2012	perdido por su comisión del 15%
+2013	precio de mercado
+2014	min
+2015	faltan precios
+2016	=
+2017	necesita precios
+2018	precio en la CS neutral ahora
+2019	nunca tuvo precio
+2020	no (/goon salvager on)
+2021	sin datos de la CS
+2022	sin precio en la CS
+2023	sin límite de compra para este objeto (/goon buycap 1g50s)
+2024	aún sin datos
+2025	ya no disponible: pulsa otra vez para cerrar y actualizar
+2026	sin precio
+2027	aún sin precio
+2028	aún sin ventas
+2029	nadie que conozcas
+2030	ninguno en venta
+2031	ninguna venta vista en los últimos 7 días
+2032	aún ninguno
+2033	ninguno: tú fijas el precio
+2034	no hay oro suficiente para la oferta más barata (
+2035	no hay oro suficiente para la oferta más barata (%s)
+2036	no encontrado
+2037	fuera de combate
+2038	no cargado
+2039	aún no cargado
+2040	aún no se ha visto caer
+2041	no visto en la CS
+2042	aún no visto
+2043	no fijado
+2044	aún no
+2045	aún no: conéctate con ellos una vez
+2046	aún no: abre su banco una vez
+2047	nada en posesión
+2048	nada en camino
+2049	ahora cuentan la bonificación del Recuperador arcano (una vez medida)
+2050	de los cuales tus propios materiales / de vendedor
+2051	en objetos elegidos: %1$d
+2052	en posiciones cerradas
+2053	en camino
+2054	una de tus subastas aún no se ha cargado: inténtalo en un momento
+2055	solo %1$d días con precios en los últimos 60: su precio habitual puede no ser fiable.
+2056	solo %d en venta en total, así que un vendedor puede fijar el precio
+2057	abre su banco una vez
+2058	abre tu banco una vez para que Goonberg sepa lo que contiene
+2059	abre tu buzón una vez (y ciérralo) para que Goonberg sepa lo que contiene
+2060	o más
+2061	=
+2062	últimas 12 horas
+2063	últimos 15 minutos
+2064	últimas 24 horas
+2065	últimos 30 días
+2066	últimas 6 horas
+2067	últimos 7 días
+2068	última hora
+2069	objetos elegidos
+2070	repuntando
+2071	ventana
+2072	=
+2073	posiciones en este periodo.
+2074	pulsa para actualizar (%s, %s)
+2075	el precio superó el límite: confirma o cancela en la ventana (
+2076	el precio superó el límite: confirma o cancela en la ventana (%s)
+2077	=
+2078	compra bloqueada o fallida: pulsa para actualizar (
+2079	compra bloqueada o fallida: pulsa para actualizar (%s)
+2080	suelta primero el objeto del cursor
+2081	ponlos en tu lista de vigilancia
+2082	cotizando x%s para confirmación inmediata (%s)...
+2083	actualización en cola: se lanza cuando la CS esté lista (
+2084	actualización en cola: se lanza cuando la CS esté lista (%s)
+2085	actualizando (
+2086	actualizando (%s)...
+2087	señales de riesgo
+2088	superó
+2089	se sentó.
+2090	se saltó %d manos: asiento liberado.
+2091	escanea más para poner precio a todos los componentes
+2092	escanea la CS para poner precio a las entregas
+2093	escaneado %s
+2094	búsqueda atascada: reintento %d de %d (%s)
+2095	asientos cada una
+2096	visto %dx
+2097	visto %s
+2098	archivo compartido
+2099	compartido%s
+2100	mostrando %s
+2101	desde %s
+2102	frenando
+2103	por ahora (crece un día cada vez, hasta %d)
+2104	vendido %s
+2105	vendido a un vendedor
+2106	alguien lo compró antes que tú (el "Error interno de subasta" del juego): no se compró nada, pulsa para el siguiente (
+2107	alguien lo compró antes que tú (el "Error interno de subasta" del juego): no se compró nada, pulsa para el siguiente (%s)
+2108	montones de
+2109	silencio: las alertas de ofertas están desactivadas
+2110	sobresale de su panel
+2111	quítalos de tu lista de vigilancia
+2112	esa oferta ya no estaba cuando llegó la compra: pulsa otra vez (
+2113	esa oferta ya no estaba cuando llegó la compra: pulsa otra vez (%s)
+2114	la %s compra unos
+2115	la CS nunca puso precio a esa compra, así que se cerró la ventana (no se compró nada): pulsa otra vez (
+2116	la CS nunca puso precio a esa compra, así que se cerró la ventana (no se compró nada): pulsa otra vez (%s)
+2117	el accesorio Goonberg Data no está instalado
+2118	el juego bloqueó la compra directa: usa /goon quickbuy mode popup (
+2119	el juego bloqueó la compra directa: usa /goon quickbuy mode popup (%s)
+2120	el juego no dice en qué tipo de reino estás (/goon data normal, pvp, rp o rppvp)
+2121	el grupo con
+2122	el grupo con %s
+2123	el depósito de oferta perdido al cancelar una subasta
+2124	las unidades que vale la pena comprar, hasta
+2125	aún no hay ninguno para este mercado
+2126	estas ofertas son de un escaneo %s: puede que ya no estén o tengan otro precio. Vuelve a escanear antes de comprar.
+2127	este sufijo
+2128	esta semana
+2129	para cargar los intercambios
+2130	a la luna
+2131	abalorio, se liga al recogerlo
+2132	desactivado (/goon data on)
+2133	menos de un día
+2134	lo usaste tú
+2135	muro de %d a %s
+2136	mientras estabas fuera
+2137	no se ofrecerá en las rutas de vuelo (/goon casino lo sigue abriendo en pleno vuelo)
+2138	dado por perdido |cffff7366%s|r
+2139	recibiste
+2140	pagaste
+2141	tus bolsas aún no se han cargado
+2142	tu equipo aún no se ha cargado: inténtalo en un momento
+2143	tu buzón solo se ha cargado en parte: deja que termine, o recoge algo de correo y ábrelo de nuevo
+2144	tu buzón aún se está cargando: inténtalo en un momento
+2145	tu socio
+2146	tu tipo de reino cambió (/reload carga sus precios)
+2147	tu escaneo
+2148	=
+2149	|c%1$sIntercambios hechos en pausa: %2$s, no contados.|r
+2150	|c%s%s quiere vincular libros contigo.|r Ambos veríais aquí las compras y ventas en la CS del otro, nada más.
+2151	|c%s%s:|r y %d más
+2152	|c%s%s|r  -  alerta en %s  -  24h %s
+2153	|c%sEn pausa desde %s|r con %s: los intercambios no cuentan hasta que reanudes. %s
+2154	|c%sPausa a las %s|r con %s: los intercambios posteriores no contarán. %s
+2155	|c%sLos totales cuentan solo %s.|r Las filas atenuadas quedan fuera. Haz clic en un objeto en Por objeto para cambiarlo; /goon partner only clear cuenta todos los objetos.
+2156	|c%sActivada.|r Se rearma cuando el precio vuelve.
+2157	=
+2158	|cff%s%s: +%s fichas|r
+2159	=
+2160	=
+2161	|cff40c040Ya salió Goonberg Terminal %s|r (tienes %s%s). Actualízalo con tu gestor de accesorios (WowUp, app de CurseForge) o desde github.com/gusnino123/goonberg/releases, y luego /reload.
+2162	=
+2163	|cff66adffBotín raro|r
+2164	|cff66adffBotín raro|r que vale oro de verdad.
+2165	|cff66c761%d vendidos|r
+2166	|cff66c761Giros gratis: +%s fichas|r
+2167	|cff66c761Vinculado con %s|r desde %s. %s
+2168	|cff66c761En vivo|r  ·
+2169	|cff66c761Estáis en paz.|r
+2170	|cff66c761Estás en la clasificación.|r Tu hermandad ve tus totales (hoy, 7 y 30 días), nada más.
+2171	|cff66c761en tu buzón|r
+2172	|cff8b95a3(a fecha de
+2173	|cff8b95a3(a fecha de %s)|r
+2174	|cff8b95a3Alt + arrastrar para moverlo (/goon bags reset lo devuelve). /goon bags off lo oculta.|r
+2175	|cff8b95a3Cada personaje se cuenta cuando te conectas con él. /goon gold los lista; /goon gold forget <nombre> quita uno.|r
+2176	|cff8b95a3Conéctate con tus otros personajes una vez y también se contarán.|r
+2177	|cff8b95a3O escribe /goon search add Rugged Leather|r
+2178	|cff8b95a3O escribe /goon sell save Linen Cloth 25s x5|r
+2179	|cff8b95a3Precios del mercado elegido en Goonberg (Horda/Alianza o CS neutral). Alt + arrastrar para moverlo (/goon bank reset lo devuelve). /goon bank off lo oculta.|r
+2180	|cff8b95a3Mayús + clic derecho lo quita. Para cambiarlo, prepáralo en la vista Vender y pulsa Guardar.|r
+2181	|cff8b95a3Mayús + clic derecho lo quita.|r
+2182	|cff8b95a3CS neutral|r
+2183	|cff8b95a3hoy aún no|r
+2184	|cff8b95a3tú · privado|r
+2185	=
+2186	|cff9e998f%s%s abiertas|r
+2187	=
+2188	|cff9e998f(apuestas de %d jugadores)|r
+2189	=
+2190	|cff9e998f(Aún no se han medido ventas allí: estimado a partir de ofertas que desaparecen, y nunca más de las que hay en venta ahora.)|r
+2191	|cff9e998f/goon price <objeto> muestra de dónde viene cualquier precio.|r
+2192	|cff9e998f/goon scale 0.9 lo hace todo más pequeño|r
+2193	|cff9e998fHaz clic para ocultar su botín.|r
+2194	|cff9e998fHaz clic para ocultar los pasos.|r
+2195	|cff9e998fHaz clic para abrir su gráfico.|r
+2196	|cff9e998fHaz clic para abrir el gráfico. Mayús+clic para enlazarlo.|r
+2197	|cff9e998fHaz clic para abrir el gráfico.|r
+2198	|cff9e998fHaz clic para ver cada paso.|r
+2199	|cff9e998fHaz clic para ver estas recetas.|r
+2200	|cff9e998fHaz clic para mostrar su botín.|r
+2201	|cff9e998fHaz clic para ver lo que hace falta para fabricarlo.|r
+2202	|cff9e998fClic: búscalo en la CS. Clic derecho: gráfico. Mayús+clic: enlazar.|r
+2203	|cff9e998fClic: búscalo en la CS. Clic derecho: su perfil.|r
+2204	|cff9e998fClic: ábrelo en la CS. Ctrl+clic: también fija su límite de compra rápida a este precio. Clic derecho: gráfico. Mayús+clic: enlazar.|r
+2205	|cff9e998fClic: perfil. Clic derecho: gráfico. Mayús+clic: enlazar.|r
+2206	|cff9e998fClic: pon %s.%s|r
+2207	|cff9e998fClic|r abre o cierra el terminal
+2208	|cff9e998fDepósito: se conoce cuando hayas publicado algo con Goonberg mirando (vuelve si se vende, se pierde si caduca).|r
+2209	|cff9e998fLas ofertas de desencantamiento necesitan un margen del %d%%+ y materiales con precio del último día.|r
+2210	|cff9e998fArrastrar|r mueve este botón
+2211	|cff9e998fCada venta se cuenta un %d%% por debajo del precio del día (te rebajan), menos un depósito por volver a publicar.|r
+2212	|cff9e998fBeneficio est.: lo que se revende en %d días según sus ventas est. al día, tras la comisión de %s, menos los depósitos perdidos al volver a publicar el resto a diario; las unidades sobrantes cuentan a lo que costaron. Precio de reventa: su precio habitual de 14 días, o justo por debajo de la oferta más barata restante. Vendido est. aún puede contar ofertas canceladas, así que revender puede tardar más de lo mostrado. Otros pueden volver a publicar barato: gasta solo lo que puedas aguantar.|r
+2213	|cff9e998fDe un escaneo de hermandad: solo se conoce el precio más bajo.|r
+2214	|cff9e998fObteniendo el precio del juego...|r
+2215	|cff9e998fEl verde paga más tras la
+2216	|cff9e998fEl verde paga más tras la comisión de la CS de %s.|r
+2217	|cff9e998fGris: su precio actual es un pico aislado respecto a sus vecinos (una oferta rara), no un movimiento.|r
+2218	|cff9e998fGris: entonces no hubo escaneo con %d+ en venta y sin picos desde el que medir el movimiento.|r
+2219	|cff9e998fGris: menos de %d en venta, así que un vendedor puede mover el precio solo.|r
+2220	|cff9e998fLos objetos se cuentan a su precio cuando comerciaste. Una valoración es una estimación privada, no una prueba de nada.|r
+2221	|cff9e998fSu precio habitual, no el %s de hoy: una oferta rara no cuenta.|r
+2222	|cff9e998fFuera: precios que nadie paga (ofertas que pasan días sin que se vaya ninguna) y márgenes de 5x con menos de 5 en venta. Donde solo hay 1 o 2 en venta, se toma la oferta más baja allí en 3 días.|r
+2223	|cff9e998fVincúlate con un compañero para ver ambos lados y quién debe a quién.|r
+2224	|cff9e998fModelo: %s|r
+2225	|cff9e998fAún sin precio en la CS: no cuenta en el patrimonio neto.|r
+2226	|cff9e998fSin suerte. ¿Otro giro?|r
+2227	|cff9e998fAún no hay reventa semanal con 3+ semanas.|r
+2228	|cff9e998fNominal: lo que se vende allí menos lo que cuesta aquí. Real: tras la comisión de esa CS (15% en la neutral, 5% en la tuya). Neto: cada unidad que aún compensa, de la más barata en adelante, hasta lo que la otra CS compra en
+2229	|cff9e998fNominal: lo que se vende allí menos lo que cuesta aquí. Real: tras la comisión de esa CS (15%% en la neutral, 5%% en la tuya). Neto: cada unidad que aún compensa, de la más barata en adelante, hasta lo que la otra CS compra en %s días. Los precios solo duran hasta el próximo escaneo: comprueba ambos antes de llevar nada.|r
+2230	|cff9e998fProbabilidades: la tabla de desencantamiento más %d de tus propios desencantamientos de este tipo de equipo.|r
+2231	|cff9e998fProbabilidades: la tabla de desencantamiento. Tus propios desencantamientos la afinan.|r
+2232	|cff9e998fHagan sus apuestas.|r
+2233	|cff9e998fPrecio según el propio precio de 14 días de este sufijo, no el de los demás. Vendido al día es todos los sufijos juntos.|r
+2234	|cff9e998fClic derecho: %s.|r
+2235	|cff9e998fClic derecho|r tus PyG
+2236	|cff9e998fVisto %s.|r
+2237	|cff9e998fReparto %d / %d de %s ganado juntos%s%s.|r
+2238	|cff9e998fProbado hacia delante: los días de cada semana se eligieron solo con las semanas anteriores, y luego se operó esa semana. Estas son sus últimas elecciones.|r
+2239	|cff9e998fLa entrega se publica un %d%% por encima de lo mejor que nadie podría sacar (aquí, allí o en la CS neutral), para que nadie la robe. Tu alter necesita ese oro para recomprarla; el 85%% vuelve a ti, el 15%% es la pérdida.|r
+2240	|cff9e998fTotal para fabricar  ·  recibes %s tras la comisión de la CS de %s|r
+2241	|cff9e998fTotal para fabricar|r
+2242	|cff9e998fDos monedas de oro... ¡casi!|r
+2243	|cff9e998fUnidades por vez: una décima parte de las ventas est. del día (%s al día), para que venderlas no hunda el precio.|r
+2244	|cff9e998fSe te avisa cuando se abre un intercambio con él. Clic derecho: quitarlo.|r
+2245	|cff9e998fTus apuestas se quedan para el siguiente giro.|r
+2246	|cff9e998fTus muertes afinarán esto mientras juegas.|r
+2247	=
+2248	|cff9e998fsin datos de la CS|r
+2249	|cff9e998f· precio TSM|r
+2250	|cff9e998f· algunos precios TSM|r
+2251	=
+2252	|cffc8c8c8Juega el crupier...|r
+2253	|cffe8b84a(%sx su precio habitual)|r
+2254	|cffe8b84a(%sx su precio habitual: marcado en las PyG)|r
+2255	|cffe8b84aLos depósitos se pierden en las que caduquen sin venderse.|r
+2256	|cffe8b84aPronto: visto solo %d veces. Un patrón a vigilar, no algo seguro.|r
+2257	|cffe8b84aEn caída:|r bajó un %d%%+ en 7 días.
+2258	|cffe8b84aSe pierde en las que caduquen sin venderse: volver a publicar lo que se vende lento lo cuesta otra vez cada vez.|r
+2259	|cffe8b84aPoco volumen:|r menos de %d vendidas al día, o menos de %d en venta.
+2260	|cffe8b84aEscaneo antiguo|r (reinicios): el escaneo tiene más de %d horas.
+2261	|cffe8b84aAquí solo se conoce el precio más barato (no cuántas hay en venta), así que Neto cuenta una.|r
+2262	|cffe8b84aPoco historial:|r menos de %d días de precios.
+2263	|cffe8b84aPrecio inusual:|r un precio aislado 4x lejos de los escaneos de alrededor en los últimos %d días, una subida del %d%%+ en 7 días, o un precio de 14 días %dx el de 60 días.
+2264	|cffe8b84aVolátil:|r se mueve un %d%%+ de un día a otro.
+2265	|cffe8b84ade tu escaneo
+2266	|cffe8b84ade tu escaneo %s|r
+2267	|cffe8b84a· un material no está en venta ahora|r
+2268	|cffe8b84a· ninguno en venta ahora|r
+2269	|cffe8b84a· precios de hace %s|r
+2270	|cfff0603a%s %s (¡actualiza!)|r
+2271	=
+2272	|cffff6060Todos los %s goblins de tu mercado están acuñados. ¡Compra uno en el Mercado!|r
+2273	|cffff6060Más que tus %s fichas: quita algunas.|r
+2274	|cffff6060No hay fichas suficientes para otra
+2275	|cffff6060No hay fichas suficientes para otra %s.|r
+2276	|cffff6060No hay fichas suficientes para esa apuesta.|r
+2277	|cffff6060No hay fichas suficientes para estas apuestas: quita algunas.|r
+2278	|cffff6060No hay fichas suficientes: una caja cuesta %s.|r
+2279	|cffff6060¿Seguro? Haz clic otra vez|r
+2280	|cffff6060agotado|r
+2281	=
+2282	|cffff7366Cuidado:|r %s
+2283	|cffff7366Aún no se sabe lo rápido que se venden los materiales, así que se cuentan todas las unidades.|r
+2284	|cffff7366Ninguna venta vista en los últimos 7 días: solo se cuenta una, y puede quedarse sin vender.|r
+2285	|cffff7366Solo se cuentan %d de las %d en venta: los materiales de más tardarían más de %d días en venderse.|r
+2286	|cffff7366Solo se cuentan %d de las %d en venta: más tardarían más de %d días en venderse.|r
+2287	|cffff7366Ventas aún sin medir: no se sabe cuánto tarda en venderse, y se cuentan todas las unidades. Escanear unas cuantas veces al día lo mide.|r
+2288	|cffff7366Tendencia a la baja: su precio de 14 días está muy por debajo del de 60 días.|r
+2289	|cffff7366datos antiguos, la cantidad puede no ser exacta|r
+2290	|cffffb34dSubió %s desde la escalera: las ofertas cambiaron.|r
+2291	|cffffd100¡%s ganó el bote de Goon: %s fichas!|r Un bote nuevo empieza en %s.
+2292	|cffffd100Clic:|r publica %s a %s c/u (%s)
+2293	|cffffd100Clic:|r busca en la CS
+2294	|cffffd100Clic:|r busca %s en la CS
+2295	|cffffd100Registro de diagnóstico de Goonberg|r
+2296	=
+2297	=
+2298	=
+2299	|cffffd100Depuración de Goonberg:|r
+2300	|cffffd100Depuración de Goonberg:|r %s%s
+2301	|cffffd100Compra rápida de Goonberg:|r
+2302	|cffffd100Compra rápida de Goonberg:|r %s
+2303	=
+2304	|cffffd100Este giro pagó +%s fichas en total|r
+2305	|cffffd100Equipo de twink:|r uno de los objetos más caros para el tramo de %d.
+2306	~%1$s días
+2307	·  Jefes: %1$d
+2308	·  %s sin precio
+2309	·  mejor premio +%s
+2310	·  mejor: |cffe6e0d1%s|r |cff66c761+%s|r
+2311	·  anfitrión:
+2312	·  pasa el ratón por cada carta
+2313	·  más bajo
+2314	·  más bajo %s
+2315	·  repetible
+2316	·  compartiendo
+2317	·  |c%s¡%d victorias seguidas!|r
+2318	·  |cffc8c8c8apuesta devuelta|r
+2319	Idioma: %s. /goon language auto (el del juego), en, zh, de o es.
+2320	El idioma en que se muestra Goonberg Terminal. Idioma del juego: el de tu juego, si Goonberg lo tiene (chino simplificado, alemán y español), si no, inglés. Los nombres de objetos siempre vienen del juego.
+2321	Idioma del juego
+2322	Idioma guardado. Escribe /reload para verlo.
+2323	¿Recargar la interfaz para mostrar Goonberg Terminal en el nuevo idioma?
+2324	nunca
+2325	PyG
+2326	mín
+2327	máx
+2328	a
+2329	Tabla
+2330	Vend./día

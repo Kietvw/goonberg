@@ -497,9 +497,9 @@ local function onUnitTooltip(tip)
   local p = unit and playerOf(unit)
   if not p then return end
   tip:AddLine(" ")
-  tip:AddLine("Goonberg", 1, 0.82, 0)
+  tip:AddLine(FI.Tr("Goonberg"), 1, 0.82, 0)
   for _, l in ipairs(B:PlayerLines(p)) do
-    if l[2] then tip:AddDoubleLine(l[1], l[2], l[3], l[4], l[5], 1, 1, 1) else tip:AddLine(l[1], l[3], l[4], l[5], true) end
+    if l[2] then tip:AddDoubleLine(FI.Tr(l[1]), FI.Tr(l[2]), l[3], l[4], l[5], 1, 1, 1) else tip:AddLine(FI.Tr(l[1]), l[3], l[4], l[5], true) end
   end
   -- (no tip:Show() here: the game shows the tooltip after this; showing it from inside
   -- its own update made it lay itself out again, over and over on a crowd of players)
@@ -533,8 +533,8 @@ local function showTarget()
       row.right:SetPoint("TOPRIGHT", -6, -6 - (i - 1) * 13)
       panel.rows[i] = row
     end
-    row.left:SetText(l[1]); row.left:SetTextColor(l[3], l[4], l[5]); row.left:Show()
-    row.right:SetText(l[2] or ""); row.right:Show()
+    row.left:SetText(FI.Tr(l[1])); row.left:SetTextColor(l[3], l[4], l[5]); row.left:Show()
+    row.right:SetText(FI.Tr(l[2] or "")); row.right:Show()
     width = math.max(width, row.left:GetStringWidth() + row.right:GetStringWidth() + 24)
   end
   for i = #lines + 1, #panel.rows do panel.rows[i].left:Hide(); panel.rows[i].right:Hide() end

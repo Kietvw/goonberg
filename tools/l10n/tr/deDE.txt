@@ -1,0 +1,2329 @@
+1	%d  ·  +%s Chips
+2	%d %s  @ %s pro Stück
+3	%d %s  @ %s pro Stück%s
+4	%d %s  entzaubert (vor 0.55 als verbraucht erfasst)
+5	%d %s  von %s
+6	%d %s  weg: nicht in Taschen, Bank, Post oder Auktionen, nie als verkauft gesehen
+7	%d %s  an %s @ %s pro Stück%s%s
+8	%d %s  an einen Händler @ %s pro Stück
+9	%d %s  selbst
+10	%d (getrunken, gegessen, angelegt...)
+11	%d zum AH-Preis
+12	Auktionen im AH: %1$d
+13	Charaktere: %1$d
+14	Noch nicht gesehene Charaktere: %1$d
+15	%d Charaktere heißen so; gib auch den Realm an, z. B. /goon gold forget %s
+16	Tage: %1$d
+17	%d Tage (%s)
+18	Deals: %1$d  ·  |cff66c761+%3$s|r auf die gezählten Einheiten  ·  nach %4$s AH-Gebühr  ·  gescannt %5$s  ·  über Spaltenkopf oder Zeile fahren für die Rechnung
+19	Drops: %1$d
+20	Flips verkauft: %1$d%3$s
+21	%d zum Verkauf auf deinem Markt
+22	%d Goblins  ·  %d von %d Arten
+23	%d Goldmünzen
+24	Artikel ohne AH-Preis: %1$d, daher lassen sich die Seiten nicht vergleichen.
+25	%d Artikel nach gehandeltem Gold (7 Tage, gesch.)  ·  Farbe: Veränderung über %s  ·  Grau: zu dünn (unter %d gelistet) oder eine Spitze, der man nicht trauen kann
+26	Artikelarten: %1$d zu %3$s-Preisen%4$s
+27	Artikelarten ohne AH-Preis: %1$d (nicht gezählt).
+28	%d Zeilen
+29	Neue Deals: %1$d, Wert %3$s
+30	%d von %d
+31	%d von %d Banken gesehen
+32	%d von 8 Karten ohne Preis  ·  für jede Karte darüberfahren
+33	%d davon kamen aus dem AH, Kosten
+34	%d deiner Charaktere wurden mit dieser Version noch nicht gesehen. Logge dich einmal mit ihnen ein.
+35	%d offen · Kosten %s · %s
+36	Spieler: %1$d  ·  nur auf diesem Computer gespeichert  ·  Rechtsklick auf eine Zeile entfernt sie
+37	Gewinnlose: %1$d
+38	%d Rezepte  ·  %d aktuell profitabel  ·  *Gewinn nach %s AH-Gebühr  ·  Materialien: was der Kauf jetzt kostet (AH-Angebote oder Händler)
+39	Resets aus deinem vollen Scan %3$s: %1$d  ·  kauft alles unter 80%% des üblichen Preises  ·  gesch. Gewinn: was in %4$d Tagen verkauft wird, nach %5$s Gebühr und verlorenen Pfändern
+40	Routen: %1$d  ·  %3$s gescannt %4$s, Neutrales AH %5$s  ·  Gebühren: %6$s %7$s, Neutral %8$s  ·  Netto: was das andere AH in %9$d Tagen kauft
+41	Verkäufe: %1$d in Positionen: %3$d
+42	Scans in den letzten %3$d Tagen mit einem einzelnen Preis 4x neben den Scans drumherum: %1$d
+43	Seelengebundene Artikel: %1$d (nicht verkaufbar, nicht gezählt).
+44	%d Drehungen, jeder Gewinn x%d
+45	%d Mal
+46	%d Mal in %d geplünderten Gegnern
+47	%d zu 1
+48	Handel: %1$d  ·  anzusehen: %3$d  ·  Artikel zu ihrem AH-Wert beim Handel  ·  über eine Zeile fahren für den Tausch, Rechtsklick um den Spieler zu beobachten
+49	Handel mit Spielern: %1$d%3$s.
+50	Einheiten: %1$d, Kosten %3$s
+51	%d Einheit(en) haben noch keinen Marktpreis: scanne das AH.
+52	%d im AH
+53	%d mit allen Preisen bekannt
+54	%d ohne Marktpreis dort zählen zu deinem Sofortkaufpreis.
+55	%d gewonnen · %d verloren (geschlossen)
+56	%d x %s, abzüglich %s Gebühr
+57	%d%% der bepreisten Rezepte
+58	=
+59	=
+60	=
+61	%dh %dm
+62	%dpx unten
+63	%dpx oben
+64	%dpx links
+65	%dpx rechts
+66	=
+67	%s  (%s pro Stück)
+68	%s  (Kauf + Übergabe)
+69	%s  entzaubert, kein Staub gesehen
+70	%s  zu %s
+71	=
+72	=
+73	=
+74	%s  ·  ergibt %s
+75	%s  ·  geteilt
+76	%s  ·  nur dieser Charakter  ·  Auktionshaus enthält Verkaufsgold aus dem Briefkasten  ·  über einen Spaltenkopf fahren für die Bedeutung
+77	%s  ·  |cff66c761+%s Chips|r
+78	%s  ·  |cffc8c8c8Einsatz zurück|r
+79	=
+80	%s %s %s (jetzt am niedrigsten %s).
+81	%s (%d pro Mal)
+82	%s (%s zum Sofortkauf)
+83	%s (%s verdient)
+84	%s (Goonberg-Admin) hat dir %s Goon Chips zum Testen gegeben.
+85	%s (zurück, wenn sie verkaufen)
+86	%s (zurück, wenn es verkauft, sonst verloren)
+87	%s (zurück, wenn sie verkaufen)
+88	%s (keine AH-Gebühr)
+89	%s (nicht vertrauenswürdig)
+90	%s (am langsamsten)
+91	%s - Neutrales AH
+92	%s > Neutral
+93	%s ZIEH!
+94	=
+95	%s Dein Einsatz kam zurück.
+96	%s hat angenommen: ihr seid verknüpft. Eure AH-Käufe und -Verkäufe erscheinen jetzt im Hauptbuch-Tab des anderen.
+97	vor %s
+98	%s und du seid jetzt verknüpft: eure AH-Käufe und -Verkäufe erscheinen im Hauptbuch-Tab des anderen.
+99	%s zu %s pro Stück ist
+100	%s zu %s pro Stück ist %s. Drücke innerhalb von %d s erneut, um trotzdem einzustellen.
+101	%s hat %s gekauft
+102	%s kann nicht entzaubert werden.
+103	%s kann nicht im Auktionshaus verkauft werden.
+104	%s Kerzen
+105	%s Chips
+106	%s hat den Tisch geschlossen.
+107	vor %s T.
+108	vor %s Tagen
+109	%s hat die Verknüpfung der Hauptbücher abgelehnt.
+110	%s hat nicht geantwortet: der Tisch ist vielleicht geschlossen.
+111	%s ergibt beim Entzaubern etwa %s%s:
+112	%s pro Stück
+113	%s pro Stück  %s  %s
+114	%s pro Stück (zurück beim Verkauf, verloren bei Ablauf)
+115	%s hat die Verknüpfung beendet: ihre Handel sind aus deinem Hauptbuch-Tab verschwunden, und deine gehen nicht mehr an sie.
+116	%s für %s
+117	%s ab %s: spätere Handel zählen nicht bis /goon partner resume.
+118	vor %s Std.
+119	%s ist jetzt online.
+120	%s ist offline gegangen.
+121	%s ist weg: der Tisch wurde geschlossen.
+122	=
+123	%s in %d Tagen
+124	%s ist %s deinem Alarm
+125	%s zählt nicht mehr zu den Hauptbuch-Summen.
+126	%s ist jetzt %s.
+127	%s ist nicht mehr auf deiner Beobachtungsliste.
+128	%s ist offline. Er/Sie muss online sein, um anzunehmen.
+129	%s ist auf deiner Beobachtungsliste%s
+130	%s ist auf deiner Beobachtungsliste%s.
+131	%s ist auf deiner Beobachtungsliste: du wirst gewarnt, wenn sich ein Handel mit ihm/ihr öffnet.
+132	%s ist in der AddOn-Liste deaktiviert
+133	%s ist nicht in der Gildenliste. Prüfe die Schreibweise oder versuche es in ein paar Sekunden erneut, falls du gerade eingeloggt bist.
+134	%s ist nicht auf deiner Beobachtungsliste.
+135	%s Artikel an %d Tagen getestet (%d Wochen, seit %s), nach %s AH-Gebühr, %d%% Unterbieten und Pfand. Zuerst %d+ Mal gesehen; Bernstein = bisher seltener.
+136	%s Artikel verfolgt
+137	%s übrig.
+138	%s verloren
+139	%s Min.
+140	vor %s Min.
+141	%s hat |cff%s%s %s|r geprägt.
+142	%s ihrer Handel, aktualisiert %s.
+143	%s davon
+144	%s alt, von %s
+145	%s unterwegs
+146	%s oder mehr
+147	%s überschneidet sich mit %s
+148	%s schuldet dir |c
+149	%s schuldet dir |c%s%s|r.
+150	%s ausgewählte Artikel
+151	%s-Preis
+152	%s Risikomarkierungen
+153	%s nutzt Goonberg %s, das in seinem Chat „Kein Spieler namens ... ist online“ spammt, wenn sich ein Gildenmitglied ausloggt. Bitte um ein Update (0.28.1 oder neuer).
+154	%s hat sich hingesetzt.
+155	%s hat %s verkauft
+156	%s Stapel %s
+157	%s ragt um %s aus seinem Feld heraus
+158	%s herausgenommen: die Hauptbuch-Summen zählen wieder jeden Artikel.
+159	%s Dinge haben noch keinen Preis und zählen als nichts, bis ein Scan sie bepreist.
+160	%s diese Woche
+161	Während der Pause gemachte Handel: %1$s, nicht gezählt.|r
+162	%s Einheiten haben noch keinen Preis und zählen als nichts.
+163	%s verbraucht
+164	%s möchte Hauptbücher mit dir verknüpfen.|r Ihr würdet gegenseitig eure AH-Käufe und -Verkäufe sehen, sonst nichts.
+165	%s möchte Hauptbücher mit dir verknüpfen: /goon partner accept  |  /goon partner decline
+166	%s möchte Hauptbücher mit dir verknüpfen: ihr würdet gegenseitig eure AH-Käufe und -Verkäufe sehen. Annehmen im Hauptbuch-Tab oder mit /goon partner accept (ablehnen: /goon partner decline).
+167	%s gewonnen
+168	%s hat %s Chips gewonnen
+169	%s x%s, bis zu %s pro Stück.
+170	=
+171	=
+172	%1$sArtikel: %2$d in Dungeons: %4$d  ·  %6$s Bosskills gezählt
+173	%s%s  |cff8b95a3in %s|r
+174	%ss eigene Linie beginnt jetzt. Goonberg speichert jede Stunde, die du spielst, einen Punkt, also füllt sie sich nach und nach.
+175	%ss Tisch ist voll.
+176	%s ist dran%s (%ds)
+177	%s, %d%% unter dem üblichen %s (seit %d Tagen gesehen). Klicke zum Ansehen.
+178	%s, endete vor %s
+179	%s, geschätzt
+180	%s, das niedrigste Angebot an diesem Tag
+181	%s Tage
+182	=
+183	%s Stunden
+184	%s Minuten
+185	=
+186	%s. Es kann eine Weile dauern, bis es sich verkauft.
+187	%s. Ein oder zwei Angebote können so einen Preis setzen: sieh dir das Diagramm an, bevor du kaufst.
+188	%s: %s pro Stück%s, %s
+189	%s: %s rein, %s raus, |cff%s%s%s|r netto.
+190	%s: %s, um %s zu verkaufen
+191	%s: %s zum Zurückverkaufen
+192	%s: Kauflimit %s. /goon buycap 1g50s setzt es, /goon buycap off löscht es.
+193	%s: noch nichts in deinen Büchern.
+194	%s: Preis von %s%s, nicht dein eigener Scan.
+195	%s: Schnellkauf (%s) kauft zu %s pro Stück oder weniger.
+196	%s: diese Angebote sind weg. Die Leiter wird aktualisiert.
+197	%sAlle Charaktere|r  %s
+198	=
+199	=
+200	=
+201	=
+202	=
+203	=
+204	=
+205	=
+206	=
+207	=
+208	%sx sein üblicher Preis: in diesem Handel könnte anderes Gold den Besitzer gewechselt haben.
+209	s Tisch ist voll.
+210	(%d ohne Preis)
+211	(%s ROI)
+212	(%s gesamt)
+213	(+%d gefarmt, nicht gezählt)
+214	(3:1 Essenz)
+215	(Strg-Scrollen auf dem Diagramm zoomt genauso.)
+216	(Gerade an keinem; falls er nicht erkannt wird: /goon salvager here.)
+217	(als 3:1 Essenz)
+218	(zurück, wenn sie verkaufen)
+219	(zurück, wenn es verkauft, sonst verloren)
+220	(zurück, wenn sie verkaufen)
+221	(Kauf + Übergabe)
+222	(Kosten %s)
+223	(von AHBuyC)
+224	(Hand %d von %d)
+225	(keine AH-Gebühr)
+226	(noch keine Logeinträge für diesen Filter — öffne das AH und nutze Schnellkauf oder Auktionen)
+227	(noch keine: sie kommen, wenn ihr beide online seid)
+228	(nicht vertrauenswürdig)
+229	(teils deins)
+230	(Preis von
+231	(Preis von %s)
+232	(seltener Spawn)
+233	(verkauft: zugeordnet)
+234	(einige Materialien noch ohne Preis)
+235	(noch im Besitz: heutiger Preis)
+236	(das niedrigste Angebot an diesem Tag)
+237	+%d FREISPIELE
+238	+%d weitere Tische
+239	+%s Chips
+240	, %d anzusehen
+241	, nach %s hast du %s
+242	, und
+243	, endet
+244	, geschätzt
+245	, min. x
+246	, wahrscheinlich dein günstigster Stapel davon
+247	, angeboten
+248	, angeboten %s
+249	, das niedrigste Angebot an diesem Tag
+250	, aktualisiert
+251	, aktualisiert %s
+252	- Neutrales AH
+253	-%d%%, %dT
+254	. Es kann eine Weile dauern, bis es sich verkauft.
+255	. Ein oder zwei Angebote können so einen Preis setzen: sieh dir das Diagramm an, bevor du kaufst.
+256	. Drücke innerhalb von %d s erneut, um trotzdem einzustellen.
+257	...und %d ältere
+258	=
+259	1 Tag
+260	1 Stunde
+261	1 Monat
+262	1 Risikomarkierung
+263	1 Woche
+264	1% jedes Einsatzes geht in den Goon-Jackpot.
+265	1. Er/Sie tippt /goon share und loggt sich aus.
+266	12 Stunden
+267	14 Tage
+268	15 Min.
+269	1. Dutzend
+270	24 Stunden
+271	2. Dutzend
+272	3 Tage
+273	3+ |cff33d94dFREI|r-Münzen irgendwo: Freispiele, Gewinne x2. 3 |cffb359ffBONUS|r-Schließkassetten: wähle 3 für Preise. Fünf Schwarze Lotus auf einer Linie: der Goon-Jackpot.
+274	3. Lege sie bei geschlossenem Spiel in diesen Ordner auf deinem PC (ersetzt deine).
+275	30 Tage
+276	=
+277	3. Dutzend
+278	4. Logge dich ein und klicke hier (/goon import file).
+279	6 Stunden
+280	Änderung 7 Tage
+281	7 Tage
+282	Preis 7T
+283	9 Linien, von links nach rechts. |cffffb31aWILD|r (Walzen 2-4) ersetzt alles außer Schwarzem Lotus.
+284	: deine Chips kamen zurück.
+285	; %s nutzt es bereits
+286	; Händlerware zum Händlerpreis.
+287	< 1 Tag
+288	=
+289	> Neutral
+290	? (bekannt, sobald du dort eingestellt hast)
+291	? (braucht einen Preis für jede Karte und das Deck)
+292	? (dort noch keine Verkäufe gesehen)
+293	? (noch keine Verkäufe gesehen)
+294	=
+295	Eine Kiste kostet %s Goon Chips: gewinne sie an den Slots und Tischen.
+296	Eine Chatzeile, wenn ein beobachteter Artikel unter oder über deinen Alarmpreis geht.
+297	Eine Dungeonzeile: Stufenbereich unter Stufe, bester Drop unter AH-Wert, was die verkaufbaren Bossdrops eines Laufs wert sind unter Pro Kill, gezählte Läufe unter Kills.
+298	Eine Markierung ist ein Grund, genauer hinzusehen, kein Beweis.
+299	Ein voller Scan startet von selbst, sobald Blizzards Limit es erlaubt (alle 15 Minuten).
+300	Ein Gildenmitglied nutzt ein neueres Goonberg Terminal (du hast %s).
+301	Ein Material war nicht in deinem letzten Scan: seine Kosten sind der zuletzt gesehene Preis.
+302	Ein Spieler, bei dem du vorsichtig sein willst. Ein Handel mit ihm zeigt eine Warnung; nichts wird je blockiert. Rechtsklick auf eine Zeile entfernt ihn.
+303	Ein Pop-up nach einem Scan, wenn neue Deals deine Schwelle erreichen (/goon deals alert 10 setzt sie in Gold).
+304	Ein Pop-up, wenn ein Scan etwas weit unter dem üblichen Preis findet (/goon rare legt fest, wie weit).
+305	Eine Bewertung ist eine private Schätzung aus Angebotspreisen, kein Beweis. Geschenke, Handwerksaufträge und Gildenhilfe wirken einseitig.
+306	Ein Scan läuft bereits.
+307	Ein kleines Banner auf Flugrouten: Spielen öffnet Goon Slots, Blackjack und Roulette (nur Spielchips, nie Gold). /goon casino öffnet es auch im Flug; am Boden öffnet es nie.
+308	Ein Ton, wenn ein beobachteter Preis oder ein Deal-Alarm auslöst.
+309	Eine Zusammenfassung des Goldes der letzten Woche, einmal pro Woche gezeigt.
+310	=
+311	=
+312	AH-Gebühr
+313	AH-Gebühren
+314	AH-Preis
+315	AH-Wert
+316	AH-Gebühr
+317	AH-Gebühr (
+318	AH-Gebühr (%s)
+319	AH-Gebühr auf die Materialien
+320	AH-Gebühr bezahlt
+321	AH-Gebühr.|r
+322	AH-Pop-ups öffnen sich wieder dort, wo das Spiel sie platziert (für gerade offene nach einem /reload).
+323	AH-Preis
+324	AH-Preis abzüglich AH-Gebühr
+325	AH-Verkäufe von Artikeln, die du herstellen kannst
+326	AH-Verkäufe von Dingen, die du nicht im AH gekauft hast: gefarmt, geplündert, gesammelt oder von einem anderen Charakter gekauft.
+327	AH-Wert
+328	AH ·
+329	AH · vor %s
+330	AH · gerade keine
+331	=
+332	Annehmen
+333	Ass
+334	Tatsächlich
+335	Tatsächliche Spanne (pro Stück)
+336	Hinzufügen
+337	Füge einen Spieler hinzu, bei dem du vorsichtig sein willst: du wirst gewarnt, wenn sich ein Handel mit ihm öffnet. Goonberg blockiert nie einen Handel.
+338	Artikel hinzufügen oder Shift-Klick
+339	Füge Artikel hinzu, um sie hier zu verfolgen. Rechtsklick auf einen Artikel entfernt ihn.
+340	Hinzugefügt
+341	%s Tage geteilter Preisverlauf für %s Artikel hinzugefügt.
+342	=
+343	Fügt jeden Tag an Preisen, den Auctionator kennt, zu deinen Diagrammen hinzu, nie über einen Tag, den du selbst gescannt hast.
+344	Admin: /goon admin chips <n>  ·  /goon admin give <player> <n>  ·  /goon admin log
+345	Nach
+346	Nach %s AH-Gebühr auf die Materialien
+347	Nach Gebühr
+348	Nach %s AH-Gebühr behältst du
+349	Alarm
+350	Alarm %s
+351	Alarm über
+352	Alarm unter
+353	Alarm gesetzt: %s %s %s.
+354	Alarmton
+355	Alarme
+356	Alarme für %s gelöscht.
+357	Alle
+358	Alle 20 Goblins (prüfe, ob jedes Modell angezeigt wird)
+359	Alle Banken
+360	Alle Charaktere
+361	Alle Charaktere (%d)
+362	Alle Charaktere|r
+363	Alle Deals
+364	Alle Artikel
+365	Alle Positionen
+366	Alle Routen
+367	Gesamte Zeit
+368	Alle Handel
+369	Alle deine Banken auf dieser Fraktion: %s (%d Charaktere).
+370	Allianz
+371	Gerade eben schon gefragt (oder Gilden-Sync ist aus).
+372	Gerade eben schon gefragt.
+373	Wird bereits gekauft...
+374	Eine geteilte Datei wird bereits importiert.
+375	Bereits pausiert seit %s. /goon partner resume zählt Handel wieder.
+376	Auch nach dem Scan eines Gildenmitglieds
+377	Munition
+378	Menge
+379	Ein bernsteinfarbenes ! nach dem Namen bedeutet Risikomarkierungen (rot: ungewöhnlicher Preis). Fahre über die Zeile für jede einzelne und die Zahlen dahinter. Flips, seltene Funde und Resets bekommen sie.
+380	Ein bernsteinfarbenes ! nach dem Namen bedeutet Risikomarkierungen (rot: ungewöhnlicher Preis). Fahre über die Zeile für jede einzelne und die Zahlen dahinter. Der Spaltenkopf Artikel in der Deals-Ansicht listet, was jede Markierung auslöst.
+381	Beliebig
+382	Aussehen
+383	Arbitrage
+384	Arbitrage vergleicht das Auktionshaus deiner Fraktion mit dem neutralen (Beutebucht, Gadgetzan, Ewige Warte). Scanne das neutrale AH einmal (oder hol dir den Scan eines Gildenmitglieds), um die Routen zu sehen.
+385	Arbitrage: kaufen im %s, verkaufen im %s
+386	Arkaner Verwerter: %+d%% Materialien, aus %d deiner Entzauberungen dort. Für Werte genutzt: %s.
+387	Arkaner Verwerter: %d von %d Entzauberungen dort bisher gemessen. Entzaubere an einem, und Goonberg berechnet seinen Bonus.%s
+388	Arkanitbarren
+389	Gebiet
+390	Rüstung
+391	Ankunft
+392	Stand
+393	Gilde fragen
+394	%s nach den neuesten Handeln gefragt und deine gesendet. Funktioniert nur, solange ihr beide online seid.
+395	%s um Verknüpfung der Hauptbücher gebeten. Es beginnt, wenn er/sie annimmt (braucht Goonberg %s oder neuer).
+396	Gilde nach ihrem neuesten Scan gefragt...
+397	Gilde nach Preisverlauf gefragt...
+398	Gilde nach Preisen seit %s gefragt.
+399	Gilde nach ihren Summen gefragt: Teilende antworten in ein paar Sekunden.
+400	Fragt deinen Partner nach seinen neuesten Handeln und sendet deine. Passiert von selbst beim Einloggen und nach jedem Briefkastenbesuch; das hier ist, wenn du nicht warten willst. Ihr müsst beide online sein.
+401	Auktionshaus
+402	=
+403	Auktions-Chat-Debug ist jetzt %s: Chatzeilen, die eine Auktion erwähnen, werden roh angezeigt.
+404	Auktionshaus
+405	Auctionator
+406	Auctionator-Import beim Einloggen ist jetzt %s.
+407	Auctionator ist nicht geladen, also gibt es nichts zu importieren.
+408	Auctionator ist nicht geladen. Wenn es installiert ist, fügt Goonberg jeden Tag an Preisen, den es kennt, zu deinen Diagrammen hinzu.
+409	Auctionator,
+410	Auctionator, %s
+411	Auktionen
+412	Auktionen zählen zum Marktpreis des Auktionshauses, in dem sie sind, nicht zu deinem Angebotspreis.
+413	Auktionen im AH
+414	=
+415	Durchschnitt, nach der
+416	Durchschnitt, nach %s AH-Gebühr
+417	Ø Rendite
+418	=
+419	=
+420	GROSSER GEWINN!
+421	=
+422	ÜBERKAUFT %s
+423	Zurück
+424	Zurück zu jetzt
+425	Zurück zur Standardgröße, Skalierung 1, mitten auf dem Bildschirm (/goon scale reset).
+426	Taschen
+427	Taschen zuletzt gesehen
+428	Taschenwert
+429	Taschenwert-Feld
+430	Taschen sind gerade |cffe6e0d1%s|r zum Marktpreis wert
+431	=
+432	Bank
+433	Bank zuletzt gesehen
+434	Bankwert
+435	Bankwert-Feld
+436	=
+437	Einfach
+438	Korb
+439	Beste
+440	Beste / schlechteste
+441	Beste Position
+442	Bester Fall, wenn jede Einheit verkauft
+443	Bester Tag
+444	Bester Flip: %s > %s  %s%+.1f%%|r (%d/%d)
+445	Bestes Rezept
+446	Bestes: %s (%s)
+447	Bestes: %s, +%s pro Stück (%d%% Marge). Klicke zum Ansehen.
+448	Setzen
+449	Einsatz %s
+450	Eingesetzt
+451	Wetten
+452	Gebot
+453	Schwarz
+454	Schwarzer Lotus
+455	Blackjack
+456	Blackjack!
+457	Schmiedekunst
+458	Blizzard
+459	Blizzard-Daten
+460	Blizzard-Preise
+461	Blizzard-Preise von
+462	Blizzard-Preise von %s
+463	Blizzards Auktionshausdaten
+464	Blizzard,
+465	Blizzard, %s
+466	Fett
+467	=
+468	Ihr beide
+469	Beide Seiten sind etwa gleich viel wert.
+470	Gekauft
+471	%s für %s gekauft (Limit %s).
+472	%s von %s gekauft (die Antwort kam spät).
+473	%s von %s gekauft!
+474	%s x%s zu %s pro Stück gekauft%s.
+475	%s x%s für %s gekauft.
+476	Gekauft, aber noch nicht verkauft
+477	Gekaufte Materialien zählen immer zu deinem Preis; Händlermaterialien zum Händlerpreis.
+478	Im AH gekauft für
+479	Gekauft, aber nicht mehr in Taschen, Bank, Briefkasten oder Auktionen und nie als verkauft gesehen: höchstwahrscheinlich entzaubert, verbraucht, gelöscht oder an einen anderen Charakter geschickt. Die Kosten sind ein Verlust.
+480	=
+481	Baut sich auf, während du in den nächsten Tagen scannst.
+482	Überkauft
+483	=
+484	=
+485	Kaufen
+486	Kaufe %d%% unter dem 14-Tage-Median, verkaufe zu ihm zurück (oder nach %d Tagen)
+487	Kaufen zu
+488	Kaufen im %s
+489	Kauflimit
+490	Kauflimit (Stk.)
+491	Jedes Angebot unter %s kaufen
+492	Kaufen bei
+493	Kaufen bei %s, verkaufen bei %s
+494	Kaufmenge
+495	Kauf bereit: %s x%s zu %s pro Stück (dein Limit %s). Im Pop-up bestätigen.
+496	Den Dip kaufen
+497	Kaufe die acht Karten, vervollständige das Deck, verkaufe es
+498	Kauft
+499	Kaufe %s für %s (Limit %s)...
+500	Kaufe %s von %s...
+501	Kaufen fragt zuerst das Spiel nach dem Preis; nichts wird gekauft, bis du auf Kaufen klickst.
+502	Sofortkauf
+503	Nach Beruf
+504	Nach Artikel
+505	Gerade kein Einsatz möglich (Wetten geschlossen oder zu wenig Chips).
+506	Deine Gilde ist gerade nicht erreichbar.
+507	Abbrechen
+508	Kerzen
+509	Kapital
+510	Kapital (Stk.)
+511	Kartendeck
+512	Karten kosten
+513	Vorsicht: das ist weit unter dem Marktpreis (%s).
+514	Casino-Töne
+515	Jetzt aufholen
+516	Kategorie
+517	Aufgeholt: %s Preispunkte für %s Artikel von %s, für die Zeit, in der du weg warst.
+518	Chance
+519	Änderung
+520	Änderung 24h
+521	Änderung 7T
+522	Charakter
+523	Charaktere
+524	Diagramm
+525	=
+526	Wofür es typischerweise am günstigsten weggeht
+527	Günstigstes Angebot, das nach deinem Kauf übrig bleibt
+528	Günstigste Angebote (%s): %s
+529	Am günstigsten am %1$s, am teuersten am %2$s (%3$d Wochen).
+530	Prüfen
+531	Prüfen: du hast %d%%+ und %s+ mehr gegeben als bekommen, oder ein Artikel hatte keinen AH-Preis zum Vergleich.
+532	Wird bei jedem Scan mit dem niedrigsten Preis verglichen. Enter speichert, leeres Feld entfernt.
+533	Prüfe das Layout jedes Tabs bei kleinster Fenstergröße...
+534	Chip
+535	Chips müssen zwischen 1 und 1.000.000 liegen.
+536	Löschen
+537	Einsätze löschen
+538	Auf einen Spaltenkopf klicken zum Sortieren
+539	Auf einen Namen klicken zum Anflüstern
+540	Klicke auf eine Position, um jeden Schritt zu sehen. Einheiten werden ältere zuerst zugeordnet; eine Position schließt, wenn nichts übrig ist. Wert = Marktpreis minus %s AH-Gebühr.
+541	Klicke auf einen Preis, um bis dahin zu kaufen, Rechtsklick, um darunter einzustellen.
+542	Klicke auf ein Rezept, um seine Reagenzien und die Herkunft jedes Preises zu sehen.
+543	Klicke auf ein Feld, um %s daraufzusetzen, so oft du willst; Rechtsklick nimmt es weg. Eine Zahl zahlt 35 zu 1, ein Dutzend 2 zu 1, der Rest 1 zu 1.
+544	Klicke in der Ansicht Nach Artikel auf Artikel, um nur diese zu zählen (hier und in den Karten). /goon partner only clear zählt wieder jeden Artikel.
+545	Klicken, um wieder jeden Artikel zu zählen.
+546	Klicken, um nur diesen Artikel in den Summen zu zählen.
+547	Klicken, um diesen Artikel auch in den Summen zu zählen.
+548	Klicken, um diesen Artikel aus den Summen herauszunehmen.
+549	Klicken, um die Reihenfolge umzukehren
+550	Klicken, um nur diesen Charakter zu sehen.
+551	Klicken zum Sortieren nach
+552	Klicken zum Sortieren nach %s
+553	Klicken zum Anflüstern
+554	Klick: alle %s bis hier für %s kaufen (%s pro Stück im Schnitt)
+555	Klick: im AH suchen. Rechtsklick: sein Profil.
+556	Klick: das Deck im AH suchen. Rechtsklick: sein Profil.
+557	Schließen
+558	Geschlossen
+559	Stoff
+560	Alle einklappen
+561	Sammlung
+562	Sammlung %d/%d
+563	Komm schon!
+564	Waren-Sweep unter Limit: x%s (%s bis %s, gesamt %s).
+565	Verbrauchbar
+566	Verbrauchsgüter
+567	Behälter
+568	=
+569	Kochkunst
+570	Kupfer
+571	=
+572	Kosten
+573	Herstellungskosten
+574	%s konnte nicht gekauft werden: das Spiel hat den Sofortkauf abgelehnt (schon verkauft oder zu wenig Gold).
+575	%s konnte nicht gekauft werden: die Angebote haben sich geändert. Die Leiter wird aktualisiert.
+576	„%s“ nicht gefunden. Shift-Klicke den Artikel oder scanne zuerst das AH.
+577	Kein Artikel namens „%s“ gefunden.
+578	Artikel nicht gefunden. Shift-Klicke ihn in den Befehl oder scanne zuerst das AH.
+579	Die Verkaufssteuerung des Auktionshauses für %s wurde nicht gefunden.
+580	%s konnte nicht eingestellt werden.
+581	Einstellen fehlgeschlagen: %s
+582	„%s“ nicht lesbar. Versuche 3g50s oder 3.5.
+583	Preis nicht lesbar. Versuche 1g50s, 75s oder 40c.
+584	Menge nicht lesbar. Versuche /goon quant 20 oder /goon quant 1 für jede Größe.
+585	Preis „%s“ nicht lesbar. Versuche 3g50s oder 3.5.
+586	Handel wieder zählen
+587	Im Nettovermögen gezählt
+588	In den Summen oben gezählt.
+589	Zähle den Inhalt...
+590	Deine Entzauberungen in den nächsten 15 Minuten zählen wie an einem Arkanen Verwerter.
+591	Herstellungskosten pro Stück
+592	Hergestellt
+593	Hergestellter Artikel
+594	Hergestellt von
+595	Hergestellt: %1$d Verkäufe
+596	Hergestellt: %s
+597	Handwerk
+598	Herstellungsmarge (nach Gebühr)
+599	Herstellung nutzt: Kauf %s (%s)  ·  Verkauf %s
+600	Verkaufte Herstellungen, 7 Tage
+601	Herstellungen, Entzauberungen, Händlerverkäufe und Dinge, die du benutzt, werden erfasst, wenn sie passieren.
+602	=
+603	Kreatur
+604	Aktueller Marktpreis: %s  (von %s, %s)
+605	Eigene
+606	Täglicher Gewinnpool
+607	Tagespreise sind an. Tippe /reload, um sie zu laden.
+608	Tagespreise für %s: %s Artikel, von %s, mit %d %s Verlauf%s.
+609	Dunkelmond
+610	=
+611	=
+612	=
+613	=
+614	Dunkelmond-Jahrmarkt: %s
+615	Daten
+616	Datum
+617	Tage
+618	Tage an Preisen
+619	Tage, um das Gelistete zu verkaufen
+620	Geben
+621	Deal-Alarme sind jetzt %s.
+622	Deal-Alarme lösen aus, wenn neue Deals %s erreichen.
+623	Deal-Pop-ups
+624	Deal-Pop-ups nach dem Scan eines Gildenmitglieds sind jetzt %s. (Deine eigenen Scans immer %s.)
+625	Deal-Pop-ups auch für Scans von Gildenmitgliedern, nicht nur für deine eigenen.
+626	Geber
+627	Geber-Blackjack
+628	Geber überkauft: du gewinnst
+629	Geber steht bei 17 · Blackjack zahlt 3:2
+630	Geber gewinnt
+631	Geber%s
+632	Geber: %d%s
+633	Deals
+634	Deals stammen aus dem letzten Scan, und Angebote ändern sich schnell.
+635	Deals-Tab
+636	Deals-Tab:
+637	Deals-Tab: %1$d Flips
+638	Deals-Tab: %s
+639	Deck verkauft für
+640	Ablehnen
+641	%s abgelehnt.
+642	Pfand
+643	Pfand, um sie dort einzustellen
+644	Pfand zum Neueinstellen
+645	Pfand, um alle neu einzustellen
+646	Pfand unbekannt: Goonberg notiert es, wenn du eine Auktion einstellst.
+647	=
+648	Geräte
+649	Diagnose-Live-Chat-Echo ist jetzt |cffffd100%s|r.
+650	Diagnoseprotokoll gelöscht.
+651	Diagnose
+652	Differenz
+653	Dip
+654	Deaktiviert
+655	Entzaubern
+656	Entzauberungswerte %s.
+657	Entzauberungswerte zählen den Bonus des Verwerters: %+d%% Materialien, gemessen an %d deiner Entzauberungen dort.
+658	Entzaubern |cff9e998f(Mats %s)|r
+659	Entzaubert
+660	Entzaubert zu
+661	Entzaubert, aber kein Staub gesehen: die Kosten sind ein Verlust.
+662	Entzaubern
+663	Entzaubert zu (Schätzung)
+664	Entzaubert zu (gesch.)
+665	=
+666	Fertig
+667	Verdoppeln
+668	Doppelklick: Kerzen wieder einpassen
+669	Runter
+670	Ziehe dieses Feld dorthin, wo das Kauf-Pop-up erscheinen soll.
+671	Ziehen zum Vergrößern oder Verkleinern. Doppelklick für Normalgröße. Oben ziehen zum Verschieben.
+672	Ziehen zum Ändern der Größe
+673	Hoch oder runter ziehen: Preise verschieben
+674	Ziehen: Linie zeichnen (Shift: nach rechts verlängern)  ·  Rechtsklick: eine löschen  ·  Shift-Rechtsklick: alle löschen
+675	Zeichnen
+676	Dropchance
+677	Dropchance pro Trash-Gegner
+678	Droppt von
+679	Verkaufbare Drops
+680	Pro Stück
+681	Jeder Charakter hat sein eigenes G&V: was auf einem gekauft und an einen anderen geschickt wird, zählt auf dem zweiten als gefarmt.
+682	Jeder Druck aktualisiert oder kauft, wenn etwas zu oder unter deinem Limit da ist (mit Sweep alles bis zu deinem Limit).
+683	Diagnoseprotokoll im Chat ausgeben
+684	Acht
+685	Elementar
+686	Verzauberkunst
+687	Verknüpfung beenden
+688	Endet
+689	Ingenieurskunst
+690	Episch
+691	Fehler
+692	Gesch. gehandeltes Gold
+693	Gesch. verkauft
+694	Gesch. verkauft %s
+695	Gesch. Gewinn
+696	Gesch. Gewinn in %d Tagen
+697	Gesch. Verkäufe pro Tag der letzten 7 Tage, berechnet aus Angeboten, die zwischen Scans verschwinden. Ein Strich heißt noch nicht gemessen: scanne ein paar Mal am Tag. Grün: Verkäufe ziehen an. Rot: werden langsamer.
+698	Gesch. Verkäufe pro Tag der letzten 7 Tage, berechnet aus Angeboten, die zwischen Scans verschwinden. Es kann noch abgebrochene Angebote mitzählen, also kann das Zurückverkaufen länger dauern.
+699	Gesch. verkauft / Tag
+700	Gerade
+701	Jeder AH-Verkauf und -Kauf schickt dir eine Post mit Rechnung. Goonberg Terminal liest sie, wenn du einen Briefkasten öffnest, also erscheinen Handel seitdem nach deinem nächsten Besuch.
+702	Jeder Schnellkauf und jedes Auktions-Leseereignis geht auch sofort in den Chat.
+703	Jeder abgeschlossene Handel wird hier notiert, mit dem Wert jeder Seite.
+704	Alles bis zu diesem Preis gehört dir.
+705	Alles, was du gegeben hast: Gold plus Artikel zu ihrem AH-Wert (ihr üblicher Preis aus Angeboten).
+706	Alles, was du bekommen hast: Gold plus Artikel zu ihrem AH-Wert.
+707	=
+708	Alle aufklappen
+709	Sprengstoffe
+710	FREISPIEL %d von %d  ·  Gewinne x%d
+711	FREISPIELE!
+712	Fraktion
+713	Fair
+714	Fair: beide Seiten etwa gleich, oder du hast gewonnen.
+715	Fallend
+716	Gefarmt
+717	Gefarmt / Kosten unbekannt
+718	Gefarmt / Kosten unbekannt:
+719	Gefarmt / Kosten unbekannt: %s
+720	Farmen
+721	Gebühr
+722	=
+723	Füllt deine Diagramme mit dem Verlauf eines anderen auf deinem Markt.
+724	Filter: %s | Einträge: %d
+725	Suche Deals im letzten Scan...
+726	Suche Routen...
+727	=
+728	=
+729	Fünf
+730	%s Preise repariert, die ein Auctionator-Import durch ein einzelnes billiges Angebot ersetzt hatte.
+731	Bildschirm aufblitzen lassen
+732	Fläschchen & Elixiere
+733	Flugrouten-Casino
+734	Flüge
+735	Flip
+736	Flip+
+737	Flip: unter seinem Marktwert gelistet, zum Neueinstellen. Selten: ein selten gelisteter Artikel weit unter seinem 60-Tage-Preis (Selten? = nur 3 bis 5 Tage Verlauf). Händler: unter dem, was ein NPC zahlt. Entzaubern: Ausrüstung unter dem, wofür ihre Materialien verkaufen.
+738	Flippen
+739	Flippen %s  ·  Farmen %s
+740	Flips
+741	Folie
+742	Essen & Trinken
+743	Für
+744	Zu verkaufen
+745	Für wenn ihr nicht zusammenarbeitet. Handel ab der Pause werden auf beiden Hauptbuch-Tabs, deinem und dem von %s, ausgelassen, bis einer von euch fortsetzt. %s braucht Goonberg 0.43 oder neuer, um die Pause zu sehen.
+746	Gold von %s vergessen.
+747	Vier
+748	=
+749	Gratis
+750	Freispiele
+751	Gratis: sie kosten nichts, also ist der Gewinn eines hergestellten Artikels alles über dem, was du tatsächlich für Materialien ausgegeben hast.
+752	Fr
+753	Freitag
+754	Von
+755	Aus dem letzten Scan. Klicke, um Live-Angebote zu laden.
+756	Aus dem letzten Scan. Öffne das Auktionshaus, um von dieser Leiter zu kaufen und einzustellen.
+757	Voll
+758	GOON-JACKPOT
+759	GOON-JACKPOT  %s%s
+760	GOON-JACKPOT!
+761	=
+762	=
+763	Gewinn
+764	Gewinner
+765	Gewinner & Verlierer
+766	Dir selbst %s Goon Chips gegeben (jetzt %s).
+767	=
+768	Ausrüstung
+769	Edelstein
+770	Holen
+771	Goblin holen  ·  %s Chips
+772	=
+773	Wird weniger profitabel
+774	Wird profitabler (ggü. vor 7 Tagen)
+775	=
+776	=
+777	Goblins
+778	Gold
+779	Goldmünze
+780	Gold zwischen dir und %s: du hast %s gezahlt, %s bekommen.
+781	Goldmünzen: 3 / 4 / 5 zahlen 2x / 5x / 20x den Einsatz und geben 8 / 12 / 20 Freispiele.
+782	Gold aus Verkäufen
+783	Gold rein
+784	Gold zuletzt gesehen
+785	Gold auf deinen Charakteren
+786	Gold auf deinen Charakteren: %s insgesamt (%d).
+787	Gold raus
+788	Gold, das im Zeitraum aus dieser Quelle kam.
+789	Gold, das im Zeitraum an diese Quelle ging.
+790	Gehandeltes Gold, 7 Tage (gesch.)
+791	Gold gegeben / bekommen
+792	Gold, das ihr euch handelt oder schickt, wird von der Schuld abgezogen. Eins, das das Addon nicht gesehen hat: /goon partner paid 500g (oder got 500g). /goon partner payments listet sie.
+793	Gold plus das, was Taschen, Bank, laufende Auktionen und unterwegs befindliche Post zu %s-Preisen einbringen würden, abzüglich AH-Gebühr (%s).
+794	Weg
+795	Vergebene Goon Chips (neueste zuletzt):
+796	Goon Chips: |c
+797	Goon Chips: |c%s%s|r%s
+798	Goon Slots
+799	Goon-Slots-Auszahlungen (mal Einsatz pro Linie)
+800	=
+801	Goonberg-Daten
+802	Goonberg-Daten (tägliche Blizzard-Preise)
+803	Goonberg-Daten sind installiert, aber das Spiel sagt nicht, auf welchem Regelsatz du bist. Lege ihn einmal fest: /goon data normal, pvp, rp oder rppvp.
+804	Goonberg-Index
+805	Goonberg Share ist nicht installiert: es ist im Goonberg-Terminal-Download enthalten (ein Ordner namens GoonbergShare neben GoonbergTerminal).
+806	=
+807	=
+808	Goonberg-Terminal-Fehler:
+809	Goonberg-Terminal-Fehler: %s
+810	Goonberg Terminal: Oberfläche jetzt neu laden, um den Skin zu wechseln?
+811	Goonberg erfasst ab jetzt jede Änderung deines Goldes: es kann nicht sehen, was vor der Installation passiert ist.
+812	Goonberg kannte den Preis dieser Auktion nicht. Öffne einmal deine Auktionen im Auktionshaus, damit es sie kennt.
+813	Goonberg hat keinen aktuellen Preis dafür, also ist das TradeSkillMasters %s.
+814	Goonberg lernt durch Bosskills, was wo droppt: plündere einen Boss in irgendeinem Dungeon, und seine Drops werden gezählt. Gildenmitglieder mit Goonberg teilen ihre Kills auch, also füllen sich die Dropchancen schnell.
+815	Goonberg nutzt jetzt TSMs %s.
+816	Goonberg-Terminal
+817	Goonberg-Terminal: der Stil von goonberg.io, IBM Plex Mono, bernsteinfarbene Beschriftungen, alles eckig.
+818	=
+819	=
+820	=
+821	=
+822	Bekommen
+823	%s Tage Preisverlauf für %s Artikel von %s erhalten.
+824	=
+825	Grau % = nur 1-2 gelistet (könnte ein Verkäufer sein)   ·   Gesch. verkauft = zwischen Scans verschwundene Einheiten
+826	Gilden-Sync
+827	Gilden-Sync ist %1$s. Heute gesehene Gildenmitglieder mit Goonberg: %2$d%4$s.
+828	Gilden-Sync ist jetzt %s.
+829	Gilden-Sync ist aus (/goon sync on), also kann die Rangliste nicht geteilt oder aktualisiert werden.
+830	Gilden-Sync braucht eine Gilde (und /goon sync on).
+831	Name des Gildenmitglieds
+832	Gildenmitglieder sehen deine G&V-Summen (heute, 7 und 30 Tage), sonst nichts.
+833	Gildenmitglieder, die ihre Summen teilen, sortiert nach dem, was sie im AH verdient haben. Deine bleiben privat, bis du sie teilst.
+834	RIESIGER GEWINN!
+835	Hand
+836	Hand %d von %d: %s
+837	Hand %s:
+838	Übergabe: im Neutralen AH einstellen, dein %s-Twink kauft es zurück
+839	=
+840	Hardcore
+841	Heatmap
+842	Gehalten (Wert)
+843	Kraut
+844	Kräuter
+845	Ausblenden
+846	Markierte ausblenden
+847	Hoch
+848	Hoch (%d Tage)
+849	=
+850	Verlauf (neueste zuerst): %s
+851	Karte
+852	Karte oder stehen?
+853	Karte, stehen oder verdoppeln?
+854	Karte, stehen, verdoppeln oder teilen?
+855	Halte Alt und ziehe das Kauf-Pop-up des Auktionshauses (oder jedes Pop-up am AH) an seinem Hintergrund; es öffnet sich ab dann dort. /goon buypopup reset setzt sie zurück.
+856	Halten bis zu
+857	Hält
+858	Bestände
+859	Horde
+860	Tisch eröffnen
+861	Eröffne einen, und andere mit Goonberg können beitreten.
+862	Fahre über eine Option für ihre Funktion und ihren Slash-Befehl.
+863	Wie sich der Marktpreis in den letzten 7 Tagen bewegt hat. Orange bei einem Flip: er fiel um %d%% oder mehr, also ist das vielleicht ein fallender Preis, kein Schnäppchen.
+864	Wie lange die Einheiten zum Zurückverkaufen brauchen: Einheiten geteilt durch gesch. Verkäufe pro Tag. Orange über 3 Tage. Ein Fragezeichen: noch keine Verkäufe gemessen.
+865	Wie viele Angebote gezählt werden. Flips und seltene Funde zählen höchstens, was das AH in %d Tagen zu den gesch. Tagesverkäufen kauft; Entzauberungs-Deals, was die Verkäufe ihrer Materialien in %d Tagen abdecken.
+866	Wie viele kaufen: jedes Angebot unter %d%% des üblichen Preises.
+867	Wie viele Handel mit ihm in deinen Büchern sind.
+868	Jagd
+869	Ich entzaubere an einem Arkanen Verwerter
+870	=
+871	Scan von %s ignoriert: er sieht aus wie der eines anderen Auktionshauses (viel weniger gelistet, teurer). Ist sein Goonberg aktuell?
+872	Auctionator-Verlauf beim Einloggen importieren
+873	Eine geteilte Verlaufsdatei importieren
+874	Jetzt von Auctionator importieren
+875	%s Tage Preisverlauf für %s Artikel von Auctionator importiert.
+876	%s Preise für %s Artikel aus der geteilten Datei importiert.
+877	Importiere %s Artikel aus der geteilten Datei (%s)...
+878	Importiere Auctionators Preisverlauf für %s Artikel...
+879	Rein
+880	Rein minus raus.
+881	In deinen Taschen
+882	In deiner Bank
+883	Einkommen
+884	=
+885	=
+886	=
+887	Ist das Gold, Silber oder Kupfer? Tippe /goon buycap %sg, %ss oder %sc. Das Limit für %s wurde nicht geändert.
+888	Artikel
+889	Artikel %s
+890	Artikel-Tooltip
+891	Gegenstand kann nicht entzaubert werden
+892	Günstigster Sofortkauf: %s (Auktions-ID %s).
+893	Artikeldetails nicht verfügbar: %1$d  ·
+894	Zurückkommende Artikel
+895	Seine Kosten gingen auf diese über
+896	Seine Marge
+897	Sein Preis ist %s alt: scanne das AH für einen aktuellen.
+898	JACKPOT GEWONNEN
+899	=
+900	Beitreten
+901	Behalten
+902	Legende
+903	Kills
+904	=
+905	=
+906	=
+907	SCHLIESSKASSETTEN-BONUS
+908	SCHLIESSKASSETTEN-BONUS: wähle %d
+909	Labor
+910	=
+911	Mitten in einer Hand gelandet: das Casino bleibt offen, bis sie vorbei ist.
+912	Gelandet mit %s Goon Chips.
+913	Sprache
+914	=
+915	Letzte
+916	Preis der letzten 3 Tage (fallend: stattdessen genutzt)
+917	Preis der letzten 3 Tage (niedriger: stattdessen genutzt)
+918	Letzte 30 Tage
+919	Letzte 7 Tage
+920	Letzter Gilden-Scan: %s Artikel von %s, %s.
+921	Letzter Import: %s.
+922	Letzter Scan
+923	Zuletzt gelistet gesehen: %s  ·  %s gelistet%s
+924	Letzte Woche
+925	Bericht der letzten Woche beim ersten Login einer Woche
+926	Letzte: %s
+927	Später
+928	Layout-Prüfung: Probleme: %1$d.
+929	Layout-Prüfung: alles passt in allen %d Ansichten.
+930	Rangliste
+931	Rangliste: wer in deiner Gilde am meisten verdient
+932	Leder
+933	Lederverarbeitung
+934	Tisch verlassen
+935	Lässt jede Zeile mit Risikomarkierung weg (das ! nach dem Namen): ungewöhnlicher Preis, fallend, volatil, wenig Volumen, dünner Verlauf oder alter Scan.
+936	Hauptbuch
+937	=
+938	Legendär
+939	Lass Shift für die Schnellkauf-Taste los: mit gedrückter Taste wählt das Spiel die Zeile nicht und kauft nur 1.
+940	Stufe
+941	Stufen
+942	Wahrscheinlich (8 von 10 Mal)
+943	Linie
+944	=
+945	Verknüpfen
+946	Verknüpfe Hauptbücher mit einem Gildenmitglied, mit dem du handelst. Ihr seht gegenseitig eure AH-Käufe und -Verkäufe hier, summiert. Er/Sie muss annehmen.
+947	Verknüpfen
+948	Verknüpft mit %s seit %s. Du hast %s seiner Handel%s.
+949	Verknüpft mit %s. Eure AH-Käufe und -Verkäufe erscheinen jetzt im Hauptbuch-Tab des anderen.
+950	Hauptbücher verknüpfen braucht eine Gilde: dein Partner muss ein Gildenmitglied sein.
+951	Zum Verkauf einstellen
+952	Stelle eine deiner Sammlung ein: klicke auf eine Karte.
+953	Gelistet (WoW-Forever-Beutetabellen)
+954	Jetzt gelistet
+955	Zu diesem Preis gelistet
+956	Für %s Chips gelistet: Spieler auf deinem Markt können es kaufen, während du online bist.
+957	Insgesamt gelistet
+958	Jetzt gelistet
+959	Angebote
+960	Angebote im AH
+961	Live: Aus
+962	Live: An
+963	Lade zuerst Live-Angebote: klicke gleich noch einmal.
+964	Lade Live-Angebote für %s: klicke gleich noch einmal.
+965	Lade Live-Angebote...
+966	Schließkassette
+967	Schließkassetten-Bonus
+968	Schließkassetten: wähle 3 von 9, jede %dx bis %dx den Einsatz.
+969	Vor 0.55 als „verbraucht“ erfasst. Du bist Verzauberer und es ist Ausrüstung: es wurde entzaubert, also sind die Kosten ein Verlust.
+970	Beute
+971	Einseitig
+972	Einseitig: du hast %d%%+ und %s+ mehr gegeben, oder der Spieler ist auf deiner Beobachtungsliste.
+973	Verlierer
+974	Verlorenes Angebotspfand
+975	Niedrig
+976	Niedrig (%d Tage)
+977	Wenig Volumen
+978	Jetzt am niedrigsten
+979	=
+980	=
+981	MEGA-GEWINN!
+982	Makro braucht nur: /click GoonBuy
+983	Verdient
+984	Post
+985	Post unterwegs
+986	Post gelesen
+987	Herstellung
+988	Marge
+989	=
+990	Markt
+991	Markt (Stk.)
+992	Markttiefe
+993	Marktpreis
+994	Marktpreis: zählt, was du für den Verkauf deiner gesammelten Materialien bekommen hättest, also zeigt der Gewinn, ob Herstellen besser war als die Mats zu verkaufen.
+995	Marktwert (14 Tage)
+996	Markt |cff9e998f
+997	Markt |cff9e998f%s|r
+998	Markt |cff9e998f(jedes Suffix)|r
+999	Meister
+1000	=
+1001	Materialien
+1002	Materialkosten
+1003	Im AH gekaufte Materialien zählen zu deinem Preis; deine eigenen zu
+1004	Im AH gekaufte Materialien zählen zu deinem Preis; deine eigenen zu %s; Händlerware zum Händlerpreis.
+1005	Mats (Chance)
+1006	Tägliche Mat-Verkäufe decken
+1007	Ich
+1008	Median
+1009	Median-Marge
+1010	Median-Marge deiner Rezepte, letzte 14 Tage
+1011	Median-Marge
+1012	=
+1013	Metall & Stein
+1014	Min. Marge
+1015	Minikarten-Knopf
+1016	Minikarten-Knopf ist jetzt %s.
+1017	Minikarten-Knopf zurück unter die Minikarte verschoben.
+1018	Prägung |cffe6e0d1#%s|r
+1019	Geprägt: %s / %s%s
+1020	Verschiedenes
+1021	Mo
+1022	Montag
+1023	Mehr als ein Gildenmitglied heißt %s: %s. Tippe den ganzen Namen.
+1024	Am meisten verdient mit %s (%s).%s
+1025	Am meisten ausgegeben für %s (%s).
+1026	Wertvollster Drop
+1027	Verschieben,
+1028	Verschieben, %s
+1029	Verschoben. Es öffnet sich ab jetzt dort (/goon buypopup reset setzt es zurück).
+1030	Beweger
+1031	Bewegung pro Tag (Ø)
+1032	Name
+1033	Bedarf
+1034	Braucht %d Tage an Preisen.
+1035	Braucht eine Woche Scans zum Vergleich.
+1036	Benötigt Stufe
+1037	Netto
+1038	Nettovermögen
+1039	Nettovermögen
+1040	Nettovermögen im Zeitverlauf
+1041	Netto: %1$s Einheiten
+1042	Neutral
+1043	Neutral >
+1044	Neutral > %s
+1045	Neutrales AH
+1046	Neutrales AH (Beutebucht)
+1047	Nie im AH gesehen.
+1048	Neueste
+1049	Nächster voller Scan in %s. Blizzard erlaubt einen alle 15 Minuten.
+1050	Nächste Hand in %ds
+1051	Schön!
+1052	=
+1053	=
+1054	Nein
+1055	Kein „%s“ in deinen Taschen.
+1056	Gerade keine %1$s-Deals. Der Kategorie-Filter verbirgt die anderen Deals (%2$d): stelle ihn auf Alle, um sie zu sehen.
+1057	Kein %s in deinen Taschen.
+1058	Keine %s-Positionen in diesem Zeitraum.
+1059	Noch keine Auktionshaus-Handel. Goonberg liest deine Käufe und Verkäufe aus der AH-Post: öffne einen Briefkasten und sie erscheinen hier.
+1060	Noch keine Beutebucht-Scans: scanne an einem neutralen AH
+1061	Kein Alarm für diesen Artikel gesetzt.
+1062	Keine Antwort von
+1063	Keine Antwort von %s: deine Chips kamen zurück.
+1064	Gerade keine Auktionen im AH.
+1065	Gerade keine große Wand.
+1066	Jetzt kein Kauflimit für %s: die Schnellkauf-Taste kauft es nicht.
+1067	Kein Charakter namens %q in deiner Goldliste.
+1068	Noch keine Chips vergeben.
+1069	Keine Tagespreise: %s.
+1070	Noch keine Daten
+1071	Keine Deals im letzten Scan. Versuche eine niedrigere Marge oder schau nach dem nächsten Scan wieder vorbei.
+1072	Keine Deals passen zu diesen Filtern (Kategorie ist auf %s gesetzt).
+1073	Keine Deals passen zu diesen Filtern.
+1074	Noch keine Dungeonbeute erfasst.
+1075	Noch keine Flips verkauft: kaufe günstig im AH, verkaufe wieder.
+1076	Noch keine Goblins. Gewinne Chips an den Slots und Tischen, dann öffne eine Kiste!
+1077	Noch kein Gold zwischen dir und %s. Handel und Post mit ihm werden von selbst notiert; /goon partner paid 500g notiert eins, das das Addon nicht gesehen hat.
+1078	In diesem Zeitraum hat sich noch kein Gold bewegt.
+1079	Kein Artikel in diesem Korb ist schon mindestens 3 Mal so tief gefallen. Versuche einen kleineren Dip oder einen anderen Korb.
+1080	Kein Artikel in diesem Korb hat an diesen Tagen schon in mindestens 3 Wochen Geld gemacht. Versuche „Bester Tag“, einen anderen Korb oder schalte „Verkauft täglich“ aus.
+1081	Kein Artikel ist in einem Auktionshaus günstiger, als er im anderen verkauft wird, mit Preisen der letzten %s.
+1082	Keine Artikel passen zu diesen Filtern.
+1083	Noch keine Marktdaten.
+1084	Kein Markt im letzten Scan konnte leergekauft und mit Gewinn neu eingestellt werden.
+1085	Keine offenen Positionen: kaufe oder stelle etwas zum Verkaufen her, und es erscheint hier.
+1086	Keine Zahlungen zum Zurücknehmen.
+1087	=
+1088	Noch keine Positionen. Kaufe etwas im AH und verkaufe es wieder, oder stelle es erst her oder entzaubere es: jede Kette vom Kauf bis zum Verkauf erscheint hier mit ihrem G&V. (Öffne nach dem Handeln deinen Briefkasten, damit die AH-Rechnungen gelesen werden.)
+1089	Kein Preis
+1090	Kein Preisverlauf in diesem Zeitraum.
+1091	Noch kein Preisverlauf zum Teilen: scanne zuerst das Auktionshaus.
+1092	Kein Schnellkauf-Limit gesetzt: ein Limit deckt jedes Suffix von %s ab, und dieser Deal ist nur %s.
+1093	Keine Schnellsuche für „%s“.
+1094	Noch keine Schnellsuchen: /goon search add Rugged Leather oder Hinzufügen im Schnellsuche-Feld am AH.
+1095	Kein dir bekanntes Rezept nutzt es.
+1096	Keine Rezepte passen.
+1097	Noch keine Rezepte.
+1098	Kein Reset passt zu diesen Grenzen. Gib mehr aus, erlaube mehr Tage zum Zurückverkaufen oder entferne den Haken bei Markierte ausblenden.
+1099	Kein Reset passt zu diesen Grenzen. Gib mehr aus oder erlaube mehr Tage zum Zurückverkaufen.
+1100	Keine Route passt zu diesen Grenzen. Versuche eine niedrigere Marge oder erlaube ältere Preise.
+1101	Noch keine gescannten Preise für %s. Scanne zuerst das AH.
+1102	Keine Verkaufsvorlage für „%s“.
+1103	Keine Verkaufsvorlage für %s.
+1104	Noch keine Verkaufsvorlagen: /goon sell save Linen Cloth 25s x5 oder Speichern im Schnellverkauf-Feld am AH.
+1105	Noch keine Tische offen.
+1106	Keine Handel dieser Art in diesem Zeitraum.
+1107	Noch keine Handel mit Spielern.
+1108	Noch keine Handel mit ihm
+1109	Noch keine Handel. Öffne nach Verkauf oder Kauf im AH deinen Briefkasten: Goonberg Terminal liest dort die AH-Rechnungen.
+1110	Noch teilt niemand sonst in deiner Gilde. Gildenmitglieder brauchen Goonberg 0.31 oder neuer und müssen „Meine Summen teilen“ einschalten (oder /goon share on). Frag sie, dann drücke „Gilde fragen“.
+1111	Niemand hat gebeten, Hauptbücher mit dir zu verknüpfen.
+1112	Niemand auf deiner Beobachtungsliste.
+1113	Nominal
+1114	Nominale Spanne (pro Stück)
+1115	In deinem letzten Scan nicht gelistet: das ist der zuletzt gesehene Preis (vor %s).
+1116	Normal
+1117	Noch keine volle Woche an Preisen.
+1118	Kein Verlust bei einem Flip: es zählt nicht mehr als gehalten.
+1119	Nicht im AH gekauft (gefarmt, geplündert oder von einem anderen Charakter gekauft): zählt als Farmen.
+1120	Nicht in den Summen oben gezählt: du hast andere Artikel gewählt.
+1121	Nicht genug Goon Chips.
+1122	Noch unbekannt
+1123	Nicht verknüpft. /goon partner <Gildenmitglied> bittet ihn, Hauptbücher zu verknüpfen: ihr seht gegenseitig eure AH-Käufe und -Verkäufe im Hauptbuch-Tab.
+1124	Noch nicht gelesen: öffne das Auktionshaus.
+1125	Noch nicht im AH gesehen
+1126	Für die Abrechnung notiert: %s hat dir %s geschickt.
+1127	Für die Abrechnung notiert: %s hat dir %s gehandelt.
+1128	Für die Abrechnung notiert: du hast %s %s geschickt.
+1129	Für die Abrechnung notiert: du hast %s %s gehandelt.
+1130	Notiert: %s hat dir %s gezahlt.
+1131	Notiert: du hast %s %s gezahlt.
+1132	Nichts
+1133	Noch nichts gefarmt und verkauft.
+1134	Gerade nichts zum Verkauf von Spielern, die online sind.
+1135	Heute noch nichts von ihnen: sie erscheinen, sobald sie heute online waren.
+1136	Hier nichts für diesen Zeitraum.
+1137	Diese Woche nichts in deinen Büchern.
+1138	Im letzten Scan nichts gelistet.
+1139	Gerade nichts gelistet.
+1140	Nichts passt zu diesen Filtern.
+1141	Nichts unterwegs. Wenn eine Auktion verkauft, erscheint ihr Geld hier mit der Zeit, zu der es deinen Briefkasten erreicht.
+1142	Mit diesen Filtern ist gerade nichts profitabel.
+1143	Noch nichts anzuzeigen: deine Taschen werden beim Spielen gelesen, deine Bank, wenn du sie öffnest.
+1144	Nichts, was in den letzten 7 Tagen gehandelt wurde, passt zu diesen Filtern.
+1145	Noch nichts.
+1146	Benachrichtigen über
+1147	Benachrichtigen unter
+1148	Anz.
+1149	Ungerade
+1150	Chancen enthalten %d deiner Entzauberungen
+1151	Chancen: die Entzauberungstabelle (deine eigenen Entzauberungen verfeinern sie).
+1152	Chancen: die Entzauberungstabelle plus %d deiner eigenen Entzauberungen dieser Art Ausrüstung.
+1153	Aus: Goonberg fügt Tooltips nichts hinzu.
+1154	Casino auf Flugrouten anbieten
+1155	Alter Scan
+1156	Im AH
+1157	Im AH
+1158	Auf dem Tisch: |cffffd100%s|r  ·  %s
+1159	Auf deiner Beobachtungsliste
+1160	Auf deiner Beobachtungsliste%s
+1161	An: /click GoonBuy kauft direkt, ohne Kauf-Pop-up. Aus: es öffnet das Kauf-Pop-up des Spiels und ein zweiter Druck bestätigt (braucht das 4-Zeilen-Makro, siehe /goon quickbuy).
+1162	An: ein Druck kauft jedes Angebot zu oder unter deinem Limit (so viel dein Gold deckt). Aus: nur das günstigste Angebot.
+1163	Einmal pro Jahrmarktbesuch. Die Abgaben ab Stufe 40 kannst du wiederholen.
+1164	Auf deinem Markt (Regelsatz und Fraktion) können nur %s Goblins geprägt werden. Die Zahl ist, was die Spiele von Goonberg-Spielern über den Casino-Kanal miteinander geteilt haben, also die beste bekannte Summe, keine exakte. Wenn sie voll ist, schließen die Kisten und der Markt ist der einzige Weg zu Goblins.
+1165	Nur beim Anlegen gebundene und ungebundene Drops sind gelistet: was du im AH verkaufen kannst.
+1166	Nur Gildenmitglieder, die teilen, stehen auf der Rangliste. Summen kommen aus dem eigenen G&V jedes Spielers (seit er Goonberg installiert hat); „heute“ ist sein eigener Tag.
+1167	Nur Artikel mit mindestens 1 geschätzten Verkauf pro Tag: eine Strategie braucht Käufer.
+1168	Nur Artikel, die du im AH verkaufen kannst, sind gelistet: beim Anlegen gebundene Ausrüstung, Rezepte und Materialien.
+1169	Nur Preise für deinen Markt werden gelesen. Deine eigenen Scans und aktuellen Preise bleiben.
+1170	Nur Dinge, die du verkaufen könntest: keine seelengebundenen Artikel, keine Artikel ohne AH-Preis.
+1171	Nur du
+1172	Nur du siehst diese Zeile: deine Summen sind privat, bis du sie teilst.
+1173	Nur dein Partner
+1174	Offen
+1175	Offene Positionen
+1176	Eine Kiste öffnen
+1177	Öffne einen Briefkasten
+1178	Neben dem Auktionshaus öffnen
+1179	Diagramm öffnen
+1180	Öffne jedes deiner Berufsfenster einmal, und Goonberg liest deine Rezepte.
+1181	Öffne jedes deiner Berufsfenster einmal, damit Goonberg deine Rezepte lernt.
+1182	Öffne das Auktionshaus (oder warte auf den Scan eines Gildenmitglieds), um Deals zu finden.
+1183	Öffne das Auktionshaus und scanne, um zu beginnen.
+1184	Öffne zuerst das Auktionshaus.
+1185	Öffne das Auktionshaus einmal, und Goonberg liest deine Auktionen. Danach erscheinen sie hier überall, und du bekommst eine Chatnachricht, wenn eine verkauft.
+1186	Öffne das Auktionshaus, um von der Leiter zu kaufen.
+1187	Öffne das Auktionshaus, um zu %s zu springen.
+1188	Öffne das Auktionshaus, um von der Leiter einzustellen.
+1189	Öffne das Auktionshaus, um deine Auktionen zu aktualisieren.
+1190	Öffne das Auktionshaus zum Scannen.
+1191	Öffne das Auktionshaus, um nach %s zu suchen.
+1192	Öffne das Auktionshaus, um von der Leiter zu handeln.
+1193	Öffne das Auktionshaus: Goonberg Terminal scannt es und beginnt, Diagramme aufzubauen.
+1194	Öffne das Auktionshaus: Goonberg Terminal scannt es automatisch.
+1195	Diagnoseprotokoll öffnen
+1196	Öffne den Artikel im Auktionshaus (Kaufen oder Verkaufen) oder nenne ihn: /goon buycap Mageweave Cloth 2s50c
+1197	Öffne deine Bank einmal bei einem Bankier, und sie wird ab dann gezählt.
+1198	Geöffnet
+1199	Chancen
+1200	Optionen: /goon quant 20, /goon quickbuy sweep on|off, /goon quickbuy mode direct|popup, /goon quickbuy debug, /goon log.
+1201	Oder gib es beim Dunkelmond-Jahrmarkt ab für
+1202	Orange 12/200: 12 von 200 gelisteten gezählt. 1+: aus einem Gilden-Scan, nur der niedrigste Preis ist bekannt.
+1203	Auftrag: %s x%s bis zu %s, %s%s.
+1204	Erze & Barren
+1205	Sonstiges
+1206	Andere Verkäufer bekommen auch einen Teil dieser Verkäufe, also sieh es als Höchstmenge zum Kaufen, nicht als Versprechen.
+1207	Autsch!
+1208	Raus
+1209	Übersicht
+1210	=
+1211	G&V-Prüfung konnte nicht laufen: %s
+1212	G&V-Prüfung: alles, was das G&V hält, ist in deinen Taschen, deiner Bank, Post oder Auktionen.
+1213	G&V-Prüfung: Artikel abgeschrieben, die du nicht mehr hast: %1$d.
+1214	G&V: Artikel abgeschrieben, die du nicht mehr hast: %1$d (nicht in Taschen, Bank, Post oder Auktionen).
+1215	=
+1216	=
+1217	=
+1218	Seite %d / %d
+1219	Gezahlt
+1220	Zusammen gezahlt
+1221	Partner
+1222	Partner hat gezahlt
+1223	Teile
+1224	Pausieren
+1225	Pause vor Beginn abgebrochen: jeder Handel zählt, für dich und %s.
+1226	Pausiert
+1227	Pausiert seit %s|r mit %s: Handel zählen nicht, bis du fortsetzt. %s
+1228	Pausiert: Handel ab jetzt zählen nicht, für dich und %s. Setze fort, wenn ihr wieder zusammenarbeitet.
+1229	Pausiert ab
+1230	Pause ab %s|r mit %s: spätere Handel zählen nicht. %s
+1231	Zahlt
+1232	Pro Kill
+1233	Pro Los
+1234	Zeitraum
+1235	Wähle einen Artikel für das Diagramm.
+1236	=
+1237	Setzt eure Einsätze: %ds
+1238	Spielen
+1239	Spieler
+1240	Spielername
+1241	Spieler
+1242	Spielt
+1243	=
+1244	Pool / Tag
+1245	Pop-up-Modus braucht das längere Makro: /click GoonBuy, /click GoonBuyRow LeftButton 1, /click GoonBuyBtn LeftButton 1, /click GoonBuyOk LeftButton 1.
+1246	Portfolio
+1247	Position
+1248	Positionen
+1249	Positionen: jede Kette vom Kauf bis zum Verkauf
+1250	Eingestellt
+1251	%s %s zu %s pro Stück eingestellt (%s gesamt, %s).
+1252	=
+1253	Tränke
+1254	Preis
+1255	Preisalarme
+1256	Preisdaten und Teilen
+1257	Preis beim Scan %s (fallend: stattdessen genutzt)
+1258	Preisachse
+1259	Preisverlauf
+1260	Preis in Chips
+1261	Der Preis muss zwischen 1 und 1.000.000 Chips liegen.
+1262	Preis jetzt
+1263	Preis von %s (Artikel %d):
+1264	Preis pro Einheit
+1265	Preis, letzte 7 Tage
+1266	Nur nach diesem Suffix bepreist
+1267	Seit dem Patch vom 20. Nov. gespeicherte Preise könnten von mehr als einem Regelsatz stammen, daher wurden sie beiseitegelegt. Wenn jeder %s-Charakter, den du seitdem genutzt hast, auf %s ist, tippe /goon data claim.
+1268	Preise innerhalb
+1269	Preise: %s gescannt %s  ·  Gewinn nach %s AH-Gebühr  ·  %s
+1270	Mit Gewinnlosen kaufst du die Belohnungen des Jahrmarkts bei Gelvas Grimmtor.
+1271	Beruf
+1272	Profil
+1273	Gewinn
+1274	Gewinn = was du nach AH-Gebühr bekommen hast, minus was genau diese Einheiten dich gekostet haben. Einheiten werden ältester Kauf zuerst zugeordnet.
+1275	Gewinn = Verkaufspreis minus AH-Gebühr und was diese Einheiten gekostet haben.
+1276	Gewinn pro Stück
+1277	Gewinn jetzt
+1278	Gewinn pro Woche
+1279	Gewinn auf alle %s
+1280	Gewinn auf die %d gezählten
+1281	Gewinn pro Herstellung
+1282	Gewinn pro Artikel
+1283	Gewinn*
+1284	Profitabel
+1285	Jetzt profitabel
+1286	Nur profitable
+1287	Projektil
+1288	Ziehen zum Drehen
+1289	Unentschieden: Einsatz zurück
+1290	Gepusht
+1291	Lege einen Artikel in den Verkaufsplatz des AH und setze Preis pro Stück, Menge (die gewünschte Stapelgröße) und Dauer, dann drücke Speichern. Danach stellt ein Klick auf seine Zeile ihn ein.
+1292	Lege einen Artikel in den Verkaufsplatz des AH und gib zuerst seinen Preis ein, oder nenne ihn: /goon sell save Linen Cloth 25s x5
+1293	Setze zuerst ein paar Chips aufs Brett.
+1294	=
+1295	=
+1296	=
+1297	=
+1298	Anz.
+1299	Quest
+1300	Quests
+1301	Schnellkauf (%s-Modus, Sweep %s): öffne einen Artikel im AH, setze ein Limit mit /goon buycap 1g50s und drücke ein einzeiliges Makro:
+1302	Schnellkauf-Limit für %s auf %s gesetzt: drücke /click GoonBuy.
+1303	Alles unter dem Limit schnell kaufen
+1304	Schnellkauf-Modus ist |cffffd100%s|r (/goon quickbuy mode direct|popup).
+1305	Schnellkauf-Modus auf |cffffd100%s|r gesetzt.%s
+1306	Schnellkauf-Modus: %s; Ansicht: %s (ID %s); Limit: %s; AH bereit: %s.
+1307	Schnellkauf-Mehrstufen-Sweep ist jetzt |cffffd100%s|r.
+1308	Schnellkauf-Mehrstufen-Sweep ist |cffffd100%s|r (/goon quickbuy sweep on|off).
+1309	Schnellkauf braucht jetzt mindestens %s Einheiten unter deinem Limit.
+1310	Schnellkauf braucht %s oder mehr Einheiten unter deinem Limit. /goon quant 1 nimmt jede Menge.
+1311	Schnellkauf nimmt wieder jede Menge.
+1312	Schnellkauf nimmt jede Menge unter deinem Limit. /goon quant 20 überspringt kleinere Posten.
+1313	Schnellkauf ohne Pop-up
+1314	Schnellsuche
+1315	Schnellsuche-Feld
+1316	Schnellsuche gespeichert: %s. Klicke sie im Schnellsuche-Feld am AH an, oder /goon search %s.
+1317	Schnellsuchen: %s
+1318	Schnellverkauf
+1319	Schnellverkauf-Feld
+1320	Köcher
+1321	BEREIT: %s unter %s — drücke /click GoonBuy
+1322	BEREIT: x%s unter %s (von %s) — drücke /click GoonBuy
+1323	=
+1324	=
+1325	=
+1326	ROI auf das Verkaufte
+1327	Ohne Verkauf abgelaufen: der Artikel kommt per Post zurück.
+1328	Selten
+1329	Seltene Drops
+1330	Pop-ups für seltene Funde
+1331	Pop-ups für seltene Funde sind jetzt %s.
+1332	Seltener Fund: %s
+1333	Seltene Funde: mindestens %d%% unter dem üblichen Preis und unter seinem typischen Tiefstpreis, Wert %s+, an %d+ Tagen gesehen. Pop-ups %s.
+1334	Selten%s
+1335	Seltenheit
+1336	=
+1337	Bewertet Prüfen: %d, Einseitig: %d
+1338	Bewertung
+1339	=
+1340	Im Auktionshaus gelesen %s. Eine Auktion wandert zu Post unterwegs, sobald sie verkauft.
+1341	Wird bei jedem Öffnen des Auktionshauses gelesen.
+1342	Aus der AH-Post gelesen, also ist die Zeit die, zu der die Post verschickt wurde.
+1343	Deine Auktionen neu lesen
+1344	Lese den vollen Scan, den ein anderes Addon gerade angefordert hat.
+1345	Lese die Liste
+1346	Liest Auctionators Preisverlauf erneut, jeden Artikel (/goon import).
+1347	Bereit zum Teilen: %s Artikel, %s Preise von %s. Nur Preise sind darin: keine Namen, Handel oder Gold.
+1348	Reagenz
+1349	Reagenzien
+1350	Realisiertes G&V
+1351	Wirklich pausieren?
+1352	Wirklich trennen?
+1353	Rezept
+1354	Rezepte
+1355	Rezepte & Mats
+1356	Bepreiste Rezepte
+1357	Rot
+1358	Aktualisieren
+1359	Neu einstellen zu
+1360	Neu einstellen zu (üblicher Preis)
+1361	Neu einstellen zu (knapp darunter)
+1362	Neu laden
+1363	Schnellsuche für %s entfernt.
+1364	Verkaufsvorlage für %s entfernt.
+1365	Reparaturen
+1366	Wiederholbar: gib so viele ab, wie du mitbringst, solange der Jahrmarkt da ist.
+1367	Stufe
+1368	Zurücksetzen auf
+1369	Zurücksetzen auf %s
+1370	Fenstergröße und -position zurücksetzen
+1371	Reset: leerkaufen, höher neu einstellen
+1372	Resets
+1373	Resets werden bei einem vollen Scan des Auktionshauses gefunden. Öffne das AH, um einen zu starten.
+1374	Casino-Größe ändern
+1375	Fortsetzen
+1376	Fortgesetzt: Handel zählen ab jetzt wieder, für dich und %s.
+1377	Rendite
+1378	Rechtsklicke eine Karte in deinen Taschen, um alle acht zum Deck zu kombinieren. Die Karten droppen von Monstern (Asse von Bossen); jede Karte und das Deck sind im AH handelbar, das Schmuckstück nicht.
+1379	Rechtsklick: deins zu %s einstellen
+1380	Rechtsklick: entfernen.
+1381	Rollenspiel
+1382	Rollenspiel-PvP
+1383	Roulette
+1384	Route
+1385	Runenstoff
+1386	Gezählte Läufe
+1387	=
+1388	=
+1389	=
+1390	PLEIN!
+1391	Verkaufsnachrichten im Chat
+1392	Verkaufsnachrichten im Chat sind %s (/goon sales on|off).
+1393	Verkaufsnachrichten im Chat sind jetzt %s.
+1394	Verkäufe
+1395	Verkäufe zahlen eine Stunde später per Post aus; abgelaufene Auktionen schicken den Artikel zurück.
+1396	Verkäufe, letzte 3 Tage
+1397	Verwerter
+1398	=
+1399	Sa
+1400	An %ss Tisch gesetzt. Du bist ab der nächsten Hand dabei.
+1401	Samstag
+1402	Speichern
+1403	Schnellsuche speichern
+1404	Verkaufsansicht als Vorlage speichern
+1405	Vor 0.25 gespeichert: die Menge könnte falsch sein.
+1406	Gespeichert: %s zu %s pro Stück%s, %s. Klicke sie im Schnellverkauf-Feld am AH an, oder /goon sell %s.
+1407	Speichert, was im Suchfeld des AH steht (oder den in der Kaufansicht geöffneten Artikel). Danach sucht ein Klick auf seine Zeile danach.
+1408	AH scannen
+1409	Scan in %d:%02d
+1410	Scan gestoppt, weil das Auktionshaus geschlossen wurde.
+1411	Scan gestoppt: %s. Versuche /goon scan erneut.
+1412	Beim Öffnen des Auktionshauses scannen
+1413	Gescannt %s  ·  %d Scans
+1414	Gescannt %s von %s
+1415	Scannt
+1416	Scannt %d%%
+1417	Screenshot
+1418	Scrollen zum Herauszoomen oder ziehen, um weiter zurückzusehen.
+1419	Scrollen: Zoom  ·  Ziehen: verschieben  ·  Strg-Scrollen: Preise  ·  Doppelklick: zurücksetzen  ·  Rechtsklick: Alarm
+1420	Scrollen: Preise hinein- oder herauszoomen
+1421	Suchen
+1422	Deals suchen
+1423	Artikel suchen
+1424	Artikel, Bosse, Dungeons suchen
+1425	Gesehen
+1426	Von dir und deiner Gilde gesehen
+1427	Gesehen am
+1428	Alle auswählen
+1429	Verkaufen  ·  %d
+1430	Verkaufen zu
+1431	Verkaufen im %s
+1432	Verkaufen für
+1433	Verkaufen für (was du behältst)
+1434	Verkaufspreis minus Kaufpreis, beim günstigsten Angebot. Teurere Einheiten bringen je weniger.
+1435	Jetzt verkaufen  ·  %d Chips
+1436	Verkaufen bei
+1437	Verkaufsvorlagen:
+1438	Verkauft zurück
+1439	Verkauft zurück in
+1440	Verkauft täglich
+1441	Sende deinen letzten Scan: noch %d Nachrichten.
+1442	%s Goon Chips an %s gesendet. Er/Sie bekommt sie, wenn er/sie mit Goonberg online ist (steht in deinem /goon admin log).
+1443	Setzen
+1444	Richte einen Artikel in der Verkaufsansicht ein (Preis pro Stück, wie viele pro Einstellung), dann drücke Speichern. Klicke hier auf seine Zeile, um ihn erneut einzustellen.
+1445	=
+1446	Einstellungen
+1447	Abrechnung
+1448	Abrechnung
+1449	Die Abrechnung teilt jetzt, was ihr zusammen verdient, %d / %d (du / %s).
+1450	Die Abrechnung teilt, was ihr zusammen verdient, %d / %d (du / %s): /goon partner split 60 ändert deinen Anteil.
+1451	Sieben
+1452	=
+1453	Teilen
+1454	Im Chat teilen
+1455	Meine Summen teilen
+1456	Anzeigen
+1457	Goonberg-Preise in Artikel-Tooltips anzeigen
+1458	Bericht der letzten Woche beim ersten Login einer Woche zeigen
+1459	Mein G&V auf der Gilden-Rangliste zeigen
+1460	Zeige %s  ·  %d Einträge insgesamt gespeichert  ·  Strg+A, dann Strg+C zum Kopieren
+1461	Zeige %s von %s Artikeln  ·  scrollen für mehr, Shift-Scrollen blättert
+1462	Wirkt nach einem /reload.
+1463	Silber
+1464	Seit eurer Verknüpfung
+1465	Setze mich an %ss Tisch...
+1466	Setzt aus
+1467	Sechs
+1468	Skin
+1469	Skin auf %s gesetzt. Tippe /reload, um ihn zu sehen.
+1470	Skin: %s. /goon skin goonberg (Terminal-Look von goonberg.io), /goon skin win95 (Windows 95), /goon skin win95dark (Windows 95, dunkel) oder /goon skin classic (der des Spiels).
+1471	%s x%s übersprungen: Preis auf %s pro Stück gestiegen (über Limit %s).
+1472	Slots
+1473	Slots, Blackjack & Roulette · %s Chips
+1474	Verkauft
+1475	%s für %d Chips verkauft.
+1476	%s an %s für %s Chips verkauft.
+1477	%s x%d zu %s pro Stück verkauft, %s gesamt.
+1478	%s x%d für %s%s verkauft.
+1479	%s x%d für %s verkauft.
+1480	%s x%d verkauft.
+1481	%s verkauft. Öffne einmal deine Auktionen im Auktionshaus, dann kennt Goonberg ihre Preise.
+1482	%s verkauft: ein Teil oder alles deiner x%d zu %s pro Stück%s.
+1483	%s verkauft: ein Teil oder alles deiner x%d.
+1484	Verkauft (nach AH-Gebühr)
+1485	Verkauft pro Tag
+1486	Verkauft pro Tag (gesch.)
+1487	Verkauft pro Tag im %s (gesch.)
+1488	Verkaufsbeträge sind nach AH-Gebühr.
+1489	Per Handel verkauft
+1490	Per Handel verkauft an
+1491	Per Handel verkauft: %s x%s an %s für %s.%s
+1492	Verkauft für
+1493	Verkauft für (nach AH-Gebühr)
+1494	Im AH verkauft für
+1495	An einen Händler verkauft für
+1496	Verkauft, während du weg warst: es kommt spätestens zu dieser Zeit an.
+1497	Solide
+1498	Solo
+1499	Einige Materialien haben noch keinen AH-Preis
+1500	Sortieren nach Stufe, Pro Kill oder Kills ordnet auch die Dungeons neu; die anderen Spalten sortieren die Drops in jedem.
+1501	Seelengebundene Artikel und angelegte Ausrüstung zählen nicht. Gold und Taschen eines Twinks sind vom letzten Spielen; seine Bank vom letzten Öffnen.
+1502	Quelle
+1503	Quelle: die Game Data API von Blizzard Entertainment. Deine eigenen Scans zählen, wann immer sie neuer sind.
+1504	Ausgeben bis zu
+1505	Teilen
+1506	Stehen
+1507	=
+1508	Status
+1509	Noch gehalten
+1510	Der Name des Artikels lädt noch. Versuche es gleich noch einmal.
+1511	Jederzeit stoppen: deine Zeile verschwindet von allen Ranglisten.
+1512	Vorerst nicht mehr zählen
+1513	Teilen beenden
+1514	Teilen beendet: deine Zeile ist von der Gilden-Rangliste verschwunden.
+1515	%s wird nicht mehr beobachtet.
+1516	Strategie
+1517	=
+1518	Zusammenfassung
+1519	So
+1520	Sonntag
+1521	Tausche Scans mit Gildenmitgliedern, die Goonberg nutzen: die Preise aller bleiben durch jeden Scan aktuell.
+1522	Jetzt synchronisieren
+1523	DENKT %ds
+1524	=
+1525	TSM konnte diesen Preis nicht lesen.
+1526	TSM kennt „%s“ nicht%s
+1527	TSM-Markt
+1528	TSM-Preis
+1529	TSM |cff9e998f
+1530	TSM |cff9e998f%s|r
+1532	Tische
+1533	Tische  ·
+1534	Tische  ·  je %s Plätze
+1535	Zurücknehmen
+1536	Testdrehungen: gratis, Kassette, Wild, Jackpot.
+1537	Teste %s Artikel an %d Tagen an Preisen...
+1538	=
+1539	=
+1540	Dieses Angebot ist weg.
+1541	Das sind %s für %s, mehr als du hast (%s).
+1542	Das ist der Charakter, auf dem du bist; er wird gezählt, während du ihn spielst.
+1543	Das bist du. Nenne das Gildenmitglied, mit dem du handelst.
+1544	Das ist dein eigenes.
+1545	Der Skin %s ist aktiv.
+1546	Der AH-Marktpreis von einem (bei Stapeln gezeigt)
+1547	Der AH-Marktpreis des ganzen Stapels
+1548	Das Auktionshaus hat den Scan noch nicht gesendet. Kommt er, während das AH offen ist, wird er trotzdem gelesen.
+1549	Das Auktionshaus hat die Scan-Anfrage abgelehnt (%s).
+1550	=
+1551	=
+1552	Das Kauf-Pop-up öffnet sich ab jetzt dort (/goon buypopup reset setzt es zurück).
+1553	Das Flugrouten-Casino %s.
+1554	Das Flugrouten-Casino öffnet sich nur auf einer Flugroute. Nimm einen Flug, dann drücke Spielen auf dem Banner (oder /goon casino).
+1555	=
+1556	=
+1557	Das Labor braucht mindestens %d Tage an Preisen zum Testen; dieser Markt hat bisher %d. Scans fügen jeweils einen Tag hinzu.
+1558	Die Hauptbuch-Summen zählen schon jeden Artikel.
+1559	Die Hauptbuch-Summen zählen wieder jeden Artikel.
+1560	Die Hauptbuch-Summen zählen jeden Artikel. /goon partner only <Artikel> zählt nur die gewählten Artikel (oder klicke sie in der Ansicht Nach Artikel im Hauptbuch-Tab an).
+1561	Die Hauptbuch-Summen zählen nur %s. /goon partner only <Artikel> fügt einen hinzu oder nimmt ihn heraus; /goon partner only clear zählt jeden Artikel.
+1562	Die Hauptbuch-Summen zählen jetzt nur %s.
+1563	Das Schnellsuche-Feld am AH ist jetzt %s.
+1564	Das Schnellsuche-Feld kommt zurück neben das AH.
+1565	Das Schnellverkauf-Feld am AH ist jetzt %s.
+1566	Das Schnellverkauf-Feld kommt zurück neben das AH.
+1567	Der Bonus des Verwerters ist noch unbekannt: %d von %d Entzauberungen dort gemessen. Entzaubere an einem, und Goonberg berechnet ihn; bis dahin bleiben die Werte normal.
+1568	Das Taschenwert-Feld neben deinem Rucksack ist jetzt %s.
+1569	Das Taschenwert-Feld ist zurück neben deinem Rucksack.
+1570	Das Bankwert-Feld ist zurück unter dem Bankfenster.
+1571	Das Bankwert-Feld am Bankfenster ist jetzt %s.
+1572	Die Karten kosten
+1573	Das günstigste Angebot im letzten Scan. Teurere Angebote, die sich noch lohnen, werden in Einheiten gezählt.
+1574	Der Münzknopf unter der Minikarte: Klick öffnet das Fenster.
+1575	Der Deal gilt nur für |cffffd100%s|r: andere Suffixe sind anders bepreist.
+1576	Das teuerste Angebot, das du kaufen würdest. Hör dort auf: das nächste ist der Preis, unter dem du neu einstellst.
+1577	Das Deck verkauft sich für
+1578	Das Spiel hat einen Direktkauf blockiert (%s): nichts wurde gekauft. Nutze den Pop-up-Modus: /goon quickbuy mode popup (braucht das 4-Zeilen-Makro, siehe /goon quickbuy).
+1579	Das Spiel lädt %s noch: drücke erneut.
+1580	Das Spiel nennt nur einen Bereich für die Restzeit. Jeder Besuch im Auktionshaus grenzt ihn ein.
+1581	Das Spiel konnte diesen Kauf nicht bepreisen. Versuche es erneut.
+1582	Der des Spiels
+1583	Der des Spiels: Blizzards Knöpfe, Tabs und Rahmen.
+1584	Das Gold, das jeder Charakter trägt, gespeichert bei jeder Änderung.
+1585	Der Gastgeber
+1586	=
+1587	Die Lobby listet jeden laufenden Blackjack-Tisch: tritt einem bei oder eröffne deinen eigenen. Bis zu 5 Goonberg-Spieler pro Tisch, egal wo sie sind. Jeder setzt seine eigenen Goon Chips.
+1588	Die anderen %d wurden nicht im AH gekauft: dieser Teil zählt als Farmen.
+1589	Das Feld neben dem AH: ein Klick stellt einen Artikel zu seinem gespeicherten Preis und Stapel ein.
+1590	Das Feld unter Schnellverkauf: ein Klick führt eine gespeicherte Suche aus.
+1591	Der Spieler, mit dem du gehandelt hast. Rechtsklick auf eine Zeile setzt ihn auf deine Beobachtungsliste oder nimmt ihn herunter.
+1592	Die Preisleiter ist Markttiefe im Diagramm-Tab. Bei offenem Auktionshaus: klicke einen Preis, um alles bis dahin zu kaufen, Rechtsklick, um knapp darunter einzustellen.
+1593	Der Preis pro Stück zum Einstellen, vor AH-Gebühr: der übliche Preis des Artikels (sein 14-Tage-Marktwert oder der Preis der letzten 3 Tage, falls niedriger), oder knapp unter dem günstigsten verbleibenden Angebot, wenn das niedriger ist.
+1594	Der Gewinn auf die gezählten Einheiten, jede zu ihrem Preis, nach AH-Gebühr. Das Pfand wird nicht abgezogen: du bekommst es zurück, wenn eine Auktion verkauft, und verlierst es, wenn eine abläuft.
+1595	Walzen, Gewinne und der Jackpot nutzen die Töne des Spiels. Aus: das Casino ist still.
+1596	Der Neueinstellpreis beginnt beim 14-Tage-Marktwert des Artikels. Er wird auf den Preis der letzten 3 Tage oder des vorigen Scans gesenkt, wenn der Artikel fällt, und auf knapp unter dem günstigsten Angebot, das du übrig lässt, wenn das niedriger ist. Fahre über eine Zeile, um zu sehen, was galt.
+1597	Der Scan ist da, wird jetzt gelesen.
+1598	Der Bildschirmrand blitzt, wenn ein beobachteter Preisalarm auslöst.
+1599	Die geteilte Datei hat nichts für deinen Markt (%s). Sie hat: %s.
+1600	Das kleinste Angebot, das deine Schnellkauf-Taste nimmt (/goon quantity), unter einem Kauflimit gezeigt
+1601	Die Summen zählen nur %s.|r Blasse Zeilen sind ausgelassen. Klicke einen Artikel in Nach Artikel, um es zu ändern; /goon partner only clear zählt jeden Artikel.
+1602	Die Summen zählen nur %s: /goon partner only clear zählt jeden Artikel.
+1603	Der Wochenbericht beim Einloggen ist %s.
+1604	Das Fenster öffnet sich neben dem AH, wenn du es öffnest, und schließt mit ihm.
+1605	Das Aussehen des Fensters.
+1606	Die Null verliert es.
+1607	Seine Handel kommen an...
+1608	Seine Handel werden aus deinem Hauptbuch-Tab entfernt und deine aus seinem, und nichts mehr wird gesendet. Ihr könnt euch jederzeit wieder verknüpfen.
+1609	Seine Handel kommen an, wenn ihr beide online seid.
+1610	Dann das günstigste verbleibende
+1611	Dann besuche das AH, damit es Preise hat.
+1612	Es sind keine Preise beiseitegelegt.
+1613	Das sind Angebotspreise: das Spiel zeigt nicht, wofür Dinge tatsächlich verkauft wurden.
+1614	Sie haben dich gekostet
+1615	Sie hatten gekostet
+1616	Dünn
+1617	Dünner Verlauf
+1618	Gekauftes, aber noch nicht Verkauftes ist kein Verlust: es erscheint als „gehalten“.
+1619	Dinge, die du im AH gekauft und wieder verkauft hast (oder vorher hergestellt / entzaubert).
+1620	Dieser Client kann nicht aus der Liste eines Addons kaufen. Kaufe im Auktionshaus selbst.
+1621	Dieser Client hat keine Auktionshaus-Scan-API, die Goonberg Terminal kennt.
+1622	Dieser Scan hatte nur %s der %s zuletzt gesehenen Artikel; fehlende Artikel zählen nicht als verkauft.
+1623	Diese Sitzung: |c%s%s%s Chips|r
+1624	Preis dieses Suffixes (14 Tage)
+1625	Diese Woche
+1626	=
+1627	Drei
+1628	Do
+1629	Donnerstag
+1630	Losabgabe
+1631	Lose
+1632	Zeitraum
+1633	An
+1634	Anzusehen
+1635	Heute
+1636	Zusammen
+1637	Letzte Zahlung zurückgenommen: %s %s %s am %s.
+1638	Deine Anfrage an %s zurückgenommen.
+1639	Top %d Artikel nach gehandeltem Gold
+1640	Top-Gewinner
+1641	Top-Verlierer
+1642	Bestseller: |cffe6e0d1%s|r |cff66c761+%s|r
+1643	Gesamt
+1644	Gesamt im AH verdient
+1645	Gesamtgewinn
+1646	Gesamt verdient
+1647	Gesamt im AH verdient
+1648	Summen für Flippen und Farmen, bereit zum Teilen.
+1649	Handwerkswaren
+1650	Handel mit %s
+1651	Handel mit %s notiert als |cff%s%s|r: %s
+1652	TradeSkillMaster (%s): %s
+1653	TradeSkillMaster ist nicht geladen.
+1654	TradeSkillMaster ist nicht geladen. Wenn es installiert ist, zeigt Goonberg seine Preise in Tooltips und nutzt sie beim Handwerk, wenn es keinen eigenen aktuellen Preis hat.
+1655	TradeSkillMaster-Preise
+1656	TradeSkillMaster-Preise sind jetzt %s.
+1657	TradeSkillMaster-Preise: %s, mit %s.
+1658	TradeSkillMasters Preis für den ganzen Stapel, wenn TSM installiert ist (/goon tsm wählt welchen)
+1659	Gehandelt
+1660	Handel
+1661	Handel stammen aus der AH-Post jedes Spielers, gelesen, wenn er einen Briefkasten öffnet. Netto ist verkauft (nach AH-Gebühr) minus gekauft, also zählt noch nicht verkaufter Bestand als ausgegeben. Klicke einen Artikel in Nach Artikel, um nur ihn zu zählen.
+1662	Handel zählen ab jetzt wieder auf beiden Hauptbuch-Tabs, deinem und dem von %s.
+1663	Handel mit Spielern
+1664	Handel mit dir: %d
+1665	Handel
+1666	Ausbildung
+1667	Trash
+1668	Trash (jeder Gegner)
+1669	Trash in
+1670	Trash in %s
+1671	Ausgelöst.|r Wird wieder scharf, wenn der Preis zurückgeht.
+1672	Di
+1673	Dienstag
+1674	Abgeben
+1675	Abgabe für
+1676	Abgabe für %s  ·  für jede Karte darüberfahren
+1677	Twink %d
+1678	Twink-Ausrüstung
+1679	Zwei
+1680	Zwei Karten gleichen Rangs oder beliebige zwei 10er, Buben, Damen und Könige werden zu zwei Händen, mit demselben Einsatz noch einmal auf der neuen. Bis zu 4 Hände; geteilte Asse bekommen je eine Karte.
+1681	Typ
+1682	Tippe zuerst /reload, dann /goon data claim.
+1683	Tippe 1g50s, 75s oder 1.5 (Gold). Lass ein Feld leer für kein Limit.
+1684	Tippe den Namen eines Gildenmitglieds: /goon partner <Name>
+1685	Gib zuerst einen Preis in der Verkaufsansicht ein.
+1686	Gib eine Suche in das Suchfeld des AH ein und drücke Hinzufügen. Klicke hier auf ihre Zeile, um erneut danach zu suchen.
+1687	Gib zuerst etwas in das Suchfeld des AH ein, oder nenne es: /goon search add Rugged Leather
+1688	Typisches Tief
+1689	Typisches Tief %s
+1690	Typisches Tief
+1691	=
+1692	Ungewöhnlich
+1693	Unter dem üblichen Preis
+1694	Einheiten
+1695	Unbekannt
+1696	Trennen
+1697	Von %s getrennt: seine Handel sind aus deinem Hauptbuch-Tab verschwunden, und deine gehen nicht mehr an ihn.
+1698	Zurückziehen
+1699	Unrealisiert
+1700	Unrealisierte Gewinne
+1701	Ungewöhnlicher Preis
+1702	Hoch
+1703	Bis zu
+1704	Update verfügbar: %s
+1705	Aktualisiere es mit deinem Addon-Manager (WowUp, CurseForge-App) oder von github.com/gusnino123/goonberg/releases, dann /reload.
+1706	Aktualisiert
+1707	Aktualisiere Dungeonbeute...
+1708	Aktualisiere Marktdaten...
+1709	Nutzung: /goon admin chips <1 bis 1.000.000>
+1710	Nutzung: /goon admin give <Spielername> <Chips>
+1711	Nutzung: /goon alert <Artikel> below|above <Preis> oder /goon alert <Artikel> clear
+1712	Nutzung: /goon de <Artikel>  (oder /goon de watch)
+1713	Nutzung: /goon partner %s 500g  (Gold, das du außerhalb von Handel oder Post %s %s)
+1714	Nutzung: /goon partner only <Artikel>  (erneut, um ihn herauszunehmen; /goon partner only clear zählt jeden Artikel)
+1715	Nutzung: /goon partner split 50  (dein Anteil in Prozent, 0 bis 100)
+1716	Nutzung: /goon post <Artikel> [guild|party|raid|say]
+1717	Nutzung: /goon price [Artikel]  (Artikel per Shift-Klick einfügen)
+1718	Nutzung: /goon search <Artikel> führt sie im AH aus  |  search add [<Artikel>]  |  remove <Artikel>  |  list  |  panel on|off|reset
+1719	Nutzung: /goon sell <Artikel> <Preis pro Stück> [x<Anzahl>] [%s|%s|%s], z. B. /goon sell Linen Cloth 25s. /goon sell save merkt sich einen Preis für Ein-Klick-Verkauf.
+1720	Nutzung: /goon sell save <Artikel> <Preis pro Stück> [x<Stapelgröße>] [%s|%s|%s] oder /goon sell save mit dem Artikel in der Verkaufsansicht des AH.
+1721	Nutze /goon quickbuy mode direct (1 Druck, kein Pop-up) oder /goon quickbuy mode popup (alt).
+1722	Nutze /goon quickbuy sweep on (alle Stufen <= Limit kaufen) oder off (nur die günstigste Stufe).
+1723	Verbraucht
+1724	Verwendet in
+1725	Verwendet in (%d)
+1726	Selbst verbraucht
+1727	Selbst verbraucht |cffaab4c0%s|r
+1728	Nutzt Blizzards BuyDialog-Pop-up.
+1729	Nutze wieder TSMs %s.
+1730	Üblich
+1731	Üblich %s
+1732	Üblich (14 Tage)
+1733	Üblich (60-Tage-Median)
+1734	Üblicher Preis
+1735	Üblicher Preis (14 Tage, oder letzte 3 Tage, falls niedriger)
+1736	Üblicher Preis (60-Tage-Median)
+1737	Üblicher Preis (60 Tage)
+1738	=
+1739	Fahrzeug
+1740	Händler
+1741	Händler (Stk.)
+1742	Händler zahlt
+1743	Händlerpreis vergessen.
+1744	Händlerpreis erfasst: %s  (|cffe8b84aHandwerk nutzt ihn, wenn er günstiger als das AH ist|r; falsch? /goon price [Artikel] forget vendor)
+1745	An Händler verkauft
+1746	Händler
+1747	Händler zahlen (keine Gebühr)
+1748	=
+1749	=
+1750	=
+1751	=
+1752	Version
+1753	Versionen: %s  (du: %s)
+1754	=
+1755	Volatil
+1756	GEWINN +%s
+1757	Wartet
+1758	Warte darauf, dass %s deine Anfrage annimmt (gefragt %s). /goon partner unlink nimmt sie zurück.
+1759	Warte darauf, dass %s annimmt. Er/Sie braucht Goonberg %s oder neuer: die Anfrage erscheint in seinem Hauptbuch-Tab.
+1760	Warte auf Spieler...
+1761	Warte auf das Auktionshaus...
+1762	Wand: |cffe6e0d1%s|r zu %s. Nur %s darunter.
+1763	Beobachten
+1764	Reagenzien beobachten
+1765	Beobachtet
+1766	Beobachte %s.
+1767	Beobachte jedes Entzauberungsmaterial.
+1768	Beobachtungsliste
+1769	Beobachtungslisten-Alarme im Chat
+1770	Waffe
+1771	Mi
+1772	Mittwoch
+1773	Woche
+1774	Wochenmuster
+1775	Wöchentlicher Flip
+1776	=
+1777	Was ein Händler für eins zahlt (bei Stapeln gezeigt)
+1778	Was ein Händler für den ganzen Stapel zahlt
+1779	Was es kostet, alle zu kaufen.
+1780	Was es üblicherweise wert ist (letzte 3 Tage), gezeigt, wenn der Marktpreis gerade weit darüber liegt: ein seltsames Angebot kann es nicht wertvoll aussehen lassen. Das Nettovermögen zählt diesen Wert.
+1781	Was seine Entzauberungsmaterialien wert sind
+1782	Was Schnellkauf und deine Auktionslesungen getan haben, mit den Fehlern des Spiels, bereit zum Kopieren (/goon log).
+1783	Was ihr beide in diesem Zeitraum zusammen verdient habt (verkauft nach AH-Gebühr, minus gekauft), aufgeteilt nach euren Anteilen. Wer mehr als seinen Anteil hält, schuldet die Differenz.
+1784	Was du gekauft hast und zu welchem Preis, wozu du es hergestellt oder entzaubert hast, wofür es verkauft wurde, und das G&V.
+1785	Was du hältst, wofür das G&V keinen Kauf hat: geplündert, gesammelt oder aus der Zeit vor Goonberg. Es ist alles Wert, aber es gibt keine Kosten, an denen man einen Gewinn messen kann.
+1786	Was du für jedes verkaufte behältst: Neueinstellpreis minus %s AH-Gebühr (ein Händler zahlt voll).
+1787	Was du gemacht hast, als sich dein Gold änderte: Quests, Beute, Händler, das Auktionshaus (Käufe, Pfänder und Verkäufe, einschließlich Verkaufsgold aus dem Briefkasten), Post, Handel mit Spielern, Reparaturen, Ausbildung und Flüge. Sonstiges: alles, was Goonberg nicht zuordnen konnte.
+1788	Was du wahrscheinlich in %d Tagen verdienst, nicht wenn jede Einheit verkauft: die Einheiten, die in der Zeit zu den gesch. Tagesverkäufen verkaufen, nach %s Gebühr, minus der Pfänder, die beim täglichen Neueinstellen des Rests verloren gehen. Unverkaufte Einheiten zählen zu ihren Kosten. Ein Strich: noch keine Verkäufe gemessen.
+1789	Was du gekauft oder hergestellt und noch nicht verkauft hast, zum heutigen Marktpreis abzüglich AH-Gebühr, gegen das, was es dich gekostet hat. Aus deinem G&V (offene Positionen).
+1790	Was deine Taschen zum Marktpreis wert sind, neben deinem Rucksack (Alt + Ziehen verschiebt es).
+1791	Was deine Bank zum Marktpreis wert ist, am Bankfenster (Alt + Ziehen verschiebt es).
+1792	Was deine Gilde sieht
+1793	Was in deinen Taschen ist, zum Marktpreis abzüglich AH-Gebühr. Gespeichert bei jeder Änderung deiner Taschen; bei Twinks vom letzten Spielen.
+1794	Was in deiner Bank ist, zum Marktpreis abzüglich AH-Gebühr, vom letzten Öffnen.
+1795	Wann
+1796	Wenn „deine eigenen Mats“ zum Marktpreis zählen, wird hier auch addiert, was sie in verkauften Herstellungen eingebracht haben, sodass Flippen + Farmen genau das verdiente Gold ist.
+1797	Wenn eine deiner Auktionen verkauft, sagt die Chatzeile, wie viele und für wie viel.
+1798	Wann der Handel durchging.
+1799	Wann du ihn hinzugefügt hast.
+1800	Woher die Dropchancen kommen
+1801	Woher diese Zahlen kommen
+1802	Welche Auktionshaus-Preise angezeigt werden
+1803	Wer
+1804	Wer? Nutzung: /goon admin give <Spielername> <Chips>
+1805	Warum (optional)
+1806	Gewinnrate
+1807	Fenster
+1808	Fenstergröße, Skalierung und Position zurückgesetzt.
+1809	=
+1810	Windows 95, dunkel
+1811	Windows 95, dunkel: dasselbe in Anthrazit, mit hellem Text auf fast schwarzen Listen.
+1812	Windows 95: silberne Knöpfe mit 3D-Kanten, eine marineblaue Titelleiste, weiße Listen und schwarzer Text.
+1813	Mit installiertem TSM: sein Marktwert in Tooltips und beim Handwerk für alles, wofür Goonberg keinen aktuellen Preis hat. Nie gespeichert oder gesendet.
+1814	Mit installiertem Goonberg-Data-Addon tägliche Preise für jeden Artikel auf deinem Markt. Wieder einschalten braucht vielleicht ein /reload.
+1815	Die Beutetabellen von WoW Forever, plus Bosskills, die du und Gildenmitglieder mit Goonberg gesehen haben.
+1816	Gewonnen
+1817	Arbeit
+1818	Funktioniert am Auktionshaus. Goonberg liest sie auch jedes Mal, wenn du es öffnest.
+1819	Schlechteste
+1820	Wert
+1821	Wert (Markt)
+1822	Wert-Felder
+1823	Jetzt wert
+1824	Jetzt wert (nach AH-Gebühr)
+1825	Wert pro Truhe, im Schnitt
+1826	Wert pro Kill, im Schnitt
+1827	Wert pro Lauf (Bosse und Truhen)
+1828	Wert pro Trash-Gegner, im Schnitt
+1829	Wert gegeben / bekommen
+1830	Wert |cff9e998f(üblicher Preis)|r
+1831	Abgeschrieben
+1832	DU GEWINNST
+1833	DEIN ZUG
+1834	Du
+1835	Du besitzt es schon.
+1836	Du bist mit niemandem verknüpft.
+1837	Du bist nicht pausiert.
+1838	Du liegst %s vorne.
+1839	Du kannst bis zu 20 Goblins gleichzeitig anbieten.
+1840	Du hast diese Auktion abgebrochen. Der Stapel kommt per Post zurück.
+1841	Du hast diese hergestellt: die Kosten sind, was ihre Materialien gekostet haben.
+1842	=
+1843	=
+1844	Dieser Goblin gehört dir nicht.
+1845	Du hast gegeben
+1846	Du hast %s mehr gegeben als zurückbekommen (%d%% von dem, was du gegeben hast).
+1847	Du bekommst
+1848	Du hast bekommen
+1849	Du hast %s bekommen  |cff%s(%s)|r
+1850	Bekommen minus Gegeben. Grün: du liegst vorne. Rot: du hast mehr gegeben als bekommen.
+1851	Du hast das aus dem Deals-Tab geöffnet.
+1852	Du schuldest %s |c
+1853	Du schuldest %s |c%s%s|r.
+1854	Du hast gezahlt
+1855	=
+1856	=
+1857	=
+1858	=
+1859	Du hast %d Hände an %ss Tisch ausgesetzt: der Platz ging zurück.
+1860	Du gewinnst
+1861	Du liegst vorne mit
+1862	Du bist bereits mit %s verknüpft. Trenne zuerst: /goon partner unlink
+1863	Du liegst hinten mit
+1864	Du eröffnest einen Tisch. Andere können aus der Lobby beitreten.
+1865	Du bist kein Goonberg-Admin.
+1866	Du bist auf %s, also zeigt es nur %s-Preise.
+1867	Du bist auf der Gilden-Rangliste: Gildenmitglieder sehen deine G&V-Summen (heute, 7 und 30 Tage), sonst nichts.
+1868	Du: %d
+1869	Dein %s ist noch mit der letzten Einstellung beschäftigt: drücke gleich noch einmal.
+1870	Dein AH
+1871	Deine AH-Käufe und -Verkäufe aus deiner AH-Post. Netto ist verkauft (nach AH-Gebühr) minus gekauft, also zählt noch nicht verkaufter Bestand als ausgegeben. Klicke einen Artikel in Nach Artikel, um nur ihn zu zählen.
+1872	Deine G&V-Karte und letzte Handel
+1873	Deine G&V-Summen für heute, 7 und 30 Tage: gesamt verdient, Flippen, Farmen und Anzahl der Verkäufe. Sonst nichts: nicht deine Handel, dein Gold oder deine Taschen.
+1874	Dein G&V, Rezepte, Beobachtungsliste und die Rangliste sind in beiden gleich.
+1875	Deine und die Kills deiner Gilde
+1876	=
+1877	Deine Auktionen
+1878	Deine laufenden Auktionen zum Marktpreis des Auktionshauses, in dem sie sind (abzüglich seiner Gebühr), nicht zu deinem Angebotspreis.
+1879	Deine Taschen zu AH-Preisen (
+1880	Deine Taschen zu AH-Preisen (%s)
+1881	Deine Taschen: %s zum Marktpreis (%s).
+1882	Deine Bank zu AH-Preisen (
+1883	Deine Bank zu AH-Preisen (%s)
+1884	Deine Bank: %s zum Marktpreis (%s), Stand %s.
+1885	Dein Einsatz kam zurück.
+1886	Dein Einsatz deckt alle 9 Linien ab (Einsatz pro Linie = Einsatz / 9).
+1887	Deine Bücher: |cffffd100/goon income|r. (|cffffd100/goon report off|r stoppt diesen Wochenbericht.)
+1888	Deine Chips darauf
+1889	Deine Handwerksmaterialien
+1890	Deine Geschäfte mit einem Spieler in seinem Tooltip und unter dem Zielrahmen: %s.
+1891	Deine Fraktion
+1892	Das AH deiner Fraktion und das neutrale (Beutebucht, Gadgetzan, Ewige Warte) sind getrennte Märkte mit eigenen Preisen. Scans werden getrennt gehalten; an einem neutralen AH wechselt es von selbst.
+1893	Goblin-Vorrat deines Marktes
+1894	Deine Nettovermögenslinie beginnt jetzt. Goonberg speichert jede Stunde, die du spielst, einen Punkt, also füllt sie sich nach und nach.
+1895	Die Banken deiner anderen Charaktere
+1896	Deine eigenen Materialien, wenn du mit ihnen herstellst
+1897	Deine eigenen Mats zählen als
+1898	Dein Schnellkauf-Limit für den Artikel, falls gesetzt
+1899	Dein Regelsatz ist noch unbekannt. Lege ihn zuerst fest: /goon data normal, pvp, rp oder rppvp.
+1900	Deine gespeicherten Preise für %s Artikel werden jetzt als %s geführt.
+1901	Dein Anteil ist 50%, außer du änderst ihn: /goon partner split 60
+1902	Deine Summen sind privat: nur du siehst deine Zeile. Teile sie, um auf die Gilden-Rangliste zu kommen (nur Summen, nie deine Handel oder dein Gold).
+1903	Du bist dran%s: %s (%ds)
+1904	Deine Beobachtungsliste
+1905	Deine Beobachtungsliste ist leer. Füge einen Spieler hinzu: |cffffd100/goon player add Name: why|r
+1906	Deine
+1907	=
+1908	=
+1909	[Goonberg] %s im AH: %s
+1910	ein Kauf aus dem Deals-Tab
+1911	ein Kauf im AH
+1912	eine Herstellung
+1913	pro Tag beim heutigen Verkaufstempo
+1914	der Scan eines Gildenmitglieds
+1915	ein Spieler
+1916	ein Verkauf von vorher im AH Gekauftem
+1917	ein Verkauf von Hergestelltem
+1918	ein Verkauf von nicht Gekauftem
+1919	ein Verkauf, nur teilweise vorher gekauft
+1920	ein Stapel
+1921	ein Stapel %s
+1922	etwa %1$s Tage
+1923	Alarm aus
+1924	Alarm an
+1925	gesamter Verlauf
+1926	gesamte Zeit
+1927	alles, was du hast
+1928	nutzt es bereits
+1929	ein Artikel in deinen Taschen ist noch nicht geladen: versuche es gleich noch einmal
+1930	ein Artikel in deiner Bank ist noch nicht geladen: versuche es gleich noch einmal
+1931	ein Artikel in der Post ist noch nicht geladen: versuche es gleich noch einmal
+1932	und %d weitere
+1933	sind für normales Entzaubern
+1934	zum Sofortkauf)
+1935	Auktionshaus
+1936	wartet auf Rückgabe
+1937	bester Flip %s
+1938	Bosse
+1939	im AH gekauft und verkauft
+1940	Kauf bereit: erneut drücken oder Jetzt kaufen klicken (
+1941	Kauf bereit: erneut drücken oder Jetzt kaufen klicken (%s)
+1942	Kauf bereit: warte auf Angebot (
+1943	Kauf bereit: warte auf Angebot (%s)
+1944	Limit %s%s
+1945	günstigstes %s, über %s: drücken zum Aktualisieren
+1946	dort gerade am günstigsten gelistet
+1947	günstigste Lose: %s zu %s pro Stück
+1948	schließe das
+1949	schließe zuerst %s
+1950	hat den Tisch geschlossen.
+1951	bestätige x%s zu %s pro Stück...
+1952	der Kaufen-Knopf des Spiels wurde nicht gefunden
+1953	die Liste konnte nicht aktualisiert werden
+1954	T. her
+1955	Tagen
+1956	Tage. Preise gelten nur bis zum nächsten Scan: prüfe beide, bevor du etwas hinüberbringst.|r
+1957	hat nicht geantwortet: der Tisch ist vielleicht geschlossen.
+1958	fiel unter
+1959	pro Stück (zurück beim Verkauf, verloren bei Ablauf)
+1960	=
+1961	Fehler: %s
+1962	weit unter seinem Marktpreis (%s)
+1963	Farmen %s
+1964	Farmen (gefunden, dann verkauft)
+1965	=
+1966	Flippen %s%s
+1967	Flippen (gekauft, dann verkauft)
+1968	für |cffffffff%s|r (%s pro Stück).%s
+1969	gefunden, geplündert oder hergestellt, dann verkauft
+1970	von %s
+1971	von Auctionator
+1972	=
+1973	Gold und zurückgekommene Artikel
+1974	Gold aus Verkäufen
+1975	bekommen von
+1976	Gildenbank
+1977	Gildenverlauf
+1978	=
+1979	=
+1980	Std. her
+1981	ist weg: der Tisch wurde geschlossen.
+1982	hat %s
+1983	Karte oder stehen
+1984	Karte, stehen oder verdoppeln
+1985	Karte, stehen, verdoppeln oder teilen
+1986	hält |cffe6e0d1%s|r unverkauft
+1987	für Details darüberfahren
+1988	in %s bis %s
+1989	in Stapeln zu
+1990	in Stapeln zu %s
+1991	inkl. |cff66c761+%s|r aus deinen eigenen Mats in verkauften Herstellungen
+1992	wird wieder auf Flugrouten angeboten
+1993	ist in der AddOn-Liste deaktiviert
+1994	es ist für einen anderen Markt
+1995	es ist über 28 Tage alt: aktualisiere es
+1996	es ist vorbei
+1997	Artikel %s
+1998	Artikel nicht im AH gesehen
+1999	sein Format kann diese Goonberg-Version nicht lesen: aktualisiere beide Addons
+2000	seine letzten 3 Tage dort
+2001	sein Preis fiel in 7 Tagen um %d%%: das ist vielleicht ein fallender Preis, kein Schnäppchen.
+2002	sein Preis stieg in 7 Tagen um %d%%
+2003	sein Preis schwankt etwa %d%% von Tag zu Tag (%s bis %s in den letzten %d Tagen): dein Neueinstellpreis hält vielleicht nicht.
+2004	sein üblicher Preis dort
+2005	gerade eben
+2006	letzte %s
+2007	abzüglich %2$d%% Gebühr des %1$s
+2008	abzüglich %s AH-Gebühr
+2009	abzüglich 15%% des Neutralen AH bei der Übergabe
+2010	dort einstellen zu
+2011	logge dich einmal mit ihnen ein
+2012	an seine 15% Gebühr verloren
+2013	Marktpreis
+2014	Min. her
+2015	fehlende Preise
+2016	=
+2017	braucht Preise
+2018	Preis im Neutralen AH jetzt
+2019	nie bepreist
+2020	nein (/goon salvager on)
+2021	keine AH-Daten
+2022	kein AH-Preis
+2023	kein Kauflimit für diesen Artikel (/goon buycap 1g50s)
+2024	noch keine Daten
+2025	nicht mehr verfügbar: erneut drücken zum Schließen und Aktualisieren
+2026	kein Preis
+2027	noch kein Preis
+2028	noch keine Verkäufe
+2029	niemand, den du kennst
+2030	keine gelistet
+2031	in den letzten 7 Tagen keine Verkäufe gesehen
+2032	noch keine
+2033	keins: du setzt den Preis
+2034	nicht genug Gold für das günstigste Angebot (
+2035	nicht genug Gold für das günstigste Angebot (%s)
+2036	nicht gefunden
+2037	nicht im Kampf
+2038	nicht geladen
+2039	noch nicht geladen
+2040	noch kein Drop gesehen
+2041	nicht im AH gesehen
+2042	noch nicht gesehen
+2043	nicht gesetzt
+2044	noch nicht
+2045	noch nicht: logge dich einmal mit ihnen ein
+2046	noch nicht: öffne einmal ihre Bank
+2047	nichts gehalten
+2048	nichts unterwegs
+2049	zählen jetzt den Bonus des Arkanen Verwerters (sobald gemessen)
+2050	davon deine eigenen / Händlermaterialien
+2051	auf gewählte Artikel: %1$d
+2052	auf geschlossene Positionen
+2053	unterwegs
+2054	eine deiner Auktionen ist noch nicht geladen: versuche es gleich noch einmal
+2055	nur Preise an %1$d Tagen in den letzten 60: sein üblicher Preis könnte daneben liegen.
+2056	insgesamt nur %d gelistet, also kann ein Verkäufer den Preis setzen
+2057	öffne einmal ihre Bank
+2058	öffne einmal deine Bank, damit Goonberg weiß, was darin ist
+2059	öffne einmal deinen Briefkasten (und schließe ihn), damit Goonberg weiß, was darin ist
+2060	oder mehr
+2061	=
+2062	letzte 12 Stunden
+2063	letzte 15 Minuten
+2064	letzte 24 Stunden
+2065	letzte 30 Tage
+2066	letzte 6 Stunden
+2067	letzte 7 Tage
+2068	letzte Stunde
+2069	gewählte Artikel
+2070	zieht an
+2071	aufpoppen
+2072	=
+2073	Positionen in diesem Zeitraum.
+2074	drücken zum Aktualisieren (%s, %s)
+2075	Preis über Limit gestiegen: im Pop-up bestätigen oder abbrechen (
+2076	Preis über Limit gestiegen: im Pop-up bestätigen oder abbrechen (%s)
+2077	=
+2078	Kauf blockiert oder fehlgeschlagen: drücken zum Aktualisieren (
+2079	Kauf blockiert oder fehlgeschlagen: drücken zum Aktualisieren (%s)
+2080	lege zuerst den Artikel an deinem Mauszeiger ab
+2081	setze sie auf deine Beobachtungsliste
+2082	frage Angebot für x%s zur Sofortbestätigung an (%s)...
+2083	Aktualisierung geplant: startet, wenn das AH bereit ist (
+2084	Aktualisierung geplant: startet, wenn das AH bereit ist (%s)
+2085	aktualisiere (
+2086	aktualisiere (%s)...
+2087	Risikomarkierungen
+2088	stieg über
+2089	hat sich hingesetzt.
+2090	hat %d Hände ausgesetzt: Platz frei.
+2091	scanne mehr, um alle Reagenzien zu bepreisen
+2092	scanne das AH, um die Abgaben zu bepreisen
+2093	gescannt %s
+2094	Suche hängt: Versuch %d von %d (%s)
+2095	Plätze je
+2096	%dx gesehen
+2097	gesehen %s
+2098	geteilte Datei
+2099	geteilt%s
+2100	zeige %s
+2101	seit %s
+2102	wird langsamer
+2103	bisher (wächst um einen Tag pro Scan, bis zu %d)
+2104	%s verkauft
+2105	an einen Händler verkauft
+2106	jemand hat es vor dir gekauft („Interner Auktionsfehler“ des Spiels): nichts gekauft, drücke für das nächste (
+2107	jemand hat es vor dir gekauft („Interner Auktionsfehler“ des Spiels): nichts gekauft, drücke für das nächste (%s)
+2108	Stapel von
+2109	bleib ruhig: Deal-Alarme sind aus
+2110	ragt aus seinem Feld heraus um
+2111	nimm sie von deiner Beobachtungsliste
+2112	das Angebot war weg, bevor der Kauf ankam: erneut drücken (
+2113	das Angebot war weg, bevor der Kauf ankam: erneut drücken (%s)
+2114	das %s kauft etwa
+2115	das AH hat den Kauf nie bepreist, also wurde das Pop-up geschlossen (nichts gekauft): erneut drücken (
+2116	das AH hat den Kauf nie bepreist, also wurde das Pop-up geschlossen (nichts gekauft): erneut drücken (%s)
+2117	das Goonberg-Data-Addon ist nicht installiert
+2118	das Spiel hat den Direktkauf blockiert: nutze /goon quickbuy mode popup (
+2119	das Spiel hat den Direktkauf blockiert: nutze /goon quickbuy mode popup (%s)
+2120	das Spiel sagt nicht, auf welchem Regelsatz du bist (/goon data normal, pvp, rp oder rppvp)
+2121	die Gruppe mit
+2122	die Gruppe mit %s
+2123	das beim Abbrechen einer Auktion verlorene Angebotspfand
+2124	die Einheiten, die sich lohnen, bis zu
+2125	für diesen Markt gibt es noch keine
+2126	diese Angebote stammen aus einem Scan %s: sie sind vielleicht weg oder umbepreist. Scanne erneut, bevor du kaufst.
+2127	dieses Suffix
+2128	diese Woche
+2129	um Handel zu laden
+2130	zum Mond
+2131	Schmuckstück, beim Aufheben gebunden
+2132	ausgeschaltet (/goon data on)
+2133	unter einem Tag
+2134	selbst verbraucht
+2135	Wand von %d zu %s
+2136	während du weg warst
+2137	wird nicht auf Flugrouten angeboten (/goon casino öffnet es trotzdem im Flug)
+2138	abgeschrieben |cffff7366%s|r
+2139	du hast bekommen
+2140	du hast gezahlt
+2141	deine Taschen sind noch nicht geladen
+2142	deine Ausrüstung ist noch nicht geladen: versuche es gleich noch einmal
+2143	dein Briefkasten ist nur teilweise geladen: lass ihn fertig laden oder nimm etwas Post heraus und öffne ihn erneut
+2144	dein Briefkasten lädt noch: versuche es gleich noch einmal
+2145	dein Partner
+2146	dein Regelsatz hat sich geändert (/reload lädt seine Preise)
+2147	dein Scan
+2148	=
+2149	|c%1$sWährend der Pause gemachte Handel: %2$s, nicht gezählt.|r
+2150	|c%s%s möchte Hauptbücher mit dir verknüpfen.|r Ihr würdet gegenseitig eure AH-Käufe und -Verkäufe hier sehen, sonst nichts.
+2151	|c%s%s:|r und %d weitere
+2152	|c%s%s|r  -  Alarm bei %s  -  24h %s
+2153	|c%sPausiert seit %s|r mit %s: Handel zählen nicht, bis du fortsetzt. %s
+2154	|c%sPause ab %s|r mit %s: spätere Handel zählen nicht. %s
+2155	|c%sDie Summen zählen nur %s.|r Blasse Zeilen sind ausgelassen. Klicke einen Artikel in Nach Artikel, um es zu ändern; /goon partner only clear zählt jeden Artikel.
+2156	|c%sAusgelöst.|r Wird wieder scharf, wenn der Preis zurückgeht.
+2157	=
+2158	|cff%s%s: +%s Chips|r
+2159	=
+2160	=
+2161	|cff40c040Goonberg Terminal %s ist da|r (du hast %s%s). Aktualisiere es mit deinem Addon-Manager (WowUp, CurseForge-App) oder von github.com/gusnino123/goonberg/releases, dann /reload.
+2162	=
+2163	|cff66adffSeltener Drop|r
+2164	|cff66adffSeltener Drop|r, echtes Gold wert.
+2165	|cff66c761%d verkauft|r
+2166	|cff66c761Freispiele: +%s Chips|r
+2167	|cff66c761Verknüpft mit %s|r seit %s. %s
+2168	|cff66c761Live|r  ·
+2169	|cff66c761Ihr seid quitt.|r
+2170	|cff66c761Du bist auf der Rangliste.|r Deine Gilde sieht deine Summen (heute, 7 und 30 Tage), sonst nichts.
+2171	|cff66c761in deinem Briefkasten|r
+2172	|cff8b95a3(Stand
+2173	|cff8b95a3(Stand %s)|r
+2174	|cff8b95a3Alt + Ziehen verschiebt es (/goon bags reset setzt es zurück). /goon bags off blendet es aus.|r
+2175	|cff8b95a3Jeder Charakter wird gezählt, sobald du dich mit ihm einloggst. /goon gold listet sie; /goon gold forget <Name> entfernt einen.|r
+2176	|cff8b95a3Logge dich einmal mit deinen anderen Charakteren ein, dann werden sie auch gezählt.|r
+2177	|cff8b95a3Oder tippe /goon search add Rugged Leather|r
+2178	|cff8b95a3Oder tippe /goon sell save Linen Cloth 25s x5|r
+2179	|cff8b95a3Preise vom in Goonberg gewählten Markt (Horde/Allianz oder Neutrales AH). Alt + Ziehen verschiebt es (/goon bank reset setzt es zurück). /goon bank off blendet es aus.|r
+2180	|cff8b95a3Shift + Rechtsklick entfernt es. Zum Ändern richte es in der Verkaufsansicht ein und drücke Speichern.|r
+2181	|cff8b95a3Shift + Rechtsklick entfernt es.|r
+2182	|cff8b95a3Neutrales AH|r
+2183	|cff8b95a3heute noch nicht|r
+2184	|cff8b95a3du · privat|r
+2185	=
+2186	|cff9e998f%s%s offen|r
+2187	=
+2188	|cff9e998f(Einsätze von %d Spielern)|r
+2189	=
+2190	|cff9e998f(Dort noch keine Verkäufe gemessen: geschätzt aus verschwindenden Angeboten, und nie mehr als dort gerade gelistet sind.)|r
+2191	|cff9e998f/goon price <Artikel> zeigt, woher jeder Preis kommt.|r
+2192	|cff9e998f/goon scale 0.9 macht alles kleiner|r
+2193	|cff9e998fKlicken, um seine Drops auszublenden.|r
+2194	|cff9e998fKlicken, um die Schritte auszublenden.|r
+2195	|cff9e998fKlicken, um sein Diagramm zu öffnen.|r
+2196	|cff9e998fKlicken öffnet das Diagramm. Shift-Klick zum Verlinken.|r
+2197	|cff9e998fKlicken öffnet das Diagramm.|r
+2198	|cff9e998fKlicken, um jeden Schritt zu sehen.|r
+2199	|cff9e998fKlicken, um diese Rezepte zu sehen.|r
+2200	|cff9e998fKlicken, um seine Drops zu zeigen.|r
+2201	|cff9e998fKlicken, um zu zeigen, was die Herstellung braucht.|r
+2202	|cff9e998fKlick: im AH suchen. Rechtsklick: Diagramm. Shift-Klick: verlinken.|r
+2203	|cff9e998fKlick: im AH suchen. Rechtsklick: sein Profil.|r
+2204	|cff9e998fKlick: im AH öffnen. Strg-Klick: auch sein Schnellkauf-Limit auf diesen Preis setzen. Rechtsklick: Diagramm. Shift-Klick: verlinken.|r
+2205	|cff9e998fKlick: Profil. Rechtsklick: Diagramm. Shift-Klick: verlinken.|r
+2206	|cff9e998fKlick: %s daraufsetzen.%s|r
+2207	|cff9e998fKlick|r öffnet oder schließt das Terminal
+2208	|cff9e998fPfand: bekannt, sobald du etwas eingestellt hast, während Goonberg zusieht (zurück beim Verkauf, verloren bei Ablauf).|r
+2209	|cff9e998fEntzauberungs-Deals brauchen %d%%+ Marge und Mats mit Preis vom letzten Tag.|r
+2210	|cff9e998fZiehen|r verschiebt diesen Knopf
+2211	|cff9e998fJeder Verkauf wird %d%% unter dem Tagespreis gezählt (du wirst unterboten), abzüglich eines Pfands für ein Neueinstellen.|r
+2212	|cff9e998fGesch. Gewinn: was in %d Tagen zu den gesch. Tagesverkäufen zurückverkauft wird, nach %s Gebühr, minus der Pfänder, die beim täglichen Neueinstellen des Rests verloren gehen; übrige Einheiten zählen zu ihren Kosten. Neueinstellpreis: sein üblicher 14-Tage-Preis oder knapp unter dem günstigsten verbleibenden Angebot. Gesch. verkauft kann noch abgebrochene Angebote zählen, also kann das Zurückverkaufen länger dauern als gezeigt. Andere stellen vielleicht billig ein: gib nur aus, was du halten kannst.|r
+2213	|cff9e998fAus einem Gilden-Scan: nur der niedrigste Preis ist bekannt.|r
+2214	|cff9e998fHole den Preis des Spiels...|r
+2215	|cff9e998fGrün bringt am meisten nach der
+2216	|cff9e998fGrün bringt am meisten nach %s AH-Gebühr.|r
+2217	|cff9e998fGrau: sein Preis ist gerade eine einzelne Spitze neben seinen Nachbarn (ein seltsames Angebot), keine Bewegung.|r
+2218	|cff9e998fGrau: damals kein Scan mit %d+ gelistet und ohne Spitze, um die Bewegung zu messen.|r
+2219	|cff9e998fGrau: unter %d gelistet, also kann ein Verkäufer den Preis allein bewegen.|r
+2220	|cff9e998fArtikel zählen zu ihrem Preis beim Handel. Eine Bewertung ist eine private Schätzung, kein Beweis.|r
+2221	|cff9e998fSein üblicher Preis, nicht der heutige %s: ein seltsames Angebot zählt nicht.|r
+2222	|cff9e998fAusgelassen: Preise, die niemand zahlt (Angebote, die tagelang liegen, ohne dass etwas weggeht) und 5x-Spannen mit unter 5 gelistet. Wo nur 1 oder 2 gelistet sind, gilt das niedrigste Angebot dort in 3 Tagen.|r
+2223	|cff9e998fVerknüpfe dich mit einem Gildenmitglied, um beide Seiten zu sehen und wer wem was schuldet.|r
+2224	|cff9e998fModell: %s|r
+2225	|cff9e998fNoch kein AH-Preis: nicht im Nettovermögen gezählt.|r
+2226	|cff9e998fKein Glück. Noch mal drehen?|r
+2227	|cff9e998fNoch kein wöchentlicher Flip mit 3+ Wochen.|r
+2228	|cff9e998fNominal: was es dort verkauft minus was es hier kostet. Tatsächlich: nach der Gebühr dieses AH (15% im Neutralen AH, 5% in deinem). Netto: jede Einheit, die sich noch lohnt, günstigste zuerst, bis zu dem, was das andere AH kauft in
+2229	|cff9e998fNominal: was es dort verkauft minus was es hier kostet. Tatsächlich: nach der Gebühr dieses AH (15%% im Neutralen AH, 5%% in deinem). Netto: jede Einheit, die sich noch lohnt, günstigste zuerst, bis zu dem, was das andere AH in %s Tagen kauft. Preise gelten nur bis zum nächsten Scan: prüfe beide, bevor du etwas hinüberbringst.|r
+2230	|cff9e998fChancen: die Entzauberungstabelle plus %d deiner eigenen Entzauberungen dieser Art Ausrüstung.|r
+2231	|cff9e998fChancen: die Entzauberungstabelle. Deine eigenen Entzauberungen verfeinern sie.|r
+2232	|cff9e998fSetzt eure Einsätze.|r
+2233	|cff9e998fBepreist nach dem eigenen 14-Tage-Preis dieses Suffixes, nicht dem der anderen. Verkauft pro Tag ist jedes Suffix zusammen.|r
+2234	|cff9e998fRechtsklick: %s.|r
+2235	|cff9e998fRechtsklick|r dein G&V
+2236	|cff9e998fGesehen %s.|r
+2237	|cff9e998fTeilung %d / %d von %s gemeinsam verdient%s%s.|r
+2238	|cff9e998fWalk-forward getestet: die Tage jeder Woche wurden nur aus den Wochen davor gewählt, dann wurde in dieser Woche gehandelt. Das sind die neuesten Auswahlen.|r
+2239	|cff9e998fDie Übergabe ist %d%% über dem Besten bepreist, was jemand dafür bekommen könnte (hier, dort oder im Neutralen AH), damit niemand sie wegschnappt. Dein Twink braucht dieses Gold, um sie zurückzukaufen; 85%% davon kommen zu dir zurück, 15%% sind der Verlust.|r
+2240	|cff9e998fGesamt zum Herstellen  ·  du bekommst %s nach %s AH-Gebühr|r
+2241	|cff9e998fGesamt zum Herstellen|r
+2242	|cff9e998fZwei Goldmünzen... so knapp!|r
+2243	|cff9e998fEinheiten pro Mal: ein Zehntel der gesch. Tagesverkäufe (%s pro Tag), damit der Verkauf den Preis nicht abstürzen lässt.|r
+2244	|cff9e998fDu wirst gewarnt, wenn sich ein Handel mit ihm öffnet. Rechtsklick: entfernen.|r
+2245	|cff9e998fDeine Einsätze bleiben für die nächste Drehung liegen.|r
+2246	|cff9e998fDeine Kills schärfen das, während du spielst.|r
+2247	=
+2248	|cff9e998fkeine AH-Daten|r
+2249	|cff9e998f· TSM-Preis|r
+2250	|cff9e998f· einige TSM-Preise|r
+2251	=
+2252	|cffc8c8c8Geber spielt...|r
+2253	|cffe8b84a(%sx sein üblicher Preis)|r
+2254	|cffe8b84a(%sx sein üblicher Preis: im G&V markiert)|r
+2255	|cffe8b84aPfänder gehen bei allem verloren, was unverkauft abläuft.|r
+2256	|cffe8b84aFrüh: erst %d Mal gesehen. Ein Muster zum Beobachten, keine sichere Sache.|r
+2257	|cffe8b84aFallend:|r in 7 Tagen um %d%%+ gesunken.
+2258	|cffe8b84aGeht bei allem verloren, was unverkauft abläuft: das Neueinstellen langsamer Verkäufer kostet es jedes Mal neu.|r
+2259	|cffe8b84aWenig Volumen:|r unter %d verkauft pro Tag oder weniger als %d gelistet.
+2260	|cffe8b84aAlter Scan|r (Resets): der Scan ist über %d Stunden alt.
+2261	|cffe8b84aHier ist nur der günstigste Preis bekannt (nicht wie viele gelistet sind), also zählt Netto eins.|r
+2262	|cffe8b84aDünner Verlauf:|r Preise an unter %d Tagen.
+2263	|cffe8b84aUngewöhnlicher Preis:|r ein einzelner Preis 4x neben den Scans drumherum in den letzten %d Tagen, %d%%+ gestiegen in 7 Tagen, oder ein 14-Tage-Preis %dx sein 60-Tage-Preis.
+2264	|cffe8b84aVolatil:|r bewegt sich %d%%+ von einem Tag zum nächsten.
+2265	|cffe8b84aaus deinem Scan
+2266	|cffe8b84aaus deinem Scan %s|r
+2267	|cffe8b84a· ein Material ist gerade nicht gelistet|r
+2268	|cffe8b84a· gerade keine gelistet|r
+2269	|cffe8b84a· Preise %s alt|r
+2270	|cfff0603a%s %s (aktualisieren!)|r
+2271	=
+2272	|cffff6060Alle %s Goblins auf deinem Markt sind geprägt. Kauf einen auf dem Markt!|r
+2273	|cffff6060Mehr als deine %s Chips: nimm etwas weg.|r
+2274	|cffff6060Nicht genug Chips für noch ein
+2275	|cffff6060Nicht genug Chips für noch ein %s.|r
+2276	|cffff6060Nicht genug Chips für diesen Einsatz.|r
+2277	|cffff6060Nicht genug Chips für diese Einsätze: nimm etwas weg.|r
+2278	|cffff6060Nicht genug Chips: eine Kiste kostet %s.|r
+2279	|cffff6060Sicher? Noch mal klicken|r
+2280	|cffff6060ausverkauft|r
+2281	=
+2282	|cffff7366Vorsicht:|r %s
+2283	|cffff7366Wie schnell die Mats verkaufen, ist noch unbekannt, also wird jede Einheit gezählt.|r
+2284	|cffff7366In den letzten 7 Tagen keine Verkäufe gesehen: nur eins wird gezählt, und es könnte liegen bleiben.|r
+2285	|cffff7366Nur %d der %d gelisteten werden gezählt: Mats aus mehr bräuchten über %d Tage zum Verkaufen.|r
+2286	|cffff7366Nur %d der %d gelisteten werden gezählt: mehr bräuchten über %d Tage zum Verkaufen.|r
+2287	|cffff7366Verkäufe noch nicht gemessen: wie lange der Verkauf dauert, ist unbekannt, und jede Einheit wird gezählt. Ein paar Scans am Tag messen es.|r
+2288	|cffff7366Abwärtstrend: sein 14-Tage-Preis liegt weit unter seinem 60-Tage-Preis.|r
+2289	|cffff7366alte Daten, Menge könnte falsch sein|r
+2290	|cffffb34d%s gestiegen seit der Leiter: Angebote haben sich bewegt.|r
+2291	|cffffd100%s hat den Goon-Jackpot gewonnen: %s Chips!|r Ein neuer Pot beginnt bei %s.
+2292	|cffffd100Klick:|r %s zu %s pro Stück einstellen (%s)
+2293	|cffffd100Klick:|r im AH suchen nach
+2294	|cffffd100Klick:|r im AH nach %s suchen
+2295	|cffffd100Goonberg-Diagnoseprotokoll|r
+2296	=
+2297	=
+2298	=
+2299	|cffffd100Goonberg-Debug:|r
+2300	|cffffd100Goonberg-Debug:|r %s%s
+2301	|cffffd100Goonberg-Schnellkauf:|r
+2302	|cffffd100Goonberg-Schnellkauf:|r %s
+2303	=
+2304	|cffffd100Diese Drehung brachte insgesamt +%s Chips|r
+2305	|cffffd100Twink-Ausrüstung:|r einer der teuersten Artikel für die %d-Klammer.
+2306	~%1$s Tage
+2307	·  Bosse: %1$d
+2308	·  %s ohne Preis
+2309	·  bester Gewinn +%s
+2310	·  bestes: |cffe6e0d1%s|r |cff66c761+%s|r
+2311	·  eröffnet von
+2312	·  für jede Karte darüberfahren
+2313	·  niedrigstes
+2314	·  niedrigstes %s
+2315	·  wiederholbar
+2316	·  geteilt
+2317	·  |c%s%d Siege in Folge!|r
+2318	·  |cffc8c8c8Einsatz zurück|r
+2319	Sprache: %s. /goon language auto (die des Spiels), en, zh, de oder es.
+2320	Die Sprache, in der Goonberg Terminal angezeigt wird. Spielsprache: die deines Spiels, wenn Goonberg sie hat (vereinfachtes Chinesisch, Deutsch und Spanisch), sonst Englisch. Artikelnamen kommen immer aus dem Spiel.
+2321	Spielsprache
+2322	Sprache gespeichert. Tippe /reload, um sie zu sehen.
+2323	Oberfläche neu laden, um Goonberg Terminal in der neuen Sprache anzuzeigen?
+2324	nie
+2325	G&V
+2326	min
+2327	max
+2328	bis
+2329	Tabelle
+2330	Verk./Tag

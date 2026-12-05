@@ -174,8 +174,8 @@ local function addLines(tooltip, itemID, link, resize)
     age = "not seen on the AH"
   end
   tooltip:AddLine(" ")
-  tooltip:AddDoubleLine("|cffffd100Goonberg|r" .. (count > 1 and ("  |cff9e998fx%d|r"):format(count) or ""),
-    age and ("|cff9e998f%s|r"):format(age) or "")
+  tooltip:AddDoubleLine(FI.Tr("|cffffd100Goonberg|r" .. (count > 1 and ("  |cff9e998fx%d|r"):format(count) or "")),
+    FI.Tr(age and ("|cff9e998f%s|r"):format(age) or ""))
 
   for _, row in ipairs(rows) do
     local label, key, value, prefix, each = row[1], row[2], row[3], row[4], row[5]
@@ -183,12 +183,12 @@ local function addLines(tooltip, itemID, link, resize)
     local vr, vg, vb = 1, 1, 1
     if best == key then r, g, b = up[1], up[2], up[3]; vr, vg, vb = up[1], up[2], up[3] end
     local text = row[6] or (value and ((prefix or "") .. FI.Coins(value * (each and 1 or count))) or "|cff9e998f-|r")
-    tooltip:AddDoubleLine(label, text, r, g, b, vr, vg, vb)
+    tooltip:AddDoubleLine(FI.Tr(label), FI.Tr(text), r, g, b, vr, vg, vb)
   end
 
   if shift then
     local function detail(label, value)
-      tooltip:AddDoubleLine("   " .. label, value, soft[1], soft[2], soft[3], soft[1], soft[2], soft[3])
+      tooltip:AddDoubleLine(FI.Tr("   " .. label), FI.Tr(value), soft[1], soft[2], soft[3], soft[1], soft[2], soft[3])
     end
     if variant and (on.market ~= false or on.marketEach ~= false) then
       detail("Lowest now", (variant.qty or 0) > 0 and variant.min and FI.Coins(variant.min) or "none listed")
@@ -214,7 +214,7 @@ local function addLines(tooltip, itemID, link, resize)
       local n = FI.Disenchant:Samples(itemID)
       if n > 0 then detail(("Odds include %d of your disenchants"):format(n), "") end
     end
-    tooltip:AddLine("|cff9e998fGreen pays the most after the " .. FI:CutText() .. " AH cut.|r")
+    tooltip:AddLine(FI.Tr("|cff9e998fGreen pays the most after the " .. FI:CutText() .. " AH cut.|r"))
   end
   lastAdded[tooltip] = itemID
   if resize then tooltip:Show() end
