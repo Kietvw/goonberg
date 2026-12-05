@@ -15,6 +15,12 @@ FI.GoblinsUI = G
 local CARD_W, CARD_H, GAP = 80, 110, 6
 local STEP = CARD_W + GAP
 local SPIN_SECS = 5.5
+-- Opening a case: the lockbox shakes and bursts (BOX_SECS), the strip rolls (SPIN_SECS),
+-- then your goblin rises out of it (RISE_SECS) and stays up until the next case
+local BOX_SECS, BURST_AT, RISE_SECS = 1.7, 1.3, 0.35
+local LOCKBOX = 4632
+local SHOW_W, SHOW_H = 100, 138
+local TEX = "Interface\\AddOns\\GoonbergTerminal\\Textures\\Casino\\"
 local STRIP_LEN, LAND_AT = 44, 38   -- cards in a spin, and where yours sits
 local PER_PAGE, MPER_PAGE = 10, 7
 local PREFIX = "GoonGob"
@@ -162,6 +168,80 @@ function G:Build(parent)
   markOver:SetFrameLevel(strip:GetFrameLevel() + 20)
   local mk = W.Tex(markOver, C.gold, 0.9, "OVERLAY")
   mk:SetWidth(2); mk:SetPoint("TOP"); mk:SetPoint("BOTTOM")
+  -- the strip fades to dark at both ends
+  for _, side in ipairs({ "LEFT", "RIGHT" }) do
+    local e = markOver:CreateTexture(nil, "ARTWORK")
+    e:SetColorTexture(1, 1, 1, 1)
+    e:SetWidth(70)
+    e:SetPoint("TOP" .. side, 0, 0)
+    e:SetPoint("BOTTOM" .. side, 0, 0)
+    local dark, clear = { 0, 0, 0, 0.85 }, { 0, 0, 0, 0 }
+    local a, b = side == "LEFT" and dark or clear, side == "LEFT" and clear or dark
+    if not (e.SetGradient and CreateColor
+      and pcall(e.SetGradient, e, "HORIZONTAL", CreateColor(unpack(a)), CreateColor(unpack(b)))) then
+      e:SetColorTexture(0, 0, 0, 0.35)
+    end
+  end
+  self.markOver = markOver
+  -- gold pointers above and below the middle (outside the strip, so not clipped)
+  local ptrs = CreateFrame("Frame", nil, open)
+  ptrs:SetAllPoints(strip)
+  ptrs:SetFrameLevel(strip:GetFrameLevel() + 25)
+  for _, top in ipairs({ true, false }) do
+    local t = ptrs:CreateTexture(nil, "OVERLAY")
+    t:SetTexture(TEX .. "Pointer")
+    t:SetVertexColor(C.gold[1], C.gold[2], C.gold[3])
+    t:SetSize(16, 16)
+    if top then t:SetPoint("TOP", strip, "TOP", 0, 6)
+    else t:SetPoint("BOTTOM", strip, "BOTTOM", 0, -6); t:SetTexCoord(0, 1, 1, 0) end
+  end
+
+  -- the lockbox, over the strip before it rolls
+  local box = CreateFrame("Frame", nil, open)
+  box:SetAllPoints(strip)
+  box:SetFrameLevel(strip:GetFrameLevel() + 30)
+  box:Hide()
+  box.bg = W.Tex(box, { 0.02, 0.02, 0.02 }, 0.92, "BACKGROUND")
+  box.bg:SetAllPoints()
+  box.rays = box:CreateTexture(nil, "BORDER")
+  box.rays:SetTexture(TEX .. "Rays")
+  box.rays:SetSize(200, 200)
+  box.rays:SetPoint("CENTER")
+  box.rays:SetVertexColor(1, 0.8, 0.35)
+  box.glow = box:CreateTexture(nil, "ARTWORK")
+  box.glow:SetTexture(TEX .. "Glow")
+  box.glow:SetSize(150, 150)
+  box.glow:SetPoint("CENTER")
+  box.glow:SetVertexColor(1, 0.75, 0.3)
+  box.icon = box:CreateTexture(nil, "OVERLAY")
+  box.icon:SetTexture(FI:ItemIcon(LOCKBOX) or "Interface\\Icons\\INV_Box_04")
+  box.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  box.icon:SetPoint("CENTER")
+  box.flash = box:CreateTexture(nil, "OVERLAY", nil, 7)
+  box.flash:SetColorTexture(1, 0.95, 0.8, 1)
+  box.flash:SetAllPoints()
+  box.flash:SetAlpha(0)
+  self.box = box
+
+  -- your goblin, up out of the strip once it lands (not clipped by it)
+  local show = CreateFrame("Frame", nil, open)
+  show:SetAllPoints(strip)
+  show:SetFrameLevel(strip:GetFrameLevel() + 35)
+  show:Hide()
+  show.rays = show:CreateTexture(nil, "BACKGROUND")
+  show.rays:SetTexture(TEX .. "Rays")
+  show.rays:SetSize(240, 240)
+  show.rays:SetPoint("CENTER")
+  show.glow = show:CreateTexture(nil, "BORDER")
+  show.glow:SetTexture(TEX .. "Glow")
+  show.glow:SetSize(190, 190)
+  show.glow:SetPoint("CENTER")
+  show.card = makeCard(show, CARD_W, CARD_H)
+  show.card:SetPoint("CENTER")
+  show.card:SetFrameLevel(show:GetFrameLevel() + 2)
+  show.card:EnableMouse(true)
+  show.card:SetScript("OnMouseUp", function() G:Unshow() end)
+  self.show = show
   self.result = W.Text(open, 14, C.text)
   self.result:SetPoint("TOP", strip, "BOTTOM", 0, -10)
   self.result:SetJustifyH("CENTER")
@@ -340,14 +420,27 @@ function G:LayStrip(offset)
   if width < 10 then width = 416 end
   local center = width / 2
   local first = math.floor((offset - center) / STEP)
-  for k, card in ipairs(self.stripCards) do
-    local i = first + k - 1
+  local n = #self.stripCards
+  for i = first, first + n - 1 do
+    -- (each frame keeps its place in the strip: as it rolls only the frame wrapping
+    -- round to the far end gets a new goblin, so models aren't reloaded every card)
+    local card = self.stripCards[i % n + 1]
     local x = i * STEP - offset + center - CARD_W / 2
     card:ClearAllPoints()
     card:SetPoint("TOPLEFT", self.strip, "TOPLEFT", x, -4)
-    local which = seq and seq[i + 1] or GB.CARDS[((i % #GB.CARDS) + #GB.CARDS) % #GB.CARDS + 1].id
-    setCard(card, which)
+    if card.slot ~= i or card.seq ~= seq then
+      card.slot, card.seq = i, seq
+      local which = seq and seq[i + 1] or GB.CARDS[((i % #GB.CARDS) + #GB.CARDS) % #GB.CARDS + 1].id
+      setCard(card, which)
+    end
   end
+end
+
+-- your goblin goes back down into the strip
+function G:Unshow()
+  if self.show then self.show:Hide() end
+  for _, c in ipairs(self.stripCards or {}) do c:SetAlpha(1) end
+  self.shown = nil
 end
 
 function G:Spin()
@@ -367,19 +460,96 @@ function G:Spin()
   self.seq = seq
   -- land somewhere inside the card, not dead centre every time
   local target = LAND_AT * STEP + (math.random() - 0.5) * (CARD_W * 0.7)
-  self.spin = { t = 0, target = target, last = -1, card = card, mint = c.m }
+  self.spin = { t = 0, phase = "box", target = target, last = -1, card = card, mint = c.m, clicks = 0 }
   -- everyone else sees it as the case lands (and their minted count goes up)
   local market, mint = self.market, c.m
-  C_Timer.After(SPIN_SECS, function() if market and G.market == market then market:Announce(mint, card) end end)
+  C_Timer.After(BOX_SECS + SPIN_SECS, function() if market and G.market == market then market:Announce(mint, card) end end)
   self.result:SetText("")
-  sound("UI_BONUS_LOOT_ROLL_START")
+  self:Unshow()
+  self:LayStrip(0)
+  self.box:Show()
+  sound("IG_BACKPACK_OPEN")
   self:Refresh()
 end
 
+-- the lockbox: comes up, shakes harder and harder, clicks, bursts open
+local function easeOutBack(u)
+  local k = 1.70158
+  u = u - 1
+  return 1 + u * u * ((k + 1) * u + k)
+end
+
+function G:AnimateBox(s)
+  local box, t = self.box, s.t
+  -- comes up
+  local size = 64 * easeOutBack(math.min(1, t / 0.3))
+  local alpha = 1
+  -- shakes: more and more, until it bursts
+  local x, y = 0, 0
+  if t > 0.3 and t < BURST_AT then
+    local amp = 1 + 5 * (t - 0.3) / (BURST_AT - 0.3)
+    x, y = math.sin(t * 47) * amp, math.cos(t * 31) * amp * 0.5
+  end
+  -- three clicks of the lock
+  local clickAt = { 0.55, 0.85, 1.1 }
+  if clickAt[s.clicks + 1] and t >= clickAt[s.clicks + 1] then
+    s.clicks = s.clicks + 1
+    sound("IG_BACKPACK_CLOSE")
+  end
+  if t >= BURST_AT then
+    if not s.burst then
+      s.burst = true
+      sound("UI_BONUS_LOOT_ROLL_START")
+      sound("IG_BACKPACK_OPEN")
+    end
+    local u = math.min(1, (t - BURST_AT) / (BOX_SECS - BURST_AT))
+    size = 64 + 70 * u
+    alpha = 1 - u
+    box.flash:SetAlpha(0.85 * (1 - u))
+    box.bg:SetAlpha(0.92 * (1 - u))
+  else
+    box.flash:SetAlpha(0)
+    box.bg:SetAlpha(0.92)
+  end
+  box.icon:SetSize(size, size)
+  box.icon:ClearAllPoints()
+  box.icon:SetPoint("CENTER", x, y)
+  box.icon:SetAlpha(alpha)
+  local pulse = 0.55 + 0.3 * math.sin(t * 9)
+  box.glow:SetAlpha(alpha * pulse)
+  box.glow:SetSize(120 + size, 120 + size)
+  box.rays:SetAlpha(alpha * 0.6)
+  if box.rays.SetRotation then box.rays:SetRotation(t * 0.8) end
+end
+
+-- your goblin rises out of the strip, the rest dim, and it turns on its rays
+function G:AnimateShow(elapsed)
+  local sh = self.shown
+  if not sh then return end
+  sh.t = sh.t + elapsed
+  local show = self.show
+  local u = math.min(1, sh.t / RISE_SECS)
+  local e = easeOutBack(u)
+  show.card:SetSize(CARD_W + (SHOW_W - CARD_W) * e, CARD_H + (SHOW_H - CARD_H) * e)
+  show:SetAlpha(math.min(1, u * 2))
+  for _, c in ipairs(self.stripCards) do c:SetAlpha(1 - 0.65 * u) end
+  if show.rays.SetRotation then show.rays:SetRotation(sh.t * 0.35) end
+  show.glow:SetAlpha(0.55 + 0.25 * math.sin(sh.t * 3))
+  sh.facing = (sh.facing or 0.35) + elapsed * 0.9
+  pcall(show.card.model.SetFacing, show.card.model, sh.facing)
+end
+
 function G:Animate(elapsed)
+  self:AnimateShow(elapsed)
   local s = self.spin
   if not s then return end
   s.t = s.t + elapsed
+  if s.phase == "box" then
+    self:AnimateBox(s)
+    if s.t < BOX_SECS then return end
+    s.phase, s.t = "roll", 0
+    self.box:Hide()
+  end
   local p = math.min(1, s.t / SPIN_SECS)
   local eased = 1 - (1 - p) ^ 4 -- fast, then a long slow stop
   local offset = s.target * eased
@@ -393,6 +563,16 @@ function G:Animate(elapsed)
     self.spin = nil
     local c = GB.CARDS[s.card]
     local r = GB.RARITY[c.r]
+    -- up it comes
+    local show = self.show
+    setCard(show.card, s.card)
+    show.rays:SetVertexColor(r.color[1], r.color[2], r.color[3])
+    show.rays:SetAlpha(c.r >= 3 and 0.85 or 0.45)
+    show.glow:SetVertexColor(r.color[1], r.color[2], r.color[3])
+    show.card:SetSize(CARD_W, CARD_H)
+    show:SetAlpha(0)
+    show:Show()
+    self.shown = { t = 0 }
     self.result:SetText(("You got %s  |cff%s(%s)|r"):format(cardName(s.card), hex(r.color), r.name))
     if c.r >= 5 then sound("UI_LEGENDARY_LOOT_TOAST")
     elseif c.r >= 3 then sound("UI_EPICLOOT_TOAST")
@@ -515,6 +695,7 @@ end
 -- Drawing
 -- ---------------------------------------------------------------------------
 function G:SetView(v)
+  if v ~= "Open" and self.show then self:Unshow() end
   self.view = v
   self.detail:Hide()
   -- the market (and supply counts, and others' mints) need the channel: joined on every
@@ -613,6 +794,8 @@ function G:Closed()
     self.spin = nil
     if self.result then self.result:SetText("") end
   end
+  if self.box then self.box:Hide() end
+  if self.show then self:Unshow() end
   self:LeaveMarket()
   if self.detail then self.detail:Hide() end
 end

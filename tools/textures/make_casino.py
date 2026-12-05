@@ -5,6 +5,9 @@
   CardBack.tga  64x128 the back of a card
   Felt.tga     256x256 the table's cloth
   Chip.tga      64x64  a casino chip, white: tinted by its value in game
+  Glow.tga     128x128 a soft round glow, white: tinted in game
+  Rays.tga     256x256 light rays from the middle, white: turned and tinted in game
+  Pointer.tga   32x32  a triangle pointing down (the goblin case's marker)
 With --png, also writes PNG previews next to them (to look at, not shipped)."""
 import math, os, random, struct, sys, zlib
 
@@ -145,9 +148,46 @@ def chip():
         px.append(row)
     return w, h, px
 
+# --- light: a soft glow, rays, a pointer ------------------------------------------
+def glow():
+    w = h = 128
+    px = []
+    for y in range(h):
+        row = []
+        for x in range(w):
+            r = math.hypot(x + 0.5 - w / 2, y + 0.5 - h / 2) / (w / 2)
+            a = max(0.0, 1 - r) ** 2.2
+            row.append((1, 1, 1, a))
+        px.append(row)
+    return w, h, px
+
+def rays():
+    w = h = 256
+    n = 12
+    px = []
+    for y in range(h):
+        row = []
+        for x in range(w):
+            dx, dy = x + 0.5 - w / 2, y + 0.5 - h / 2
+            r = math.hypot(dx, dy) / (w / 2)
+            ang = math.atan2(dy, dx)
+            beam = (math.cos(ang * n) + 1) / 2  # n soft beams
+            beam = beam ** 3
+            fade = max(0.0, 1 - r) ** 1.3 * min(1.0, r * 6)
+            row.append((1, 1, 1, beam * fade))
+        px.append(row)
+    return w, h, px
+
+def pointer():
+    w = h = 32
+    def inside(u, v): return tri(u, v, (0.1, 0.9), (0.9, 0.9), (0.5, 0.15))
+    px = [[(1, 1, 1, coverage(inside, x, y, w)) for x in range(w)] for y in range(h)]
+    return w, h, px
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for name, make in (("Suits", suits), ("CardBack", card_back), ("Felt", felt), ("Chip", chip)):
+    for name, make in (("Suits", suits), ("CardBack", card_back), ("Felt", felt), ("Chip", chip),
+                       ("Glow", glow), ("Rays", rays), ("Pointer", pointer)):
         w, h, px = make()
         tga(os.path.join(OUT, name + ".tga"), w, h, px)
         if "--png" in sys.argv:
