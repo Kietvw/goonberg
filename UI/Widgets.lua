@@ -19,7 +19,9 @@ local NATIVE_DROPDOWN = "WowStyle1DropdownTemplate"
 -- The skin (FI.SKINS in Core.lua), set at login before anything is built.
 --   W.flat: draw everything ourselves, none of the game's templates or art
 --   W.terminal: goonberg.io's take on the flat look (bands, key caps, inverse sort)
-W.skin, W.flat, W.terminal = FI.skin, false, false
+--   W.win95: Windows 95's take on it (3D edges, title bars)
+--   W.light: a skin with dark text on light panels (Windows 95's own colours)
+W.skin, W.flat, W.terminal, W.win95, W.light = FI.skin, false, false, false, false
 -- Can the client load this font file? (a missing one leaves text with no font at all,
 -- and setting text on that is an error: the skin's own files fall back to the game's)
 local probes = 0
@@ -34,6 +36,13 @@ end
 function W.ApplySkin(skin)
   W.skin = skin
   W.flat, W.terminal = skin.flat and true or false, skin.terminal and true or false
+  W.win95 = skin.win95 and true or false
+  W.light = skin.light and true or false
+  -- the skin's own colours for the 3D edges (a dark Windows has dark ones)
+  for k, v in pairs(skin.bevel or {}) do
+    local c = W.W95[k]
+    if c then c[1], c[2], c[3] = v[1], v[2], v[3] end
+  end
   local game = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
   W.FONT = loads(skin.font) and skin.font or game
   W.NUMFONT = loads(skin.numFont) and skin.numFont or (skin.font and W.FONT or "Fonts\\ARIALN.TTF")
@@ -79,11 +88,73 @@ function W.Native() return W.HasTemplate(NATIVE_BUTTON) end
 -- (the see-through panel colors do). The plain border color means the tooltip's grey.
 local PANEL_EDGE = "Interface\\Tooltips\\UI-Tooltip-Border"
 local PANEL_GREY = { 0.62, 0.62, 0.62 }
+
+-- Windows 95's 3D edges: rings of 1px lines just inside a frame's edge, each lit on the
+-- top and left and shaded on the bottom and right (raised), or the other way round
+-- (sunken). Each ring is { top-left colour, bottom-right colour }, outermost first.
+local W95 = { white = { 1, 1, 1 }, light = { 0.875, 0.875, 0.875 }, shadow = { 0.5, 0.5, 0.5 }, black = { 0, 0, 0 }, navy = { 0, 0, 0.5 } }
+W.W95 = W95
+local BEVELS = {
+  raised  = { { W95.white, W95.black }, { W95.light, W95.shadow } },  -- a button
+  pressed = { { W95.black, W95.white }, { W95.shadow, W95.light } },  -- a button held down, or on
+  window  = { { W95.light, W95.black }, { W95.white, W95.shadow } },  -- a window's frame
+  sunken  = { { W95.shadow, W95.white }, { W95.black, W95.light } },  -- a list, a text field
+  -- the default button (Enter presses it) has a black ring round it
+  default = { { W95.black, W95.black }, { W95.white, W95.black }, { W95.light, W95.shadow } },
+  defaultPressed = { { W95.black, W95.black }, { W95.shadow, W95.shadow } },
+}
+function W.Bevel(f, kind)
+  local bv = { rings = {} }
+  for i = 1, 3 do
+    local o = i - 1
+    local top, left = f:CreateTexture(nil, "BORDER", nil, 7), f:CreateTexture(nil, "BORDER", nil, 7)
+    local bottom, right = f:CreateTexture(nil, "BORDER", nil, 7), f:CreateTexture(nil, "BORDER", nil, 7)
+    top:SetPoint("TOPLEFT", o, -o); top:SetPoint("TOPRIGHT", -o - 1, -o); top:SetHeight(1)
+    left:SetPoint("TOPLEFT", o, -o); left:SetPoint("BOTTOMLEFT", o, o + 1); left:SetWidth(1)
+    bottom:SetPoint("BOTTOMLEFT", o, o); bottom:SetPoint("BOTTOMRIGHT", -o, o); bottom:SetHeight(1)
+    right:SetPoint("TOPRIGHT", -o, -o); right:SetPoint("BOTTOMRIGHT", -o, o); right:SetWidth(1)
+    bv.rings[i] = { top, left, bottom, right }
+  end
+  function bv:Set(k)
+    if self.kind == k then return end
+    self.kind = k
+    local rings = BEVELS[k]
+    for i, r in ipairs(self.rings) do
+      local ring = rings[i]
+      for j, t in ipairs(r) do
+        if ring then
+          local c = ring[j <= 2 and 1 or 2]
+          t:SetColorTexture(c[1], c[2], c[3], 1)
+          t:Show()
+        else
+          t:Hide()
+        end
+      end
+    end
+  end
+  bv:Set(kind)
+  return bv
+end
+
 function W.Box(parent, bg, border, alpha, flat)
   local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
   bg = bg or C.panel
   border = border or C.border
   f.isPanel = true -- the layout check (/goon layout) keeps content inside it
+  -- Windows 95: the window gets its frame, panels the sunken edge of a list view (small
+  -- tags keep their 1px line). The edge sits above the panel's content, as below.
+  if W.win95 and (bg == C.window or not flat) then
+    f:SetBackdrop({ bgFile = WHITE })
+    f:SetBackdropColor(bg[1], bg[2], bg[3], alpha or bg[4] or 1)
+    -- (not f.edge: that's the game's own edge, and the P&L card dresses it in gold)
+    local rim = CreateFrame("Frame", nil, f)
+    rim:SetAllPoints()
+    rim:SetFrameLevel(f:GetFrameLevel() + 20)
+    f.rim = rim
+    f.bevel = W.Bevel(rim, bg == C.window and "window" or "sunken")
+    function f:SetBackdropBorderColor() end -- (the bevel is its edge)
+    return f
+  end
   if flat or not W.Native() then
     f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
     f:SetBackdropColor(bg[1], bg[2], bg[3], alpha or bg[4] or 1)
@@ -163,8 +234,50 @@ function W.Size(size, num)
   return size
 end
 
+-- Windows 95 has black text on grey and white. The tabs were made for a dark window, so
+-- their light colours (greys, the game's gold, bright greens, item colours in |c codes)
+-- are darkened as they're set: a light grey turns dark grey, a bright colour keeps its
+-- hue at about half the brightness. Dark colours are kept. fs.raw = true keeps a colour
+-- as given (white on a navy title bar).
+local function ink(r, g, b)
+  if 0.299 * r + 0.587 * g + 0.114 * b <= 0.5 then return r, g, b end
+  local hi, lo = math.max(r, g, b), math.min(r, g, b)
+  if hi - lo < 0.15 then
+    local v = 1.05 - hi
+    return v, v, v
+  end
+  local k = 0.55 / hi
+  return r * k, g * k, b * k
+end
+-- the game's gold, its green and red, and the link blue: Windows' own colours for them
+local inked = { ffd100 = "000080", ["66c761"] = "008000", ff7366 = "b00000", ["66adff"] = "0000c0" }
+local function inkCode(alpha, hex)
+  hex = hex:lower()
+  local out = inked[hex]
+  if not out then
+    local r, g, b = ink(tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255)
+    out = ("%02x%02x%02x"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
+    inked[hex] = out
+  end
+  return "|c" .. alpha .. out
+end
+local function darkText(fs)
+  local setColor, setText = fs.SetTextColor, fs.SetText
+  function fs:SetTextColor(r, g, b, a)
+    if not self.raw then r, g, b = ink(r, g, b) end
+    setColor(self, r, g, b, a)
+  end
+  function fs:SetText(t)
+    if not self.raw and type(t) == "string" and t:find("|c", 1, true) then
+      t = t:gsub("|c(%x%x)(%x%x%x%x%x%x)", inkCode)
+    end
+    setText(self, t)
+  end
+end
+
 function W.Text(parent, size, color, num, flags, bold)
   local fs = parent:CreateFontString(nil, "OVERLAY")
+  if W.light then darkText(fs) end
   size = W.Size(size, num)
   local font = W.Font(size, num, flags, bold)
   if font then
@@ -229,6 +342,17 @@ function W.Button(parent, label, width, height, style)
   b.label:SetJustifyH("CENTER")
   b.label:SetText(label or "")
   if not width then b:SetWidth(math.max(40, b.label:GetStringWidth() + 22)) end
+  if W.win95 then
+    -- where the label sits (a held button's moves a pixel down and right, as in Windows)
+    b.labelAt = { "CENTER", 0 }
+    if b.style == "combo" or b.style == "item" then
+      b.labelAt = { "LEFT", 5 }
+      b.label:SetJustifyH("LEFT")
+    end
+    if b.style ~= "item" then b.bevel = W.Bevel(b, "raised") end
+    b:SetScript("OnMouseDown", function(self) self.down = self:IsEnabled() or nil; self:Refresh() end)
+    b:SetScript("OnMouseUp", function(self) self.down = nil; self:Refresh() end)
+  end
 
   function b:SetSelected(on)
     self.selected = on
@@ -240,6 +364,34 @@ function W.Button(parent, label, width, height, style)
   function b:Refresh()
     local s, hover, on = self.style, self:IsMouseOver(), self.selected
     local bg, bd, tx, ba = C.panel, C.border, C.soft, 0 -- luacheck: ignore 311 (fallback if a style misses one)
+    if W.win95 then
+      -- silver with 3D edges, pushed in while held or while on; a menu's rows are flat
+      -- and turn navy under the mouse; a dropdown's face is a sunken white field
+      local kind
+      bg, tx, ba = C.raised, self:IsEnabled() and C.text or C.muted, 1
+      if s == "item" then
+        bg, tx, ba = C.band, hover and C.bandText or C.text, hover and 1 or 0
+      elseif s == "combo" then
+        bg, kind = C.sunken, "sunken"
+      else
+        local held = (self.down and hover) or on
+        if s == "gold" or s == "go" then
+          kind = held and "defaultPressed" or "default"
+        else
+          kind = held and "pressed" or "raised"
+        end
+      end
+      self:SetBackdropColor(bg[1], bg[2], bg[3], ba)
+      self:SetBackdropBorderColor(0, 0, 0, 0)
+      if self.bevel and kind then self.bevel:Set(kind) end
+      local push = (kind == "pressed" or kind == "defaultPressed") and 1 or 0
+      self.label:ClearAllPoints()
+      self.label:SetPoint(self.labelAt[1], self.labelAt[2] + push, -push)
+      if s == "combo" then self.label:SetPoint("RIGHT", -22, 0) end
+      self.label.raw = (s == "item" and hover) or nil
+      self.label:SetTextColor(tx[1], tx[2], tx[3])
+      return
+    end
     if W.terminal then
       -- goonberg.io's buttons: square fills, no edges; inverse amber for the one that's on
       local off = not self:IsEnabled()
@@ -390,6 +542,14 @@ end
 
 local function navButton(parent, label, n)
   if W.terminal then return keyButton(parent, label, n) end
+  if W.win95 then
+    -- a row of Windows buttons, labels at the left; the current one stays pushed in
+    local b = W.Button(parent, label, NAV_W, NAV_H, "seg")
+    b.labelAt = { "LEFT", 9 }
+    b.label:SetJustifyH("LEFT")
+    b:Refresh()
+    return b
+  end
   local b = CreateFrame("Button", nil, parent)
   b.native = true
   b:SetSize(NAV_W, NAV_H)
@@ -443,7 +603,13 @@ function W.Sidebar(parent, groups, onPick)
     bg:SetPoint("TOPLEFT", 3, -3)
     bg:SetPoint("BOTTOMRIGHT", -3, 3)
   end
-  if W.flat then
+  if W.win95 then
+    -- an etched line between the sidebar and the body: grey, then white
+    for i, c in ipairs({ W95.shadow, W95.white }) do
+      local rule = W.Tex(g, c, 1, "BORDER")
+      rule:SetPoint("TOPRIGHT", i - 2, 0); rule:SetPoint("BOTTOMRIGHT", i - 2, 0); rule:SetWidth(1)
+    end
+  elseif W.flat then
     -- no inset art: the sidebar is a column of the window, ruled off from the body
     local rule = W.Tex(g, C.border, 1, "BORDER")
     rule:SetPoint("TOPRIGHT"); rule:SetPoint("BOTTOMRIGHT"); rule:SetWidth(1)
@@ -487,7 +653,7 @@ function W.Choice(parent, values, style, onPick, height)
   local g = CreateFrame("Frame", nil, parent, "BackdropTemplate")
   g.buttons = {}
   local x = 0
-  local inset = (style == "seg" and not native and not W.terminal) and 3 or 0
+  local inset = (style == "seg" and not native and not W.terminal and not W.win95) and 3 or 0
   local gap
   if native then
     gap = (style == "seg") and 2 or 4
@@ -549,6 +715,46 @@ function W.Toggle(parent, label, onToggle)
     t:SetLabel(label)
     return t
   end
+  if W.win95 then
+    -- Windows' checkbox: a small sunken white box with a black tick, the label beside it
+    local t = CreateFrame("Button", nil, parent)
+    local box = CreateFrame("Frame", nil, t, "BackdropTemplate")
+    box:SetSize(13, 13)
+    box:SetPoint("LEFT", 1, 0)
+    box:SetBackdrop({ bgFile = WHITE })
+    box:SetBackdropColor(C.sunken[1], C.sunken[2], C.sunken[3], 1)
+    W.Bevel(box, "sunken")
+    local tick = CreateFrame("Frame", nil, box)
+    tick:SetAllPoints()
+    local a, b2 = W.Line(tick, C.text, 2), W.Line(tick, C.text, 2)
+    if a then
+      a:SetStartPoint("TOPLEFT", tick, 3, -6); a:SetEndPoint("TOPLEFT", tick, 5.5, -9)
+      b2:SetStartPoint("TOPLEFT", tick, 5.5, -9); b2:SetEndPoint("TOPLEFT", tick, 10, -3.5)
+    else
+      local x = W.Text(tick, 11, C.text, nil, nil, true)
+      x:SetPoint("CENTER", 0, 0)
+      x:SetText("x")
+    end
+    t.label = W.Text(t, W.SIZE.label, C.text)
+    t.label:SetPoint("LEFT", box, "RIGHT", 6, 0)
+    function t:SetLabel(text)
+      self.label:SetText(text)
+      self:SetSize(13 + 6 + math.ceil(self.label:GetStringWidth() or 0) + 4, 24)
+    end
+    function t:SetOn(on)
+      self.on = on and true or false
+      tick:SetShown(self.on)
+    end
+    t.SetSelected = t.SetOn
+    t:SetScript("OnClick", function(self)
+      self:SetOn(not self.on)
+      W.Sound(self.on and "IG_MAINMENU_OPTION_CHECKBOX_ON" or "IG_MAINMENU_OPTION_CHECKBOX_OFF")
+      onToggle(self.on)
+    end)
+    t:SetLabel(label)
+    t:SetOn(false)
+    return t
+  end
   local b = W.Button(parent, label, nil, 24, "pill")
   function b:SetOn(on)
     self.on = on and true or false
@@ -560,6 +766,23 @@ end
 
 -- The arrow on a flat dropdown: the game's little arrow, or a chevron in the terminal
 function W.DropArrow(dd)
+  if W.win95 then
+    -- a combo box's button: a small raised square in the field with a black arrow
+    local box = CreateFrame("Frame", nil, dd, "BackdropTemplate")
+    box:SetPoint("TOPRIGHT", -2, -2)
+    box:SetPoint("BOTTOMRIGHT", -2, 2)
+    box:SetWidth(17)
+    box:SetBackdrop({ bgFile = WHITE })
+    box:SetBackdropColor(C.raised[1], C.raised[2], C.raised[3], 1)
+    W.Bevel(box, "raised")
+    local ch = W.Chevron(box)
+    ch:SetPoint("CENTER", 0, -1)
+    ch:SetDown(true)
+    for _, l in ipairs({ ch.a or false, ch.b or false }) do
+      if l then l:SetColorTexture(C.text[1], C.text[2], C.text[3], 1) end
+    end
+    return box
+  end
   if W.terminal then
     local ch = W.Chevron(dd)
     ch:SetPoint("RIGHT", -8, 0)
@@ -611,16 +834,17 @@ function W.Dropdown(parent, entries, onPick, width, label, emptyText)
     dd.native, g.native = true, true
     if dd.SetDefaultText then dd:SetDefaultText(g.emptyText) end
   else
-    dd = W.Button(g, "", width, 26, "pill")
+    dd = W.Button(g, "", width, 26, W.win95 and "combo" or "pill")
     W.DropArrow(dd)
     -- the list of options, opened under the button
     local list = CreateFrame("Frame", nil, dd, "BackdropTemplate")
     list:SetFrameStrata("DIALOG")
     list:SetPoint("TOPLEFT", dd, "BOTTOMLEFT", 0, -2)
     list:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
-    local lb = W.terminal and C.sunken or { 0.05, 0.05, 0.05, 0.97 }
+    local lb = (W.terminal or W.win95) and C.sunken or { 0.05, 0.05, 0.05, 0.97 }
     list:SetBackdropColor(lb[1], lb[2], lb[3], lb[4] or 1)
-    list:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], 1)
+    local le = W.win95 and W95.black or C.border
+    list:SetBackdropBorderColor(le[1], le[2], le[3], 1)
     list.rows = {}
     list:Hide()
     g.list = list
@@ -655,7 +879,7 @@ function W.Dropdown(parent, entries, onPick, width, label, emptyText)
     else
       local rows = self.list.rows
       for i, e in ipairs(es) do
-        local r = rows[i] or W.Button(self.list, "", width - 4, 22, "ghost")
+        local r = rows[i] or W.Button(self.list, "", width - 4, 22, "item")
         rows[i] = r
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", 2, -2 - (i - 1) * 22)
@@ -711,21 +935,22 @@ function W.CheckDropdown(parent, entries, isOn, toggle, width, label, textFn)
       g:UpdateText()
     end, unpack(args))
   else
-    dd = W.Button(g, "", width, 26, "pill")
+    dd = W.Button(g, "", width, 26, W.win95 and "combo" or "pill")
     W.DropArrow(dd)
     local list = CreateFrame("Frame", nil, dd, "BackdropTemplate")
     list:SetFrameStrata("DIALOG")
     list:SetPoint("TOPLEFT", dd, "BOTTOMLEFT", 0, -2)
     list:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
-    local lb = W.terminal and C.sunken or { 0.05, 0.05, 0.05, 0.97 }
+    local lb = (W.terminal or W.win95) and C.sunken or { 0.05, 0.05, 0.05, 0.97 }
     list:SetBackdropColor(lb[1], lb[2], lb[3], lb[4] or 1)
-    list:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], 1)
+    local le = W.win95 and W95.black or C.border
+    list:SetBackdropBorderColor(le[1], le[2], le[3], 1)
     list:SetSize(width, #entries * 22 + 4)
     list:Hide()
     local rows = {}
     local function rowText(e) return (isOn(e) and ("|c" .. FI.hex.gold .. "[x]|r ") or "[  ] ") .. e end
     for i, e in ipairs(entries) do
-      local r = W.Button(list, rowText(e), width - 4, 22, "ghost")
+      local r = W.Button(list, rowText(e), width - 4, 22, "item")
       r:SetPoint("TOPLEFT", 2, -2 - (i - 1) * 22)
       r:SetScript("OnClick", function()
         toggle(e)
@@ -791,13 +1016,19 @@ function W.EditBox(parent, width, placeholder, plain)
   local fill, edge = W.terminal and C.sunken or C.bg, W.terminal and C.control or C.border
   e:SetBackdropColor(fill[1], fill[2], fill[3], 1)
   e:SetBackdropBorderColor(edge[1], edge[2], edge[3], 1)
+  if W.win95 then
+    -- Windows' text field: sunken white, the same whether typing or not
+    e:SetBackdropBorderColor(0, 0, 0, 0)
+    W.Bevel(e, "sunken")
+    edge = { 0, 0, 0, 0 }
+  end
   e:SetFont(W.FONT, W.Size(12), "")
   e:SetTextColor(C.text[1], C.text[2], C.text[3])
   e:SetTextInsets(8, 8, 0, 0)
   e:SetAutoFocus(false)
   e:SetScript("OnEscapePressed", e.ClearFocus)
-  e:SetScript("OnEditFocusGained", function(self) self:SetBackdropBorderColor(C.gold[1], C.gold[2], C.gold[3], 1) end)
-  e:SetScript("OnEditFocusLost", function(self) self:SetBackdropBorderColor(edge[1], edge[2], edge[3], 1) end)
+  e:SetScript("OnEditFocusGained", function(self) if not W.win95 then self:SetBackdropBorderColor(C.gold[1], C.gold[2], C.gold[3], 1) end end)
+  e:SetScript("OnEditFocusLost", function(self) self:SetBackdropBorderColor(edge[1], edge[2], edge[3], edge[4] or 1) end)
   if placeholder then
     e.ph = W.Text(e, 12, C.muted)
     e.ph:SetPoint("LEFT", 8, 0)
@@ -819,14 +1050,22 @@ end
 -- panel, numbered 1), 2)... per tab like a terminal menu. The band follows the text up
 -- and down and spans the panel side to side.
 function W.PanelTitle(panel, text)
-  if not W.terminal then return W.Heading(panel, text) end
+  if not (W.terminal or W.win95) then return W.Heading(panel, text) end
   local fs = W.Text(panel, W.SIZE.label, C.bandText, nil, nil, true)
   local band = W.Tex(panel, C.band, 1, "ARTWORK")
   band:SetPoint("TOP", fs, "TOP", 0, 5)
   band:SetPoint("BOTTOM", fs, "BOTTOM", 0, -5)
-  band:SetPoint("LEFT", panel, "LEFT", 1, 0)
-  band:SetPoint("RIGHT", panel, "RIGHT", -1, 0)
+  local inset = W.win95 and 2 or 1 -- (inside a Windows panel's sunken edge)
+  band:SetPoint("LEFT", panel, "LEFT", inset, 0)
+  band:SetPoint("RIGHT", panel, "RIGHT", -inset, 0)
   fs.band = band
+  if W.win95 then
+    -- a window title: white on navy, not numbered
+    fs.raw = true
+    fs:SetTextColor(C.bandText[1], C.bandText[2], C.bandText[3])
+    fs:SetText(text)
+    return fs
+  end
   -- its number: the next one in the tab it's on (the tabs sit on the window's body)
   local body, root = FI.UI and FI.UI.body, panel
   while root and root:GetParent() and root:GetParent() ~= body do root = root:GetParent() end
@@ -933,6 +1172,8 @@ function W.RowHover(r)
   if hasAtlas(HOVER_ATLAS) then
     hl:SetAtlas(HOVER_ATLAS)
     hl:SetBlendMode("ADD")
+  elseif W.win95 then
+    if W.light then hl:SetColorTexture(0, 0, 0.5, 0.08) else hl:SetColorTexture(1, 1, 1, 0.07) end
   elseif W.terminal then
     hl:SetColorTexture(1, 1, 1, 0.05) -- the site's row tint
   else
@@ -1043,7 +1284,7 @@ function W.List(parent, rowCount, rowHeight, makeRow, update)
       local idx = self.offset + i
       if i <= self.visible and idx <= self.count then
         r:Show()
-        r.zebra:SetShown(W.terminal or idx % 2 == 0)
+        r.zebra:SetShown(not W.win95 and (W.terminal or idx % 2 == 0))
         W.RefillRow(r, update, idx)
       else
         r:Hide()
@@ -1072,6 +1313,7 @@ function W.List(parent, rowCount, rowHeight, makeRow, update)
   bar:SetWidth(native and 12 or 7)
   bar:SetFrameLevel((l:GetFrameLevel() or 1) + 10)
   bar.track = W.Tex(bar, native and C.bg or C.border, native and 0.6 or 0.55, "BACKGROUND")
+  if W.win95 then bar.track:SetColorTexture(W95.light[1], W95.light[2], W95.light[3], 1) end
   bar.track:SetPoint("TOPLEFT", 0, -arrow)
   bar.track:SetPoint("BOTTOMRIGHT", 0, arrow)
   local thumb = CreateFrame("Frame", nil, bar)
@@ -1086,8 +1328,11 @@ function W.List(parent, rowCount, rowHeight, makeRow, update)
     thumb.tex = W.Tex(thumb, C.muted, 0.9, "ARTWORK")
   end
   thumb.tex:SetAllPoints()
+  if W.win95 then W.Bevel(thumb, "raised") end
   local function thumbLit(on)
-    if native then
+    if W.win95 then
+      thumb.tex:SetColorTexture(C.raised[1], C.raised[2], C.raised[3], 1)
+    elseif native then
       local v = on and 1 or 0.85
       thumb.tex:SetVertexColor(v, v, v)
     elseif on then
@@ -1409,7 +1654,7 @@ end
 
 -- A soft shadow around a frame (two dark layers just outside its edges)
 function W.Shadow(f)
-  if W.terminal then return end -- square, no glow
+  if W.terminal or W.win95 then return end -- square, no glow
   for i, a in ipairs({ 0.35, 0.18 }) do
     local sh = CreateFrame("Frame", nil, f, "BackdropTemplate")
     sh:SetPoint("TOPLEFT", -3 * i, 3 * i)
@@ -1423,8 +1668,9 @@ end
 -- Header band for tables: slightly darker strip with a hairline under it
 function W.TableHeader(parent, height)
   local head = CreateFrame("Frame", nil, parent)
-  head:SetPoint("TOPLEFT", 1, -1)
-  head:SetPoint("TOPRIGHT", -1, -1)
+  local inset = W.win95 and 2 or 1 -- (inside a Windows panel's sunken edge)
+  head:SetPoint("TOPLEFT", inset, -inset)
+  head:SetPoint("TOPRIGHT", -inset, -inset)
   head:SetHeight(height or 30)
   local bg = head:CreateTexture(nil, "BACKGROUND")
   bg:SetAllPoints()
@@ -1432,5 +1678,9 @@ function W.TableHeader(parent, height)
   local line = head:CreateTexture(nil, "BORDER")
   line:SetColorTexture(C.border[1], C.border[2], C.border[3], 1)
   line:SetPoint("BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT"); line:SetHeight(1)
+  if W.win95 then
+    line:Hide()
+    W.Bevel(head, "raised")
+  end
   return head
 end

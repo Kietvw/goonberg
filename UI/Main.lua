@@ -102,6 +102,30 @@ local function window()
     close:SetScript("OnClick", function() f:Hide() end)
     return f
   end
+  if W.win95 then
+    -- Windows 95's title bar: navy, the program's icon and name in white, the close box
+    local bar = W.Tex(f, C.band, 1, "BORDER")
+    bar:SetPoint("TOPLEFT", 3, -3); bar:SetPoint("TOPRIGHT", -3, -3); bar:SetHeight(UI.TITLE - 4)
+    local brand = CreateFrame("Frame", nil, f)
+    brand:SetPoint("TOPLEFT", 3, -3)
+    brand:SetHeight(UI.TITLE - 4)
+    local icon = brand:CreateTexture(nil, "ARTWORK")
+    icon:SetTexture("Interface\\Icons\\INV_Misc_Coin_02")
+    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    icon:SetSize(14, 14)
+    icon:SetPoint("LEFT", 2, 0)
+    local name = W.Text(brand, 12, C.bandText, nil, nil, true)
+    name.raw = true
+    name:SetTextColor(C.bandText[1], C.bandText[2], C.bandText[3])
+    name:SetText("Goonberg Terminal")
+    name:SetPoint("LEFT", icon, "RIGHT", 4, 0)
+    brand:SetWidth(math.ceil(name:GetStringWidth() or 110) + 26)
+    f.brand = brand
+    local close = W.Button(f, "X", 16, 14)
+    close:SetPoint("TOPRIGHT", -5, -5)
+    close:SetScript("OnClick", function() f:Hide() end)
+    return f
+  end
   local title = W.Text(f, 13, C.gold)
   title:SetText("Goonberg Terminal")
   title:SetPoint("TOP", 0, -5)
@@ -111,7 +135,7 @@ local function window()
   return f
 end
 
--- "/goon options" (and the Options button in the title bar): the Settings tab, where
+-- "/goon options": the Settings tab (also in the sidebar), where
 -- every on/off option is (UI/Settings.lua)
 function UI:ShowOptions()
   self:Show("settings")
@@ -157,6 +181,7 @@ function UI:Build()
   upd:SetSize(170, 16)
   upd:SetFrameLevel(titleBar:GetFrameLevel() + 2)
   local updText = W.Text(upd, 11, C.up)
+  if W.win95 then updText.raw = true; updText:SetTextColor(1, 1, 0) end -- (on the navy title bar)
   updText:SetPoint("RIGHT")
   updText:SetJustifyH("RIGHT")
   upd.text = updText
@@ -172,30 +197,24 @@ function UI:Build()
   upd:Hide()
   self.updateNote = upd
 
-  -- Options, in the title bar beside the portrait: opens the Settings tab. The game's
-  -- frame draws its border and title strip from child frames with high levels of their
-  -- own, so the button goes above the highest of them or the title strip covers it.
+  -- What sits in the title bar goes above the game's own pieces of it: the game's frame
+  -- draws its border and title strip from child frames with high levels of their own.
   local top = titleBar:GetFrameLevel() + 2
   for _, key in ipairs({ "NineSlice", "TitleContainer", "CloseButton" }) do
     local part = f[key]
     if part and part.GetFrameLevel then top = math.max(top, part:GetFrameLevel() + 1) end
   end
-  local options = W.Button(f, "Options", 76, 20)
-  options:SetFrameLevel(top)
-  options:SetScript("OnClick", function() UI:Show("settings") end)
-  if f.brand then
-    options:SetPoint("LEFT", f.brand, "RIGHT", 8, 0)
-  else
-    options:SetPoint("TOPLEFT", f, "TOPLEFT", f.native and 62 or 8, -1)
-  end
-  self.optionsButton = options
-
-  -- Your gold on every character (Gold.lua), beside Options; hover for each one
+  -- Your gold on every character (Gold.lua), at the left of the title bar; hover for each one
   local gold = CreateFrame("Frame", nil, f)
-  gold:SetPoint("LEFT", options, "RIGHT", 10, 0)
+  if f.brand then
+    gold:SetPoint("LEFT", f.brand, "RIGHT", 10, 0)
+  else
+    gold:SetPoint("TOPLEFT", f, "TOPLEFT", f.native and 64 or 10, -3)
+  end
   gold:SetSize(160, 16)
   gold:SetFrameLevel(top)
   local goldText = W.Text(gold, 11, C.text)
+  if W.win95 then goldText.raw = true; goldText:SetTextColor(1, 1, 1) end -- (on the navy title bar)
   goldText:SetPoint("LEFT")
   goldText:SetJustifyH("LEFT")
   gold:EnableMouse(true)
@@ -208,7 +227,7 @@ function UI:Build()
   end)
   gold:SetScript("OnLeave", GameTooltip_Hide)
   local function updateGold()
-    goldText:SetText("|cff8b95a3All characters|r  " .. FI.Coins(FI.Gold:Total()))
+    goldText:SetText((W.win95 and "|cffc0c0c0" or "|cff8b95a3") .. "All characters|r  " .. FI.Coins(FI.Gold:Total()))
     gold:SetWidth(goldText:GetStringWidth() + 4)
   end
   gold:SetScript("OnShow", updateGold)
@@ -217,7 +236,7 @@ function UI:Build()
 
   -- The sidebar, down the left side: which tab to show
   local side = W.Sidebar(f, self.GROUPS, function(tab) UI:Show(tab) end)
-  local edge = f.native and 4 or 1
+  local edge = f.native and 4 or W.win95 and 3 or 1
   side:SetPoint("TOPLEFT", edge, -self.TOP)
   side:SetPoint("BOTTOMLEFT", edge, edge)
   self.sidebar = side
@@ -235,7 +254,7 @@ function UI:Build()
   else
     body = CreateFrame("Frame", nil, f)
     body:SetPoint("TOPLEFT", side, "TOPRIGHT", 1, 0)
-    body:SetPoint("BOTTOMRIGHT", -1, 1)
+    body:SetPoint("BOTTOMRIGHT", W.win95 and -3 or -1, W.win95 and 3 or 1)
   end
   body.isPanel = true
   self.body = body

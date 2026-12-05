@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Two new skins: Windows 95, light and dark.** The window as a Windows 95 program: a navy title bar with a close box, silver buttons with 3D edges that push in when you click them, sunken white lists with black text, combo boxes, real checkboxes and navy title bars on every panel. **Windows 95, dark** is the same in charcoal, with light text on near-black lists. `/goon skin win95` or `/goon skin win95dark`, then `/reload`.
+- **Settings: an Appearance section.** The skin is now one dropdown (The game's own, Goonberg terminal, Windows 95, Windows 95 dark) in its own section at the top of Settings, instead of a checkbox per skin.
+- **The Options button is gone from the title bar.** Settings in the sidebar (and `/goon options`) opens the same page.
 - **Arbitrage: tighter numbers, checked on a real save with today's Goonberg Data.**
   - **Units and Net no longer count sales nobody measured.** Where no sales have been seen at the auction house you'd sell at (only listings going between snapshots, which also counts expired and cancelled ones), a route counts no more units than are listed there now: Tasty Lion Steak no longer "sold" 795 at the neutral AH in 3 days.
   - **A spread of 5x or more needs sales seen there**, not just listings going: five listings at a price that never sells looked like a market.

@@ -22,7 +22,8 @@ local function plain(key)
 end
 
 -- The sections, column by column: { heading, { entries } }. An entry is a toggle
--- { label, hint, get, set, indent? } or a button { button = label, hint, onClick }.
+-- { label, hint, get, set, indent? }, a button { button = label, hint, onClick } or a
+-- dropdown { dropdown = entries, label, width, note, hint, get, set }.
 local function sections()
   local tooltipLines = {}
   for _, line in ipairs(FI.TOOLTIP_LINES or {}) do
@@ -41,10 +42,18 @@ local function sections()
   for _, e in ipairs(tooltipLines) do tooltip[#tooltip + 1] = e end
 
   local left = {
+    { "Appearance", {
+      { dropdown = {
+          { "The game's own", "classic" },
+          { "Goonberg terminal", "goonberg" },
+          { "Windows 95", "win95" },
+          { "Windows 95, dark", "win95dark" },
+        }, label = "Skin", width = 170, note = "Shows after a /reload.",
+        hint = "The window's look.\n\nThe game's own: Blizzard's buttons, tabs and frames.\nGoonberg terminal: goonberg.io's style, IBM Plex Mono, amber labels, square everything.\nWindows 95: silver buttons with 3D edges, a navy title bar, white lists and black text.\nWindows 95, dark: the same in charcoal, with light text on near-black lists.\n\n/goon skin classic|goonberg|win95|win95dark",
+        get = function() return FI:SkinName() end,
+        set = function(v) FI:SetSkin(v) end },
+    } },
     { "Window", {
-      { "Goonberg skin", "The window in goonberg.io's terminal style: IBM Plex Mono, amber labels, square everything. Off: the game's own look.\n\nChanges after a /reload. /goon skin goonberg|classic",
-        function() return FI:SkinName() == "goonberg" end,
-        function(on) FI:SetSkin(on and "goonberg" or "classic") end },
       { "Open beside the Auction House", "The window opens next to the AH when you open it, and closes with it.\n\n/goon dock on|off",
         function() return st().dock and true or false end, plain("dock") },
       { "Scan when the Auction House opens", "A full scan starts by itself whenever Blizzard's limit allows one (every 15 minutes).\n\n/goon autoscan on|off",
@@ -158,7 +167,7 @@ local function hover(region, hint)
 end
 
 -- one column of sections; returns its height
-local function buildColumn(col, list, toggles)
+local function buildColumn(col, list, toggles, dropdowns)
   local y = 0
   for i, sec in ipairs(list) do
     if i > 1 then y = y - GAP end
@@ -166,7 +175,24 @@ local function buildColumn(col, list, toggles)
     head:SetPoint("TOPLEFT", 0, y)
     y = y - HEAD
     for _, e in ipairs(sec[2]) do
-      if e.button then
+      if e.dropdown then
+        local d = W.Dropdown(col, e.dropdown, function(v)
+          e.set(v)
+          C_Timer.After(0, function() if S.frame and S.frame:IsShown() then S:Refresh() end end)
+        end, e.width or 160, e.label)
+        d:SetPoint("TOPLEFT", 0, y)
+        d.get = e.get
+        if e.hint then
+          d:SetTooltip(function(tip) tip:AddLine(e.hint, 1, 1, 1, true) end)
+        end
+        if e.note then
+          local note = W.Text(col, W.SIZE.hint, C.muted)
+          note:SetPoint("LEFT", d, "RIGHT", 10, 0)
+          note:SetText(e.note)
+        end
+        dropdowns[#dropdowns + 1] = d
+        y = y - ROW - 6
+      elseif e.button then
         local b = W.Button(col, e.button, nil, 22)
         b:SetPoint("TOPLEFT", 0, y - 2)
         b:SetScript("OnClick", e.onClick)
@@ -196,6 +222,7 @@ function S:Build(parent)
   tab:SetAllPoints()
   self.frame = tab
   self.toggles = {}
+  self.dropdowns = {}
 
   local title = W.PanelTitle(tab, "Settings")
   title:SetPoint("TOPLEFT", PAD, -PAD)
@@ -231,8 +258,8 @@ function S:Build(parent)
   colL:SetPoint("TOPLEFT", 4, -4)
   local colR = CreateFrame("Frame", nil, child)
   colR:SetPoint("TOPLEFT", child, "TOP", 8, -4)
-  local hL = buildColumn(colL, left, self.toggles)
-  local hR = buildColumn(colR, right, self.toggles)
+  local hL = buildColumn(colL, left, self.toggles, self.dropdowns)
+  local hR = buildColumn(colR, right, self.toggles, self.dropdowns)
   colL:SetSize(1, hL)
   colR:SetSize(1, hR)
   self.contentHeight = math.max(hL, hR) + 12
@@ -250,5 +277,9 @@ function S:Refresh()
   for _, t in ipairs(self.toggles) do
     local ok, on = pcall(t.get)
     t:SetOn(ok and on)
+  end
+  for _, d in ipairs(self.dropdowns) do
+    local ok, v = pcall(d.get)
+    if ok then d:Select(v) end
   end
 end

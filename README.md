@@ -215,7 +215,7 @@ Every command starts with `/goon` (or `/goonberg`). Wherever a command takes an 
 | `/goon report` | This week's gold report in chat (`last` for last week, `off`/`on` for the one at login) |
 | `/goon player add <name>: <why>` | Put a player on your watchlist: you're warned when a trade with them opens (`remove <name>`, or nothing to list them) |
 | `/goon player stats off` | Hide your dealings with a player on their tooltip and under the target frame (`on` to show) |
-| `/goon skin goonberg` / `classic` | The window's look: goonberg.io's terminal (black, amber, IBM Plex Mono), or the game's own. Shows after a `/reload`; also on the Settings tab |
+| `/goon skin goonberg` / `win95` / `win95dark` / `classic` | The window's look: goonberg.io's terminal (black, amber, IBM Plex Mono), Windows 95 (silver, 3D buttons, navy title bars; light or dark), or the game's own. Shows after a `/reload`; also under Appearance on the Settings tab |
 
 ### Scanning and data
 | Command | What it does |
@@ -326,7 +326,7 @@ Every on/off option below (and the alert, panel, quick buy, data, casino and dia
 | `/goon dock on` / `off` | Open the terminal at the AH when you visit it: beside it, or wherever you last moved it there |
 | `/goon sound on` / `off` | Sound when an alert fires |
 | `/goon tooltip on` / `off` | Goonberg lines in item tooltips |
-| `/goon options` | The Settings tab: every on/off option in one place, with what each does on hover (also Settings in the sidebar and the Options button) |
+| `/goon options` | The Settings tab: every on/off option in one place, with what each does on hover (also Settings in the sidebar) |
 | `/goon minimap on` / `off` / `reset` | Show, hide or re-center the minimap button |
 | `/goon bank` / `bank on` / `off` / `reset` | Your bank at market prices; show, hide or re-place the bank worth panel on the bank window (Alt + drag moves it) |
 | `/goon gold` / `gold forget <name>` | Your gold on every character on the account and the total (also in the window's title bar and the minimap tooltip); forget drops a deleted character |

@@ -24,9 +24,13 @@ HM.HEADER = 14         -- a category's name strip
 HM.SCALE = { ["15m"] = 3, ["1h"] = 4, ["6h"] = 6, ["12h"] = 8, ["24h"] = 10, ["7d"] = 20 }
 
 local GREEN, RED, NEUTRAL, NONE = { 0.19, 0.74, 0.35 }, { 0.90, 0.22, 0.22 }, { 0.22, 0.24, 0.28 }, { 0.14, 0.14, 0.16 }
+-- (the Windows 95 skin has black text on its tiles: light greys there)
+local NEUTRAL95, NONE95 = { 0.86, 0.86, 0.86 }, { 0.75, 0.75, 0.75 }
 
 ---The tile colour for a move of `chg` % (nil: grey, untrusted or unknown)
 function HM.Color(chg, scale)
+  local NEUTRAL, NONE = NEUTRAL, NONE -- luacheck: ignore 421 (the skin's greys)
+  if W.light then NEUTRAL, NONE = NEUTRAL95, NONE95 end
   if not chg then return NONE end
   local t = math.max(-1, math.min(1, chg / (scale or 10)))
   local to = t >= 0 and GREEN or RED

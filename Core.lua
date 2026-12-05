@@ -144,6 +144,76 @@ FI.SKINS = {
     },
     hex = { gold = "ffffa028", up = "ff3fd170", down = "ffff5a4f", muted = "ff858585", soft = "ffbdbdbd", text = "fff0f0f0" },
   },
+  -- Windows 95: silver window and buttons with 3D edges, a navy title bar, white sunken
+  -- lists and fields, black text, navy for what's picked. Arial for MS Sans Serif.
+  win95 = {
+    flat = true, win95 = true,
+    light = true,   -- dark text on light panels: colours made for the dark window are darkened (UI/Widgets.lua)
+    font = "Fonts\\ARIALN.TTF", numFont = "Fonts\\ARIALN.TTF", boldFont = "Fonts\\ARIALN.TTF",
+    shadow = false,
+    -- the 3D edges: the two lit lines (outer, inner) and the two shaded ones (inner, outer)
+    bevel = { white = rgb("ffffff"), light = rgb("dfdfdf"), shadow = rgb("808080"), black = rgb("000000") },
+    colors = {
+      gold   = rgb("000080"),     -- navy: headings, labels, the sorted column
+      up     = rgb("008000"),
+      down   = rgb("b00000"),
+      text   = rgb("000000"),
+      soft   = rgb("404040"),
+      muted  = rgb("6e6e6e"),
+      bg     = rgb("ffffff", 1),
+      side   = rgb("c0c0c0", 1),  -- table headers: a strip of raised buttons
+      panel  = rgb("ffffff", 1),  -- panels: sunken white, like a list view
+      raised = rgb("c0c0c0"),     -- button face
+      border = rgb("808080"),
+      window = rgb("c0c0c0"),
+      sunken = rgb("ffffff", 1),
+      control = rgb("808080"),
+      select = rgb("a6caf0"),     -- the picked row (Windows' own sky blue)
+      head   = rgb("000000"),
+      onAccent = rgb("ffffff"),
+      go     = rgb("c0c0c0"),
+      goText = rgb("000000"),
+      band   = rgb("000080", 1),  -- title bars
+      bandText = rgb("ffffff"),
+      ma7    = rgb("0000ff"),
+      ma25   = rgb("800080"),
+    },
+    hex = { gold = "ff000080", up = "ff008000", down = "ffb00000", muted = "ff6e6e6e", soft = "ff404040", text = "ff000000" },
+  },
+  -- Windows 95 with the lights off: the same 3D edges, title bars and controls in
+  -- charcoal, light text, lists sunken to near black, navy for what's picked.
+  win95dark = {
+    flat = true, win95 = true,
+    font = "Fonts\\ARIALN.TTF", numFont = "Fonts\\ARIALN.TTF", boldFont = "Fonts\\ARIALN.TTF",
+    shadow = false,
+    bevel = { white = rgb("787878"), light = rgb("565656"), shadow = rgb("242424"), black = rgb("000000") },
+    colors = {
+      gold   = rgb("a6caf0"),     -- Windows' sky blue: headings, labels, the sorted column
+      up     = rgb("40d060"),
+      down   = rgb("ff6060"),
+      text   = rgb("e4e4e4"),
+      soft   = rgb("bcbcbc"),
+      muted  = rgb("8e8e8e"),
+      bg     = rgb("161616", 1),
+      side   = rgb("3c3c3c", 1),  -- table headers
+      panel  = rgb("161616", 1),  -- panels: sunken, near black
+      raised = rgb("3c3c3c"),     -- button face
+      border = rgb("5a5a5a"),
+      window = rgb("3c3c3c"),
+      sunken = rgb("101010", 1),
+      control = rgb("5a5a5a"),
+      select = rgb("000080"),     -- the picked row: navy, as in a Windows list
+      head   = rgb("e4e4e4"),
+      onAccent = rgb("ffffff"),
+      go     = rgb("3c3c3c"),
+      goText = rgb("e4e4e4"),
+      band   = rgb("000080", 1),  -- title bars
+      bandText = rgb("ffffff"),
+      ma7    = rgb("60ccfc"),
+      ma25   = rgb("c080ff"),
+    },
+    hex = { gold = "ffa6caf0", up = "ff40d060", down = "ffff6060", muted = "ff8e8e8e", soft = "ffbcbcbc", text = "ffe4e4e4" },
+  },
 }
 FI.skin = classic
 
@@ -161,7 +231,7 @@ function FI:ApplySkin(name)
   if self.Widgets and self.Widgets.ApplySkin then self.Widgets.ApplySkin(skin) end
 end
 
--- The skin saved for next login ("classic" or "goonberg")
+-- The skin saved for next login ("classic", "goonberg", "win95" or "win95dark")
 function FI:SkinName()
   return (self.settings and self.SKINS[self.settings.skin or ""]) and self.settings.skin or "classic"
 end
@@ -843,7 +913,7 @@ local help = {
   "/goon casino  - the Flight Path Casino: Goon Slots and Blackjack for play chips (/goon casino off: not on flights)",
   "/goon tsm  - TradeSkillMaster prices on tooltips and in crafting | /goon tsm on|off|<price source>",
   "/goon scale 0.9  |  /goon scale reset  - window size (or drag its corner)",
-  "/goon skin goonberg|classic  - the window's look: goonberg.io's terminal, or the game's own (after a /reload)",
+  "/goon skin goonberg|win95|win95dark|classic  - the window's look: goonberg.io's terminal, Windows 95 (light or dark), or the game's own (after a /reload)",
 }
 
 SLASH_GOONBERG1 = "/goon"
@@ -1219,7 +1289,7 @@ SlashCmdList.GOONBERG = function(msg)
   elseif cmd == "skin" or cmd == "theme" then
     local arg = rest:lower()
     if FI.SKINS[arg] then return FI:SetSkin(arg) end
-    FI:Print("Skin: %s. /goon skin goonberg (goonberg.io's terminal look) or /goon skin classic (the game's own).", FI:SkinName())
+    FI:Print("Skin: %s. /goon skin goonberg (goonberg.io's terminal look), /goon skin win95 (Windows 95), /goon skin win95dark (Windows 95, dark) or /goon skin classic (the game's own).", FI:SkinName())
   elseif cmd == "autoscan" or cmd == "dock" or cmd == "sound" or cmd == "tooltip" then
     local key = cmd == "autoscan" and "autoScan" or cmd
     FI.settings[key] = onOff(rest:lower(), FI.settings[key])
