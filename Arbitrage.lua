@@ -57,6 +57,8 @@ ARB.LOW_DAYS = 3    -- ...then priced at the lowest listing there in this many d
 ARB.WIDE_DEPTH = 5  -- and a spread that wide needs at least this many listed there to count
 ARB.HANDOFF_PAD = 0.10 -- cross-faction: the handoff is listed this much over what anyone could get for it
 ARB.CROSS_DEPTH = 3     -- cross-faction: at least this many listed where you sell (thinner lost money in the backtest)
+ARB.SNIPE = 0.2         -- a buying price under this share of its own market's usual price is a
+                        -- snipe (Deals' job, and gone within minutes), not an arbitrage
 ARB.CROSS_MARGIN = 40   -- cross-faction: at least this margin (%), whatever the screen asks: after the
                         -- leakage, slimmer ones held only half to three quarters of the time
 
@@ -234,6 +236,11 @@ function ARB:Route(id, from, to, now, via)
   local buy = from.min
   -- quick look first: most items cost about the same in both
   if not buy or buy <= 0 or (to.price * 1.02 <= buy and to.min <= buy) then return nil end
+  -- a lone listing far under what the item usually costs where you'd buy it: a mistake
+  -- or bait someone snaps up within minutes (Deals shows those), not a spread between
+  -- two auction houses; counting it made 12s items "sell" for 49g
+  local fromUsual = H.FairValue(from.view, now)
+  if fromUsual and fromUsual > 0 and buy < fromUsual * ARB.SNIPE then return nil end
   -- nobody's buying there: the price is just someone's asking price
   local buyers, pace = ARB.Buyers(to.view, now)
   if buyers == false or (buyers == nil and (to.listed or 0) <= ARB.THIN) then return nil end
@@ -265,8 +272,17 @@ function ARB:Route(id, from, to, now, via)
   -- how many the other market takes in HORIZON days (est. sold, or listings going there)
   local st = H.Stats(to.view, now)
   local spd = st and st.soldPerDay
-  if (not spd or spd <= 0) and pace then spd = pace end
+  local fromGone = false
+  if (not spd or spd <= 0) and pace then spd, fromGone = pace, true end
   local cap = spd and spd > 0 and math.max(1, math.floor(spd * ARB.HORIZON)) or nil
+  -- listings going there aren't all sales (some expire, some are taken down): without
+  -- measured sales, no more than what's listed there now (a market that holds 30 isn't
+  -- shown taking 800 in 3 days)
+  if cap and fromGone then cap = math.max(1, math.min(cap, to.listed or 1)) end
+  -- and 5x the price needs sales seen there, not just listings going: five listings at
+  -- a price that never sells look the same as a market until someone has to sell into it
+  if sell >= buy * ARB.WIDE and fromGone then return nil end
+  if sell >= buy * ARB.WIDE and not (spd and spd > 0) then return nil end
   -- the units worth buying: the cheap end of the listings, while each still pays
   local units, cost, net, top = 0, 0, 0, buy
   local qtyKnown = from.depth ~= nil
@@ -295,7 +311,7 @@ function ARB:Route(id, from, to, now, via)
     units = units, cost = cost, top = top, net = cap and net or nil, best = net,
     capital = cost + (handoff or 0) * units,
     qtyKnown = qtyKnown, listedFrom = from.listed, listedTo = to.listed,
-    soldPerDay = spd, cap = cap,
+    soldPerDay = spd, cap = cap, paceFromListings = fromGone or nil,
     tFrom = from.t, tTo = to.t, age = now - math.min(from.t, to.t),
     sharedFrom = from.shared, sharedTo = to.shared, packFrom = from.pack, packTo = to.pack,
   }

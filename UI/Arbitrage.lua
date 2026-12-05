@@ -123,6 +123,9 @@ local function makeRow(parent)
       line2("Net", "? (no sales seen there yet)", C.muted)
     end
     if x.cap then line2(("   the %s buys about"):format(marketName(x.to)), ("%s in %d days"):format(FI.Number(x.cap), FI.Arbitrage.HORIZON)) end
+    if x.paceFromListings then
+      GameTooltip:AddLine("|cff9e998f(No sales measured there yet: estimated from listings going, and never more than are listed there now.)|r", 1, 1, 1, true)
+    end
     line2("Capital", FI.Coins(math.floor(x.capital + 0.5)))
     if x.soldPerDay then line2(("Sold a day at the %s (est.)"):format(marketName(x.to)), (("%.1f"):format(x.soldPerDay):gsub("%.0$", ""))) end
     if not x.cross then

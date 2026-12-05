@@ -1,5 +1,12 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Arbitrage: tighter numbers, checked on a real save with today's Goonberg Data.**
+  - **Units and Net no longer count sales nobody measured.** Where no sales have been seen at the auction house you'd sell at (only listings going between snapshots, which also counts expired and cancelled ones), a route counts no more units than are listed there now: Tasty Lion Steak no longer "sold" 795 at the neutral AH in 3 days.
+  - **A spread of 5x or more needs sales seen there**, not just listings going: five listings at a price that never sells looked like a market.
+  - **Snipes aren't arbitrage:** a buying price under a fifth of the item's usual price where you'd buy it (a mistake or bait, gone within minutes, and shown by Deals) is left out; it made a 12s item "sell" for 49g.
+  - The hover says when a route's pace is estimated from listings going. A backtest on real prices still had 90-93% of routes paying the next day.
 ## 0.62.0 - Settings, quick buy without the popup, a blackjack lobby
 
 - **Lighter on your frame rate, chat and the guild channel.**
