@@ -33,6 +33,7 @@
 - **Reactions at the table:** GG, Nice!, Ouch! and Come on! show on your seat for everyone at the table for a few seconds.
 - **Opening a goblin case is a show.** A lockbox comes up glowing, shakes harder and harder as the lock clicks, and bursts open in a flash; then the reel appears and rolls (much smoother: it no longer reloads every goblin's model as each card goes by) between gold pointers, fading out at the ends; and your goblin rises out of it, bigger, turning on rays in its rarity's colour, as the reel goes. Between cases there's only the lockbox, glowing; click your goblin to bring it back.
 - **Sell a goblin to the house for 100 chips, at once.** "Sell now" on a card in your Collection, or "Sell" next to the goblin you just pulled. Rare and better ask you to click again first, since it can't be undone; a goblin you had listed comes off the Market for everyone.
+- **New: Darkmoon tab under Opportunities.** The four Darkmoon card decks (Beasts, Portals, Elementals, Warlords): what the eight cards cost on the AH against what the finished deck sells for, after the AH cut, with the profit and margin. Hover a deck for every card's price and the trinket it turns in for. Below it, every prize-ticket turn-in at the Faire: the item and how many it takes, the tickets, the level, what it costs at AH prices and the cost per ticket, cheapest first. Click to find it on the AH.
 
 ## 0.64.0 - P&L, scan and ledger fixes, safer guild data
 
