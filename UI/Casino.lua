@@ -824,12 +824,24 @@ local function flush()
   end
   pacer:SetShown(#outbox > 0)
 end
+-- Leaving waits for what's still to go out ("I got up", "table closed": dropping them
+-- left the others waiting for a timeout), for up to LEAVE_WAIT seconds
+local LEAVE_WAIT = 5
+local leaving -- (when to give up waiting)
+local function leaveNow()
+  leaving = nil
+  wipe(outbox)
+  if LeaveChannelByName then pcall(LeaveChannelByName, CHANNEL) end
+end
 local wait = 0
 pacer:SetScript("OnUpdate", function(_, e)
   wait = wait + e
   if wait < 0.1 then return end
   wait = 0
   flush()
+  if leaving then
+    if #outbox == 0 or GetTime() > leaving then leaveNow() else pacer:Show() end
+  end
 end)
 local function sendWith(prefix, text)
   outbox[#outbox + 1] = { prefix, text }
@@ -847,7 +859,9 @@ function Channel.Join(who, prefix)
   if CI and CI.RegisterAddonMessagePrefix then pcall(CI.RegisterAddonMessagePrefix, prefix or PREFIX) end
   local first = next(users) == nil
   users[who] = true
-  if first then
+  if first and leaving then
+    leaving = nil -- (still in it: stay)
+  elseif first then
     -- (a temporary channel where the client has them; WoW Forever's own UI joins with
     -- JoinPermanentChannel, and the casino leaves it again when you get up)
     local join = _G.JoinTemporaryChannel or _G.JoinPermanentChannel
@@ -860,8 +874,8 @@ function Channel.Leave(who)
   users[who] = nil
   flush()
   if next(users) == nil then
-    wipe(outbox)
-    if LeaveChannelByName then pcall(LeaveChannelByName, CHANNEL) end
+    if #outbox == 0 then leaveNow()
+    else leaving = GetTime() + LEAVE_WAIT; pacer:Show() end
   end
 end
 -- once the channel is joined (it takes a moment): fn() (gives up after 5 seconds)

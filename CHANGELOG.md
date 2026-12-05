@@ -24,6 +24,10 @@
   - **A pull handle** on the side of the machine: pull it down (click it) and the reels go when it hits the bottom. SPIN swings it too.
   - **Big wins** count up, shower coins and shake the machine; STOP brings the reels to rest at once. Hover SPIN for the pay table.
   - About 95% of chips come back from the reels over time, plus the 1% that goes to the jackpot (worked out exactly, and checked over 400,000 spins in `tools/tests/test_slots.lua`).
+- **Blackjack: a /reload or a disconnect mid-hand no longer loses the bet.** The solo hand is saved with your chips and is still there to finish.
+- **Blackjack tables move faster.** Sit down while betting's open and you're in that hand (no waiting out a round), and once everyone sitting has bet the cards come straight away instead of when the clock runs out.
+- **Blackjack tables free up seats.** A player who sits out 5 hands in a row (gone AFK, crashed, disconnected) gives the seat back, and is told so.
+- **Leaving a table always says so.** "Got up" and "table closed" used to be thrown away if the table was busy as you left, leaving the others waiting 30 seconds for it to time out.
 
 ## 0.64.0 - P&L, scan and ledger fixes, safer guild data
 

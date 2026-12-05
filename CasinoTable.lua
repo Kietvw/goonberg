@@ -30,6 +30,8 @@ TB.HOST_QUIET = 30       -- a host not heard from in this long has gone
 TB.LOBBY_STALE = 25      -- the lobby drops a table not heard from in this long
 TB.MAX_LEN = 240
 TB.SPAM = 40             -- messages from one player in 10 seconds before they're ignored
+TB.IDLE_ROUNDS = 5       -- a player who sits out this many hands in a row gives up the seat
+TB.ALL_IN_SECS = 1.5     -- once everyone sitting has bet, the cards come this soon
 
 -- cards travel as two letters: rank 1-13 as 1-9,a,b,c,d and the suit
 local RANK_CH = "123456789abcd"
@@ -314,7 +316,36 @@ local function nextTurn(self)
   changed(self)
 end
 
+-- host: a player who's sat out IDLE_ROUNDS hands in a row (gone quiet, crashed, AFK)
+-- gives up the seat, so ghosts don't fill the table
+local function freeIdleSeats(self)
+  local freed = {}
+  for i = #self.seats, 1, -1 do
+    local s = self.seats[i]
+    if s.name ~= self.me then
+      s.idle = s.bet and 0 or (s.idle or 0) + 1
+      if s.idle >= TB.IDLE_ROUNDS then
+        table.remove(self.seats, i)
+        freed[#freed + 1] = s.name
+      end
+    end
+  end
+  if #freed > 0 then
+    self.send("ST:" .. names(self.seats))
+    self:Note(table.concat(freed, ", ") .. (" sat out %d hands: seat freed."):format(TB.IDLE_ROUNDS))
+    advertise(self)
+  end
+end
+
+-- host: everyone sitting has bet, so there's no need to wait out the clock
+local function allIn(self)
+  if self.phase ~= "betting" then return end
+  for _, s in ipairs(self.seats) do if not s.bet then return end end
+  self.deadline = math.min(self.deadline or 0, self:Now() + TB.ALL_IN_SECS)
+end
+
 local function deal(self)
+  freeIdleSeats(self)
   local playing = {}
   for _, s in ipairs(self.seats) do if s.bet then playing[#playing + 1] = s end end
   if #playing == 0 then
@@ -407,6 +438,7 @@ function TB:Bet(amount)
   self:MySeat().bet = amount
   if self.hosting then
     self.send(("BS:%d:%s:%d"):format(self.round, self.me, amount))
+    allIn(self)
   else
     self.send(("BE:%s:%d:%d"):format(self.host, self.round, amount))
   end
@@ -511,6 +543,12 @@ function TB:OnMessage(from, text)
       if not self:Seat(from) and #self.seats < TB.SEATS then
         self.seats[#self.seats + 1] = { name = from }
         self.send("ST:" .. names(self.seats))
+        -- betting's open: they can bet in this hand, not wait for the next
+        if self.phase == "betting" and self.deadline then
+          -- (a host that was sitting alone needs the full clock for them)
+          if #self.seats == 2 then self.deadline = math.max(self.deadline, now + TB.BET_SECS - 5) end
+          self.send(("BN:%d:%d:%s"):format(self.round, math.max(1, math.floor(self.deadline - now + 0.5)), names(self.seats)))
+        end
         self:Note(from .. " sat down.")
         advertise(self)
       elseif not self:Seat(from) then
@@ -533,6 +571,7 @@ function TB:OnMessage(from, text)
         and amount and amount >= CS.BETS[1] and amount <= CS.BETS[#CS.BETS] and amount == math.floor(amount) then
         s.bet = amount
         self.send(("BS:%d:%s:%d"):format(self.round, from, amount))
+        allIn(self)
         changed(self)
       end
     elseif kind == "AC" then
@@ -549,6 +588,9 @@ function TB:OnMessage(from, text)
   if kind == "ST" or kind == "AD" then
     local list = kind == "ST" and f[1] or f[2]
     setSeats(self, list)
+    if kind == "ST" and self.phase ~= "joining" and not self:MySeat() then
+      return gone(self, ("You sat out %d hands at %s's table: the seat went back."):format(TB.IDLE_ROUNDS, from))
+    end
     if self.phase == "joining" then
       if self:MySeat() then
         self.phase = "idle"
@@ -563,6 +605,14 @@ function TB:OnMessage(from, text)
     return gone(self, from .. " closed the table.")
   elseif self.phase == "joining" then
     return -- (not seated yet)
+  elseif kind == "BN" then
+    -- betting's open now (you just sat down): bet in this hand
+    local round = tonumber(f[1])
+    if not round or self.phase ~= "idle" then return end
+    self.round, self.phase, self.dealer = round, "betting", {}
+    self.splits = true
+    setSeats(self, f[3])
+    self.deadline = now + (tonumber(f[2]) or TB.BET_SECS)
   elseif kind == "BT" then
     local round = tonumber(f[1])
     if not round then return end

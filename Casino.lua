@@ -129,16 +129,19 @@ function CS.HandsSummary(nets)
   return table.concat(parts, ", ")
 end
 
--- The table: CS.bj, { shoe, hands, hand, dealer = {cards}, state, bet, result, paid }
+-- The table: kept with your chips (so a /reload or a disconnect mid-hand doesn't lose
+-- the bet: the hand is still there to finish), { shoe, hands, hand, dealer = {cards},
+-- state, bet, result, paid }
 --   hands: { cards, bet, split, aces, doubled, done, result, paid }, played left to right;
 --   hand: the one being played. bet: everything staked this round (splits and doubles
 --   included); paid: everything that came back.
 -- state: "bet" (between hands), "play" (your turn), "done"
 function CS:Table()
-  local bj = self.bj
-  if not bj then
+  local d = self:Data()
+  local bj = d.bj
+  if type(bj) ~= "table" or type(bj.shoe) ~= "table" or type(bj.hands) ~= "table" then
     bj = { shoe = newShoe(), state = "bet", hands = {}, hand = 1, dealer = {} }
-    self.bj = bj
+    d.bj = bj
   end
   return bj
 end
@@ -264,6 +267,6 @@ end
 
 -- Landing mid-hand: you stand on what you have
 function CS:Finish()
-  local bj = self.bj
+  local bj = self:Data().bj
   if bj and bj.state == "play" then dealerPlays(bj) end
 end
