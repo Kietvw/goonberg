@@ -1446,17 +1446,22 @@ function UI:Command(rest)
   end
   local goblins = rest == "goblins" or rest == "goblins preview" or rest == "preview"
   if not goblins and self.frame and self.frame:IsShown() then return self:Hide() end
-  -- the Flight Path Casino is for flights only: on the ground it stays shut
-  if not onTaxi() then
+  -- the Flight Path Casino is for flights only: on the ground it stays shut. (FI.devCasino
+  -- is never set by the addon itself: only a developer's local test install sets it, to
+  -- work on the casino without flying.)
+  local flying = onTaxi()
+  if not flying and not FI.devCasino then
     return FI:Print("The Flight Path Casino only opens on a flight path. Take a flight, then press Play on the banner (or /goon casino).")
   end
   if goblins then
     FI.GoblinsUI:Preview()
   else
-    self:Show(true)
+    self:Show(flying)
   end
-  -- folds away when you land, like the banner's Play (the landing watcher may not be
-  -- running when the banner is turned off)
-  UI.flying = true
-  watcher:Show()
+  if flying then
+    -- folds away when you land, like the banner's Play (the landing watcher may not be
+    -- running when the banner is turned off)
+    UI.flying = true
+    watcher:Show()
+  end
 end

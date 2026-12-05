@@ -619,7 +619,8 @@ end
 
 -- /goon goblins preview: every card at once, to check the models in game
 function G:Preview()
-  CUI:Show(true) -- (only reached on a flight: see CasinoUI:Command)
+  -- (only reached on a flight, or in a developer's test install: see CasinoUI:Command)
+  CUI:Show(UnitOnTaxi and UnitOnTaxi("player") or false)
   CUI.tab = "Goblins"
   CUI:Refresh()
   local p = self.previewFrame
