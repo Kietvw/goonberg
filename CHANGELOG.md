@@ -1,6 +1,6 @@
 # Goonberg Terminal
 
-## Unreleased
+## 0.65.0 - Goon Slots, Roulette, a real blackjack table and the Darkmoon tab
 
 - **Flight Path Casino: Roulette.** A single-zero wheel (0 to 36) drawn from the game's own art: a Golden Pearl for the ball and an engineer's gear turning in the middle. Every pocket shows its number. The ball races round the rim against the wheel, slows and comes off the rim a different way each spin: straight in with three bounces, a rattle back and forth over the pockets, a near miss that sits next door and then hops into its number, a slow spiral that drops at the last moment, or a skate along the pocket edges. How long it runs and how many turns it makes change too, all with the game's own sounds.
   - Put chips on as many spots as you like: click a spot to put down a chip of the size picked at the top, right-click to take it off. A number pays 35 to 1, a dozen 2 to 1, and red/black, odd/even, 1-18/19-36 1 to 1. The zero loses the outside bets, so about 97% of bets come back over time.
