@@ -44,7 +44,7 @@ function LB:Series(itemID, now)
   if not it or not it.h then return nil end
   CUT = FI:CutRate() -- (the Profile tab tests without a Run)
   local tz = tzOffset(now)
-  local list = FI.History.CandleSeries(it, DAY, tz)
+  local list = FI.History.CandleSeries(it, DAY, tz, now)
   -- one deposit lost a trade: an auction undercut once expires and is posted again
   -- (0 until a post of yours has taught Goonberg the deposit rate)
   local s = { days = {}, price = {}, sold = {}, dep = FI.Auctions and FI.Auctions:DepositEach(itemID) or 0 }
