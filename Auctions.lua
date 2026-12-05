@@ -173,9 +173,10 @@ function A:Update(market, list, fresh)
   -- (Matching by number alone, every read took those parts for new sales and added
   -- them to Mail on the way again: 0.57.1 to 0.59.1.)
   local prevOf, used = {}, {}
-  local exact, live = {}, {}
+  local exact, live, posted = {}, {}, {}
   for _, p in ipairs(old) do
     if p.aid then
+      if p.posted then posted[p.aid] = p.posted end
       local k = p.aid .. "|" .. key(p) .. "|" .. (p.sold and "s" or "u")
       exact[k] = exact[k] or {}
       table.insert(exact[k], p)
@@ -257,6 +258,8 @@ function A:Update(market, list, fresh)
       end
       e.dep = self:TakeDeposit(e)
     end
+    -- Every part of this auction went up together, including newly seen sold lines.
+    e.posted = e.posted or posted[e.aid]
     if e.secs then
       e.expLo, e.expHi = now + e.secs, now + e.secs
       e.secs = nil
