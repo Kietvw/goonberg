@@ -14,6 +14,7 @@
 - **Goblin counts are per character.** Your mint number counted every character on your account, which made each alt look like it had minted the others' goblins.
 - **A goblin you're buying isn't lost when you land or close the casino.** The market stays connected out of sight until the seller answers, and a seller's answer that comes after the wait still hands you the card (and takes the chips).
 - **Blackjack tables: your bet is the one you put down.** Your game settles your hand by your own bet, not the amount the host reports. A hand that's already bust stays lost if the host leaves before the dealer plays; live hands still get their chips back.
+- **The Flight Path Casino only opens on a flight path.** `/goon casino` (and `/goon goblins`) open it mid-flight, and it folds away when you land, however it was opened. On the ground it stays shut.
 
 ## 0.64.0 - P&L, scan and ledger fixes, safer guild data
 

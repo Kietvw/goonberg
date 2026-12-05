@@ -1,7 +1,8 @@
 -- Goonberg Terminal: the Flight Path Casino's window. Opens when you take a flight path
 -- (Options or /goon casino off to stop that) and folds away when you land. A hand of
 -- blackjack still being played then (solo or at a table), or a goblin case still
--- turning, keeps it open until it's over. /goon casino opens it any time.
+-- turning, keeps it open until it's over. It only opens on a flight path: /goon casino
+-- opens it mid-flight too, never on the ground.
 ---@type string, GoonbergTerminal
 local _, FI = ...
 local W = FI.Widgets
@@ -1441,9 +1442,21 @@ function UI:Command(rest)
   rest = (rest or ""):lower()
   if rest == "on" or rest == "off" then
     FI.settings.casino = rest == "on"
-    return FI:Print("The Flight Path Casino %s.", rest == "on" and "is offered on flight paths again" or "won't be offered on flight paths (/goon casino still opens it)")
+    return FI:Print("The Flight Path Casino %s.", rest == "on" and "is offered on flight paths again" or "won't be offered on flight paths (/goon casino still opens it mid-flight)")
   end
-  if rest == "goblins" or rest == "goblins preview" or rest == "preview" then return FI.GoblinsUI:Preview() end
-  if self.frame and self.frame:IsShown() then return self:Hide() end
-  self:Show(false)
+  local goblins = rest == "goblins" or rest == "goblins preview" or rest == "preview"
+  if not goblins and self.frame and self.frame:IsShown() then return self:Hide() end
+  -- the Flight Path Casino is for flights only: on the ground it stays shut
+  if not onTaxi() then
+    return FI:Print("The Flight Path Casino only opens on a flight path. Take a flight, then press Play on the banner (or /goon casino).")
+  end
+  if goblins then
+    FI.GoblinsUI:Preview()
+  else
+    self:Show(true)
+  end
+  -- folds away when you land, like the banner's Play (the landing watcher may not be
+  -- running when the banner is turned off)
+  UI.flying = true
+  watcher:Show()
 end
