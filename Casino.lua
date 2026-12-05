@@ -101,11 +101,14 @@ end
 
 -- ---------------------------------------------------------------------------
 -- Blackjack: a 6-deck shoe, the dealer stands on soft 17, blackjack pays 3:2, double
--- on your first two cards. No splitting (a flight is short).
+-- on any two cards (after a split too). Split a pair of the same rank into two hands,
+-- and again, up to 4 hands; split aces get one card each and can't be split again. A
+-- 21 made after a split is an ordinary 21, paid 1:1, not a blackjack.
 -- ---------------------------------------------------------------------------
 CS.RANKS = { "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K" }
 CS.SUITS = { "s", "h", "d", "c" }
 CS.DECKS = 6
+CS.MAX_HANDS = 4
 
 local function newShoe()
   local shoe = {}
@@ -140,30 +143,67 @@ end
 
 local function blackjack(cards) return #cards == 2 and CS.Total(cards) == 21 end
 
--- The table: CS.bj, { shoe, bet, player = {cards}, dealer = {cards}, state, result, paid }
+---Two cards of the same rank: a pair that can be split
+function CS.IsPair(cards)
+  return #cards == 2 and cards[1].r == cards[2].r
+end
+
+---A hand's result against the dealer's cards: what comes back on `stake` and what to call
+---it. `split`: the hand came from a split (so a 21 in two cards isn't a blackjack).
+function CS.HandResult(cards, dealer, stake, split)
+  local p, pBJ = CS.Total(cards), not split and blackjack(cards)
+  local d, dBJ = CS.Total(dealer), blackjack(dealer)
+  if p > 21 then return 0, "Bust" end
+  if pBJ and not dBJ then return math.floor(stake * 2.5), "Blackjack!" end
+  if dBJ and not pBJ then return 0, "Dealer blackjack" end
+  if d > 21 then return stake * 2, "Dealer busts: you win" end
+  if p > d then return stake * 2, "You win" end
+  if p < d then return 0, "Dealer wins" end
+  return stake, "Push: bet back"
+end
+
+---What several hands came to, in a few words ("2 won, 1 lost")
+function CS.HandsSummary(nets)
+  local won, lost, push = 0, 0, 0
+  for _, n in ipairs(nets) do
+    if n > 0 then won = won + 1 elseif n < 0 then lost = lost + 1 else push = push + 1 end
+  end
+  local parts = {}
+  if won > 0 then parts[#parts + 1] = won .. " won" end
+  if lost > 0 then parts[#parts + 1] = lost .. " lost" end
+  if push > 0 then parts[#parts + 1] = push .. (push == 1 and " push" or " pushes") end
+  return table.concat(parts, ", ")
+end
+
+-- The table: CS.bj, { shoe, hands, hand, dealer = {cards}, state, bet, result, paid }
+--   hands: { cards, bet, split, aces, doubled, done, result, paid }, played left to right;
+--   hand: the one being played. bet: everything staked this round (splits and doubles
+--   included); paid: everything that came back.
 -- state: "bet" (between hands), "play" (your turn), "done"
 function CS:Table()
   local bj = self.bj
   if not bj then
-    bj = { shoe = newShoe(), state = "bet", player = {}, dealer = {} }
+    bj = { shoe = newShoe(), state = "bet", hands = {}, hand = 1, dealer = {} }
     self.bj = bj
   end
   return bj
 end
 
+---The hand being played (nil between rounds)
+function CS:Hand()
+  local bj = self:Table()
+  return bj.hands[bj.hand]
+end
+
 local function settle(bj)
-  local p, pBJ = CS.Total(bj.player), blackjack(bj.player)
-  local d, dBJ = CS.Total(bj.dealer), blackjack(bj.dealer)
-  local back, result
-  if p > 21 then back, result = 0, "Bust"
-  elseif pBJ and not dBJ then
-    back, result = math.floor(bj.bet * 2.5), "Blackjack!"
-  elseif dBJ and not pBJ then back, result = 0, "Dealer blackjack"
-  elseif d > 21 then back, result = bj.bet * 2, "Dealer busts: you win"
-  elseif p > d then back, result = bj.bet * 2, "You win"
-  elseif p < d then back, result = 0, "Dealer wins"
-  else back, result = bj.bet, "Push: bet back" end
+  local back, nets = 0, {}
+  for i, h in ipairs(bj.hands) do
+    h.paid, h.result = CS.HandResult(h.cards, bj.dealer, h.bet, h.split)
+    back = back + h.paid
+    nets[i] = h.paid - h.bet
+  end
   if back > 0 then pay(back, bj.bet) end
+  local result = #bj.hands == 1 and bj.hands[1].result or CS.HandsSummary(nets)
   bj.state, bj.result, bj.paid = "done", result, back
   local data = CS:Data()
   data.hands = (data.hands or 0) + 1
@@ -171,11 +211,27 @@ local function settle(bj)
 end
 
 local function dealerPlays(bj)
-  -- only when you're still in it (not bust)
-  if CS.Total(bj.player) <= 21 then
+  -- only when a hand is still in it (not bust)
+  local anyIn = false
+  for _, h in ipairs(bj.hands) do if CS.Total(h.cards) <= 21 then anyIn = true end end
+  if anyIn then
     while CS.Total(bj.dealer) < 17 do bj.dealer[#bj.dealer + 1] = draw(bj) end -- (stands on every 17)
   end
   return settle(bj)
+end
+
+-- on to the next hand still to play, or the dealer's turn when they're all played
+local function advance(bj)
+  for i, h in ipairs(bj.hands) do
+    if not h.done then bj.hand = i; return end
+  end
+  return dealerPlays(bj)
+end
+
+-- a card for the hand being played; 21 or more ends it
+local function hit(bj, h)
+  h.cards[#h.cards + 1] = draw(bj)
+  if CS.Total(h.cards) >= 21 then h.done = true end
 end
 
 ---Deal a hand for `bet`. false if a hand is on or the bet can't be covered.
@@ -185,39 +241,71 @@ function CS:Deal(bet)
   if not take(bet) then return false end
   if #bj.shoe < 52 * CS.DECKS / 4 then bj.shoe = newShoe() end
   bj.bet, bj.result, bj.paid, bj.celebrated = bet, nil, nil, nil
-  bj.player = { draw(bj), draw(bj) }
+  bj.hands = { { cards = { draw(bj), draw(bj) }, bet = bet } }
+  bj.hand = 1
   bj.dealer = { draw(bj), draw(bj) }
   bj.state = "play"
   -- a blackjack on either side ends it at once
-  if blackjack(bj.player) or blackjack(bj.dealer) then settle(bj) end
+  if blackjack(bj.hands[1].cards) or blackjack(bj.dealer) then settle(bj) end
   return true
 end
 
 function CS:Hit()
   local bj = self:Table()
-  if bj.state ~= "play" then return end
-  bj.player[#bj.player + 1] = draw(bj)
-  local t = CS.Total(bj.player)
-  if t > 21 then settle(bj) elseif t == 21 then dealerPlays(bj) end
+  local h = self:Hand()
+  if bj.state ~= "play" or not h then return end
+  hit(bj, h)
+  if h.done then advance(bj) end
 end
 
 function CS:Stand()
   local bj = self:Table()
-  if bj.state ~= "play" then return end
-  dealerPlays(bj)
+  local h = self:Hand()
+  if bj.state ~= "play" or not h then return end
+  h.done = true
+  advance(bj)
 end
 
 function CS:CanDouble()
   local bj = self:Table()
-  return bj.state == "play" and #bj.player == 2 and self:Chips() >= bj.bet
+  local h = self:Hand()
+  return bj.state == "play" and h ~= nil and #h.cards == 2 and self:Chips() >= h.bet
 end
 
 function CS:Double()
   local bj = self:Table()
-  if not self:CanDouble() or not take(bj.bet) then return end
-  bj.bet = bj.bet * 2
-  bj.player[#bj.player + 1] = draw(bj)
-  dealerPlays(bj)
+  local h = self:Hand()
+  if not self:CanDouble() or not take(h.bet) then return end
+  bj.bet = bj.bet + h.bet
+  h.bet, h.doubled = h.bet * 2, true
+  hit(bj, h)
+  h.done = true
+  advance(bj)
+end
+
+function CS:CanSplit()
+  local bj = self:Table()
+  local h = self:Hand()
+  return bj.state == "play" and h ~= nil and CS.IsPair(h.cards) and not h.aces
+    and #bj.hands < CS.MAX_HANDS and self:Chips() >= h.bet
+end
+
+---Split the hand being played into two, a card each from the shoe; the new hand waits
+---to the right of it. Aces get just the one card each.
+function CS:Split()
+  local bj = self:Table()
+  local h = self:Hand()
+  if not self:CanSplit() or not take(h.bet) then return end
+  bj.bet = bj.bet + h.bet
+  local aces = h.cards[1].r == 1
+  local other = { cards = { h.cards[2] }, bet = h.bet, split = true, aces = aces or nil }
+  h.cards, h.split, h.aces = { h.cards[1] }, true, aces or nil
+  table.insert(bj.hands, bj.hand + 1, other)
+  for _, x in ipairs({ h, other }) do
+    hit(bj, x)
+    if aces then x.done = true end
+  end
+  advance(bj)
 end
 
 -- Landing mid-hand: you stand on what you have

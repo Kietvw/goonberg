@@ -5,6 +5,12 @@
 -- cards and runs the clock; everyone keeps their own Goon Chips (play money) and settles
 -- their own hand from the cards everyone sees.
 --
+-- Splitting (0.63): the host says it can in its BT message (a 4th field, "s1", that
+-- older versions don't read), so Split is only offered at a host that knows it. A split
+-- goes out as SP; CD and TU carry which hand they're for as an extra field when a
+-- player has more than one. Older versions keep playing and settling their own hand;
+-- they just see a split seat's cards as one long hand.
+--
 -- A table here is an object: Table.New(me, send, now) and t:OnMessage(from, text),
 -- t:Tick(), so several can be run against each other in a test. So is the lobby:
 -- Table.Lobby(me, send, now).
@@ -70,13 +76,15 @@ function TB:Now() return self.clock() end
 
 function TB:Reset()
   self.host, self.hosting = nil, false
-  self.seats = {}          -- { name, bet, cards, done, doubled }, in seat order
+  self.seats = {}          -- { name, bet, hands, hand, done }, in seat order
+                           --   hands: { cards, doubled, split, aces, done, action }; hand: the one in play
   self.dealer = {}
   self.phase = "off"       -- off, joining, idle, betting, play, done
   self.round = 0
   self.turn, self.deadline = nil, nil
   self.heard, self.counts = {}, {}
-  self.mine = nil          -- what your own hand cost, for settling: { round, bet }
+  self.mine = nil          -- what your own hands cost, for settling: { round, bet }
+  self.splits = false      -- the host deals splits (see the top)
   self.log = nil
   self.nextAd = nil
 end
@@ -117,6 +125,7 @@ end
 function TB:Host()
   if self.phase ~= "off" then return end
   self.hosting, self.host = true, self.me
+  self.splits = true
   self.phase = "idle"
   self.seats = { { name = self.me } }
   self:Note("You're hosting a table. Others can join from the lobby.")
@@ -171,43 +180,69 @@ function TB:StartBetting()
   self.round = self.round + 1
   self.phase = "betting"
   self.dealer = {}
-  for _, s in ipairs(self.seats) do s.bet, s.cards, s.done, s.doubled, s.action, s.result, s.net = nil, nil, nil, nil, nil, nil, nil end
+  for _, s in ipairs(self.seats) do s.bet, s.hands, s.hand, s.done = nil, nil, nil, nil end
   self.deadline = self:Now() + TB.BET_SECS
   -- (a host sitting alone has no one to tell: an idle table was a message every 15
   -- seconds on top of its adverts; whoever sits down gets the next round's)
   if #self.seats > 1 then
-    self.send(("BT:%d:%d:%s"):format(self.round, TB.BET_SECS, names(self.seats)))
+    self.send(("BT:%d:%d:%s:s1"):format(self.round, TB.BET_SECS, names(self.seats)))
   end
   changed(self)
 end
 
 local function blackjack(cards) return #cards == 2 and CS.Total(cards) == 21 end
+-- a blackjack dealt in the first two cards (one made after a split is just 21)
+local function natural(h) return not h.split and blackjack(h.cards) end
 local settleMine -- (below)
 
+---A seat's hand being played (or the last one played)
+function TB.Hand(s)
+  return s and s.hands and s.hands[s.hand or 1]
+end
+local cur = TB.Hand
+
+---What a hand has riding on it: the seat's bet, twice that once it doubled
+function TB.Stake(s, h) return (s.bet or 0) * (h.doubled and 2 or 1) end
+
 -- What each player did, for the window to show on their seat (everyone works it out
--- from the same messages, so nothing new goes over the channel)
-local function mark(s, action)
-  s.action = action
-  s.actedAt = GetTime and GetTime() or 0
+-- from the same messages)
+local function mark(h, action)
+  h.action = action
+  h.actedAt = GetTime and GetTime() or 0
 end
-local function afterCard(s, move)
-  local t = CS.Total(s.cards)
-  if t > 21 then mark(s, "Bust")
-  elseif t == 21 then mark(s, "21")
-  else mark(s, move == "double" and "Double" or "Hit") end
+local function afterCard(h, move)
+  local t = CS.Total(h.cards)
+  if t > 21 then mark(h, "Bust")
+  elseif t == 21 then mark(h, "21")
+  else mark(h, move == "double" and "Double" or "Hit") end
 end
--- a turn that ended without a card: they stood
+-- a hand that ended without a card: they stood
 local function turnOver(self, name)
-  local s = name and self:Seat(name)
-  if s and s.cards and CS.Total(s.cards) < 21 and s.action ~= "Double" then mark(s, "Stand") end
+  local h = name and cur(self:Seat(name))
+  if h and CS.Total(h.cards) < 21 and h.action ~= "Double" and not h.aces then mark(h, "Stand") end
+end
+
+-- split hand i of a seat: the second card starts a new hand to its right, and each gets
+-- one of `cards`. Split aces are done with their one card.
+local function splitHand(s, i, cards)
+  local h = s.hands[i]
+  local aces = h.cards[1].r == 1
+  local other = { cards = { h.cards[2], cards[2] }, split = true, aces = aces or nil }
+  h.cards, h.split, h.aces = { h.cards[1], cards[1] }, true, aces or nil
+  table.insert(s.hands, i + 1, other)
+  for _, x in ipairs({ h, other }) do
+    if aces or CS.Total(x.cards) >= 21 then x.done = true end
+    mark(x, CS.Total(x.cards) == 21 and "21" or "Split")
+  end
 end
 
 ---How a hand did against the dealer's, for any seat: kind ("bj", "win", "push",
 ---"lose", "bust") and what it made or lost on its bet (doubled when it doubled).
+---`split`: the hand came from a split (a 21 in two cards then isn't a blackjack).
 ---@return string kind, integer net
-function TB.Outcome(cards, dealer, bet, doubled)
+function TB.Outcome(cards, dealer, bet, doubled, split)
   bet = (bet or 0) * (doubled and 2 or 1)
-  local p, pBJ = CS.Total(cards), blackjack(cards)
+  local p, pBJ = CS.Total(cards), not split and blackjack(cards)
   local d, dBJ = CS.Total(dealer), blackjack(dealer)
   if p > 21 then return "bust", -bet end
   if pBJ and not dBJ then return "bj", math.floor(bet * 1.5) end
@@ -224,20 +259,29 @@ function TB:DealerShown()
   return self.dealer, false
 end
 
+-- whose turn it is, and which of their hands ("TU:round:name:secs:hand")
+local function sendTurn(self, s)
+  self.turn = s.name
+  self.deadline = self:Now() + TB.TURN_SECS
+  self.send(("TU:%d:%s:%d:%d"):format(self.round, s.name, TB.TURN_SECS, s.hand or 1))
+end
+
 local function nextTurn(self)
   for _, s in ipairs(self.seats) do
-    if s.cards and not s.done then
-      self.turn = s.name
-      self.deadline = self:Now() + TB.TURN_SECS
-      self.send(("TU:%d:%s:%d"):format(self.round, s.name, TB.TURN_SECS))
-      return
+    if s.hands and not s.done then
+      for i, h in ipairs(s.hands) do
+        if not h.done then s.hand = i; break end
+      end
+      return sendTurn(self, s)
     end
   end
   -- everyone's done: the dealer plays (only if someone is still in it)
   self.turn = nil
   local anyIn = false
   for _, s in ipairs(self.seats) do
-    if s.cards and CS.Total(s.cards) <= 21 and not blackjack(s.cards) then anyIn = true end
+    for _, h in ipairs(s.hands or {}) do
+      if CS.Total(h.cards) <= 21 and not natural(h) then anyIn = true end
+    end
   end
   if anyIn then
     while CS.Total(self.dealer) < 17 do self.dealer[#self.dealer + 1] = draw(self) end
@@ -259,41 +303,61 @@ local function deal(self)
   self.dealer = { draw(self), draw(self) }
   local parts = {}
   for _, s in ipairs(playing) do
-    s.cards = { draw(self), draw(self) }
-    s.done = blackjack(s.cards) or nil
-    if s.done then mark(s, "Blackjack!") end
-    parts[#parts + 1] = s.name .. "=" .. encodeAll(s.cards)
+    local h = { cards = { draw(self), draw(self) } }
+    s.hands, s.hand = { h }, 1
+    s.done = blackjack(h.cards) or nil
+    h.done = s.done
+    if s.done then mark(h, "Blackjack!") end
+    parts[#parts + 1] = s.name .. "=" .. encodeAll(h.cards)
   end
   self.phase = "play"
   -- the dealer's second card stays hidden until the end, unless it's a blackjack
   local dealerBJ = blackjack(self.dealer)
   self.send(("DL:%d:%s:%s"):format(self.round, encode(self.dealer[1]), table.concat(parts, ",")))
   if dealerBJ then
-    for _, s in ipairs(playing) do s.done = true end
+    for _, s in ipairs(playing) do
+      s.done = true
+      for _, h in ipairs(s.hands) do h.done = true end
+    end
   end
   nextTurn(self)
 end
 
--- host: a player's move
+-- host: a player's move, on the hand they're playing
 local function act(self, name, move)
   if self.phase ~= "play" or self.turn ~= name then return end
   local s = self:Seat(name)
-  if not s or not s.cards then return end
-  if move == "hit" or (move == "double" and #s.cards == 2) then
+  local h = cur(s)
+  if not h then return end
+  if move == "split" then
+    -- (one the host can't deal is ignored: the player gets it back when the hand settles)
+    if not CS.IsPair(h.cards) or h.aces or #s.hands >= CS.MAX_HANDS then return end
+    local cards = { draw(self), draw(self) }
+    self.send(("SP:%d:%s:%d:%s"):format(self.round, name, s.hand, encodeAll(cards)))
+    splitHand(s, s.hand, cards)
+  elseif move == "hit" or (move == "double" and #h.cards == 2) then
     local c = draw(self)
-    s.cards[#s.cards + 1] = c
-    self.send(("CD:%d:%s:%s%s"):format(self.round, name, encode(c), move == "double" and ":x" or ""))
-    if move == "double" then s.doubled, s.done = true, true end
-    afterCard(s, move)
-    if CS.Total(s.cards) >= 21 then s.done = true end
+    h.cards[#h.cards + 1] = c
+    -- (which hand only once there's more than one: an unsplit hand's CD reads as before)
+    local which = #s.hands > 1 and (":" .. s.hand) or ""
+    local x = move == "double" and ":x" or (which ~= "" and ":" or "")
+    self.send(("CD:%d:%s:%s%s%s"):format(self.round, name, encode(c), x, which))
+    if move == "double" then h.doubled, h.done = true, true end
+    afterCard(h, move)
+    if CS.Total(h.cards) >= 21 then h.done = true end
   else -- stand (or a double that isn't allowed)
+    h.done = true
+    mark(h, "Stand")
+  end
+  -- on to their next hand, or the next player
+  if h.done then
+    for i, x in ipairs(s.hands) do
+      if not x.done then s.hand = i; return sendTurn(self, s) end
+    end
     s.done = true
-    mark(s, "Stand")
+    return nextTurn(self)
   end
-  if s.done then nextTurn(self) else
-    self.deadline = self:Now() + TB.TURN_SECS
-    self.send(("TU:%d:%s:%d"):format(self.round, name, TB.TURN_SECS))
-  end
+  sendTurn(self, s)
 end
 
 function TB:Tick()
@@ -331,9 +395,12 @@ end
 function TB:Move(move)
   if self.phase ~= "play" or self.turn ~= self.me then return false end
   local s = self:MySeat()
-  if move == "double" then
-    if not s or #s.cards ~= 2 or not self.mine or not CS:Take(self.mine.bet) then return false end
-    self.mine.bet = self.mine.bet * 2
+  -- a double or a split puts the bet down again
+  if move == "double" or move == "split" then
+    if move == "double" and not self:CanDouble() then return false end
+    if move == "split" and not self:CanSplit() then return false end
+    if not CS:Take(s.bet) then return false end
+    self.mine.bet = self.mine.bet + s.bet
   end
   if self.hosting then act(self, self.me, move) else self.send(("AC:%s:%d:%s"):format(self.host, self.round, move)) end
   changed(self)
@@ -342,31 +409,39 @@ end
 
 function TB:CanDouble()
   local s = self:MySeat()
-  return self.phase == "play" and self.turn == self.me and s and s.cards and #s.cards == 2
-    and self.mine and CS:Chips() >= self.mine.bet or false
+  local h = cur(s)
+  return self.phase == "play" and self.turn == self.me and h and not h.done and #h.cards == 2
+    and s.bet and self.mine and CS:Chips() >= s.bet or false
 end
 
--- your hand against the dealer's, once the dealer has played
+function TB:CanSplit()
+  local s = self:MySeat()
+  local h = cur(s)
+  return self.splits and self.phase == "play" and self.turn == self.me and h and not h.done
+    and CS.IsPair(h.cards) and not h.aces and #s.hands < CS.MAX_HANDS
+    and s.bet and self.mine and CS:Chips() >= s.bet or false
+end
+
+-- your hands against the dealer's, once the dealer has played
 function settleMine(self)
   local s = self:MySeat()
   local mine = self.mine
   self.mine = nil
-  if not s or not s.cards or not mine or mine.round ~= self.round then return end
-  local p, pBJ = CS.Total(s.cards), blackjack(s.cards)
-  local d, dBJ = CS.Total(self.dealer), blackjack(self.dealer)
-  local back, result
-  if p > 21 then back, result = 0, "Bust"
-  elseif pBJ and not dBJ then
-    back, result = math.floor(mine.bet * 2.5), "Blackjack!"
-  elseif dBJ and not pBJ then back, result = 0, "Dealer blackjack"
-  elseif d > 21 then back, result = mine.bet * 2, "Dealer busts: you win"
-  elseif p > d then back, result = mine.bet * 2, "You win"
-  elseif p < d then back, result = 0, "Dealer wins"
-  else back, result = mine.bet, "Push: bet back" end
+  if not s or not s.hands or not mine or mine.round ~= self.round then return end
+  local back, staked, nets, result = 0, 0, {}, nil
+  for i, h in ipairs(s.hands) do
+    local stake = TB.Stake(s, h)
+    local paid, r = CS.HandResult(h.cards, self.dealer, stake, h.split)
+    back, staked = back + paid, staked + stake
+    nets[i], result = paid - stake, r
+  end
+  -- chips put down for a double or split the host never dealt come back
+  back = math.max(0, back + mine.bet - staked)
+  if #s.hands > 1 then result = CS.HandsSummary(nets) end
   if back > 0 then CS:Pay(back, mine.bet) end
-  s.result, s.net = result, back - mine.bet
-  if self.onSettle then self.onSettle(result, back - mine.bet) end
-  self:Note(("%s (%s%s)"):format(result, back - mine.bet >= 0 and "+" or "-", FI.Number(math.abs(back - mine.bet))))
+  local net = back - mine.bet
+  if self.onSettle then self.onSettle(result, net) end
+  self:Note(("%s (%s%s)"):format(result, net >= 0 and "+" or "-", FI.Number(math.abs(net))))
 end
 
 -- ---------------------------------------------------------------------------
@@ -440,7 +515,7 @@ function TB:OnMessage(from, text)
       end
     elseif kind == "AC" then
       local move = f[2]
-      if tonumber(f[1]) == self.round and (move == "hit" or move == "stand" or move == "double") then act(self, from, move) end
+      if tonumber(f[1]) == self.round and (move == "hit" or move == "stand" or move == "double" or move == "split") then act(self, from, move) end
     end
     changed(self)
     return
@@ -472,8 +547,9 @@ function TB:OnMessage(from, text)
     -- a bet the host never dealt (it missed it) comes back
     if self.mine and self.mine.round ~= round then CS:Pay(self.mine.bet, self.mine.bet); self.mine = nil end
     self.round, self.phase, self.dealer = round, "betting", {}
+    self.splits = f[4] == "s1"
     setSeats(self, f[3])
-    for _, s in ipairs(self.seats) do s.bet, s.cards, s.done, s.result, s.net, s.doubled, s.action = nil, nil, nil, nil, nil, nil, nil end
+    for _, s in ipairs(self.seats) do s.bet, s.hands, s.hand, s.done = nil, nil, nil, nil end
     self.deadline = now + (tonumber(f[2]) or TB.BET_SECS)
   elseif kind == "BS" then
     local s = tonumber(f[1]) == self.round and self:Seat(f[2])
@@ -487,25 +563,35 @@ function TB:OnMessage(from, text)
       local n, cs = entry:match("^(.-)=(.+)$")
       local s, cards = n and self:Seat(n), decodeAll(cs)
       if s and cards and #cards == 2 then
-        s.cards = cards
-        if blackjack(cards) then mark(s, "Blackjack!") end
+        s.hands, s.hand = { { cards = cards } }, 1
+        if blackjack(cards) then mark(s.hands[1], "Blackjack!") end
       end
     end
     -- you bet but weren't dealt in (the host missed it): your bet comes back
     local me = self:MySeat()
-    if self.mine and (not me or not me.cards) then CS:Pay(self.mine.bet, self.mine.bet); self.mine = nil end
+    if self.mine and (not me or not me.hands) then CS:Pay(self.mine.bet, self.mine.bet); self.mine = nil end
     self.phase = "play"
   elseif kind == "TU" then
     if tonumber(f[1]) ~= self.round then return end
-    if self.turn and self.turn ~= f[2] then turnOver(self, self.turn) end
+    local s, hand = self:Seat(f[2]), tonumber(f[4]) or 1
+    -- the hand before ended without a card: a stand (theirs, or another player's)
+    if self.turn and (self.turn ~= f[2] or (s and s.hand ~= hand)) then turnOver(self, self.turn) end
     self.turn = f[2]
+    if s and s.hands and s.hands[hand] then s.hand = hand end
     self.deadline = now + (tonumber(f[3]) or TB.TURN_SECS)
   elseif kind == "CD" then
     local s, c = tonumber(f[1]) == self.round and self:Seat(f[2]), decode(f[3])
-    if s and s.cards and c and #s.cards < 12 then
-      s.cards[#s.cards + 1] = c
-      if f[4] == "x" then s.doubled = true end
-      afterCard(s, f[4] == "x" and "double" or "hit")
+    local h = s and s.hands and s.hands[tonumber(f[5]) or s.hand or 1]
+    if h and c and #h.cards < 12 then
+      h.cards[#h.cards + 1] = c
+      if f[4] == "x" then h.doubled = true end
+      afterCard(h, f[4] == "x" and "double" or "hit")
+    end
+  elseif kind == "SP" then
+    local s, i, cards = tonumber(f[1]) == self.round and self:Seat(f[2]), tonumber(f[3]), decodeAll(f[4])
+    local h = s and s.hands and i and s.hands[i]
+    if h and cards and #cards == 2 and CS.IsPair(h.cards) and #s.hands < CS.MAX_HANDS then
+      splitHand(s, i, cards)
     end
   elseif kind == "DR" then
     if tonumber(f[1]) ~= self.round then return end

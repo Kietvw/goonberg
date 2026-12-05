@@ -13,6 +13,8 @@ FI.CasinoUI = UI
 
 local WIDTH, HEIGHT = 440, 400
 local SEAT_W = 80 -- a table seat (5 across)
+local SEAT_H = 104
+local BTN_W = 76  -- the five buttons under a table (Deal/Bet, Hit, Stand, Double, Split)
 local LOBBY_ROWS = 6
 local REEL = 76
 local RED = { 0.85, 0.15, 0.15 }
@@ -61,16 +63,20 @@ local function card(parent, small)
   f.rank:SetPoint("CENTER", 0, small and 3 or 4)
   f.suit = W.Text(f, small and 8 or 11, INK)
   f.suit:SetPoint("BOTTOM", 0, small and 2 or 5)
+  -- the rank in the corner, for a card another one overlaps (split hands, seats)
+  f.corner = W.Text(f, 11, INK, false, "")
+  f.corner:SetPoint("TOPLEFT", 2, -1)
   f.back = W.Tex(f, { 0.45, 0.08, 0.08 })
   f.back:SetPoint("TOPLEFT", 3, -3)
   f.back:SetPoint("BOTTOMRIGHT", -3, 3)
   return f
 end
 
-local function setCard(f, c, hidden)
+-- (corner: the next card covers this one's middle, so its rank shows in the corner too)
+local function setCard(f, c, hidden, corner)
   f:Show()
   if hidden then
-    f.back:Show(); f.rank:SetText(""); f.suit:SetText("")
+    f.back:Show(); f.rank:SetText(""); f.suit:SetText(""); f.corner:SetText("")
     return
   end
   f.back:Hide()
@@ -78,8 +84,30 @@ local function setCard(f, c, hidden)
   local suit = CS.SUITS[c.s]
   f.rank:SetText(CS.RANKS[c.r])
   f.rank:SetTextColor(col[1], col[2], col[3])
+  f.corner:SetText(corner and CS.RANKS[c.r] or "")
+  f.corner:SetTextColor(col[1], col[2], col[3])
   f.suit:SetText(SUIT_NAME[suit]:sub(1, 1))
   f.suit:SetTextColor(col[1], col[2], col[3])
+end
+
+-- some cards fanned left to right in `width`, overlapping when they must (each covered
+-- card then shows its rank in the corner)
+local function fan(frames, cards, width, cardW, maxStep, top, left)
+  local n = math.min(#cards, #frames)
+  local step = n > 1 and math.min(maxStep, (width - cardW) / (n - 1)) or 0
+  for j, f in ipairs(frames) do
+    if j <= n then
+      setCard(f, cards[j], false, j < n and step < cardW - 4)
+      f:ClearAllPoints()
+      f:SetPoint("TOPLEFT", left + (j - 1) * step, top)
+    else
+      f:Hide()
+    end
+  end
+end
+
+local function rgb(hex)
+  return tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255
 end
 
 local function cardRow(parent, n)
@@ -225,17 +253,44 @@ function UI:Build()
     self.dealerCards[i]:SetPoint("TOPLEFT", 14 + (i - 1) * 46, -20)
     self.playerCards[i]:SetPoint("TOPLEFT", 14 + (i - 1) * 46, -102)
   end
+  -- split hands: up to 4 boxes side by side where your cards go, each with its own
+  -- label (total and bet, then how it did) and its cards fanned to fit
+  self.handBoxes = {}
+  for i = 1, CS.MAX_HANDS do
+    local hb = W.Box(bj, { 0.07, 0.07, 0.06 }, C.border, 0.85, true)
+    hb:SetHeight(80)
+    hb.label = W.Text(hb, 11, C.muted)
+    hb.label:SetPoint("TOPLEFT", 5, -4)
+    hb.label:SetPoint("RIGHT", hb, "RIGHT", -4, 0)
+    hb.label:SetWordWrap(false)
+    hb.cards = {}
+    for j = 1, 8 do
+      local c = card(hb)
+      c:SetFrameLevel(hb:GetFrameLevel() + j)
+      c:Hide()
+      hb.cards[j] = c
+    end
+    hb:Hide()
+    self.handBoxes[i] = hb
+  end
   self.bjResult = W.Text(bj, 14, C.text)
   self.bjResult:SetPoint("TOPLEFT", 14, -168)
   local row = {}
-  for _, a in ipairs({ { "Deal", "Deal" }, { "Hit", "Hit" }, { "Stand", "Stand" }, { "Double", "Double" } }) do
-    local b = W.Button(bj, a[1], 92, 28, a[1] == "Deal" and "gold" or "ghost")
-    b:SetScript("OnClick", function() UI:Act(a[2]) end)
+  for _, a in ipairs({ "Deal", "Hit", "Stand", "Double", "Split" }) do
+    local b = W.Button(bj, a, BTN_W, 28, a == "Deal" and "gold" or "ghost")
+    b:SetScript("OnClick", function() UI:Act(a) end)
     row[#row + 1] = b
   end
   row[1]:SetPoint("BOTTOMLEFT", 14, 14)
   for i = 2, #row do row[i]:SetPoint("LEFT", row[i - 1], "RIGHT", 8, 0) end
-  self.bjBtns = { Deal = row[1], Hit = row[2], Stand = row[3], Double = row[4] }
+  self.bjBtns = { Deal = row[1], Hit = row[2], Stand = row[3], Double = row[4], Split = row[5] }
+  row[5]:HookScript("OnEnter", function(b)
+    GameTooltip:SetOwner(b, "ANCHOR_TOP")
+    GameTooltip:AddLine("Split", 1, 0.82, 0)
+    GameTooltip:AddLine("Two cards of the same rank become two hands, with the same bet again on the new one. Up to 4 hands; split aces get one card each.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  row[5]:HookScript("OnLeave", GameTooltip_Hide)
   self.bjSession = W.Text(bj, 11, C.soft)
   self.bjSession:SetPoint("BOTTOMLEFT", row[1], "TOPLEFT", 0, 8)
   self.bjSession:SetPoint("RIGHT", bj, "RIGHT", -14, 0)
@@ -253,7 +308,7 @@ function UI:Build()
   self.tSeats = {}
   for i = 1, FI.CasinoTable.SEATS do
     local col = W.Box(tv, { 0.07, 0.07, 0.06 }, C.border, 0.85, true)
-    col:SetSize(SEAT_W, 92)
+    col:SetSize(SEAT_W, SEAT_H)
     col:SetPoint("TOPLEFT", 14 + (i - 1) * (SEAT_W + 3), -80)
     col.name = W.Text(col, 11, C.text)
     col.name:SetPoint("TOPLEFT", 4, -4)
@@ -270,6 +325,23 @@ function UI:Build()
       c:Hide()
       col.cards[j] = c
     end
+    -- one pill per hand once they split: its total, gold while it's played, then green,
+    -- red or grey for how it did
+    col.pills = {}
+    for j = 1, CS.MAX_HANDS do
+      local p = W.Box(col, { 0.1, 0.1, 0.09 }, C.border, 1, true)
+      p:SetSize(17, 15)
+      p:SetPoint("BOTTOMLEFT", 4 + (j - 1) * 18, 34)
+      p:SetFrameLevel(col:GetFrameLevel() + 10)
+      p.text = W.Text(p, 11, C.text, true)
+      p.text:SetPoint("CENTER", 0, 0)
+      p:Hide()
+      col.pills[j] = p
+    end
+    -- every hand's cards and result, on hover
+    col:EnableMouse(true)
+    col:SetScript("OnEnter", function(self) UI:SeatTooltip(self) end)
+    col:SetScript("OnLeave", GameTooltip_Hide)
     col.total = W.Text(col, 11, C.text, true)
     col.total:SetPoint("BOTTOMLEFT", 4, 20)
     col.bet = W.Text(col, 10, C.muted, true)
@@ -282,20 +354,20 @@ function UI:Build()
     self.tSeats[i] = col
   end
   self.tStatus = W.Text(tv, 12, C.gold)
-  self.tStatus:SetPoint("TOPLEFT", 14, -180)
+  self.tStatus:SetPoint("TOPLEFT", 14, -80 - SEAT_H - 8)
   self.tStatus:SetPoint("RIGHT", tv, "RIGHT", -14, 0)
   self.tLog = W.Text(tv, 11, C.muted)
-  self.tLog:SetPoint("TOPLEFT", 14, -197)
+  self.tLog:SetPoint("TOPLEFT", 14, -80 - SEAT_H - 25)
   self.tLog:SetPoint("RIGHT", tv, "RIGHT", -14, 0)
   local trow = {}
-  for _, a in ipairs({ "Bet", "Hit", "Stand", "Double" }) do
-    local b = W.Button(tv, a, 92, 28, a == "Bet" and "gold" or "ghost")
+  for _, a in ipairs({ "Bet", "Hit", "Stand", "Double", "Split" }) do
+    local b = W.Button(tv, a, BTN_W, 28, a == "Bet" and "gold" or "ghost")
     b:SetScript("OnClick", function() UI:TableAct(a) end)
     trow[#trow + 1] = b
   end
   trow[1]:SetPoint("BOTTOMLEFT", 14, 14)
   for i = 2, #trow do trow[i]:SetPoint("LEFT", trow[i - 1], "RIGHT", 8, 0) end
-  self.tBtns = { Bet = trow[1], Hit = trow[2], Stand = trow[3], Double = trow[4] }
+  self.tBtns = { Bet = trow[1], Hit = trow[2], Stand = trow[3], Double = trow[4], Split = trow[5] }
   local leave = W.Button(tv, "Leave table", 84, 20, "ghost")
   leave:SetPoint("TOPRIGHT", -14, -28)
   leave:SetFrameLevel(tv:GetFrameLevel() + 20)
@@ -636,7 +708,8 @@ function UI:Act(what)
     if not CS:Deal(self.bet) then self.bjResult:SetText("|cffff6060Not enough chips for that bet.|r"); return end
   elseif what == "Hit" then CS:Hit()
   elseif what == "Stand" then CS:Stand()
-  elseif what == "Double" then CS:Double() end
+  elseif what == "Double" then CS:Double()
+  elseif what == "Split" then CS:Split() end
   local bj = CS:Table()
   if bj.state == "done" and not bj.celebrated then
     bj.celebrated = true
@@ -689,6 +762,52 @@ end
 -- ---------------------------------------------------------------------------
 -- Drawing
 -- ---------------------------------------------------------------------------
+-- Split hands (solo): a box each across the row, the one being played in gold, the
+-- ones still to come dimmed. Its label is its total and bet, then how it did.
+local HAND_GAP = 6
+function UI:DrawHands(bj)
+  local hands, boxes = bj.hands, self.handBoxes
+  local n = #hands
+  if n <= 1 then
+    for _, hb in ipairs(boxes) do hb:Hide() end
+    return
+  end
+  local w = math.floor((WIDTH - 28 - (n - 1) * HAND_GAP) / n)
+  local playing, done = bj.state == "play", bj.state == "done"
+  for i, hb in ipairs(boxes) do
+    local h = hands[i]
+    if h then
+      hb:Show()
+      hb:SetWidth(w)
+      hb:ClearAllPoints()
+      hb:SetPoint("TOPLEFT", 14 + (i - 1) * (w + HAND_GAP), -82)
+      fan(hb.cards, h.cards, w - 10, 40, 46, -18, 5)
+      local total = CS.Total(h.cards)
+      local active = playing and i == bj.hand
+      local text, hex, edge
+      if done and h.paid then
+        local net = h.paid - h.bet
+        if net > 0 then text, hex = ("WIN +%s"):format(FI.Number(net)), "66c761"
+        elseif net < 0 then text, hex = ("%s -%s"):format(total > 21 and "BUST" or "LOSE", FI.Number(-net)), "ff6060"
+        else text, hex = "PUSH", "c8c8c8" end
+        edge = hex
+      else
+        text = ("%d  ·  %s"):format(total, FI.Number(h.bet))
+        if total > 21 then text, hex = "BUST " .. total, "ff6060"
+        elseif active then hex, edge = "ffd100", "ffd100"
+        else hex = h.done and "e6e0d1" or "9e998f" end
+      end
+      hb.label:SetText(("|cff%s%s|r"):format(hex, text))
+      if edge then hb:SetBackdropBorderColor(rgb(edge))
+      else hb:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], C.border[4] or 1) end
+      -- the hands still to come wait dimmed
+      hb:SetAlpha((playing and not active and not h.done) and 0.6 or 1)
+    else
+      hb:Hide()
+    end
+  end
+end
+
 function UI:Refresh()
   if not self.frame then return end
   self.chips:SetText(chipsText())
@@ -738,15 +857,19 @@ function UI:Refresh()
     local c = bj.dealer[i]
     if c then setCard(f, c, playing and i == 2) else f:Hide() end
   end
+  local hands = bj.hands
+  local one = #hands <= 1
+  local h1 = hands[1]
   for i, f in ipairs(self.playerCards) do
-    local c = bj.player[i]
+    local c = one and h1 and h1.cards[i]
     if c then setCard(f, c) else f:Hide() end
   end
-  if #bj.player > 0 then
-    local pt = CS.Total(bj.player)
-    local shown = playing and { bj.dealer[1] } or bj.dealer
+  self.playerLabel:SetShown(one)
+  self:DrawHands(bj)
+  local shown = playing and { bj.dealer[1] } or bj.dealer
+  if h1 then
     self.dealerLabel:SetText(("Dealer: %d%s"):format(CS.Total(shown), playing and " + ?" or ""))
-    self.playerLabel:SetText(("You: %d  ·  bet %s"):format(pt, FI.Number(bj.bet)))
+    self.playerLabel:SetText(("You: %d  ·  bet %s"):format(CS.Total(h1.cards), FI.Number(h1.bet)))
   else
     self.dealerLabel:SetText("Dealer")
     self.playerLabel:SetText("You")
@@ -757,13 +880,15 @@ function UI:Refresh()
     self.bjResult:SetText(("|cff%s%s%s|r"):format(col, bj.result,
       net ~= 0 and ("  (%s%s)"):format(net > 0 and "+" or "-", FI.Number(math.abs(net))) or ""))
   elseif playing then
-    self.bjResult:SetText("Hit, stand or double?")
+    local moves = CS:CanSplit() and "Hit, stand, double or split?" or CS:CanDouble() and "Hit, stand or double?" or "Hit or stand?"
+    self.bjResult:SetText(one and moves or ("Hand %d of %d: %s"):format(bj.hand, #hands, moves:sub(1, 1):lower() .. moves:sub(2)))
   else
     self.bjResult:SetText("Dealer stands on 17 · blackjack pays 3:2")
   end
   self.bjBtns.Deal:SetEnabled(not playing and CS:Chips() >= self.bet)
   self.bjBtns.Hit:SetEnabled(playing)
   self.bjBtns.Stand:SetEnabled(playing)
+  self.bjBtns.Split:SetEnabled(CS:CanSplit())
   self.bjBtns.Double:SetEnabled(CS:CanDouble())
 end
 
@@ -996,16 +1121,24 @@ function UI:TableAct(what)
 end
 
 local ACTION_COLOR = {
-  Hit = "e6e0d1", Stand = "9e998f", Double = "ffd100", ["21"] = "66c761", ["Blackjack!"] = "ffd100", Bust = "ff6060",
+  Hit = "e6e0d1", Stand = "9e998f", Double = "ffd100", Split = "ffd100", ["21"] = "66c761", ["Blackjack!"] = "ffd100", Bust = "ff6060",
 }
 local OUTCOME = {
   bj = { "BLACKJACK", "ffd100" }, win = { "WIN", "66c761" }, push = { "PUSH", "c8c8c8" },
   lose = { "LOSE", "ff6060" }, bust = { "BUST", "ff6060" },
 }
 
--- one player's seat: name, cards fanned to fit, total, bet, and what they did
+local function cardText(c)
+  local hex = (c.s == 2 or c.s == 3) and "ff6060" or "e6e0d1"
+  return ("|cff%s%s%s|r"):format(hex, CS.RANKS[c.r], CS.SUITS[c.s])
+end
+
+-- one player's seat: name, the cards of the hand being played fanned to fit, a pill for
+-- each hand once they split, total, bet, and what they did
 function UI:DrawSeat(col, s, t, playing, done, left)
+  local TB = FI.CasinoTable
   col:Show()
+  col.seat, col.tbl = s, t
   local me = s.name == t.me
   local turn = playing and t.turn == s.name
   local gold = C.gold
@@ -1014,42 +1147,83 @@ function UI:DrawSeat(col, s, t, playing, done, left)
   else col:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], C.border[4] or 1) end
   col.name:SetText((me and "|cff66c761%s|r" or "%s"):format(me and "You" or s.name))
   col.nameBtn.who = s.name
-  local cards = s.cards or {}
-  local n = math.min(#cards, #col.cards)
-  local step = n > 1 and math.min(28, (SEAT_W - 8 - 26) / (n - 1)) or 0
-  for j, f in ipairs(col.cards) do
-    if j <= n then
-      setCard(f, cards[j])
-      f:ClearAllPoints()
-      f:SetPoint("TOPLEFT", 4 + (j - 1) * step, -19)
+  local hands = s.hands or {}
+  local h = TB.Hand(s)
+  local cards = h and h.cards or {}
+  fan(col.cards, cards, SEAT_W - 8, 26, 28, -19, 4)
+  col.total:SetText(#cards > 0 and tostring(CS.Total(cards)) or "")
+  local staked = 0
+  for _, x in ipairs(hands) do staked = staked + TB.Stake(s, x) end
+  col.bet:SetText(s.bet and FI.Number(math.max(staked, s.bet)) or "")
+  -- the hands: their totals, the one in play gold, then how each did
+  local multi, net = #hands > 1, 0
+  for j, p in ipairs(col.pills) do
+    local x = multi and hands[j]
+    if x then
+      local total, hex, edge = CS.Total(x.cards), "e6e0d1", nil
+      if done then
+        local kind, n = TB.Outcome(x.cards, t.dealer, s.bet, x.doubled, x.split)
+        hex, edge = OUTCOME[kind][2], OUTCOME[kind][2]
+        net = net + n
+      elseif turn and j == s.hand then hex, edge = "ffd100", "ffd100"
+      elseif total > 21 then hex = "ff6060"
+      elseif not x.done then hex = "9e998f" end
+      p.text:SetText(("|cff%s%d|r"):format(hex, total))
+      if edge then p:SetBackdropBorderColor(rgb(edge))
+      else p:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], C.border[4] or 1) end
+      p:Show()
     else
-      f:Hide()
+      p:Hide()
     end
   end
-  col.total:SetText(#cards > 0 and tostring(CS.Total(cards)) or "")
-  col.bet:SetText(s.bet and FI.Number(s.bet * (s.doubled and 2 or 1)) or "")
   -- what happened: the result once the dealer has played, else their last move
   local text, hex = "", "9e998f"
-  if done and #cards > 0 then
-    local kind, net = FI.CasinoTable.Outcome(cards, t.dealer, s.bet, s.doubled)
-    local o = OUTCOME[kind]
-    text, hex = o[1], o[2]
+  if done and h then
+    if multi then
+      text, hex = net > 0 and "WIN" or net < 0 and "LOSE" or "PUSH", net > 0 and "66c761" or net < 0 and "ff6060" or "c8c8c8"
+    else
+      local kind, n = TB.Outcome(cards, t.dealer, s.bet, h.doubled, h.split)
+      text, hex, net = OUTCOME[kind][1], OUTCOME[kind][2], n
+    end
     -- what it made or lost, where the bet was
     col.bet:SetText(net ~= 0 and ("|cff%s%s%s|r"):format(net > 0 and "66c761" or "ff6060", net > 0 and "+" or "-", FI.Number(math.abs(net))) or "0")
   elseif turn then
     text, hex = me and "YOUR MOVE" or ("THINKING %ds"):format(left), "ffd100"
-  elseif s.action then
-    text, hex = s.action:upper(), ACTION_COLOR[s.action] or "e6e0d1"
+  elseif h and h.action then
+    text, hex = h.action:upper(), ACTION_COLOR[h.action] or "e6e0d1"
   elseif t.phase == "betting" then
     text = s.bet and "Bet in" or "Betting..."
-  elseif playing and #cards > 0 then
+  elseif playing and h then
     text = "Waiting"
   elseif not s.bet and t.phase ~= "betting" then
     text = "Sitting out"
   end
   -- a fresh move shows bright for a moment
-  local fresh = s.actedAt and GetTime() - s.actedAt < 1.2 and not done and not turn
+  local fresh = h and h.actedAt and GetTime() - h.actedAt < 1.2 and not done and not turn
   col.action:SetText(("|cff%s%s|r"):format(fresh and "ffffff" or hex, text))
+end
+
+-- hovering a seat: every hand's cards, total, bet and (once the dealer's played) result
+function UI:SeatTooltip(col)
+  local s, t = col.seat, col.tbl
+  if not s or not s.hands or not t then return end
+  local TB = FI.CasinoTable
+  local done = t.phase == "done" and #t.dealer >= 2
+  GameTooltip:SetOwner(col, "ANCHOR_TOP")
+  GameTooltip:AddLine(s.name == t.me and "You" or s.name, 1, 0.82, 0)
+  for i, h in ipairs(s.hands) do
+    local cs = {}
+    for j, c in ipairs(h.cards) do cs[j] = cardText(c) end
+    local right = FI.Number(TB.Stake(s, h))
+    if done then
+      local kind, net = TB.Outcome(h.cards, t.dealer, s.bet, h.doubled, h.split)
+      local o = OUTCOME[kind]
+      right = ("|cff%s%s %s%s|r"):format(o[2], o[1], net > 0 and "+" or net < 0 and "-" or "", net ~= 0 and FI.Number(math.abs(net)) or "")
+    end
+    local left = ("%s%s  =  %d"):format(#s.hands > 1 and ("Hand " .. i .. ":  ") or "", table.concat(cs, " "), CS.Total(h.cards))
+    GameTooltip:AddDoubleLine(left, right, 1, 1, 1, 1, 1, 1)
+  end
+  GameTooltip:Show()
 end
 
 local PHASE_NAME = { idle = "Waiting", betting = "Betting", play = "Playing", done = "Playing" }
@@ -1119,12 +1293,22 @@ function UI:RefreshTable()
   local status
   if t.phase == "joining" then status = ("Sitting down at %s's table..."):format(t.host or "the")
   elseif t.phase == "betting" then status = ("Place your bets: %ds"):format(left)
-  elseif playing and t.turn == t.me then status = ("Your turn: hit, stand or double (%ds)"):format(left)
-  elseif playing and t.turn then status = ("%s's turn (%ds)"):format(t.turn, left)
+  elseif playing and t.turn then
+    local ts = t:Seat(t.turn)
+    local n = ts and ts.hands and #ts.hands or 0
+    local which = n > 1 and (" (hand %d of %d)"):format(ts.hand or 1, n) or ""
+    if t.turn == t.me then
+      local moves = t:CanSplit() and "hit, stand, double or split" or t:CanDouble() and "hit, stand or double" or "hit or stand"
+      status = ("Your turn%s: %s (%ds)"):format(which, moves, left)
+    else
+      status = ("%s's turn%s (%ds)"):format(t.turn, which, left)
+    end
   elseif t.phase == "done" then status = ("Next hand in %ds"):format(left)
   else status = "Waiting for players..." end
   self.tStatus:SetText(status)
-  self.tLog:SetText(table.concat(t.log or {}, "\n"))
+  -- (the last 3 lines: the seats are tall enough for split hands' pills)
+  local log = t.log or {}
+  self.tLog:SetText(table.concat(log, "\n", math.max(1, #log - 2)))
   local mine = t:MySeat()
   self.tBtns.Bet:SetEnabled(t.phase == "betting" and mine and not mine.bet and CS:Chips() >= self.bet or false)
   self.tBtns.Bet:SetLabel("Bet " .. FI.Number(self.bet))
@@ -1132,6 +1316,7 @@ function UI:RefreshTable()
   self.tBtns.Hit:SetEnabled(myTurn)
   self.tBtns.Stand:SetEnabled(myTurn)
   self.tBtns.Double:SetEnabled(t:CanDouble())
+  self.tBtns.Split:SetEnabled(t:CanSplit())
   for _, b in ipairs(self.betBtns) do b:SetEnabled(t.phase ~= "play" and not (mine and mine.bet)) end
 end
 
