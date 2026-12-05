@@ -32,6 +32,11 @@ TB.MAX_LEN = 240
 TB.SPAM = 40             -- messages from one player in 10 seconds before they're ignored
 TB.IDLE_ROUNDS = 5       -- a player who sits out this many hands in a row gives up the seat
 TB.ALL_IN_SECS = 1.5     -- once everyone sitting has bet, the cards come this soon
+-- Reactions anyone sitting can show on their seat ("EM:host:n"; older versions ignore it).
+-- A fixed few, not free text: the table is strangers.
+TB.EMOTES = { "GG", "Nice!", "Ouch!", "Come on!" }
+TB.EMOTE_SECS = 3        -- how long one shows
+TB.EMOTE_GAP = 1.5       -- the soonest the same player's next one counts
 
 -- cards travel as two letters: rank 1-13 as 1-9,a,b,c,d and the suit
 local RANK_CH = "123456789abcd"
@@ -446,6 +451,18 @@ function TB:Bet(amount)
   return true
 end
 
+---Show reaction n on your seat, for everyone at the table
+function TB:Emote(n)
+  local s = self:MySeat()
+  local now = self:Now()
+  if not s or not TB.EMOTES[n] or self.phase == "joining" then return false end
+  if s.emote and now - s.emote.at < TB.EMOTE_GAP then return false end
+  s.emote = { n = n, at = now }
+  self.send(("EM:%s:%d"):format(self.hosting and self.me or self.host, n))
+  changed(self)
+  return true
+end
+
 function TB:Move(move)
   if self.phase ~= "play" or self.turn ~= self.me then return false end
   local s = self:MySeat()
@@ -526,6 +543,17 @@ function TB:OnMessage(from, text)
   if not kind then return end
   local f = {}
   for part in (rest .. ":"):gmatch("([^:]*):") do f[#f + 1] = part end
+
+  -- a reaction from someone at your table
+  if kind == "EM" then
+    local s, n = self:Seat(from), tonumber(f[2])
+    if f[1] == (self.hosting and self.me or self.host) and s and TB.EMOTES[n]
+      and (not s.emote or now - s.emote.at >= TB.EMOTE_GAP) then
+      s.emote = { n = n, at = now }
+      changed(self)
+    end
+    return
+  end
 
   -- the lobby asking which tables are going
   if kind == "HI" then
@@ -674,6 +702,9 @@ function TB:OnMessage(from, text)
     if tonumber(f[1]) ~= self.round then return end
     local cards = decodeAll(f[2])
     if not cards or #cards < 2 then return end
+    -- (the up card is the one already on the table: the window doesn't deal it again)
+    local up = self.dealer[1]
+    if up and up.r == cards[1].r and up.s == cards[1].s then cards[1] = up end
     turnOver(self, self.turn)
     self.dealer, self.turn, self.phase = cards, nil, "done"
     settleMine(self)

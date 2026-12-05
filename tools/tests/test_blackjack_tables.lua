@@ -74,6 +74,16 @@ for _ = 1, 200 do
 end
 assert(host.phase == "betting", "the hand never finished")
 
+-- reactions: everyone at the table sees them; not too often; not from outside it
+assert(ann:Emote(2), "couldn't react")
+assert(host:Seat("Ann").emote and host:Seat("Ann").emote.n == 2, "the host didn't see Ann's reaction")
+assert(not ann:Emote(3), "a second reaction straight away counted")
+assert(host:Emote(1) and ann:Seat("Hal").emote.n == 1, "Ann didn't see the host's reaction")
+host:OnMessage("Stranger", "EM:Hal:4")
+assert(not host:Seat("Stranger"), "a stranger's reaction sat them down")
+ann:OnMessage("Stranger", "EM:Hal:9")
+assert(ann:Seat("Hal").emote.n == 1)
+
 -- Bob sits down and then goes quiet: after a few hands his seat is freed
 local bob = player("Bob")
 bob:Join("Hal")

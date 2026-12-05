@@ -28,6 +28,8 @@
 - **Blackjack tables move faster.** Sit down while betting's open and you're in that hand (no waiting out a round), and once everyone sitting has bet the cards come straight away instead of when the clock runs out.
 - **Blackjack tables free up seats.** A player who sits out 5 hands in a row (gone AFK, crashed, disconnected) gives the seat back, and is told so.
 - **Leaving a table always says so.** "Got up" and "table closed" used to be thrown away if the table was busy as you left, leaving the others waiting 30 seconds for it to time out.
+- **Blackjack looks like a card table.** Cards have real suit symbols and a patterned back, on green felt. They're dealt out of a shoe one after another, the dealer's hidden card flips over, and the dealer's draws come one by one before the result (and your winnings) show. Your bet sits by your cards as a stack of chips, and each seat shows a chip in the bet's colour.
+- **Reactions at the table:** GG, Nice!, Ouch! and Come on! show on your seat for everyone at the table for a few seconds.
 
 ## 0.64.0 - P&L, scan and ledger fixes, safer guild data
 
