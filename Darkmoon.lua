@@ -1,0 +1,99 @@
+-- Goonberg Terminal: the Darkmoon Faire (Opportunities). Two ways to make or use gold:
+--   Card decks: the eight cards of a deck (Ace to Eight, all tradeable) combine into the
+--   deck, which sells on the AH or turns in at the Faire for a Darkmoon Card trinket (bind
+--   on pickup). What the cards cost against what the deck sells for is the profit.
+--   Ticket turn-ins: what each Faire quest takes, and how many prize tickets it gives,
+--   with what the items cost on the AH, so the cheapest tickets show first.
+-- Item and quest data from Wowhead Classic (1.15 era).
+---@type string, GoonbergTerminal
+local _, FI = ...
+---@class GT.Darkmoon
+local DM = {}
+FI.Darkmoon = DM
+
+DM.TICKET = 19182 -- Darkmoon Faire Prize Ticket
+
+-- each deck: its item, its eight cards (Ace .. Eight), and the trinket it turns in for
+DM.DECKS = {
+  { id = 19228, name = "Beasts Deck", quest = 7907,
+    cards = { 19227, 19230, 19231, 19232, 19233, 19234, 19235, 19236 },
+    trinket = 19288, trinketName = "Darkmoon Card: Blue Dragon" },
+  { id = 19277, name = "Portals Deck", quest = 7927,
+    cards = { 19276, 19278, 19279, 19280, 19281, 19282, 19283, 19284 },
+    trinket = 19290, trinketName = "Darkmoon Card: Twisting Nether" },
+  { id = 19267, name = "Elementals Deck", quest = 7929,
+    cards = { 19268, 19269, 19270, 19271, 19272, 19273, 19274, 19275 },
+    trinket = 19289, trinketName = "Darkmoon Card: Maelstrom" },
+  { id = 19257, name = "Warlords Deck", quest = 7928,
+    cards = { 19258, 19259, 19260, 19261, 19262, 19263, 19264, 19265 },
+    trinket = 19287, trinketName = "Darkmoon Card: Heroism" },
+}
+DM.CARD_RANKS = { "Ace", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight" }
+
+-- each turn-in: the item, how many, the tickets it gives, the level it needs, the
+-- quest, what kind of work it is; repeatable: it can be turned in again and again
+DM.TURNINS = {
+  { id = 5134,  name = "Small Furry Paw",        qty = 5,  tickets = 1,  level = 1,  quest = "Small Furry Paws",       kind = "Hunting" },
+  { id = 11407, name = "Torn Bear Pelt",         qty = 5,  tickets = 4,  level = 10, quest = "Torn Bear Pelts",        kind = "Hunting" },
+  { id = 4582,  name = "Soft Bushy Tail",        qty = 5,  tickets = 8,  level = 20, quest = "Soft Bushy Tails",       kind = "Hunting" },
+  { id = 5117,  name = "Vibrant Plume",          qty = 5,  tickets = 12, level = 30, quest = "Vibrant Plumes",         kind = "Hunting" },
+  { id = 11404, name = "Evil Bat Eye",           qty = 10, tickets = 20, level = 40, quest = "Evil Bat Eyes",          kind = "Hunting", repeatable = true },
+  { id = 19933, name = "Glowing Scorpid Blood",  qty = 10, tickets = 20, level = 40, quest = "Glowing Scorpid Blood",  kind = "Hunting", repeatable = true },
+  { id = 2309,  name = "Embossed Leather Boots", qty = 3,  tickets = 1,  level = 1,  quest = "Carnival Boots",         kind = "Leatherworking" },
+  { id = 2314,  name = "Toughened Leather Armor", qty = 3, tickets = 4,  level = 10, quest = "Carnival Jerkins",       kind = "Leatherworking" },
+  { id = 5739,  name = "Barbaric Harness",       qty = 3,  tickets = 8,  level = 20, quest = "The World's Largest Gnome!", kind = "Leatherworking" },
+  { id = 8185,  name = "Turtle Scale Leggings",  qty = 1,  tickets = 12, level = 30, quest = "Crocolisk Boy and the Bearded Murloc", kind = "Leatherworking" },
+  { id = 15564, name = "Rugged Armor Kit",       qty = 8,  tickets = 20, level = 40, quest = "Armor Kits",             kind = "Leatherworking", repeatable = true },
+  { id = 3240,  name = "Coarse Weightstone",     qty = 10, tickets = 1,  level = 1,  quest = "Coarse Weightstone",     kind = "Blacksmithing" },
+  { id = 3486,  name = "Heavy Grinding Stone",   qty = 7,  tickets = 4,  level = 10, quest = "Heavy Grinding Stone",   kind = "Blacksmithing" },
+  { id = 3835,  name = "Green Iron Bracers",     qty = 3,  tickets = 8,  level = 20, quest = "Green Iron Bracers",     kind = "Blacksmithing" },
+  { id = 7945,  name = "Big Black Mace",         qty = 1,  tickets = 12, level = 30, quest = "Big Black Mace",         kind = "Blacksmithing" },
+  { id = 12644, name = "Dense Grinding Stone",   qty = 8,  tickets = 20, level = 40, quest = "Rituals of Strength",    kind = "Blacksmithing", repeatable = true },
+  { id = 4363,  name = "Copper Modulator",       qty = 5,  tickets = 1,  level = 1,  quest = "Copper Modulator",       kind = "Engineering" },
+  { id = 4375,  name = "Whirring Bronze Gizmo",  qty = 7,  tickets = 4,  level = 10, quest = "Whirring Bronze Gizmo",  kind = "Engineering" },
+  { id = 9313,  name = "Green Firework",         qty = 36, tickets = 8,  level = 20, quest = "Green Fireworks",        kind = "Engineering" },
+  { id = 11590, name = "Mechanical Repair Kit",  qty = 6,  tickets = 12, level = 30, quest = "Mechanical Repair Kits", kind = "Engineering" },
+  { id = 15994, name = "Thorium Widget",         qty = 6,  tickets = 20, level = 40, quest = "Thorium Widget",         kind = "Engineering", repeatable = true },
+}
+
+local function price(id) return FI:Price(id) end
+
+---The decks as rows: { deck, name, cards = { { id, rank, price } }, cost (the cards with a
+---price), missing (cards with none), sell (the deck's price), after (less the AH cut),
+---profit, margin (% of cost) }. Profit is nil while any card or the deck has no price.
+function DM:Decks()
+  local cut = FI:CutRate()
+  local rows = {}
+  for _, d in ipairs(self.DECKS) do
+    local x = { deck = d, id = d.id, name = FI:ItemName(d.id) or d.name, cards = {}, cost = 0, missing = 0 }
+    for i, cid in ipairs(d.cards) do
+      local p = price(cid)
+      x.cards[i] = { id = cid, rank = self.CARD_RANKS[i], price = p }
+      if p then x.cost = x.cost + p else x.missing = x.missing + 1 end
+    end
+    x.sell = price(d.id)
+    x.after = x.sell and math.floor(x.sell * (1 - cut) + 0.5)
+    if x.after and x.missing == 0 then
+      x.profit = x.after - x.cost
+      x.margin = x.cost > 0 and x.profit / x.cost * 100 or nil
+    end
+    rows[#rows + 1] = x
+  end
+  return rows
+end
+
+---The ticket turn-ins as rows: the turn-in's fields plus cost (all it takes, at AH
+---prices) and perTicket. Both nil when the item has no price.
+function DM:TurnIns()
+  local rows = {}
+  for _, t in ipairs(self.TURNINS) do
+    local p = price(t.id)
+    local x = setmetatable({ name = FI:ItemName(t.id) or t.name, price = p }, { __index = t })
+    if p then
+      x.cost = p * t.qty
+      x.perTicket = x.cost / t.tickets
+    end
+    rows[#rows + 1] = x
+  end
+  return rows
+end

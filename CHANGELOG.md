@@ -1,5 +1,9 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **New: Darkmoon tab under Opportunities.** The four Darkmoon card decks (Beasts, Portals, Elementals, Warlords): what the eight cards cost on the AH against what the finished deck sells for, after the AH cut, with the profit and margin. Hover a deck for every card's price and the trinket it turns in for. Below it, every prize-ticket turn-in at the Faire: the item and how many it takes, the tickets, the level, what it costs at AH prices and the cost per ticket, cheapest first. Click to find it on the AH.
+
 ## 0.64.0 - P&L, scan and ledger fixes, safer guild data
 
 Fixes from ngabler's pull requests, thirteen merged and five more taken in part.

@@ -18,6 +18,7 @@ Markets.lua
 Suffix.lua
 Resets.lua
 Arbitrage.lua
+Darkmoon.lua
 Share.lua
 Scanner.lua
 Alerts.lua
@@ -54,6 +55,7 @@ UI\Profile.lua
 UI\Deals.lua
 UI\Resets.lua
 UI\Arbitrage.lua
+UI\Darkmoon.lua
 UI\Lab.lua
 UI\Casino.lua
 UI\Goblins.lua
