@@ -168,7 +168,6 @@ local function refundable(self, mine)
   -- chips put down for a double or split the host never dealt
   return math.max(0, back + mine.bet - staked)
 end
-TB.Refundable = refundable
 
 local function gone(self, why)
   local mine = self.mine
@@ -337,6 +336,8 @@ local function freeIdleSeats(self)
   end
   if #freed > 0 then
     self.send("ST:" .. names(self.seats))
+    -- (0.64 doesn't notice a seat list without it: "full" sends it back to the lobby)
+    for _, n in ipairs(freed) do self.send("NO:" .. n) end
     self:Note(table.concat(freed, ", ") .. (" sat out %d hands: seat freed."):format(TB.IDLE_ROUNDS))
     advertise(self)
   end
@@ -573,8 +574,8 @@ function TB:OnMessage(from, text)
         self.send("ST:" .. names(self.seats))
         -- betting's open: they can bet in this hand, not wait for the next
         if self.phase == "betting" and self.deadline then
-          -- (a host that was sitting alone needs the full clock for them)
-          if #self.seats == 2 then self.deadline = math.max(self.deadline, now + TB.BET_SECS - 5) end
+          -- (time for them to bet, even if the clock was about to run out)
+          self.deadline = math.max(self.deadline, now + TB.BET_SECS - 5)
           self.send(("BN:%d:%d:%s"):format(self.round, math.max(1, math.floor(self.deadline - now + 0.5)), names(self.seats)))
         end
         self:Note(from .. " sat down.")

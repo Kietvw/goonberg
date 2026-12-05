@@ -845,6 +845,8 @@ end
 
 -- a blackjack hand settled (solo or at the table): sounds, a word, coins, the streak
 function UI:HandOver(result, net)
+  -- (the casino closed while the dealer's cards were coming down: that sitting's over)
+  if not (self.frame and self.frame:IsShown()) then return end
   local ss = session()
   ss.net = ss.net + net
   if net > 0 then
@@ -951,9 +953,11 @@ function UI:Refresh()
   self.modeBtns.Table:SetEnabled(bj.state ~= "play")
   self:RefreshTable()
   local gobSpin = FI.GoblinsUI.spin ~= nil
-  self.tabBtns.Slots:SetEnabled(bj.state ~= "play" and not gobSpin)
+  -- (the dealer's cards still coming down: the win shown in your chips waits on them)
+  local revealing = self:Revealing()
+  self.tabBtns.Slots:SetEnabled(bj.state ~= "play" and not gobSpin and not revealing)
   self.tabBtns.Blackjack:SetEnabled(not self.spinning and not gobSpin)
-  self.tabBtns.Goblins:SetEnabled(bj.state ~= "play" and not self.spinning)
+  self.tabBtns.Goblins:SetEnabled(bj.state ~= "play" and not self.spinning and not revealing)
   FI.SlotsUI:Refresh()
   local ss = session()
   local line = ""

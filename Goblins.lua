@@ -139,7 +139,6 @@ local function myCount()
   end
   return d.mintedBy[k]
 end
-GB.MyCount = myCount
 local function newMint()
   local d = data()
   d.minted = d.minted + 1 -- (all characters: kept for the stats)
@@ -167,23 +166,21 @@ end
 -- ---------------------------------------------------------------------------
 GB.MAX_HEARD = 500         -- minters we keep others' reports about, per market
 GB.MAX_REPORTERS = 8       -- reports kept per minter
+-- A minter's own word is capped too: the first time we hear it, at most MINT_FIRST;
+-- after that it can only grow a case every CASE_SECS (a case takes about 7 seconds to
+-- open). One player saying "I've minted 10,000" no longer closes the cases for everyone.
+GB.MINT_FIRST = 200
+GB.CASE_SECS = 5
 local function supplyTable()
   local d = data()
   d.supply = d.supply or {}
   local key = FI.realmKey or "?"
   d.supply[key] = d.supply[key] or {}
-  -- 0.64 and before mixed everyone's reports into this table: what's there is moved to
-  -- the reports, as one reporter ("?"), so one more player's report confirms it again
+  -- 0.64 and before mixed everyone's reports into this table, made-up ones too: it
+  -- starts over (the counts come back from the minters and the reports)
   d.supplyV = d.supplyV or {}
   if not d.supplyV[key] then
     d.supplyV[key] = 2
-    d.heard = d.heard or {}
-    local h = d.heard[key] or {}
-    d.heard[key] = h
-    for who, n in pairs(d.supply[key]) do
-      h[who] = h[who] or {}
-      h[who]["?"] = n
-    end
     d.supply[key] = {}
   end
   return d.supply[key]
@@ -197,7 +194,6 @@ local function heardTable()
   d.heard[key] = d.heard[key] or {}
   return d.heard[key]
 end
-GB.HeardTable = heardTable
 
 local function parseMint(m)
   if not GB.ValidMint(m) then return nil end
@@ -206,25 +202,32 @@ local function parseMint(m)
 end
 GB.ParseMint = parseMint
 
+-- (a character's name: no spaces, so "Mal X" can't stand for another Mal)
 local function validMinter(who, n)
-  if type(who) ~= "string" or #who < 2 or #who > 30 or who:find("[:,=]") or who:match("^%s") or who:match("%s$") then return false end
+  if type(who) ~= "string" or #who < 2 or #who > 30 or who:find("[:,=%s]") then return false end
   return type(n) == "number" and n >= 1 and n <= GB.SUPPLY and n == math.floor(n)
 end
 
--- The count two reports agree on: the second highest (nil with fewer than two)
-local function agreed(reports)
-  local a, b = 0, 0
-  for _, n in pairs(reports) do
-    if n > a then a, b = n, a elseif n > b then b = n end
-  end
-  return b > 0 and b or nil
-end
+local agreed = CS.Agreed
+
+-- when we last believed each minter's own word, this session: who -> { count, time }
+local seen = {}
 
 ---Note a minter's own count (from their mint ID, or their own report). true if it rose.
 function GB:NoteMinter(who, n)
   if not validMinter(who, n) then return false end
   local t = supplyTable()
-  if (t[who] or 0) >= n then return false end
+  local have = t[who] or 0
+  if have >= n then return false end
+  if who ~= me() then
+    local now = GetTime and GetTime() or time()
+    local last = seen[who]
+    local most = last and (last[1] + math.floor((now - last[2]) / self.CASE_SECS) + 1)
+      or math.max(have, self.MINT_FIRST)
+    n = math.min(n, most)
+    if have >= n then return false end
+    seen[who] = { n, now }
+  end
   t[who] = n
   return true
 end
@@ -315,8 +318,6 @@ function GB:QuickSell(mint)
   GB.Market.Mine()[mint] = nil
   self:Remove(mint)
   self:AddPoints(self.QUICK_SELL)
-  local d = data()
-  d.quickSold = (d.quickSold or 0) + 1
   return c, listed
 end
 

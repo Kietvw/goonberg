@@ -35,6 +35,16 @@ function CS:Refill()
   return true
 end
 
+---The count two reports agree on: the second highest (nil with fewer than two). Anyone
+---can send the casino channel a made-up number; it takes two players saying it.
+function CS.Agreed(reports)
+  local a, b = 0, 0
+  for _, n in pairs(reports) do
+    if n > a then a, b = n, a elseif n > b then b = n end
+  end
+  return b > 0 and b or nil
+end
+
 local function take(bet)
   local d = CS:Data()
   if type(bet) ~= "number" or bet <= 0 or bet > d.chips then return false end

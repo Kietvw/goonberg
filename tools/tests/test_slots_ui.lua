@@ -98,4 +98,10 @@ spins = CS:Data().spins
 SU:Pull(); now = now + 0.05; SU:Animate(0.05); SU:Press()
 for _ = 1, 400 do now = now + 0.05; SU:Animate(0.05); if SU.st and SU.st.phase == "box" then for i = 1, 9 do SU:PickBox(i) end end end
 assert(CS:Data().spins == spins + 1, "the handle and the button spun twice")
+-- a pull cut short by the casino closing doesn't spin when it opens again
+spins = CS:Data().spins
+SU:Pull(); now = now + 0.05; SU:Animate(0.05)
+SU:Stop()
+for _ = 1, 40 do now = now + 0.05; SU:Animate(0.05) end
+assert(CS:Data().spins == spins and not SU.st, "a pull cut short spun later")
 print("ok")

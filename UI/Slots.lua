@@ -310,8 +310,7 @@ function SU:BuildLever(machine)
   gleam:SetVertexColor(1, 0.75, 0.7, 0.8)
   lv.gleam = gleam
   lv.a, lv.pull, lv.hot = 0, false, false
-  lv:RegisterForClicks("LeftButtonUp")
-  lv:SetScript("OnMouseDown", function() SU:Pull() end)
+  lv:SetScript("OnMouseDown", function(_, button) if button == "LeftButton" then SU:Pull() end end)
   lv:SetScript("OnEnter", function()
     lv.hot = true
     SU:DrawLever()
@@ -382,7 +381,7 @@ function SU:AnimateLever(e)
   else
     if not p.fired then
       p.fired = true
-      self:Press(p.force)
+      self:Press()
     end
     local u = math.min(1, (p.t - down) / PULL_BACK)
     local back = spring(u)
@@ -745,10 +744,16 @@ end
 
 -- landing, or the window closed: the chips are already paid, so just stop
 function SU:Stop()
+  -- a pull that hadn't reached the bottom doesn't spin when the casino opens again
+  local lv = self.lever
+  if lv and lv.pull then lv.pull, lv.a = false, 0; self:DrawLever() end
   local st = self.st
   if not st then return end
   stopSound(st.loop)
   self.st = nil
+  -- (nothing of it left on the machine: lines, lit cells, the free spins line)
+  self:ClearWins()
+  if self.free then self.free:SetText("") end
   self.count, self.shake, self.flashUntil = nil, nil, nil
   if self.pick then self.pick:Hide() end
   if self.machine then

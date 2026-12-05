@@ -48,7 +48,17 @@ assert(A.Slots:Pot() <= want + A.Slots.FIRST_SHARE, "a made-up share went over t
 -- and from then on it can only grow as fast as bets could
 local capped = A.Slots:Pot()
 nets.Cy.send("JC:0::99999999")
-assert(A.Slots:Pot() - capped < 3 * 700, "a share grew faster than bets could add")
+assert(A.Slots:Pot() - capped < 50, "a share grew faster than bets could add")
+-- ...however often it's said: a minute of it adds no more than a minute of bets
+for _ = 1, 60 do clock = clock + 1; now = now + 1; nets.Cy.send("JC:0::99999999") end
+assert(A.Slots:Pot() - capped <= A.Slots.MAX_SHARE_RATE * 61, "repeating a made-up share kept adding: " .. (A.Slots:Pot() - capped))
+-- one player naming a pot nobody won doesn't empty it for everyone
+local pot = A.Slots:Pot()
+nets.Cy.send(("JC:%d:zzz:0"):format(now))
+assert(A.Slots:Pot() == pot, "one player's word started a new pot")
+-- nor does a won-pot time that isn't a whole second
+nets.Cy.send(("JW:%s:0"):format(now + 0.5))
+assert(A.Slots:Pot() == pot and A.Slots.Jackpot().t == 0, "a fractional pot time was taken")
 local before = A.Slots:Pot()
 nets.Ann:OnMessage("Liar", "JS:0::Ghost=5000")
 assert(A.Slots:Pot() == before, "one player's report about another counted")
@@ -69,6 +79,19 @@ D.Slots.Jackpot().t = 5
 nets.Dee = D.Slots.Net.New("Dee", function(text)
   for other, n in pairs(nets) do if other ~= "Dee" then n:OnMessage("Dee", text) end end
 end, function() return clock end, function() return now end)
-nets.Dee:OnMessage("Ann", ("JC:%d:%s:0"):format(A.Slots.Jackpot().t, A.Slots.Jackpot().w))
+local newPot = ("JC:%d:%s:0"):format(A.Slots.Jackpot().t, A.Slots.Jackpot().w)
+nets.Dee:OnMessage("Ann", newPot)
+assert(D.Slots:Pot() == seed + 900, "one player's word moved Dee to a new pot")
+nets.Dee:OnMessage("Cy", newPot)
 assert(D.Slots:Pot() == seed, "a player on an old pot didn't move to the new one")
+
+-- made-up names (one reporter each) don't fill the places real players need
+local E = player("Eve")
+local ne = E.Slots.Net.New("Eve", function() end, function() return clock end, function() return now end)
+for k = 1, 400 do
+  ne:OnMessage("Liar", ("JS:%d:%s:Fake%d=10"):format(E.Slots.Jackpot().t, E.Slots.Jackpot().w, k))
+  clock = clock + 1 -- (under the spam limit)
+end
+ne:OnMessage("Real", ("JC:%d:%s:7"):format(E.Slots.Jackpot().t, E.Slots.Jackpot().w))
+assert(E.Slots:Shares().Real == 7, "made-up names kept a real player out")
 print("ok")

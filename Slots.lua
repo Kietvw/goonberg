@@ -95,15 +95,14 @@ SL.Data = data
 -- it. A win starts a new epoch, which everyone moves to.
 -- Saved per market (realm, ruleset and faction): d.slots.shared[market]
 -- ---------------------------------------------------------------------------
-SL.MAX_SHARE_RATE = 3      -- chips a second a player's share can grow by (max bet 500 x 1% per spin, ~2s a spin)
-SL.SHARE_GRACE = 600       -- ...plus this many seconds' worth (clocks differ)
+SL.MAX_SHARE_RATE = 6      -- chips a second a player's share can grow by (max bet 500 x 1% a spin, a spin a second at most)
+SL.SHARE_GRACE = 600       -- seconds' worth more for a first report (clocks differ), once
 SL.FIRST_SHARE = 20000     -- the most a player's first report can say, on a pot never won (no start time)
 SL.MAX_PLAYERS = 300       -- shares kept per epoch
+SL.MAX_HEARD = 1000        -- names anyone has reported, kept per epoch (agreed or not)
 
 local function baseName(n) return (tostring(n or ""):match("^[^%s%-]+")) or "" end
-SL.BaseName = baseName
 local function me() return baseName(UnitName and UnitName("player") or "Me") end
-SL.Me = me
 
 local function jp()
   local d = data()
@@ -121,14 +120,7 @@ local function jp()
 end
 SL.Jackpot = jp
 
--- The count two reports agree on: the second highest (nil with fewer than two)
-local function agreed(reports)
-  local a, b = 0, 0
-  for _, n in pairs(reports) do
-    if n > a then a, b = n, a elseif n > b then b = n end
-  end
-  return b > 0 and b or nil
-end
+local agreed = CS.Agreed
 
 ---Every player's share this epoch: { [name] = chips }
 function SL:Shares()
@@ -148,25 +140,28 @@ function SL:Pot()
   return math.floor(total)
 end
 
--- The most a player's share can be by now: what their bets could have added since we
--- last heard it (or since the pot began). j.at[who] = { share, when } last believed.
+-- The most a player's share can be by now. The first we believe of them: what bets could
+-- have added since the pot began (and some grace for clocks), or FIRST_SHARE on a pot
+-- never won. After that: only what bets could add since then (j.at[who] = { share, when }
+-- first believed: the grace isn't given again, so repeating a made-up share gains nothing).
 local function maxShare(j, who, now)
   j.at = j.at or {}
-  local last = j.at[who]
-  if last then return last[1] + SL.MAX_SHARE_RATE * (math.max(0, now - last[2]) + SL.SHARE_GRACE) end
+  local first = j.at[who]
+  if first then return first[1] + SL.MAX_SHARE_RATE * math.max(0, now - first[2]) end
   if j.t > 0 then return SL.MAX_SHARE_RATE * (math.max(0, now - j.t) + SL.SHARE_GRACE) end
   return SL.FIRST_SHARE
 end
-SL.MaxShare = maxShare
 local function believed(j, who, n, now)
   j.at = j.at or {}
-  j.at[who] = { n, now }
+  j.at[who] = j.at[who] or { n, now }
 end
 
+-- the players with a share: their own word, or two reports that agree (a name only one
+-- player mentions doesn't take a place)
 local function players(j)
   local n = 0
   for _ in pairs(j.own) do n = n + 1 end
-  for who in pairs(j.heard) do if not j.own[who] then n = n + 1 end end
+  for who, r in pairs(j.heard) do if not j.own[who] and agreed(r) then n = n + 1 end end
   return n
 end
 
@@ -191,7 +186,9 @@ function SL:NoteHeard(who, n, reporter, now)
   n = math.min(n, maxShare(j, who, now))
   local r = j.heard[who]
   if not r then
-    if players(j) >= SL.MAX_PLAYERS then return false end
+    local names = 0
+    for _ in pairs(j.heard) do names = names + 1 end
+    if names >= SL.MAX_HEARD then return false end
     r = {}
     j.heard[who] = r
   end
@@ -199,8 +196,14 @@ function SL:NoteHeard(who, n, reporter, now)
   local count = 0
   for _ in pairs(r) do count = count + 1 end
   if not r[reporter] and count >= 8 then return false end
-  r[reporter] = math.max(r[reporter] or 0, n)
+  local was, old = agreed(r), r[reporter]
+  r[reporter] = math.max(old or 0, n)
   local ok = agreed(r)
+  -- (a name newly agreed on needs a free place)
+  if ok and not was and not j.own[who] and players(j) > SL.MAX_PLAYERS then
+    r[reporter] = old
+    return false
+  end
   if ok then believed(j, who, math.max(ok, j.own[who] or 0), now) end
   return self:Pot() ~= before
 end
@@ -212,7 +215,8 @@ local function newer(t, w, j) return t > j.t or (t == j.t and w > j.w) end
 function SL:NewEpoch(t, w, now)
   local j = jp()
   now = now or time()
-  if type(t) ~= "number" or t > now + 300 or not newer(t, w, j) then return false end
+  if type(t) ~= "number" or t ~= math.floor(t) or t > now + 300 or type(w) ~= "string" or #w > 30
+    or w:find("[^%w]") or not newer(t, w, j) then return false end
   j.t, j.w, j.own, j.heard, j.at = t, w, {}, {}, {}
   return true
 end
@@ -329,7 +333,6 @@ function SL:Spin(bet, rand, force)
     local t = math.max(time(), jp().t + 1)
     SL:NewEpoch(t, me())
     d.jackpots = (d.jackpots or 0) + 1
-    d.lastJackpot = { t = t, chips = pot }
     if SL.onWon then SL.onWon(t, pot) end
   end
   local base = round(bet, rand, false)
@@ -391,6 +394,7 @@ function NET.New(myName, send, clock, now)
   n.clock = clock or GetTime
   n.now = now or time
   n.counts = {}
+  n.votes, n.voteCount = {}, 0 -- newer pots others say they're on: who says so
   n.sentAt, n.sentShare = -math.huge, -1
   return n
 end
@@ -442,12 +446,29 @@ function NET:Tick()
   if now - self.sentAt >= NET.SEND_EVERY then self:SendShare() end
 end
 
--- a message about epoch (t, w): move to it if it's newer, and say whether it's ours now
-local function sameEpoch(self, t, w)
+-- A message about epoch (t, w): move to it if it's newer, and say whether it's ours now.
+-- Someone's on a newer pot: we missed its win (we weren't in the casino). The winner's
+-- own word moves us; anyone else's needs a second player on it too, so one player can't
+-- empty the pot for everyone by naming a pot nobody won.
+local function sameEpoch(self, t, w, from)
   local j = jp()
   if t == j.t and w == j.w then return true end
-  -- someone's on a newer pot: we missed its win (we weren't in the casino)
-  if t and SL:NewEpoch(t, w, self.now()) then
+  if not t or not newer(t, w, j) then return false end
+  if w ~= from then
+    local key = t .. ":" .. w
+    local v = self.votes[key]
+    if not v then
+      if next(self.votes) and self.voteCount >= 20 then self.votes, self.voteCount = {}, 0 end
+      v = {}
+      self.votes[key], self.voteCount = v, self.voteCount + 1
+    end
+    v[from] = true
+    local n = 0
+    for _ in pairs(v) do n = n + 1 end
+    if n < 2 then return false end
+  end
+  if SL:NewEpoch(t, w, self.now()) then
+    self.votes, self.voteCount = {}, 0
     if self.onChange then self.onChange() end
     return true
   end
@@ -479,11 +500,11 @@ function NET:OnMessage(from, text)
     local t, w = epochOf(f[1], f[2])
     local share = tonumber(f[3])
     if not t or not share then return end
-    if sameEpoch(self, t, w) then changed = SL:NoteShare(from, share, self.now()) end
+    if sameEpoch(self, t, w, from) then changed = SL:NoteShare(from, share, self.now()) end
   elseif kind == "JS" then
     if self.answerAt and from ~= self.asker then self.answered = true end
     local t, w = epochOf(f[1], f[2])
-    if not t or not sameEpoch(self, t, w) then return end
+    if not t or not sameEpoch(self, t, w, from) then return end
     local n = 0
     for who, cnt in (f[3] or ""):gmatch("([^,=]+)=(%d+)") do
       n = n + 1

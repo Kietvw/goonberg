@@ -10,7 +10,7 @@
 - **P&L: 7D and 30D no longer go through the whole ledger on every redraw.**
 - **Ledger partner: sales made in person (player trades) are no longer shared**, as the README says: only Auction House purchases and sales are.
 - **Fixed: a Lua error from `/goon rare min 1..2` or `/goon deals alert 1.2.3`.** A bad number now shows the usage instead.
-- **Goblin cases can't be closed by one player any more.** A count of someone else's goblins now needs two players who agree (or the minter themself), so one made-up message no longer sells out the cases for everyone. Counts saved before this are checked again the first time someone answers.
+- **Goblin cases can't be closed by one player any more.** A count of someone else's goblins now needs two players who agree, and a minter's own count is capped (200 the first time it's heard, then one more per case's worth of time), so one made-up message no longer sells out the cases for everyone. Counts saved before this start over and come back from the players online.
 - **Goblin counts are per character.** Your mint number counted every character on your account, which made each alt look like it had minted the others' goblins.
 - **A goblin you're buying isn't lost when you land or close the casino.** The market stays connected out of sight until the seller answers, and a seller's answer that comes after the wait still hands you the card (and takes the chips).
 - **Blackjack tables: your bet is the one you put down.** Your game settles your hand by your own bet, not the amount the host reports. A hand that's already bust stays lost if the host leaves before the dealer plays; live hands still get their chips back.
@@ -20,7 +20,7 @@
   - **Gold coins:** 3, 4 or 5 anywhere pay 2x, 5x or 20x the bet and start 8, 12 or 20 free spins with every win doubled (more coins add more spins). SKIP plays the rest at once.
   - **Lockbox bonus:** a lockbox on reels 1, 3 and 5 opens nine lockboxes: pick three, each worth 2x to 25x the bet.
   - **Wilds, coins and lockboxes stand out:** each sits on a coloured tile marked WILD, FREE or BONUS.
-  - **Goon Jackpot, shared:** 1% of every bet goes into one pot for everyone on your realm who has the casino open (it starts at 5,000 chips); five Black Lotus on a line wins all of it, and everyone's pot starts over. Pots meet over the casino channel when you open the casino. A player's own bets are their word; anyone else's share needs two players who agree, and no share can grow faster than real bets could add.
+  - **Goon Jackpot, shared:** 1% of every bet goes into one pot for everyone on your realm who has the casino open (it starts at 5,000 chips); five Black Lotus on a line wins all of it, and everyone's pot starts over. Pots meet over the casino channel when you open the casino. A player's own bets are their word; anyone else's share needs two players who agree, no share can grow faster than real bets could add, and a pot only starts over on its winner's word (or two players').
   - **A pull handle** on the side of the machine: pull it down (click it) and the reels go when it hits the bottom. SPIN swings it too.
   - **Big wins** count up, shower coins and shake the machine; STOP brings the reels to rest at once. Hover SPIN for the pay table.
   - About 95% of chips come back from the reels over time, plus the 1% that goes to the jackpot (worked out exactly, and checked over 400,000 spins in `tools/tests/test_slots.lua`).

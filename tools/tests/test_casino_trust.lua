@@ -19,7 +19,12 @@ m:OnMessage("Faker", "MK:Ghost=10000,Ghost2=9999")
 assert(GB:Supply() == 0, "one player's report about others counted: " .. GB:Supply())
 assert(not GB:SoldOut())
 m:OnMessage("Faker", "MK:Faker=10000")
-assert(GB:Supply() == 10000, "a minter's own count is their word")
+assert(GB:Supply() == GB.MINT_FIRST, "a minter's own word is capped: " .. GB:Supply())
+m:OnMessage("Faker", "MK:Faker=10000")
+assert(GB:Supply() <= GB.MINT_FIRST + 1, "a minter's count grew faster than cases open")
+assert(not GB:SoldOut(), "one player closed the cases")
+m:OnMessage("Mal X", "MK:Mal X=50")
+assert(not GB:Counts()["Mal X"], "a name with a space was taken")
 -- (fresh table for the rest)
 fi.db.casino.supply, fi.db.casino.heard = nil, nil
 m:OnMessage("Alice", "MK:Bob=12")
@@ -30,12 +35,14 @@ assert(GB:Supply() == 10, "two reports agree on the lower count: " .. GB:Supply(
 m:OnMessage("Seller", "LS:Dave-500-abcd:1:100")
 assert(GB:Counts()["Dave"] == nil, "a seller's listing set another player's count")
 
--- 0.64's mixed table becomes one reporter: the next report confirms it
+-- 0.64's mixed table starts over: an old count takes two reports again
 fi.db.casino.supply = { ["US Normal - Horde"] = { Old = 40 } }
 fi.db.casino.heard, fi.db.casino.supplyV = nil, nil
 assert(GB:Supply() == 0)
 m:OnMessage("Erin", "MK:Old=40")
-assert(GB:Supply() == 40, "an old count was not confirmed again")
+assert(GB:Supply() == 0, "one report confirmed an old count")
+m:OnMessage("Fay", "MK:Old=40")
+assert(GB:Supply() == 40, "two reports didn't confirm an old count")
 
 -- --- the mint count is this character's own ------------------------------------
 fi.db.casino.minted = 77 -- (alts' mints, before)

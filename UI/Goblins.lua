@@ -182,7 +182,6 @@ function G:Build(parent)
       e:SetColorTexture(0, 0, 0, 0.35)
     end
   end
-  self.markOver = markOver
   -- gold pointers above and below the middle (outside the strip, so not clipped)
   local ptrs = CreateFrame("Frame", nil, open)
   self.ptrs = ptrs
@@ -472,7 +471,6 @@ end
 function G:Unshow()
   if self.show then self.show:Hide() end
   self.shownMint = nil
-  for _, c in ipairs(self.stripCards or {}) do c:SetAlpha(1) end
   self.shown = nil
   if not self.spin then self:Idle() end
 end
@@ -508,15 +506,13 @@ function G:Spin()
   self.seq = seq
   -- land somewhere inside the card, not dead centre every time
   local target = LAND_AT * STEP + (math.random() - 0.5) * (CARD_W * 0.7)
-  local s = { t = 0, phase = "box", target = target, last = -1, card = card, mint = c.m, clicks = 0 }
-  self.spin = s
+  -- (the last goblin goes away first: the box comes back, then opens)
+  self:Unshow()
+  self.spin = { t = 0, phase = "box", target = target, last = -1, card = card, mint = c.m, clicks = 0 }
   -- everyone else sees it as the case lands (and their minted count goes up)
   local market, mint = self.market, c.m
   C_Timer.After(BOX_SECS + SPIN_SECS, function() if market and G.market == market then market:Announce(mint, card) end end)
   self.result:SetText("")
-  self.spin = nil -- (Unshow brings the box back when nothing's spinning)
-  self:Unshow()
-  self.spin = s
   self:LayStrip(0)
   self.box:Show()
   sound("IG_BACKPACK_OPEN")
@@ -572,7 +568,7 @@ function G:AnimateBox(s)
   if box.rays.SetRotation then box.rays:SetRotation(t * 0.8) end
 end
 
--- your goblin rises out of the strip, the rest dim, and it turns on its rays
+-- your goblin rises out of the strip and turns on its rays
 function G:AnimateShow(elapsed)
   local sh = self.shown
   if not sh then return end
@@ -754,9 +750,11 @@ function G:LeaveMarket()
     -- had already handed over was lost.
     m.open = false
     if not self.lingering then
-      self.lingering = true
+      -- (a wait of its own: back in the casino, or leaving again, stops this one)
+      local token = {}
+      self.lingering = token
       local function wait()
-        if self.market ~= m then self.lingering = nil; return end
+        if self.market ~= m or self.lingering ~= token then return end
         m:Tick()
         if m:Pending() then C_Timer.After(1, wait)
         else self.lingering = nil; self:LeaveMarket() end
@@ -891,7 +889,6 @@ function G:Closed()
     if self.result then self.result:SetText("") end
   end
   if self.show then self:Unshow() end
-  self:Idle()
   self:LeaveMarket()
   if self.detail then self.detail:Hide() end
 end
