@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **New: chat at the blackjack tables.** A chat panel beside the casino window while you're at a table: type to everyone sitting there. Only players at your table can chat, one line a second, up to 120 letters, with no colour codes or links; anyone on your ignore list stays hidden. Older versions just don't see it.
 - **Fixed: a stranger could fake a "new version" message.** Version replies are now only taken from guildmates, and only as plain digits, so nobody outside your guild can make the "update available" reminder show at every login.
 - **Quick buy on gear waits for the game.** A gear buyout said "Bought" before the game answered, and searched again straight away, which can make the server fail the purchase. It now says "Buying...", waits for the game, then says whether it went through.
 - **Quick buy only confirms its own Buy window.** The key used to confirm any open Buy window under your cap, even one you opened yourself for a big stack. Now it only confirms the window it opened, and only if the total is within your cap for that amount and your gold.
