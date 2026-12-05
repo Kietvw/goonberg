@@ -17,7 +17,6 @@ local SEAT_W = 80 -- a table seat (5 across)
 local SEAT_H = 104
 local BTN_W = 76  -- the five buttons under a table (Deal/Bet, Hit, Stand, Double, Split)
 local LOBBY_ROWS = 6
-local REEL = 76
 local RED = { 0.85, 0.15, 0.15 }
 local INK = { 0.08, 0.08, 0.08 }
 local SUIT_NAME = { s = "Spades", h = "Hearts", d = "Diamonds", c = "Clubs" }
@@ -30,17 +29,8 @@ local function sound(name)
   local ok, willPlay, handle = pcall(PlaySound, id, "SFX")
   return ok and willPlay and handle or nil
 end
-local function stopSound(handle)
-  if handle and StopSound then pcall(StopSound, handle, 200) end
-end
 UI.sound = sound
 
--- a win's sound, by how big it is
-local function winSound(mult, jackpot)
-  if jackpot then sound("UI_LEGENDARY_LOOT_TOAST")
-  elseif mult >= 20 then sound("UI_EPICLOOT_TOAST")
-  elseif mult > 1 then sound("LOOT_WINDOW_COIN_SOUND") end
-end
 
 -- A spin's payout is added to your chips the moment you spin (so landing mid-spin
 -- can't lose it), but the balance shown holds it back until the reels stop: showing it
@@ -183,43 +173,13 @@ function UI:Build()
     prev = btn
   end
 
-  -- Goon Slots
+  -- Goon Slots (UI/Slots.lua)
   local slots = CreateFrame("Frame", nil, f)
   slots:SetPoint("TOPLEFT", 0, -100)
   slots:SetPoint("BOTTOMRIGHT")
   self.slots = slots
-  self.reels = {}
-  for i = 1, 3 do
-    local box = W.Box(slots, C.panel, C.border, 1, true)
-    box:SetSize(REEL + 8, REEL + 8)
-    box:SetPoint("TOP", slots, "TOP", (i - 2) * (REEL + 20), -6)
-    local icon = box:CreateTexture(nil, "ARTWORK")
-    icon:SetPoint("TOPLEFT", 4, -4)
-    icon:SetPoint("BOTTOMRIGHT", -4, 4)
-    icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    box.icon = icon
-    icon:SetTexture(FI:ItemIcon(CS.SYMBOLS[i].id))
-    self.reels[i] = box
-  end
-  self.slotResult = W.Text(slots, 14, C.text)
-  self.slotResult:SetPoint("TOP", slots, "TOP", 0, -(REEL + 24))
-  self.slotResult:SetJustifyH("CENTER")
-  local spin = W.Button(slots, "SPIN", 140, 30, "gold")
-  spin:SetPoint("TOP", self.slotResult, "BOTTOM", 0, -10)
-  spin:SetScript("OnClick", function() UI:Spin() end)
-  self.spinBtn = spin
-  local pays = W.Text(slots, 11, C.muted)
-  pays:SetPoint("BOTTOMLEFT", 14, 12)
-  pays:SetPoint("BOTTOMRIGHT", -14, 12)
-  pays:SetJustifyH("CENTER")
-  pays:SetWordWrap(true)
-  local parts = {}
-  for _, s in ipairs(CS.SYMBOLS) do parts[#parts + 1] = ("%s %dx"):format(s.name, s.three) end
-  pays:SetText("Three of a kind: " .. table.concat(parts, " · ") .. "\nTwo Black Lotus 10x · one Black Lotus: bet back")
-  self.slotSession = W.Text(slots, 11, C.soft)
-  self.slotSession:SetPoint("BOTTOMLEFT", pays, "TOPLEFT", 0, 6)
-  self.slotSession:SetPoint("BOTTOMRIGHT", pays, "TOPRIGHT", 0, 6)
-  self.slotSession:SetJustifyH("CENTER")
+  FI.SlotsUI:Build(slots)
+  self.slotSession = FI.SlotsUI.session
 
   -- Blackjack
   local bj = CreateFrame("Frame", nil, f)
@@ -440,7 +400,6 @@ function UI:Build()
   -- the reels turn
   f:SetScript("OnUpdate", function(_, elapsed)
     UI:Animate(elapsed)
-    UI:FlashTick()
     UI.tickIn = (UI.tickIn or 0) - elapsed
     if UI.tickIn <= 0 then
       UI.tickIn = 0.5
@@ -626,82 +585,9 @@ UI.Session = session
 -- ---------------------------------------------------------------------------
 -- Playing
 -- ---------------------------------------------------------------------------
-function UI:Spin()
-  if self.spinning then return end
-  local reels, back, why = CS:Spin(self.bet)
-  if not reels then
-    self.slotResult:SetText("|cffff6060Not enough chips for that bet.|r")
-    return
-  end
-  self.spinning = { reels = reels, back = back, why = why, t = 0, stopped = 0, bet = self.bet }
-  self.pendingWin = back > 0 and back or nil
-  sound("UI_BONUS_LOOT_ROLL_START")
-  self.spinning.loop = sound("UI_BONUS_LOOT_ROLL_LOOP")
-  self:Flash(false)
-  self.slotResult:SetText("")
-  self:Refresh()
-end
-
+-- Goon Slots plays out in UI/Slots.lua
 function UI:Animate(elapsed)
-  local s = self.spinning
-  if not s then return end
-  s.t = s.t + elapsed
-  s.tick = (s.tick or 0) + elapsed
-  local flip = s.tick > 0.07
-  if flip then s.tick = 0 end
-  for i = 1, 3 do
-    local stopAt = 0.6 + 0.4 * (i - 1)
-    if s.t >= stopAt then
-      if s.stopped < i then
-        s.stopped = i
-        self.reels[i].icon:SetTexture(FI:ItemIcon(CS.SYMBOLS[s.reels[i]].id))
-        if i == 3 then stopSound(s.loop) end
-        sound("PUT_DOWN_SMALL_CHAIN")
-      end
-    elseif flip then
-      self.reels[i].icon:SetTexture(FI:ItemIcon(CS.SYMBOLS[math.random(#CS.SYMBOLS)].id))
-    end
-  end
-  if s.stopped == 3 then
-    self.spinning = nil
-    self.pendingWin = nil
-    if s.back > 0 then self:ShowGain(s.back) end
-    local ss = session()
-    ss.spins = ss.spins + 1
-    ss.net = ss.net + s.back - (s.bet or self.bet)
-    local mult = s.back / (s.bet or self.bet)
-    if s.back > (s.bet or self.bet) then
-      ss.streak = ss.streak + 1
-      ss.best = math.max(ss.best, s.back - (s.bet or self.bet))
-    elseif s.back < (s.bet or self.bet) then
-      ss.streak = 0
-    end
-    if s.back > 0 then
-      local jackpot = s.reels[1] == 1 and s.reels[2] == 1 and s.reels[3] == 1
-      self.slotResult:SetText(("|cff%s%s: +%s chips|r"):format(jackpot and FI.hex.gold:sub(3) or "66c761", jackpot and "JACKPOT! " .. s.why or s.why, FI.Number(s.back)))
-      winSound(mult, jackpot)
-      if jackpot then
-        self:Flash(true)
-        self:Celebrate("JACKPOT!", C.gold, ("+%s chips"):format(FI.Number(s.back)), 3)
-        self:CoinBurst(40)
-      elseif mult >= 20 then
-        self:Celebrate("HUGE WIN!", { 1, 0.5, 0 }, ("+%s chips"):format(FI.Number(s.back)))
-        self:CoinBurst(26)
-      elseif mult >= 5 then
-        self:Celebrate("BIG WIN!", C.up, ("+%s chips"):format(FI.Number(s.back)), 1.8)
-        self:CoinBurst(14)
-      end
-    else
-      -- two of a kind on the first reels, the third missed: so close
-      local r = s.reels
-      if r[1] == r[2] and r[3] ~= r[1] then
-        self.slotResult:SetText(("|cff9e998fSo close: two %s!|r"):format(CS.SYMBOLS[r[1]].name))
-      else
-        self.slotResult:SetText("|cff9e998fNo luck. Spin again?|r")
-      end
-    end
-    self:Refresh()
-  end
+  FI.SlotsUI:Animate(elapsed)
 end
 
 function UI:Act(what)
@@ -746,19 +632,6 @@ function UI:ShowGain(n)
   C_Timer.After(3.1, function() if UI.frame and UI.frame:IsShown() then UI.chips:SetText(chipsText()) end end)
 end
 
--- the jackpot: the reels' borders flash gold for a few seconds
-function UI:Flash(on)
-  self.flashUntil = on and (GetTime() + 4) or nil
-  for _, r in ipairs(self.reels or {}) do r:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], 1) end
-end
-function UI:FlashTick()
-  if not self.flashUntil then return end
-  local now = GetTime()
-  if now > self.flashUntil then return self:Flash(false) end
-  local lit = math.floor(now * 6) % 2 == 0
-  local c = lit and C.gold or C.border
-  for _, r in ipairs(self.reels) do r:SetBackdropBorderColor(c[1], c[2], c[3], 1) end
-end
 
 -- ---------------------------------------------------------------------------
 -- Drawing
@@ -840,7 +713,7 @@ function UI:Refresh()
   self.tabBtns.Slots:SetEnabled(bj.state ~= "play" and not gobSpin)
   self.tabBtns.Blackjack:SetEnabled(not self.spinning and not gobSpin)
   self.tabBtns.Goblins:SetEnabled(bj.state ~= "play" and not self.spinning)
-  self.spinBtn:SetEnabled(not self.spinning and CS:Chips() >= self.bet)
+  FI.SlotsUI:Refresh()
   local ss = session()
   local line = ""
   if ss.spins > 0 or ss.net ~= 0 then
@@ -1331,12 +1204,8 @@ end
 function UI:Hide()
   if not self.frame then return end
   FI.GoblinsUI:Closed()
-  if self.spinning then
-    -- landing mid-spin: the reels stop where they were going to (the chips are already paid)
-    stopSound(self.spinning.loop)
-    self.spinning = nil
-    self.pendingWin = nil
-  end
+  -- landing mid-spin: the reels just stop (everything the spin won is already paid)
+  FI.SlotsUI:Stop()
   CS:Finish()
   if self.table or self.lobby then self:ExitTables(); self.mode = "Solo" end
   self.byFlight = nil
@@ -1404,7 +1273,7 @@ function UI:Banner()
     local icon = b:CreateTexture(nil, "ARTWORK")
     icon:SetSize(28, 28)
     icon:SetPoint("LEFT", 9, 0)
-    icon:SetTexture(FI:ItemIcon(CS.SYMBOLS[1].id))
+    icon:SetTexture(FI.Slots.Icon(FI.Slots.LOTUS))
     icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     b.icon = icon
     local title = W.Text(b, 13, C.gold)
@@ -1421,7 +1290,7 @@ function UI:Banner()
     b.play = play
     self.banner = b
   end
-  b.icon:SetTexture(FI:ItemIcon(CS.SYMBOLS[1].id))
+  b.icon:SetTexture(FI.Slots.Icon(FI.Slots.LOTUS))
   b.sub:SetText(("Slots & Blackjack · %s chips"):format(FI.Number(CS:Chips())))
   b:Show()
 end

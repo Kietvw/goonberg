@@ -1,7 +1,8 @@
 -- Goonberg Terminal: the Flight Path Casino. Goon Slots and Blackjack to pass a flight,
 -- played for Goon Chips: play money only. Chips can't be bought, sold or traded, and
 -- no gold is ever involved. The window opens when you take a flight path and folds
--- away when you land (UI/Casino.lua); /goon casino opens it any time.
+-- away when you land (UI/Casino.lua); /goon casino opens it mid-flight. Goon Slots
+-- itself is in Slots.lua.
 ---@type string, GoonbergTerminal
 local _, FI = ...
 ---@class GT.Casino
@@ -51,53 +52,6 @@ local function pay(amount, bet)
 end
 
 CS.Pay = function(_, amount, bet) return pay(amount, bet) end
-
--- ---------------------------------------------------------------------------
--- Goon Slots: three reels of AH icons. Pays the bet times the multiplier (bet
--- included). About 98% of bets come back over time: it's for fun.
--- ---------------------------------------------------------------------------
-CS.SYMBOLS = {
-  { id = 13468, name = "Black Lotus",  weight = 1, three = 400 },
-  { id = 12360, name = "Arcanite Bar", weight = 2, three = 100 },
-  { id = 14047, name = "Runecloth",    weight = 3, three = 50 },
-  { id = 10620, name = "Thorium Ore",  weight = 4, three = 20 },
-  { id = 2589,  name = "Linen Cloth",  weight = 5, three = 12 },
-  { id = 2770,  name = "Copper Ore",   weight = 6, three = 9 },
-}
-CS.TWO_LOTUS, CS.ONE_LOTUS = 10, 1
-local WEIGHT = 0
-for _, s in ipairs(CS.SYMBOLS) do WEIGHT = WEIGHT + s.weight end
-
-local function roll()
-  local r = math.random(WEIGHT)
-  for i, s in ipairs(CS.SYMBOLS) do
-    r = r - s.weight
-    if r <= 0 then return i end
-  end
-  return #CS.SYMBOLS
-end
-
--- The multiplier for three symbol indexes, and what it's for
-function CS.SlotsPays(a, b, c)
-  if a == b and b == c then return CS.SYMBOLS[a].three, "Three " .. CS.SYMBOLS[a].name end
-  local lotus = (a == 1 and 1 or 0) + (b == 1 and 1 or 0) + (c == 1 and 1 or 0)
-  if lotus == 2 then return CS.TWO_LOTUS, "Two Black Lotus" end
-  if lotus == 1 then return CS.ONE_LOTUS, "A Black Lotus: bet back" end
-  return 0, nil
-end
-
----A spin. Returns the reels { a, b, c }, the chips paid back and what for; nil if
----the bet can't be covered.
-function CS:Spin(bet)
-  if not take(bet) then return nil end
-  local reels = { roll(), roll(), roll() }
-  local mult, why = CS.SlotsPays(reels[1], reels[2], reels[3])
-  local back = math.floor(bet * mult)
-  if back > 0 then pay(back, bet) end
-  local d = self:Data()
-  d.spins = (d.spins or 0) + 1
-  return reels, back, why
-end
 
 -- ---------------------------------------------------------------------------
 -- Blackjack: a 6-deck shoe, the dealer stands on soft 17, blackjack pays 3:2, double

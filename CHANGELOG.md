@@ -15,6 +15,13 @@
 - **A goblin you're buying isn't lost when you land or close the casino.** The market stays connected out of sight until the seller answers, and a seller's answer that comes after the wait still hands you the card (and takes the chips).
 - **Blackjack tables: your bet is the one you put down.** Your game settles your hand by your own bet, not the amount the host reports. A hand that's already bust stays lost if the host leaves before the dealer plays; live hands still get their chips back.
 - **The Flight Path Casino only opens on a flight path.** `/goon casino` (and `/goon goblins`) open it mid-flight, and it folds away when you land, however it was opened. On the ground it stays shut.
+- **Goon Slots is a 5-reel video slot.** Five reels, three rows and nine lines (your bet covers all nine), with reels that roll and stop one after another, the winning lines drawn across them and the winning symbols lit. New:
+  - **Goblin Wild** on reels 2-4 stands in for every symbol but Black Lotus.
+  - **Gold coins:** 3, 4 or 5 anywhere pay 2x, 5x or 20x the bet and start 8, 12 or 20 free spins with every win doubled (more coins add more spins). SKIP plays the rest at once.
+  - **Lockbox bonus:** a lockbox on reels 1, 3 and 5 opens nine lockboxes: pick three, each worth 2x to 25x the bet.
+  - **Goon Jackpot:** 1% of every bet goes into the pot (it starts at 5,000 chips); five Black Lotus on a line wins all of it. Kept per account.
+  - **Big wins** count up, shower coins and shake the machine; STOP brings the reels to rest at once. Hover SPIN for the pay table.
+  - About 95% of chips come back from the reels over time, plus the 1% that goes to the jackpot (worked out exactly, and checked over 400,000 spins in `tools/tests/test_slots.lua`).
 
 ## 0.64.0 - P&L, scan and ledger fixes, safer guild data
 
