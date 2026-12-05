@@ -1357,6 +1357,9 @@ function UI:MidHand()
   local t = self.table
   if t and (t.mine or (t.hosting and t.phase == "play")) then return true end
   if FI.GoblinsUI and FI.GoblinsUI.spin then return true end
+  -- a goblin you're buying, still waiting for its seller's answer
+  local m = FI.GoblinsUI and FI.GoblinsUI.market
+  if m and m.Pending and m:Pending() then return true end
   return false
 end
 

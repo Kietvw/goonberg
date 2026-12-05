@@ -441,7 +441,14 @@ end
 -- Market
 -- ---------------------------------------------------------------------------
 function G:EnsureMarket()
-  if self.market then return self.market end
+  if self.market then
+    -- back while a buy was still settling out of sight: it's open again
+    if self.lingering and not self.market.open then
+      self.lingering = nil
+      self.market:Open()
+    end
+    return self.market
+  end
   local ch = CUI.Channel
   ch.Join("market", PREFIX)
   local me = UnitName and UnitName("player") or "You"
@@ -463,8 +470,27 @@ function G:EnsureMarket()
 end
 
 function G:LeaveMarket()
-  if not self.market then return end
-  self.market:Close()
+  local m = self.market
+  if not m then return end
+  if m:Pending() then
+    -- A buy is still waiting for its seller: stay on the channel, out of sight, until
+    -- they answer or it times out. Leaving now dropped their answer, and the card they
+    -- had already handed over was lost.
+    m.open = false
+    if not self.lingering then
+      self.lingering = true
+      local function wait()
+        if self.market ~= m then self.lingering = nil; return end
+        m:Tick()
+        if m:Pending() then C_Timer.After(1, wait)
+        else self.lingering = nil; self:LeaveMarket() end
+      end
+      C_Timer.After(1, wait)
+    end
+    return
+  end
+  self.lingering = nil
+  m:Close()
   self.market = nil
   CUI.Channel.Leave("market")
 end

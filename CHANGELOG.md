@@ -10,6 +10,10 @@
 - **P&L: 7D and 30D no longer go through the whole ledger on every redraw.**
 - **Ledger partner: sales made in person (player trades) are no longer shared**, as the README says: only Auction House purchases and sales are.
 - **Fixed: a Lua error from `/goon rare min 1..2` or `/goon deals alert 1.2.3`.** A bad number now shows the usage instead.
+- **Goblin cases can't be closed by one player any more.** A count of someone else's goblins now needs two players who agree (or the minter themself), so one made-up message no longer sells out the cases for everyone. Counts saved before this are checked again the first time someone answers.
+- **Goblin counts are per character.** Your mint number counted every character on your account, which made each alt look like it had minted the others' goblins.
+- **A goblin you're buying isn't lost when you land or close the casino.** The market stays connected out of sight until the seller answers, and a seller's answer that comes after the wait still hands you the card (and takes the chips).
+- **Blackjack tables: your bet is the one you put down.** Your game settles your hand by your own bet, not the amount the host reports. A hand that's already bust stays lost if the host leaves before the dealer plays; live hands still get their chips back.
 
 ## 0.64.0 - P&L, scan and ledger fixes, safer guild data
 

@@ -145,9 +145,30 @@ function TB:Join(host)
 end
 
 -- the table's gone (closed, full, its host went quiet): back to the lobby
+-- What comes back when the table goes before the dealer played: every chip on a hand
+-- that's still alive, none on a hand that's already bust (that bet was lost when the
+-- card came, whatever happens to the table after).
+local function refundable(self, mine)
+  if self.phase ~= "play" then return mine.bet end
+  local s = self:MySeat()
+  if not s or not s.hands then return mine.bet end
+  local back, staked = 0, 0
+  for _, h in ipairs(s.hands) do
+    local stake = TB.Stake(s, h)
+    staked = staked + stake
+    if CS.Total(h.cards) <= 21 then back = back + stake end
+  end
+  -- chips put down for a double or split the host never dealt
+  return math.max(0, back + mine.bet - staked)
+end
+TB.Refundable = refundable
+
 local function gone(self, why)
   local mine = self.mine
-  if mine and self.phase ~= "done" then CS:Pay(mine.bet, mine.bet); why = why .. " Your bet came back." end
+  if mine and self.phase ~= "done" then
+    local back = refundable(self, mine)
+    if back > 0 then CS:Pay(back, mine.bet); why = why .. " Your bet came back." end
+  end
   self:Reset()
   if self.onGone then self.onGone(why) end
   changed(self)
@@ -381,7 +402,8 @@ end
 function TB:Bet(amount)
   if self.phase ~= "betting" or not self:MySeat() or self:MySeat().bet then return false end
   if not CS:Take(amount) then return false end
-  self.mine = { round = self.round, bet = amount }
+  -- base: the bet you put down, which your own game settles by (not what the host says)
+  self.mine = { round = self.round, bet = amount, base = amount }
   self:MySeat().bet = amount
   if self.hosting then
     self.send(("BS:%d:%s:%d"):format(self.round, self.me, amount))
@@ -553,7 +575,12 @@ function TB:OnMessage(from, text)
     self.deadline = now + (tonumber(f[2]) or TB.BET_SECS)
   elseif kind == "BS" then
     local s = tonumber(f[1]) == self.round and self:Seat(f[2])
-    if s then s.bet = tonumber(f[3]) end
+    if s then
+      -- your own seat keeps the bet you put down: settling goes by it, and a host that
+      -- reported another amount could otherwise set what you win or lose
+      if s.name == self.me and self.mine and self.mine.round == self.round then s.bet = self.mine.base
+      else s.bet = tonumber(f[3]) end
+    end
   elseif kind == "DL" then
     if tonumber(f[1]) ~= self.round then return end
     local up = decode(f[2])
