@@ -1,6 +1,6 @@
 # Goonberg Terminal
 
-## Unreleased
+## 0.64.0 - P&L, scan and ledger fixes, safer guild data
 
 Fixes from ngabler's pull requests, thirteen merged and five more taken in part.
 
