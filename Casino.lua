@@ -101,7 +101,7 @@ end
 
 -- ---------------------------------------------------------------------------
 -- Blackjack: a 6-deck shoe, the dealer stands on soft 17, blackjack pays 3:2, double
--- on any two cards (after a split too). Split a pair of the same rank into two hands,
+-- on any two cards (after a split too). Split a pair of the same rank (or any two 10-value cards) into two hands,
 -- and again, up to 4 hands; split aces get one card each and can't be split again. A
 -- 21 made after a split is an ordinary 21, paid 1:1, not a blackjack.
 -- ---------------------------------------------------------------------------
@@ -143,9 +143,11 @@ end
 
 local function blackjack(cards) return #cards == 2 and CS.Total(cards) == 21 end
 
----Two cards of the same rank: a pair that can be split
+---Two cards that can be split: the same rank, or any two worth 10 (10, J, Q, K)
 function CS.IsPair(cards)
-  return #cards == 2 and cards[1].r == cards[2].r
+  if #cards ~= 2 then return false end
+  local a, b = cards[1].r, cards[2].r
+  return a == b or (a >= 10 and b >= 10)
 end
 
 ---A hand's result against the dealer's cards: what comes back on `stake` and what to call

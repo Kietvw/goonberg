@@ -1,5 +1,9 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Blackjack: split any two 10-value cards.** A 10, J, Q or K can be split with any other of them (K and Q, J and 10), not just a matching rank. At a table, the host and everyone seated need this version to see it.
+
 ## 0.64.0 - P&L, scan and ledger fixes, safer guild data
 
 Fixes from ngabler's pull requests, thirteen merged and five more taken in part.
