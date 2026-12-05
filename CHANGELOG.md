@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Fixes from ngabler's pull requests, twelve merged and five more taken in part.
+Fixes from ngabler's pull requests, thirteen merged and five more taken in part.
 
 - **Fixed: a 20-unit auction invoice showing up as 21** (#5).
 - **Fixed: daily imports counting as auction sales** (#4). A daily import is no longer read as a sale, and a scan replaces it.
@@ -14,6 +14,7 @@ Fixes from ngabler's pull requests, twelve merged and five more taken in part.
 - **Dungeon loot is built in the background** (#32) from the pinned Dungeon Codex tables (#19), and the tab no longer jumps while it loads.
 - **Smoother scans.** Finishing an auction scan is spread across frames, and it keeps listings newer than the scan (#29).
 - **Faster ledger with a long sales history** (#17).
+- **P&L: a cancelled auction no longer shows as a loss** (#25). The stack stays in your holdings as mail on the way until its return is seen in the mailbox, and the deposit you lost shows once as a **Deposit** line. **AH Cut** is now **AH Fees**, since it holds both. Only new cancellations: old write-offs can't be told apart from real losses.
 - **Fixed: deals mixed up when you switch market mid-search.** A search still running when you change market is dropped and started again for the market you're looking at, and disenchant values no longer use the other market's sales pace for up to 10 minutes (from #30).
 - **Fixed: a deal pop-up lost after your own scan** when another search (opening the Deals tab, or learning an item can't be disenchanted) took the place of the one that would have shown it (from #30).
 - **Guild data is checked before it's saved.** Prices, quantities and item IDs from guildmates and ledger partners must be whole numbers in a sane range, and boss and dungeon names from guild kills can't carry markup; names saved earlier are shown as plain text (from #20, #21, #22).
