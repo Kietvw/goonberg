@@ -57,6 +57,8 @@ ARB.LOW_DAYS = 3    -- ...then priced at the lowest listing there in this many d
 ARB.WIDE_DEPTH = 5  -- and a spread that wide needs at least this many listed there to count
 ARB.HANDOFF_PAD = 0.10 -- cross-faction: the handoff is listed this much over what anyone could get for it
 ARB.CROSS_DEPTH = 3     -- cross-faction: at least this many listed where you sell (thinner lost money in the backtest)
+ARB.PUMP = 1.25         -- a selling price at most this much over what it sold for before the last
+                        -- day and a half: a jump since then is likely a buy-out and relist
 ARB.SNIPE = 0.2         -- a buying price under this share of its own market's usual price is a
                         -- snipe (Deals' job, and gone within minutes), not an arbitrage
 ARB.CROSS_MARGIN = 40   -- cross-faction: at least this margin (%), whatever the screen asks: after the
@@ -81,6 +83,21 @@ function ARB.Buyers(it, now)
   if sold > 0 or gone > 0 then return true, (sold > 0 and sold or gone) / days end
   if points >= 4 and now - first >= 36 * 3600 then return false end
   return nil
+end
+
+-- Its typical price from two weeks ago to a day and a half ago (spikes left out): what
+-- it went for before any recent jump. nil with under 3 such points.
+function ARB.Before(it, now)
+  local h = it and it.h
+  if not h then return nil end
+  local v = {}
+  for i = 1, #h, 4 do
+    local t, m = h[i], h[i + 1]
+    if m > 0 and now - t <= 14 * DAY and now - t >= 36 * 3600 and not H.Spike(h, i) then v[#v + 1] = m end
+  end
+  if #v < 3 then return nil end
+  table.sort(v)
+  return v[math.floor((#v + 1) / 2)]
 end
 
 -- The lowest anyone listed it for there on any of the last `days` days (spikes left out)
@@ -136,6 +153,11 @@ local function sellPrice(s, now, buy)
     local low = ARB.RecentLow(s.view, now, ARB.LOW_DAYS)
     if low and low < p then p = low end
   end
+  -- a sudden jump there (4g for days, then 21g since yesterday with a handful listed: a
+  -- buy-out and relist, the commonest manipulation) isn't a price to plan a trip on:
+  -- no more than ARB.PUMP times what it went for before the last day and a half
+  local before = ARB.Before(s.view, now)
+  if before and p > before * ARB.PUMP then p = math.floor(before * ARB.PUMP + 0.5) end
   -- someone's listed there under it now: you'd have to go under them
   if s.listed and s.listed > 0 and s.min and s.min <= p then p = s.min - 1 end
   return p, usual, recent
@@ -283,6 +305,12 @@ function ARB:Route(id, from, to, now, via)
   -- a price that never sells look the same as a market until someone has to sell into it
   if sell >= buy * ARB.WIDE and fromGone then return nil end
   if sell >= buy * ARB.WIDE and not (spd and spd > 0) then return nil end
+  -- across factions, the buying side of a spread that wide must show sales too: the other
+  -- faction's prices come from daily snapshots, where 1c listings of a 2g item sit for days
+  if cross and sell >= buy * ARB.WIDE then
+    local fst = H.Stats(from.view, now)
+    if not (fst and fst.soldPerDay and fst.soldPerDay > 0) then return nil end
+  end
   -- the units worth buying: the cheap end of the listings, while each still pays
   local units, cost, net, top = 0, 0, 0, buy
   local qtyKnown = from.depth ~= nil

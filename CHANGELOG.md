@@ -6,6 +6,8 @@
   - **Units and Net no longer count sales nobody measured.** Where no sales have been seen at the auction house you'd sell at (only listings going between snapshots, which also counts expired and cancelled ones), a route counts no more units than are listed there now: Tasty Lion Steak no longer "sold" 795 at the neutral AH in 3 days.
   - **A spread of 5x or more needs sales seen there**, not just listings going: five listings at a price that never sells looked like a market.
   - **Snipes aren't arbitrage:** a buying price under a fifth of the item's usual price where you'd buy it (a mistake or bait, gone within minutes, and shown by Deals) is left out; it made a 12s item "sell" for 49g.
+  - **Pumps don't count:** a selling price is never more than 1.25x what the item went for there before the last day and a half. A jump since then (4g for days, then 21g since yesterday with a handful listed) is usually someone buying out the cheap stock and relisting high.
+  - **Across factions, a 5x spread needs sales on the buying side too:** the other faction's prices come from daily snapshots, where 1c listings of a 2g item can sit for days.
   - The hover says when a route's pace is estimated from listings going. A backtest on real prices still had 90-93% of routes paying the next day.
 
 ## 0.62.0 - Settings, quick buy without the popup, a blackjack lobby
