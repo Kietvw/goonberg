@@ -73,6 +73,7 @@ G.view = "Open"
 G.market = setmetatable({ me = "Me", Announce = function(_, mint, card) announced = card end,
   List_ = function() return {} end }, { __index = function() return function() end end })
 
+local BOX = 1.7
 local function run(secs)
   for _ = 1, math.floor(secs * 20 + 0.5) do
     now = now + 0.05
@@ -107,6 +108,38 @@ for round = 1, 3 do
   assert(announced == s.card, "the others weren't told")
   assert(G.result.text and G.result.text:find("You got"), "no result")
 end
+-- selling to the house: 100 chips at once, a Rare or better asks once more first
+local function give(r, mint)
+  GB:Add(GB.byRarity[r][1], mint, "case")
+  return mint
+end
+local chips = CS:Chips()
+local basic = give(1, "Me-901-0001")
+G:QuickSell(basic, stub())
+assert(not GB:Owned(basic) and CS:Chips() == chips + GB.QUICK_SELL, "a basic goblin didn't sell at once")
+local rare = give(3, "Me-902-0002")
+local btn = stub()
+G:QuickSell(rare, btn)
+assert(GB:Owned(rare) and CS:Chips() == chips + GB.QUICK_SELL, "a rare sold without asking")
+G:QuickSell(rare, btn)
+assert(not GB:Owned(rare) and CS:Chips() == chips + 2 * GB.QUICK_SELL, "a rare didn't sell on the second click")
+-- a listed one comes off the market for everyone
+local listedMint = give(1, "Me-903-0003")
+GB.Market.Mine()[listedMint] = 5000
+local unlisted
+G.market.Unlisted = function(_, m) unlisted = m end
+G:QuickSell(listedMint, stub())
+assert(unlisted == listedMint and GB.Market.Mine()[listedMint] == nil, "a sold goblin stayed listed")
+assert(not GB:QuickSell("Me-999-9999"), "sold a goblin you don't own")
+-- straight after a case: sell from the reveal
+G:Spin(); run(BOX + 6)
+local pulled = G.shownMint
+assert(pulled and GB:Owned(pulled))
+local before = CS:Chips()
+G:QuickSell(pulled, G.show.sell); G:QuickSell(pulled, G.show.sell)
+assert(not GB:Owned(pulled) and CS:Chips() == before + GB.QUICK_SELL, "couldn't sell the goblin you just pulled")
+assert(G.box.shown and not G.show.shown, "the box didn't come back after selling")
+
 -- clicking your goblin brings the box back
 G:Unshow()
 assert(G.box.shown and not G.show.shown and not G.strip.shown, "the box didn't come back")

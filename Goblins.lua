@@ -12,6 +12,7 @@ local GB = {}
 FI.Goblins = GB
 
 GB.CASE_PRICE = 2000       -- Goon Chips (cases, the market and admin grants all use chips)
+GB.QUICK_SELL = 100        -- chips the house gives for any goblin, at once (no buyer needed)
 -- Admin characters (WoW stamps every addon message with the sender's real name, so
 -- these can't be faked): they can give themselves and others Goon Chips for testing.
 GB.ADMINS = { ["yoit"] = true }
@@ -303,6 +304,22 @@ function GB:Remove(mint)
   if i then return table.remove(data().goblins, i) end
 end
 
+---Sell a goblin to the house for QUICK_SELL chips, now. It's gone for good (its mint
+---still counts towards the supply). Returns the goblin, and whether it was listed on the
+---market (the window then tells the others it's off: GM:Unlisted). nil if not yours.
+function GB:QuickSell(mint)
+  local c = self:Owned(mint)
+  if not c then return nil end
+  local listed = GB.Market.Mine()[mint] ~= nil
+  -- (off the market first: a buyer's message coming after finds nothing to buy)
+  GB.Market.Mine()[mint] = nil
+  self:Remove(mint)
+  self:AddPoints(self.QUICK_SELL)
+  local d = data()
+  d.quickSold = (d.quickSold or 0) + 1
+  return c, listed
+end
+
 -- One draw: a rarity by the odds, then a goblin of that rarity
 function GB.Roll()
   local r, roll = 1, math.random(1000)
@@ -458,6 +475,12 @@ function GM:List(mint, price)
   self.send(("LS:%s:%d:%d"):format(mint, c.g, price))
   changed(self)
   return true
+end
+
+---A goblin of yours that's gone off the market some other way (sold to the house)
+function GM:Unlisted(mint)
+  self.send("LC:" .. mint)
+  changed(self)
 end
 
 function GM:Unlist(mint)

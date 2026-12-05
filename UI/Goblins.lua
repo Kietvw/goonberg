@@ -242,6 +242,15 @@ function G:Build(parent)
   show.card:SetFrameLevel(show:GetFrameLevel() + 2)
   show.card:EnableMouse(true)
   show.card:SetScript("OnMouseUp", function() G:Unshow() end)
+  local qs = W.Button(show, ("Sell  ·  %d"):format(GB.QUICK_SELL), 96, 22, "ghost")
+  qs:SetPoint("LEFT", show.card, "RIGHT", 18, 0)
+  qs:SetFrameLevel(show:GetFrameLevel() + 5)
+  qs:SetScript("OnClick", function() if G.shownMint then G:QuickSell(G.shownMint, qs) end end)
+  show.sell = qs
+  local keep = W.Button(show, "Keep", 96, 22, "gold")
+  keep:SetPoint("RIGHT", show.card, "LEFT", -18, 0)
+  keep:SetFrameLevel(show:GetFrameLevel() + 5)
+  keep:SetScript("OnClick", function() G:Unshow() end)
   self.show = show
   self.result = W.Text(open, 14, C.text)
   self.result:SetPoint("TOP", strip, "BOTTOM", 0, -10)
@@ -330,6 +339,10 @@ function G:Build(parent)
   list:SetPoint("LEFT", priceBox, "RIGHT", 8, 0)
   list:SetScript("OnClick", function() G:ListSelected() end)
   self.listBtn = list
+  local sell = W.Button(det, ("Sell now  ·  %d chips"):format(GB.QUICK_SELL), 150, 22, "ghost")
+  sell:SetPoint("BOTTOMLEFT", priceBox, "TOPLEFT", -4, 22)
+  sell:SetScript("OnClick", function() if G.selected then G:QuickSell(G.selected.m, sell) end end)
+  self.sellBtn = sell
   local back = W.Button(det, "Back", 70, 22)
   back:SetPoint("BOTTOMRIGHT", -10, 10)
   back:SetScript("OnClick", function() det:Hide(); G.selected = nil end)
@@ -458,6 +471,7 @@ end
 -- your goblin goes away; the box is back
 function G:Unshow()
   if self.show then self.show:Hide() end
+  self.shownMint = nil
   for _, c in ipairs(self.stripCards or {}) do c:SetAlpha(1) end
   self.shown = nil
   if not self.spin then self:Idle() end
@@ -610,6 +624,8 @@ function G:Animate(elapsed)
     show.glow:SetVertexColor(r.color[1], r.color[2], r.color[3])
     show.card:SetSize(CARD_W, CARD_H)
     show:SetAlpha(0)
+    self.shownMint = s.mint
+    self:ResetSell(show.sell)
     show:Show()
     self:ShowReel(false)
     self.shown = { t = 0 }
@@ -638,9 +654,49 @@ function G:Detail(entry)
     cardName(entry.g), hex(GB.RARITY[c.r].color), GB.RARITY[c.r].name, entry.m,
     entry.how == "bought" and "Bought" or "Opened", date("%b %d %H:%M", entry.t), c.from))
   self.priceBox:SetText(listed and tostring(listed) or "")
+  self:ResetSell(self.sellBtn)
   self.listBtn:SetLabel(listed and "Unlist" or "List for sale")
   self.detNote:SetText(listed and ("Listed for %s chips: players on your market can buy it while you're online."):format(FI.Number(listed)) or "")
   self.detail:Show()
+end
+
+-- Sell-now buttons: Rare and better ask once more first (it can't be undone)
+local SELL_CONFIRM_RARITY, SELL_CONFIRM_SECS = 3, 4
+function G:ResetSell(b)
+  if not b then return end
+  b.armed = nil
+  b:SetLabel(b == self.sellBtn and ("Sell now  ·  %d chips"):format(GB.QUICK_SELL) or ("Sell  ·  %d"):format(GB.QUICK_SELL))
+end
+
+function G:QuickSell(mint, btn)
+  local own = GB:Owned(mint)
+  if not own then return end
+  local c = GB.CARDS[own.g]
+  if c.r >= SELL_CONFIRM_RARITY and not (btn and btn.armed and GetTime() < btn.armed) then
+    if btn then
+      btn.armed = GetTime() + SELL_CONFIRM_SECS
+      btn:SetLabel("|cffff6060Sure? Click again|r")
+      C_Timer.After(SELL_CONFIRM_SECS, function() if btn.armed and GetTime() >= btn.armed then G:ResetSell(btn) end end)
+    end
+    return
+  end
+  local sold, listed = GB:QuickSell(mint)
+  if not sold then return end
+  if listed and self.market then self.market:Unlisted(mint) end
+  sound("LOOT_WINDOW_COIN_SOUND")
+  local msg = ("Sold %s for %d chips."):format(cardName(sold.g), GB.QUICK_SELL)
+  if self.shownMint == mint then
+    self.shownMint = nil
+    self:Unshow()
+    self.result:SetText(msg)
+  end
+  if self.selected and self.selected.m == mint then
+    self.selected = nil
+    self.detail:Hide()
+  end
+  FI:Print(msg)
+  if CUI.Refresh then CUI:Refresh() end
+  self:Refresh()
 end
 
 function G:ListSelected()
