@@ -1,6 +1,6 @@
 # Goonberg Terminal
 
-## Unreleased
+## 0.65.1 - Settings fixed, no more stutters, Net Worth by character
 
 - **Fixed: Settings didn't load in 0.65.0.** One line of its text (the Flight Path Casino description) broke across two lines, which the game can't read: the whole Settings file failed to load, with a Lua error at login.
 - **Arbitrage shows only routes between your faction's auction house and the neutral one.** The Horde <> Alliance routes are gone: the only way to carry goods between factions is to hand them to your own character of the other faction through the neutral AH, and Blizzard treats trading goods or gold across factions as an unsupported transaction (prohibited in Classic since 2025). Goonberg won't point anyone at it. The other faction's Goonberg Data isn't loaded any more either.
