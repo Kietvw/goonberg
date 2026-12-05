@@ -641,11 +641,21 @@ FI:On("AUCTION_CANCELED", function(_, aid) A:OnCanceled(aid) end)
 
 -- Hand the stack over to the mailbox snapshot once its attachment is visible.
 -- A repeat read of the same mail cannot acknowledge another identical stack.
+local function readReturns() FI.Ledger:SnapshotMail(false) end
+local lastReturnRead
 FI:On("MAIL_INBOX_UPDATE", function()
   for _, m in ipairs(A:Data().incoming) do
     if m.canceled then
-      -- Auto-loot can take the attachment before the debounced invoice read.
-      FI.Ledger:SnapshotMail(false)
+      -- Auto-loot can take the attachment before the debounced invoice read, so the
+      -- first update is read at once. An addon emptying the mailbox fires dozens in a
+      -- row: those share one read, a moment later.
+      local now = GetTime and GetTime()
+      if now and lastReturnRead and now - lastReturnRead < 0.3 then
+        FI:Debounce("canceledReturns", 0.3, readReturns)
+      else
+        lastReturnRead = now
+        readReturns()
+      end
       break
     end
   end
@@ -664,10 +674,13 @@ function A:ReceiveCanceled(returns, previous, complete)
         table.remove(incoming, i)
         arrived[k] = arrived[k] - 1
         changed = true
-      elseif complete and (returns[k] or 0) == 0 and time() - m.due > RETURN_COLLECTED then
+      elseif (complete and (returns[k] or 0) == 0 and time() - m.due > RETURN_COLLECTED)
+        or (not complete and time() - m.due > KEEP_MAIL) then
         -- a cancelled stack is mailed back at once. A whole mailbox with no such mail
         -- an hour on: it was collected where we couldn't see (another addon emptied
         -- the mailbox, or it was read on a reload). Kept, it would count as held for good.
+        -- A mailbox too full to read whole can't say so: there it's let go after days
+        -- (also a stack that came back as several attachments, which no mail matches).
         table.remove(incoming, i)
         changed = true
       end

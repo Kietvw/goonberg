@@ -209,7 +209,12 @@ local function replaceDaily(it, t)
   local h = it.h
   local n = #h
   local last = h[n - 3]
-  if not last or math.floor(last / DAY) ~= math.floor(t / DAY) then return end
+  if not last then return end
+  -- An import stamps a day's price at noon of the player's own day, which east of UTC
+  -- can be the next UTC day: a daily point up to a day ahead of this scan is today's
+  -- too. Left in, it sat in the scan's future and the scan couldn't update the item.
+  local ahead = h[n] == DAILY and last > t and last - t < DAY
+  if not ahead and math.floor(last / DAY) ~= math.floor(t / DAY) then return end
   -- (a point later than this scan, on a quarter hour, with no sales: an imported noon
   -- price, whether or not the import knew how many were listed)
   local oldImport = (not it.seen or it.seen < last) and
@@ -217,7 +222,7 @@ local function replaceDaily(it, t)
      (last > t and last % 900 == 0 and h[n] == 0))
   if h[n] == DAILY or oldImport then
     for i = n, n - 3, -1 do h[i] = nil end
-    if it.imported and math.floor(it.imported / DAY) == math.floor(t / DAY) then it.imported = nil end
+    if it.imported and (it.imported == last or math.floor(it.imported / DAY) == math.floor(t / DAY)) then it.imported = nil end
   end
 end
 
@@ -801,7 +806,8 @@ function H.Merge(realm, itemID, points, opts)
     local p = accept[a] and points[accept[a]]
     local t, m, q, s
     if p and (i > nh or p[1] < h[i]) then
-      t, m, q, s = p[1], p[2], p[3] or 0, fine and 0 or DAILY
+      -- (scan: a guildmate's scan slotted in by day is still a scan, not a daily import)
+      t, m, q, s = p[1], p[2], p[3] or 0, (fine or (opts and opts.scan)) and 0 or DAILY
       a = a + 1
     else
       t, m, q, s = h[i], h[i + 1], h[i + 2], h[i + 3]
@@ -855,7 +861,7 @@ function H.RecordShared(realm, itemID, t, mkt, minPrice, qty, listings)
   end
   if n > 0 and h[n - STRIDE + 1] > t then
     -- older than what we have: slot it in by day
-    return H.Merge(realm, itemID, { { t, mkt, qty } }) > 0
+    return H.Merge(realm, itemID, { { t, mkt, qty } }, { scan = true }) > 0
   end
   if qty > 0 then mkt = confirmRise(it, mkt, t, h[n - 3]) end
   local sold = scanSales(t, qty, it.seen, it.qty or 0)

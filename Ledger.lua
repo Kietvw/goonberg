@@ -598,7 +598,15 @@ FI:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(3, function() L.carried 
 FI:On("MAIL_INBOX_UPDATE", function()
   FI:Debounce("ledger", 0.5, function() L:ReadInbox() end)
 end)
-FI:On("MAIL_SHOW", function() L.mailShownAt = time(); L:ReadInbox() end)
+FI:On("MAIL_SHOW", function()
+  L.mailShownAt = time()
+  -- Returned-auction mails counted on a partly loaded mailbox are a floor only while
+  -- that visit lasts (a mail can scroll out of what the game shows). Carried into the
+  -- next visit, a return collected since would hide the next identical one for good.
+  local box = L:Data().mailbox
+  if box and not box.complete then box.returns = nil end
+  L:ReadInbox()
+end)
 
 -- ---------------------------------------------------------------------------
 -- Keeping "held" honest. The P&L holds what you bought until it sees it sold, used or
