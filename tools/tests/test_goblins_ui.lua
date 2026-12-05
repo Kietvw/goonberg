@@ -60,6 +60,11 @@ fi.load("CasinoTable")
 fi.load("UI/Casino")
 fi.SlotsUI = stub()
 fi.SlotsUI.session = stub()
+-- (Roulette has its own window parts: a stand-in with no ball rolling)
+fi.RouletteUI = setmetatable({}, { __index = function(t, k)
+  if k == "spin" then return nil end
+  return function() return stub() end
+end })
 fi.load("UI/Goblins")
 local UI, G, GB, CS = fi.CasinoUI, fi.GoblinsUI, fi.Goblins, fi.Casino
 CS:Data().chips = 1e6

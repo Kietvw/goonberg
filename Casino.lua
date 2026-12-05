@@ -1,4 +1,4 @@
--- Goonberg Terminal: the Flight Path Casino. Goon Slots and Blackjack to pass a flight,
+-- Goonberg Terminal: the Flight Path Casino. Goon Slots, Blackjack and Roulette to pass a flight,
 -- played for Goon Chips: play money only. Chips can't be bought, sold or traded, and
 -- no gold is ever involved. The window opens when you take a flight path and folds
 -- away when you land (UI/Casino.lua); /goon casino opens it mid-flight. Goon Slots
@@ -281,4 +281,82 @@ end
 function CS:Finish()
   local bj = self:Data().bj
   if bj and bj.state == "play" then dealerPlays(bj) end
+end
+
+-- ---------------------------------------------------------------------------
+-- Roulette: a single-zero wheel (37 pockets, 0 to 36). Put chips on as many spots as
+-- you like; a number pays 35 to 1, a dozen 2 to 1, red/black, odd/even and 1-18/19-36
+-- 1 to 1. The zero loses every outside bet, so about 97% of bets come back over time.
+-- ---------------------------------------------------------------------------
+-- the pockets in order round the wheel, clockwise from the zero
+CS.WHEEL = { 0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10,
+  5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26 }
+CS.WHEEL_AT = {} -- number -> its place round the wheel (1-37)
+for i, n in ipairs(CS.WHEEL) do CS.WHEEL_AT[n] = i end
+local REDS = {}
+for _, n in ipairs({ 1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36 }) do REDS[n] = true end
+
+---"red", "black" or "green" (the zero)
+function CS.RouletteColor(n)
+  if n == 0 then return "green" end
+  return REDS[n] and "red" or "black"
+end
+
+-- The outside bets: what each is called, what it pays (bet included) and the numbers
+-- it covers. A number's own spot is "n17" and pays 36 (35 to 1 plus the bet).
+CS.OUTSIDE = {
+  red   = { label = "Red",    pays = 2, covers = function(n) return REDS[n] == true end },
+  black = { label = "Black",  pays = 2, covers = function(n) return n > 0 and not REDS[n] end },
+  odd   = { label = "Odd",    pays = 2, covers = function(n) return n % 2 == 1 end },
+  even  = { label = "Even",   pays = 2, covers = function(n) return n > 0 and n % 2 == 0 end },
+  low   = { label = "1-18",   pays = 2, covers = function(n) return n >= 1 and n <= 18 end },
+  high  = { label = "19-36",  pays = 2, covers = function(n) return n >= 19 end },
+  d1    = { label = "1st 12", pays = 3, covers = function(n) return n >= 1 and n <= 12 end },
+  d2    = { label = "2nd 12", pays = 3, covers = function(n) return n >= 13 and n <= 24 end },
+  d3    = { label = "3rd 12", pays = 3, covers = function(n) return n >= 25 end },
+}
+
+local function spotNumber(key) local n = key:match("^n(%d+)$"); return n and tonumber(n) end
+
+---A spot's name ("17", "Red", "2nd 12") and what it pays, bet included
+function CS.SpotInfo(key)
+  local n = spotNumber(key)
+  if n then return tostring(n), 36 end
+  local o = CS.OUTSIDE[key]
+  if o then return o.label, o.pays end
+end
+
+---Whether a spot wins when the ball lands on n
+function CS.SpotWins(key, n)
+  local s = spotNumber(key)
+  if s then return s == n end
+  local o = CS.OUTSIDE[key]
+  return o ~= nil and o.covers(n)
+end
+
+---The chips that come back on some bets ({ spot = chips }) when the ball lands on n
+function CS.RouletteBack(bets, n)
+  local back = 0
+  for key, amount in pairs(bets) do
+    if CS.SpotWins(key, n) then back = back + amount * (select(2, CS.SpotInfo(key))) end
+  end
+  return back
+end
+
+---A spin of the wheel with some bets ({ spot = chips }). Takes the chips, pays what won.
+---Returns the number, the chips paid back and the total staked; nil if the bets aren't
+---valid or can't be covered.
+function CS:SpinRoulette(bets)
+  local total = 0
+  for key, amount in pairs(bets) do
+    if not CS.SpotInfo(key) or type(amount) ~= "number" or amount <= 0 or amount % 1 ~= 0 then return nil end
+    total = total + amount
+  end
+  if total <= 0 or not take(total) then return nil end
+  local n = math.random(0, 36)
+  local back = CS.RouletteBack(bets, n)
+  if back > 0 then pay(back, total) end
+  local d = self:Data()
+  d.wheels = (d.wheels or 0) + 1
+  return n, back, total
 end

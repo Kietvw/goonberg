@@ -1,8 +1,8 @@
 -- Goonberg Terminal: the Flight Path Casino's window. Opens when you take a flight path
 -- (Options or /goon casino off to stop that) and folds away when you land. A hand of
--- blackjack still being played then (solo or at a table), or a goblin case still
--- turning, keeps it open until it's over. It only opens on a flight path: /goon casino
--- opens it mid-flight too, never on the ground.
+-- blackjack still being played then (solo or at a table), a goblin case still turning
+-- or a roulette ball still rolling keeps it open until it's over. It only opens on a
+-- flight path: /goon casino opens it mid-flight too, never on the ground.
 ---@type string, GoonbergTerminal
 local _, FI = ...
 local W = FI.Widgets
@@ -357,17 +357,20 @@ function UI:Build()
   self.chips = W.Text(f, 13, C.text)
   self.chips:SetPoint("RIGHT", close, "LEFT", -10, 0)
 
-  -- the two games
-  local slotsBtn = W.Button(f, "Goon Slots", 110, 24, "pill")
+  -- the games
+  local slotsBtn = W.Button(f, "Goon Slots", 98, 24, "pill")
   slotsBtn:SetPoint("TOPLEFT", 12, -38)
-  local bjBtn = W.Button(f, "Blackjack", 110, 24, "pill")
+  local bjBtn = W.Button(f, "Blackjack", 98, 24, "pill")
   bjBtn:SetPoint("LEFT", slotsBtn, "RIGHT", 6, 0)
-  local gobBtn = W.Button(f, "Goblins", 110, 24, "pill")
-  gobBtn:SetPoint("LEFT", bjBtn, "RIGHT", 6, 0)
+  local rouBtn = W.Button(f, "Roulette", 98, 24, "pill")
+  rouBtn:SetPoint("LEFT", bjBtn, "RIGHT", 6, 0)
+  local gobBtn = W.Button(f, "Goblins", 98, 24, "pill")
+  gobBtn:SetPoint("LEFT", rouBtn, "RIGHT", 6, 0)
   slotsBtn:SetScript("OnClick", function() UI.tab = "Slots"; UI:Refresh() end)
   bjBtn:SetScript("OnClick", function() UI.tab = "Blackjack"; UI:Refresh() end)
+  rouBtn:SetScript("OnClick", function() UI.tab = "Roulette"; UI:Refresh() end)
   gobBtn:SetScript("OnClick", function() UI.tab = "Goblins"; UI:Refresh() end)
-  self.tabBtns = { Slots = slotsBtn, Blackjack = bjBtn, Goblins = gobBtn }
+  self.tabBtns = { Slots = slotsBtn, Blackjack = bjBtn, Roulette = rouBtn, Goblins = gobBtn }
 
   -- the bet
   local betLabel = W.Text(f, 12, C.muted)
@@ -930,7 +933,9 @@ function UI:Refresh()
   self.chips:SetText(chipsText())
   for name, b in pairs(self.tabBtns) do b:SetSelected(name == self.tab) end
   local bj = CS:Table()
-  local busy = self.spinning ~= nil or bj.state == "play"
+  local RU = FI.RouletteUI
+  local wheel = RU.spin ~= nil
+  local busy = self.spinning ~= nil or bj.state == "play" or wheel
   for _, b in ipairs(self.betBtns) do
     b:SetSelected(b.amount == self.bet)
     b:SetEnabled(not busy)
@@ -945,6 +950,8 @@ function UI:Refresh()
   self.betLabel:SetShown(not goblins)
   if goblins then self.refillBtn:Hide() end
   FI.GoblinsUI:Show(goblins)
+  -- Roulette (UI/Roulette.lua): the bet buttons are the chip you put down
+  self.betLabel:SetText(self.tab == "Roulette" and "Chip" or "Bet")
   self.mode = self.mode or "Solo"
   for name, b in pairs(self.modeBtns) do b:SetSelected(name == self.mode) end
   self.solo:SetShown(self.mode == "Solo")
@@ -955,9 +962,10 @@ function UI:Refresh()
   local gobSpin = FI.GoblinsUI.spin ~= nil
   -- (the dealer's cards still coming down: the win shown in your chips waits on them)
   local revealing = self:Revealing()
-  self.tabBtns.Slots:SetEnabled(bj.state ~= "play" and not gobSpin and not revealing)
-  self.tabBtns.Blackjack:SetEnabled(not self.spinning and not gobSpin)
-  self.tabBtns.Goblins:SetEnabled(bj.state ~= "play" and not self.spinning and not revealing)
+  self.tabBtns.Slots:SetEnabled(bj.state ~= "play" and not gobSpin and not revealing and not wheel)
+  self.tabBtns.Blackjack:SetEnabled(not self.spinning and not gobSpin and not wheel)
+  self.tabBtns.Roulette:SetEnabled(bj.state ~= "play" and not self.spinning and not gobSpin and not revealing)
+  self.tabBtns.Goblins:SetEnabled(bj.state ~= "play" and not self.spinning and not revealing and not wheel)
   FI.SlotsUI:Refresh()
   local ss = session()
   local line = ""
@@ -969,6 +977,9 @@ function UI:Refresh()
   end
   self.slotSession:SetText(line)
   self.bjSession:SetText(line)
+  self.sessionLine = line
+  RU:Build(self.frame)
+  RU:Show(self.tab == "Roulette")
 
   -- the table: your cards and the dealer's turn about, as they're dealt; once the hand's
   -- played the dealer's come slower
@@ -977,19 +988,29 @@ function UI:Refresh()
   local hands = bj.hands
   local one = #hands <= 1
   local h1 = hands[1]
-  local dealerGap = bj.state == "done" and DEALER_GAP or DEAL_GAP
+  local over = bj.state == "done"
+  local dealerGap = over and DEALER_GAP or DEAL_GAP
+  local function dealer(i)
+    local d, f = bj.dealer[i], self.dealerCards[i]
+    if d then self:PutCard(f, d, playing and i == 2, 14 + (i - 1) * 46, -20, dealerGap)
+    elseif f.key then self:DropCard(f) else f:Hide() end
+  end
+  -- your cards and the dealer's go in turn for the first two; once the hand's over, every
+  -- card of yours (the one that busts you, a double's, the split hands') comes down
+  -- before the dealer's hole card turns over and the dealer draws
   for i = 1, #self.playerCards do
     local c = one and h1 and h1.cards[i]
     local f = self.playerCards[i]
     if c then self:PutCard(f, c, false, 14 + (i - 1) * 46, -102)
     elseif f.key then self:DropCard(f) else f:Hide() end
-    local d = bj.dealer[i]
-    f = self.dealerCards[i]
-    if d then self:PutCard(f, d, playing and i == 2, 14 + (i - 1) * 46, -20, dealerGap)
-    elseif f.key then self:DropCard(f) else f:Hide() end
+    if i == 1 or (i == 2 and not over) then dealer(i) end
   end
   self.playerLabel:SetShown(one)
   self:DrawHands(bj)
+  if over then dealer(2) end
+  for i = 3, #self.dealerCards do dealer(i) end
+  -- (the split hands' labels wait on the dealer's cards just queued)
+  if over then self:DrawHands(bj) end
   local revealing = self:Revealing()
   if h1 then
     local dt, more = shownTotal(self.dealerCards, bj.dealer)
@@ -1431,6 +1452,14 @@ function UI:RefreshTable()
   -- the dealer: while hands are played only the first card shows, the second face down
   -- (the host's copy of the game holds both: it must not show them)
   self.dealing = self.tableView:IsVisible()
+  -- once the round's over, the seats' last cards come down before the dealer's (their
+  -- labels are drawn again below, once the dealer's cards are queued)
+  if t.phase == "done" then
+    for i, col in ipairs(self.tSeats) do
+      local s = t.seats[i]
+      if s then self:DrawSeat(col, s, t, playing, false, left) end
+    end
+  end
   local shown, holeHidden = t:DealerShown()
   local gap = t.phase == "done" and DEALER_GAP or DEAL_GAP
   for i, f in ipairs(self.tDealerCards) do
@@ -1494,6 +1523,7 @@ end
 function UI:Hide()
   if not self.frame then return end
   FI.GoblinsUI:Closed()
+  FI.RouletteUI:Closed()
   -- landing mid-spin: the reels just stop (everything the spin won is already paid)
   FI.SlotsUI:Stop()
   FI.SlotsUI:Disconnect()
@@ -1512,7 +1542,8 @@ local function onTaxi() return UnitOnTaxi and UnitOnTaxi("player") end
 
 -- Something still going that landing mustn't cut short: a solo hand being played, a
 -- bet of yours at a table that hasn't been settled, the hand you're dealing as a host
--- (closing would end it for everyone), or a goblin case still turning.
+-- (closing would end it for everyone), a goblin case still turning or a roulette ball
+-- still rolling.
 function UI:MidHand()
   if CS:Table().state == "play" then return true end
   local t = self.table
@@ -1521,6 +1552,7 @@ function UI:MidHand()
   -- a goblin you're buying, still waiting for its seller's answer
   local m = FI.GoblinsUI and FI.GoblinsUI.market
   if m and m.Pending and m:Pending() then return true end
+  if FI.RouletteUI and FI.RouletteUI.spin then return true end
   return false
 end
 
@@ -1582,7 +1614,7 @@ function UI:Banner()
     self.banner = b
   end
   b.icon:SetTexture(FI.Slots.Icon(FI.Slots.LOTUS))
-  b.sub:SetText(("Slots & Blackjack · %s chips"):format(FI.Number(CS:Chips())))
+  b.sub:SetText(("Slots, Blackjack & Roulette · %s chips"):format(FI.Number(CS:Chips())))
   b:Show()
 end
 

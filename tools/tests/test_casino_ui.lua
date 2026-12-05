@@ -56,6 +56,11 @@ fi.load("CasinoTable")
 fi.load("UI/Casino")
 fi.SlotsUI = stub()
 fi.SlotsUI.session = stub()
+-- (Roulette has its own window parts: a stand-in with no ball rolling)
+fi.RouletteUI = setmetatable({}, { __index = function(t, k)
+  if k == "spin" then return nil end
+  return function() return stub() end
+end })
 fi.GoblinsUI = setmetatable({ spin = nil }, { __index = function(t, k)
   if k == "spin" then return nil end
   return function() return stub() end
@@ -109,6 +114,34 @@ for _ = 1, 40 do
   assert(not UI:Revealing())
 end
 assert(celebrated == 40, "hands celebrated: " .. celebrated)
+
+-- the card that ends your hand (a bust, a double) comes down before the dealer's turns over
+local checked = 0
+for _ = 1, 200 do
+  run(3)
+  UI.bet = 100
+  UI:Act("Deal")
+  local bj = CS:Table()
+  if bj.state == "play" then
+    run(1.5)
+    while bj.state == "play" and not UI:Revealing() do
+      UI:Act(CS:CanDouble() and checked % 2 == 0 and "Double" or "Hit")
+      if bj.state == "play" then run(1) end
+    end
+    local n = #bj.hands[1].cards
+    local last, hole = UI.playerCards[n], UI.dealerCards[2]
+    if #bj.hands == 1 and n >= 3 and last.anim and hole.anim then
+      assert(hole.anim.t0 > last.anim.t0, "the dealer's card turned over before your last card came down")
+      for i = 3, #bj.dealer do
+        local d = UI.dealerCards[i].anim
+        assert(d and d.t0 > hole.anim.t0, "the dealer drew before turning the hole card over")
+      end
+      checked = checked + 1
+    end
+  end
+end
+assert(checked > 10, "hands that ended on your card: " .. checked)
+run(3)
 
 -- the table view draws a hand without errors (host, alone)
 UI:SetMode("Table")

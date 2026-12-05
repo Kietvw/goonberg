@@ -61,6 +61,7 @@ assert(loot:Rows()[1].price == 20000 and loot:Dungeons()[1].perClear == 6000)
 local function widget()
   return {
     SetShown = function(s, value) s.shown = value end, Hide = function(s) s.shown = false end,
+    Show = function(s) s.shown = true end,
     SetText = function(s, value) s.text = value end, SetLabel = function(s, value) s.label = value end,
     SetCount = function(s, value) s.count = value end,
   }
@@ -125,10 +126,6 @@ assert(loot.job and tab.collapseAll.shown and tab.footer.text == firstFooter)
 tab.expanded.Dungeon = true
 tab:Refresh()
 assert(tab.collapseAll.label == "Collapse all" and tab.list.count == 4)
-tab.view = "Dungeons"
-tab:Refresh()
-assert(not tab.collapseAll.shown and tab.list.count == 1)
-tab.view = "Items"
 drain()
 flush("lootRefresh")
 assert(loot.pendingItems == 7 and tab.list.count == 6 and tab.collapseAll.shown)

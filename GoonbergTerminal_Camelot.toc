@@ -61,6 +61,7 @@ UI\Lab.lua
 UI\Casino.lua
 UI\Slots.lua
 UI\Goblins.lua
+UI\Roulette.lua
 UI\Loot.lua
 UI\Overview.lua
 UI\Heatmap.lua

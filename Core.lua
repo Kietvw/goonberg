@@ -910,7 +910,7 @@ local help = {
   "/goon import  - pull price history from Auctionator (also automatic at login; /goon import off)",
   "/goon import file  - add the price history in a shared file (someone's GoonbergShare.lua)",
   "/goon goblins  - preview all 20 goblin cards (on a flight path; Flight Path Casino > Goblins)",
-  "/goon casino  - the Flight Path Casino, on a flight path only: Goon Slots and Blackjack for play chips (/goon casino off: no banner on flights)",
+  "/goon casino  - the Flight Path Casino, on a flight path only: Goon Slots, Blackjack and Roulette for play chips (/goon casino off: no banner on flights)",
   "/goon tsm  - TradeSkillMaster prices on tooltips and in crafting | /goon tsm on|off|<price source>",
   "/goon scale 0.9  |  /goon scale reset  - window size (or drag its corner)",
   "/goon skin goonberg|win95|win95dark|classic  - the window's look: goonberg.io's terminal, Windows 95 (light or dark), or the game's own (after a /reload)",
