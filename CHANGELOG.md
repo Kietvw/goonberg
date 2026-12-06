@@ -1,5 +1,9 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Fixed: Net Worth showing 0 gold for your other characters.** Logging out saved the character you were on with no gold (the game already says 0 at that moment), so after switching, every other character showed 0 with "gold last seen" a minute ago. A character's gold is now kept through logout, and characters already left at 0 get their gold back at your next login. Net worth points saved while it was wrong stay as they are on the chart.
+
 ## 0.68.0 - Looking for Group filters, Settings in categories
 
 - **Looking for Group filters.** A small window beside the game's Looking for Group window (Browse): tick any roles (Tank, Healer, DPS) and classes, several at once, and the list shows only the listings that fit. Roles: players listed alone who'll play one of them, and groups that still have room for one. Classes: players of those classes, and groups with one in them. Tick both and a listing has to fit both. Players or groups can be hidden too. Your own listing always shows. The picks are kept between sessions; Clear resets them. Settings > Extras turns it off. (The game doesn't say which spec anyone plays, so there's no spec filter.)

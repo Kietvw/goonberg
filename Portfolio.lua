@@ -42,10 +42,38 @@ end
 -- ---------------------------------------------------------------------------
 -- Saving what the game only shows for the character you're on
 -- ---------------------------------------------------------------------------
-function P:SaveGold()
+-- Around login and logout the game can say 0 while your gold isn't loaded (or is
+-- already gone), so a 0 is only believed when it comes with a change of money
+-- (`changed`, PLAYER_MONEY); otherwise it never replaces gold we've seen. The same rule
+-- as the gold list's (Gold.lua): without it, logging out left the character at 0 here.
+function P:SaveGold(changed)
   if not FI.db or not GetMoney then return end
+  local money = GetMoney()
+  if type(money) ~= "number" then return end
   local d = mine()
-  d.gold, d.goldT = GetMoney(), time()
+  if money == 0 and not changed and (d.gold or 0) > 0 then return end
+  d.gold, d.goldT = money, time()
+end
+
+-- Characters left at 0 by a logout before that rule: the gold list kept what they
+-- really had (a true 0 is a 0 there too), so theirs is taken from it. Only where
+-- exactly one character in the list has that name.
+function P:RepairGold()
+  if not FI.db or type(FI.db.gold) ~= "table" then return end
+  local byName = {}
+  for _, c in pairs(FI.db.gold) do
+    if type(c) == "table" and type(c.name) == "string" and type(c.money) == "number" then
+      byName[c.name] = byName[c.name] == nil and c or false -- (false: two share the name)
+    end
+  end
+  local fixed = false
+  for who, d in pairs(store()) do
+    local c = byName[who]
+    if type(d) == "table" and d.gold == 0 and c and c.money > 0 then
+      d.gold, fixed = c.money, true
+    end
+  end
+  return fixed
 end
 
 function P:SaveBags()
@@ -356,11 +384,12 @@ FI:On("PLAYER_LOGIN", function()
   C_Timer.After(5, function()
     P:SaveGold()
     P:SaveBags()
+    P:RepairGold()
     recordSoon()
   end)
 end)
 FI:On("PLAYER_MONEY", function()
-  P:SaveGold()
+  P:SaveGold(true)
   recordSoon()
 end)
 FI:On("BAG_UPDATE_DELAYED", function()
