@@ -95,14 +95,45 @@ assert(#lists == 1 and lists[1].count == 30)
 -- cheapest Favor first, the unpriced ones last
 assert(T.rows[1].id == ORE, "the cheapest Favor isn't first")
 assert(T.rows[#T.rows].perFavor == nil)
--- every row draws, and its tooltip too
+-- every row draws, and its tooltip too (and clicking a crate opens it)
 local l = lists[1]
-for i = 1, #T.rows do
-  local scripts = {}
-  env.CreateFrame = function() local f = stub(); f.SetScript = function(_, ev, fn) scripts[ev] = fn end; return f end
-  local r = l.makeRow(stub())
-  env.CreateFrame = function() return stub() end
-  l.update(r, i)
-  scripts.OnEnter(r)
+local function drawAll()
+  local scripts
+  for i = 1, #T.rows do
+    scripts = {}
+    env.CreateFrame = function() local f = stub(); f.SetScript = function(_, ev, fn) scripts[ev] = fn end; return f end
+    local r = l.makeRow(stub())
+    env.CreateFrame = function() return stub() end
+    l.update(r, i)
+    scripts.OnEnter(r)
+  end
 end
+drawAll()
+
+-- open Apprentice Ore by clicking it: a row for each of its two fills, under it
+local scripts = {}
+env.CreateFrame = function() local f = stub(); f.SetScript = function(_, ev, fn) scripts[ev] = fn end; return f end
+local r = l.makeRow(stub())
+env.CreateFrame = function() return stub() end
+l.update(r, 1)
+assert(r.row.id == ORE)
+scripts.OnClick(r, "LeftButton")
+assert(T.expanded[ORE] and lists[1].count == 32, "opening a crate: " .. lists[1].count)
+local copper, tin = T.rows[2], T.rows[3]
+assert(copper.bundle and copper.crate.id == ORE and copper.bundle.id == COPPER)
+assert(copper.fill == 600 and copper.total == 680 and copper.perFavor == 136)
+assert(tin.bundle.id == TIN and tin.fill == nil and tin.total == nil and tin.perFavor == nil, "an unpriced fill has no cost")
+assert(not T.rows[4].bundle, "the next crate follows its fills")
+drawAll()
+-- Expand all opens every crate (every fill under it); again closes them
+T.expanded = {}
+for _, c in ipairs(CR.CRATES) do T.expanded[c.id] = true end
+T:Refresh()
+local fills = 0
+for _, c in ipairs(CR.CRATES) do fills = fills + #c.fills end
+assert(lists[1].count == 30 + fills, "all open: " .. lists[1].count)
+drawAll()
+l.update(r, 1)
+scripts.OnClick(r, "LeftButton")
+assert(not T.expanded[T.rows[1].id] or T.rows[1].bundle == nil)
 print("ok")
