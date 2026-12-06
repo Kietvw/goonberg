@@ -2328,3 +2328,562 @@ max
 to
 Table
 Sold/day
+%d items, %s for all  ·  Favor at %s each through %s (crate and cheapest fill)
+%d items, %s for all  ·  scan the AH to price the crates (and so the Favor)
+%d of %d shown
+%s  ·  about %d x %s
+%s  ·  scan the AH to price it
+%s Merchant's Favor
+%s each%s
+%s more than the cheapest fill.
+%s. /goon language auto (the game's), en, zh, de or es.
+%s. English is shown because %s
+%s. Type /reload to switch
+%s: %s listings, %s listed, %s old.
+%s: no live listings stored.
+, %d phrases loaded
+. /goon language auto (the game's), en, zh, de or es.
+. English is shown because
+. Type /reload to switch
+1%% of every bet goes into the Goon Jackpot. Five Black Lotus win it in proportion to the bet: the pot (now %s) at a %d bet, %s at yours.
+A panel beside the game's Looking for Group list: tick any roles (Tank, Healer, DPS) and classes, several at once, and the list shows only the listings that fit. Roles: players who'll play one of them, and groups with room for one. Classes: players of those classes, and groups with one in them.
+Advertising License Application
+Alchemy
+Alchemy Certification
+Alchemy Sign
+All of them
+Apprentice
+Arthas' Tears
+Artisan
+Azeroth Commerce Authority Tabard
+Blacksmithing Certification
+Blacksmithing Sign
+Blindweed
+Bolt of Linen Cloth
+Bolt of Mageweave
+Bolt of Runecloth
+Bolt of Silk Cloth
+Bolt of Woolen Cloth
+Briarthorn
+Bronze Bar
+Bronze Framework
+Bronze Tube
+Bruiseweed
+Buy gear at the Auction House.
+Buy gear at the Auction House. Right-click to post under a price.
+Buy gear at the Auction House. The ladder only buys stackable goods.
+Cheaper on the AH than
+Cheaper on the AH than %s
+Cheapest fill
+Cheapest way
+Classes
+Click: find it on the AH. Right-click: find the cheapest crate.
+Click: find it on the AH. Right-click: its profile. Shift-click: link.
+Click: find the crate on the AH. Right-click or +/-: hide its fills.
+Click: find the crate on the AH. Right-click or +/-: show every fill and its cost.
+Cooking Sign
+Copper Bar
+Copper Modulator
+Copper Tube
+Crafted goods: a green crate, worth double the Favor of a raw-goods crate of its tier.
+Crate
+Crates
+Cured Heavy Hide
+Cured Light Hide
+Cured Medium Hide
+Cured Thick Hide
+Curiosities
+Dark Iron Bar
+Dark Iron Ore
+Dream Dust
+Dreamfoil
+Durotar Supply and Logistics Tabard
+Earthroot
+Enchanting Certification
+Engineering Certification
+Engineering Sign
+Expected cost
+Expert
+Fabrics
+Fadeleaf
+Favor
+Fill it with any one of
+Fill: %d %s  ·  %d ways  ·  +/- to see them all
+Filled, it seals as a %s %s Crate: turn it in ("A Sealed Crate") to a Durotar Supply and Logistics or Azeroth Commerce Authority officer for %d Merchant's Favor.
+Filters
+Firebloom
+For %d Merchant's Favor
+Forged Delivery Receipt
+Forger's Quill
+Formula: Brilliant Wand
+Formula: Dreamstaff
+Formula: Enchant 2H Weapon - Mighty Healing Power
+Formula: Enchant 2H Weapon - Mighty Spell Power
+Formula: Enchant 2H Weapon - Spellblasting
+Formula: Enchant Boots - Speed
+Formula: Enchant Bracer - Greater Spellpower
+Formula: Enchant Bracer - Superior Deflection
+Formula: Enchant Bracer - Superior Intellect
+Formula: Enchant Chest - Absorption
+Formula: Enchant Cloak - Agility
+Formula: Enchant Gloves - Arcane Power
+Formula: Enchant Gloves - Holy Power
+Formula: Enchant Gloves - Natural Power
+Formula: Enchant Gloves - Superior Strength
+Formula: Enchant Necklace - Agility
+Formula: Enchant Necklace - Deflection
+Formula: Enchant Necklace - Healing Power
+Formula: Enchant Necklace - Spell Power
+Formula: Enchant Necklace - Strength
+Formula: Enchant Off Hand - Wisdom
+Formula: Enchant Weapon - Insight
+Formula: Enchant Weapon - Recovery
+Formula: Enchant Weapon - Revelation
+Formula: Glimmering Staff
+Formula: Idol of the Dream
+Formula: Libram of Holy Alacrity
+Formula: Libram of Invocation
+Formula: Mystic Mushroom
+Formula: Orb of Mystic Insight
+Formula: Orb of Souls
+Formula: Polished Driftwood Icon
+Formula: Radiant Staff
+Formula: Soulstaff
+Formula: Talons of Wrath
+Formula: Tenets of the Silver Hand
+Formula: Totem of Ancestral Protection
+Formula: Totem of Thunder
+Formula: Truesilver Conduit
+Formula: Twisting Essence Jar
+From the Waylaid merchants
+Ghost Mushroom
+Gold Bar
+Gold Ore
+Gold Power Core
+Golden Sansam
+Goldthorn
+Grave Moss
+Greater Astral Essence
+Greater Magic Essence
+Greater Mystic Essence
+Greater Nether Essence
+Gromsblood
+Groups
+Groups looking for players.
+Handful of Copper Bolts
+Healer
+Heavy Leather
+Icecap
+Ingots
+Iron Bar
+Iron Ore
+Iron Strut
+Item search: results %s, refresh %s, more %s.
+Journeyman
+Khadgar's Whisker
+Kingsblood
+Language: %s (picked: %s)
+Large Brilliant Shard
+Large Glimmering Shard
+Large Glowing Shard
+Large Radiant Shard
+Leatherworking Certification
+Leatherworking Sign
+Liferoot
+Light Leather
+Looking for Group
+Mageroyal
+Mageweave Cloth
+Max
+Medium Leather
+Merchant item
+Merchant's Favor
+Mithril Bar
+Mithril Casing
+Mithril Ore
+Mithril Tube
+Mountain Silversage
+Needs
+Needs %s
+No item on the Chart.
+No price for any of its %d fills yet  ·  +/- to see them
+Ore
+Other merchant goods
+Packmule Treat
+Pattern: Black Handwraps
+Pattern: Black Sandals
+Pattern: Black Waistcord
+Pattern: Brawler's Leather Belt
+Pattern: Brawler's Leather Boots
+Pattern: Brawler's Leather Gloves
+Pattern: Brawler's Leather Hood
+Pattern: Brawler's Leather Legguards
+Pattern: Brawler's Leather Tunic
+Pattern: Defender's Leather Belt
+Pattern: Defender's Leather Boots
+Pattern: Defender's Leather Gloves
+Pattern: Defender's Leather Hood
+Pattern: Defender's Leather Kilt
+Pattern: Defender's Leather Tunic
+Pattern: Fiery Handwraps
+Pattern: Fiery Sandals
+Pattern: Fiery Waistcord
+Pattern: Flame Boots
+Pattern: Flame Circlet
+Pattern: Flame Gloves
+Pattern: Flame Gown
+Pattern: Flame Leggings
+Pattern: Flame Sash
+Pattern: Forceful Thick Armor Kit
+Pattern: Frothing Handwraps
+Pattern: Frothing Sandals
+Pattern: Frothing Waistcord
+Pattern: Gilded Sandals
+Pattern: Gilded Waistcord
+Pattern: Golden Handwraps
+Pattern: Golden Sandals
+Pattern: Golden Waistcord
+Pattern: Mageweave Reagent Bag
+Pattern: Mender's Leather Boots
+Pattern: Mender's Leather Bracers
+Pattern: Mender's Leather Gloves
+Pattern: Mender's Leather Shoulders
+Pattern: Mender's Leather Waistguard
+Pattern: Mender's Mail Belt
+Pattern: Mender's Mail Bracers
+Pattern: Mender's Mail Sabatons
+Pattern: Mender's Mail Shoulders
+Pattern: Mystic Rugged Armor Kit
+Pattern: Netherflame Cuffs
+Pattern: Netherflame Shoulders
+Pattern: Netherfroth Cuffs
+Pattern: Netherfroth Shoulders
+Pattern: Nethergeld Cuffs
+Pattern: Nethergeld Shoulders
+Pattern: Netherlight Cuffs
+Pattern: Netherlight Shoulders
+Pattern: Netherpearl Cuffs
+Pattern: Netherpearl Shoulders
+Pattern: Nethershine Cuffs
+Pattern: Nethershine Shoulders
+Pattern: Pearly Boots
+Pattern: Pearly Circlet
+Pattern: Pearly Gloves
+Pattern: Pearly Gown
+Pattern: Pearly Leggings
+Pattern: Pearly Sash
+Pattern: Pristine Boots
+Pattern: Pristine Circlet
+Pattern: Pristine Gloves
+Pattern: Pristine Gown
+Pattern: Pristine Leggings
+Pattern: Pristine Sash
+Pattern: Prowler's Leather Boots
+Pattern: Prowler's Leather Bracers
+Pattern: Prowler's Leather Gloves
+Pattern: Prowler's Leather Shoulders
+Pattern: Prowler's Leather Waistguard
+Pattern: Radiant Handwraps
+Pattern: Radiant Sandals
+Pattern: Radiant Waistcord
+Pattern: Runecloth Reagent Bag
+Pattern: Shadow Boots
+Pattern: Shadow Circlet
+Pattern: Shadow Gloves
+Pattern: Shadow Gown
+Pattern: Shadow Leggings
+Pattern: Shadow Sash
+Pattern: Shining Boots
+Pattern: Shining Circlet
+Pattern: Shining Gloves
+Pattern: Shining Gown
+Pattern: Shining Leggings
+Pattern: Shining Sash
+Pattern: Silky Boots
+Pattern: Silky Circlet
+Pattern: Silky Gloves
+Pattern: Silky Gown
+Pattern: Silky Leggings
+Pattern: Silky Sash
+Pattern: Skirmisher's Leather Gloves
+Pattern: Skirmisher's Mail Belt
+Pattern: Skirmisher's Mail Bracers
+Pattern: Skirmisher's Mail Sabatons
+Pattern: Skirmisher's Mail Shoulders
+Pattern: Skulker's Leather Boots
+Pattern: Skulker's Leather Bracers
+Pattern: Skulker's Leather Gloves
+Pattern: Skulker's Leather Shoulder
+Pattern: Skulker's Leather Waistguard
+Pattern: Skycaller's Leather Boots
+Pattern: Skycaller's Leather Bracers
+Pattern: Skycaller's Leather Gloves
+Pattern: Skycaller's Leather Shoulders
+Pattern: Skycaller's Leather Waistguard
+Pattern: Skycaller's Mail Belt
+Pattern: Skycaller's Mail Bracers
+Pattern: Skycaller's Mail Sabatons
+Pattern: Skycaller's Mail Shoulders
+Pattern: Stalker's Leather Gloves
+Pattern: Stalker's Mail Belt
+Pattern: Stalker's Mail Bracers
+Pattern: Stalker's Mail Sabatons
+Pattern: Stalker's Mail Shoulders
+Pattern: Stormrider's Leather Belt
+Pattern: Stormrider's Leather Boots
+Pattern: Stormrider's Leather Gloves
+Pattern: Stormrider's Leather Hood
+Pattern: Stormrider's Leather Kilt
+Pattern: Stormrider's Leather Tunic
+Pattern: Totemic Leather Belt
+Pattern: Totemic Leather Boots
+Pattern: Totemic Leather Gloves
+Pattern: Totemic Leather Hood
+Pattern: Totemic Leather Leggings
+Pattern: Totemic Leather Tunic
+Pattern: Trapper's Leather Belt
+Pattern: Trapper's Leather Boots
+Pattern: Trapper's Leather Gloves
+Pattern: Trapper's Leather Hood
+Pattern: Trapper's Leather Legguards
+Pattern: Trapper's Leather Tunic
+Pattern: Warden's Leather Boots
+Pattern: Warden's Leather Bracers
+Pattern: Warden's Leather Gloves
+Pattern: Warden's Leather Shoulders
+Pattern: Warden's Leather Waistguard
+Pattern: Wisdom's Leather Belt
+Pattern: Wisdom's Leather Boots
+Pattern: Wisdom's Leather Gloves
+Pattern: Wisdom's Leather Hood
+Pattern: Wisdom's Leather Leggings
+Pattern: Wisdom's Leather Tunic
+Peacebloom
+Per Favor
+Per Merchant's Favor (%d)
+Plaguebloom
+Plans: Acolyte's Boots
+Plans: Acolyte's Chain Belt
+Plans: Acolyte's Gloves
+Plans: Acolyte's Silvered Chain Helm
+Plans: Acolyte's Silvered Chain Leggings
+Plans: Acolyte's Silvered Chain Shirt
+Plans: Arcanite Blacksmith Hammer
+Plans: Cracked Blacksmith Hammer
+Plans: Crusader's Boots
+Plans: Crusader's Chain Belt
+Plans: Crusader's Gloves
+Plans: Crusader's Silvered Chain Helm
+Plans: Crusader's Silvered Chain Leggings
+Plans: Crusader's Silvered Chain Shirt
+Plans: Enriched Thorium Breastplate
+Plans: Enriched Thorium Helm
+Plans: Enriched Thorium Leggings
+Plans: Guard's Boots
+Plans: Guard's Chain Belt
+Plans: Guard's Gloves
+Plans: Guard's Silvered Chain Helm
+Plans: Guard's Silvered Chain Leggings
+Plans: Guard's Silvered Chain Shirt
+Plans: Justicar's Gauntlet
+Plans: Justicar's Pauldrons
+Plans: Justicar's Sabatons
+Plans: Justicar's Waistguard
+Plans: Justicar's Wristguards
+Plans: Legionite Glaive
+Plans: Mithril Blacksmith Hammer
+Plans: Officer's Gauntlet
+Plans: Officer's Pauldrons
+Plans: Officer's Sabatons
+Plans: Officer's Waistguard
+Plans: Officer's Wristguard
+Plans: Prefect's Gauntlet
+Plans: Prefect's Pauldrons
+Plans: Prefect's Sabatons
+Plans: Prefect's Waistguard
+Plans: Prefect's Wristguard
+Plans: Protector's Boots
+Plans: Protector's Chain Belt
+Plans: Protector's Gloves
+Plans: Protector's Silvered Chain Helm
+Plans: Protector's Silvered Chain Leggings
+Plans: Protector's Silvered Chain Shirt
+Plans: Sentinel's Gauntlet
+Plans: Sentinel's Pauldrons
+Plans: Sentinel's Sabatons
+Plans: Sentinel's Waistguard
+Plans: Sentinel's Wristguard
+Plans: Thorium Cestus
+Plans: Thorium Greatmace
+Plans: Veteran's Boots
+Plans: Veteran's Chain Belt
+Plans: Veteran's Gloves
+Plans: Veteran's Silvered Chain Helm
+Plans: Veteran's Silvered Chain Leggings
+Plans: Veteran's Silvered Chain Shirt
+Plans: Warder's Gauntlet
+Plans: Warder's Pauldrons
+Plans: Warder's Sabatons
+Plans: Warder's Waistguard
+Plans: Warder's Wristguard
+Players listed alone who'll play it, and groups that still have room for it. Tick several for any of them.
+Players looking for a group.
+Players of this class, and groups with one in them. Tick several for any of them.
+Prices: %s scanned %s  ·  %s
+Purple Lotus
+Recipe: Calcified Smoothie
+Recipe: Caustic Smog Potion
+Recipe: Dragonfire Potion
+Recipe: Elixir of Cunning
+Recipe: Elixir of Ferocity
+Recipe: Elixir of Greater Fortitude
+Recipe: Elixir of Greater Spirit
+Recipe: Elixir of Lesser Intellect
+Recipe: Elixir of Lesser Spirit
+Recipe: Elixir of Nature Power
+Recipe: Elixir of Sages
+Recipe: Elixir of Wicked Regeneration
+Recipe: Elixir of the Grizzly
+Recipe: Elixir of the Owl
+Recipe: Elixir of the Phalanx
+Recipe: Elixir of the Whale
+Recipe: Frenzy Potion
+Recipe: Greater Cleric's Elixir
+Recipe: Greater Mageblood Elixir
+Recipe: Lesser Arcane Elixir
+Recipe: Lesser Cleric's Elixir
+Recipe: Lesser Mageblood Elixir
+Recipe: Major Frenzy Potion
+Recipe: Major Mender's Potion
+Recipe: Major Spellblasting Potion
+Recipe: Mender's Potion
+Recipe: Mrrggl Smrrthle
+Recipe: Potion of Elemental Purging
+Recipe: Potion of Venomous Blood
+Recipe: Slimy Smoothie
+Recipe: Spellblasting Potion
+Recipe: Spicy Smoothie
+Recipe: Venomous Smoothie
+Recipe: Wicked Smoothie
+Reins of the Pack Kodo
+Role and class filters
+Roles
+Rugged Leather
+Say something...
+Schematic: Bent Goggles
+Schematic: Clanking Cord
+Schematic: Compact Critter Carrier
+Schematic: Dented Goggles
+Schematic: EZ-Thro Copper Bomb XL
+Schematic: EZ-Thro Fireproof Fuse
+Schematic: EZ-Thro Wrap
+Schematic: Emergency Field Cloak
+Schematic: Floppy Goggles
+Schematic: Gizmo Girdle
+Schematic: Gnomish Army Knife
+Schematic: Gnomish Poultryizer
+Schematic: Loot-A-Rang
+Schematic: No Slip SAF-T Padding
+Schematic: SAF-T Bell
+Schematic: SAF-T Copper Bomb
+Schematic: SAF-T Disposable Parachute
+Schematic: SAF-T Dynamite
+Schematic: SAF-T Tabs
+Schematic: Satchel of Bronze Bombs
+Schematic: Satchel of Copper Bombs
+Schematic: Satchel of Dark Iron Bombs
+Schematic: Satchel of Iron Bombs
+Schematic: Stealthman 52
+Schematic: Stuckbutton Goggles
+Schematic: Ultralight Goblin Glider
+Schematic: Ultrasafe Rechargeable Battery
+Schematic: Whimsical Waistwrap
+Sealed Crate
+Silk Cloth
+Silver Bar
+Silver Ore
+Silverleaf
+Skill
+Small Brilliant Shard
+Small Glimmering Shard
+Small Glowing Shard
+Small Radiant Shard
+Soul Dust
+Steel Bar
+Strange Dust
+Stranglekelp
+Sungrass
+Table chat
+Tailoring
+Tailoring Certification
+Tailoring Sign
+Talk to a Durotar Supply and Logistics or Azeroth Commerce Authority officer and every sealed crate you carry is handed in for its Merchant's Favor: the quest is picked, accepted, completed and its reward taken. Hold Shift while you talk to them to do it yourself.
+Tank
+Textiles
+The cheapest fill
+The cheapest way to fill this crate.
+The crate
+The price ladder is Market Depth on the Chart tab. With the Auction House open: click a price to buy everything up to it, right-click to post just under it. Gear is bought at the Auction House.
+Thick Leather
+Thorium Bar
+Thorium Tube
+Thorium Widget
+Tin Bar
+Tin Ore
+To fill %s
+Truesilver Bar
+Truesilver Ore
+Truesilver Transformer
+Turn in sealed crates automatically
+Unstable Trigger
+Via Favor
+Via Favor: its price in Merchant's Favor, at what Favor costs right now through the cheapest Waylaid Crate (its crate and cheapest fill).
+Vision Dust
+Waylaid Crate
+Waylaid Crate: Apprentice Curiosities
+Waylaid Crate: Apprentice Fabrics
+Waylaid Crate: Apprentice Herbs
+Waylaid Crate: Apprentice Ingots
+Waylaid Crate: Apprentice Ore
+Waylaid Crate: Apprentice Parts
+Waylaid Crate: Apprentice Textiles
+Waylaid Crate: Artisan Curiosities
+Waylaid Crate: Artisan Fabrics
+Waylaid Crate: Artisan Ingots
+Waylaid Crate: Artisan Ore
+Waylaid Crate: Artisan Parts
+Waylaid Crate: Artisan Textiles
+Waylaid Crate: Earthly Artisan Herbs
+Waylaid Crate: Earthly Expert Herbs
+Waylaid Crate: Expert Curiosities
+Waylaid Crate: Expert Fabrics
+Waylaid Crate: Expert Ingots
+Waylaid Crate: Expert Ore
+Waylaid Crate: Expert Parts
+Waylaid Crate: Expert Textiles
+Waylaid Crate: Flowering Artisan Herbs
+Waylaid Crate: Flowering Expert Herbs
+Waylaid Crate: Journeyman Curiosities
+Waylaid Crate: Journeyman Fabrics
+Waylaid Crate: Journeyman Herbs
+Waylaid Crate: Journeyman Ingots
+Waylaid Crate: Journeyman Ore
+Waylaid Crate: Journeyman Parts
+Waylaid Crate: Journeyman Textiles
+Waylaid Crates
+Whirring Bronze Gizmo
+Wild Steelbloom
+Wintersbite
+With the crate
+Wool Cloth
+about %d x %s
+at %s a Favor
+buy it on the AH:
+cheapest Favor: %s at %s each
+earn the Favor:
+no bundle priced
+none on the AH
+scan the AH to price the crates
+scan the AH to price the crates and their fills
+·  cheapest fill
+DPS

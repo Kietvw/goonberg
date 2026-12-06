@@ -40,11 +40,11 @@ local SHOP_COLS = {
 local SHOP_MONEY = { viaFavor = W.MoneyColumn(), ah = W.MoneyColumn(), cost = W.MoneyColumn() }
 
 local function setColor(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
-local function grey(text) GameTooltip:AddLine("|cff9e998f" .. text .. "|r", 1, 1, 1, true) end
+local function grey(text) GameTooltip:AddLine(FI.Tr("|cff9e998f" .. text .. "|r"), 1, 1, 1, true) end
 local function line2(a, b, col)
   local m = C.soft
   col = col or { 1, 1, 1 }
-  GameTooltip:AddDoubleLine(a, b, m[1], m[2], m[3], col[1], col[2], col[3])
+  GameTooltip:AddDoubleLine(FI.Tr(a), FI.Tr(b), m[1], m[2], m[3], col[1], col[2], col[3])
 end
 local function coins(n) return FI.Coins(math.floor(n + 0.5)) end
 
@@ -68,7 +68,7 @@ function T:IsOpen(x) return self.expanded[x.id] == true end
 local function crateTip(x)
   GameTooltip:SetItemByID(x.id)
   GameTooltip:AddLine(" ")
-  GameTooltip:AddLine("Fill it with any one of", 1, 0.82, 0)
+  GameTooltip:AddLine(FI.Tr("Fill it with any one of"), 1, 0.82, 0)
   for _, b in ipairs(x.bundles) do
     local best = b == x.best
     line2(("   %s%d x %s"):format(best and "|cff66c761>|r " or "", b.qty, FI.Crates.ItemName(b.id)),
@@ -93,7 +93,7 @@ local function bundleTip(row)
   local b, x = row.bundle, row.crate
   GameTooltip:SetItemByID(b.id)
   GameTooltip:AddLine(" ")
-  GameTooltip:AddLine(("To fill %s"):format(x.name), 1, 0.82, 0)
+  GameTooltip:AddLine(FI.Tr(("To fill %s"):format(x.name)), 1, 0.82, 0)
   line2("Need", ("%d x %s"):format(b.qty, FI.Crates.ItemName(b.id)))
   line2("Each", b.each and coins(b.each) or "none listed", not b.each and C.muted or nil)
   line2("All of them", b.cost and coins(b.cost) or "-", not b.cost and C.muted or nil)
@@ -182,16 +182,16 @@ local function updateCrate(r, x)
   r.icon:ClearAllPoints()
   r.icon:SetPoint("LEFT", 28, 0)
   r.icon:SetTexture(FI:ItemIcon(x.id))
-  r.name:SetText(x.name)
+  r.name:SetText(FI.Tr(x.name))
   r.name:SetTextColor(FI:ItemQualityColor(x.id))
   if x.best then
-    r.sub:SetText(("Fill: %d %s  ·  %d ways  ·  +/- to see them all"):format(x.best.qty, FI.Crates.ItemName(x.best.id), #x.bundles))
+    r.sub:SetText(FI.Tr(("Fill: %d %s  ·  %d ways  ·  +/- to see them all"):format(x.best.qty, FI.Crates.ItemName(x.best.id), #x.bundles)))
     setColor(r.sub, C.muted)
   else
-    r.sub:SetText(("No price for any of its %d fills yet  ·  +/- to see them"):format(#x.bundles))
+    r.sub:SetText(FI.Tr(("No price for any of its %d fills yet  ·  +/- to see them"):format(#x.bundles)))
     setColor(r.sub, C.down)
   end
-  r.cells.level:SetText(tostring(x.level))
+  r.cells.level:SetText(FI.Tr(tostring(x.level)))
   setColor(r.cells.level, C.soft)
   r.cells.price:SetMoney(x.price)
   setColor(r.cells.price, x.price and C.soft or C.muted)
@@ -199,7 +199,7 @@ local function updateCrate(r, x)
   setColor(r.cells.fill, x.fill and C.soft or C.muted)
   r.cells.total:SetMoney(x.total)
   setColor(r.cells.total, x.total and C.text or C.muted)
-  r.cells.favor:SetText(favor(x.favor))
+  r.cells.favor:SetText(FI.Tr(favor(x.favor)))
   setColor(r.cells.favor, C.gold)
   r.cells.perFavor:SetMoney(x.perFavor)
   setColor(r.cells.perFavor, x.perFavor and C.up or C.muted)
@@ -216,13 +216,13 @@ local function updateBundle(r, row)
   r.icon:ClearAllPoints()
   r.icon:SetPoint("LEFT", 52, 0)
   r.icon:SetTexture(FI:ItemIcon(b.id))
-  r.name:SetText(("%d x %s"):format(b.qty, FI.Crates.ItemName(b.id)))
+  r.name:SetText(FI.Tr(("%d x %s"):format(b.qty, FI.Crates.ItemName(b.id))))
   r.name:SetTextColor(FI:ItemQualityColor(b.id))
   if b.each then
-    r.sub:SetText(("%s each%s"):format(coins(b.each), best and "  ·  cheapest fill" or ""))
+    r.sub:SetText(FI.Tr(("%s each%s"):format(coins(b.each), best and "  ·  cheapest fill" or "")))
     setColor(r.sub, best and C.up or C.muted)
   else
-    r.sub:SetText("none on the AH")
+    r.sub:SetText(FI.Tr("none on the AH"))
     setColor(r.sub, C.down)
   end
   r.cells.level:SetText("")
@@ -295,7 +295,7 @@ local function makeShopRow(parent)
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
     GameTooltip:SetItemByID(x.id)
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine("From the Waylaid merchants", 1, 0.82, 0)
+    GameTooltip:AddLine(FI.Tr("From the Waylaid merchants"), 1, 0.82, 0)
     line2("Price", favor(x.favor) .. " Merchant's Favor", C.gold)
     if x.skill then line2("Needs " .. x.prof, tostring(x.skill)) end
     if best then
@@ -320,21 +320,21 @@ local function updateShopRow(r, i)
   local x = T.shopRows[i]
   r.row = x
   r.icon:SetTexture(FI:ItemIcon(x.id))
-  r.name:SetText(x.name)
+  r.name:SetText(FI.Tr(x.name))
   r.name:SetTextColor(FI:ItemQualityColor(x.id))
   if x.how == "ah" then
-    r.sub:SetText("Cheaper on the AH than " .. favor(x.favor))
+    r.sub:SetText(FI.Tr("Cheaper on the AH than " .. favor(x.favor)))
     setColor(r.sub, C.up)
   elseif x.crates then
-    r.sub:SetText(("%s  ·  about %d x %s"):format(favor(x.favor), x.crates, crateName(T.best)))
+    r.sub:SetText(FI.Tr(("%s  ·  about %d x %s"):format(favor(x.favor), x.crates, crateName(T.best))))
     setColor(r.sub, C.muted)
   else
-    r.sub:SetText(("%s  ·  scan the AH to price it"):format(favor(x.favor)))
+    r.sub:SetText(FI.Tr(("%s  ·  scan the AH to price it"):format(favor(x.favor))))
     setColor(r.sub, C.muted)
   end
-  r.cells.skill:SetText(x.skill and tostring(x.skill) or "-")
+  r.cells.skill:SetText(FI.Tr(x.skill and tostring(x.skill) or "-"))
   setColor(r.cells.skill, C.soft)
-  r.cells.favor:SetText(favor(x.favor))
+  r.cells.favor:SetText(FI.Tr(favor(x.favor)))
   setColor(r.cells.favor, C.gold)
   r.cells.viaFavor:SetMoney(x.viaFavor)
   setColor(r.cells.viaFavor, not x.viaFavor and C.muted or x.how == "favor" and C.text or C.soft)
@@ -433,10 +433,10 @@ function T:Refresh()
     if x.perFavor and (not best or x.perFavor < best.perFavor) then best = x end
   end
   local home = FI:Market("home")
-  self.footer:SetText(("Prices: %s scanned %s  ·  %s"):format(
+  self.footer:SetText(FI.Tr(("Prices: %s scanned %s  ·  %s"):format(
     FI:MarketName("home"), (home.lastScan or 0) > 0 and FI.Ago(home.lastScan) or "never",
     best and ("cheapest Favor: %s at %s each"):format(best.name:gsub("^Waylaid Crate: ", ""), coins(best.perFavor))
-      or "scan the AH to price the crates and their fills"))
+      or "scan the AH to price the crates and their fills")))
 end
 
 function T:RefreshShop()
@@ -450,10 +450,10 @@ function T:RefreshShop()
   self.shopList:SetCount(#rows)
   local total = 0
   for _, x in ipairs(rows) do total = total + x.favor end
-  self.shopFooter:SetText(best
+  self.shopFooter:SetText(FI.Tr(best
     and ("%d items, %s for all  ·  Favor at %s each through %s (crate and cheapest fill)"):format(
       #rows, favor(total), coins(best.perFavor), crateName(best))
-    or ("%d items, %s for all  ·  scan the AH to price the crates (and so the Favor)"):format(#rows, favor(total)))
+    or ("%d items, %s for all  ·  scan the AH to price the crates (and so the Favor)"):format(#rows, favor(total))))
 end
 
 -- new prices: show them if the tab's up

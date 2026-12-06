@@ -22,6 +22,7 @@ Arbitrage.lua
 Darkmoon.lua
 Crates.lua
 CrateShop.lua
+GroupFinder.lua
 Share.lua
 Scanner.lua
 Alerts.lua

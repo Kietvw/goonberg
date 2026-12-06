@@ -2327,3 +2327,18 @@
 2328	a
 2329	Tabla
 2330	Vend./día
+2413	Filtros
+2770	Funciones
+2821	Tanque
+2474	Sanador
+2889	Daño
+2471	Grupos
+2379	Clases
+2333	%d de %d mostrados
+2494	Buscar grupo
+2769	Filtros de función y clase
+2730	Jugadores que buscan grupo.
+2472	Grupos que buscan jugadores.
+2729	Jugadores apuntados solos que la harán, y grupos que aún tienen hueco para ella. Marca varias para cualquiera de ellas.
+2731	Jugadores de esta clase, y grupos con uno. Marca varias para cualquiera de ellas.
+2349	Un panel junto a la lista de Buscar grupo del juego: marca funciones (Tanque, Sanador, Daño) y clases, varias a la vez, y la lista muestra solo lo que encaja. Funciones: jugadores que harán una de ellas, y grupos con hueco para una. Clases: jugadores de esas clases, y grupos con uno.

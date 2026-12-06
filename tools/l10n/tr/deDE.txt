@@ -2327,3 +2327,18 @@
 2328	bis
 2329	Tabelle
 2330	Verk./Tag
+2413	Filter
+2770	Rollen
+2821	Tank
+2474	Heiler
+2889	Schaden
+2471	Gruppen
+2379	Klassen
+2333	%d von %d angezeigt
+2494	Gruppensuche
+2769	Rollen- und Klassenfilter
+2730	Spieler, die eine Gruppe suchen.
+2472	Gruppen, die Spieler suchen.
+2729	Allein gelistete Spieler, die sie spielen, und Gruppen, die dafür noch Platz haben. Mehrere ankreuzen für jede davon.
+2731	Spieler dieser Klasse und Gruppen mit einem davon. Mehrere ankreuzen für jede davon.
+2349	Ein Feld neben der Gruppensuche des Spiels: kreuze beliebige Rollen (Tank, Heiler, Schaden) und Klassen an, mehrere zugleich, und die Liste zeigt nur passende Einträge. Rollen: Spieler, die eine davon spielen, und Gruppen mit Platz dafür. Klassen: Spieler dieser Klassen und Gruppen mit einem davon.

@@ -1,0 +1,279 @@
+-- Goonberg Terminal: Looking for Group filters
+-- The game's Looking for Group window (Browse) can't be filtered by role or class.
+-- This adds a small panel beside it: tick any roles and classes (several at once) and
+-- the list shows only the listings that fit. Nothing else changes: the game's own
+-- list, buttons and tooltips are used as they are.
+--   Roles: a player listed alone who'll play one of the ticked roles; a group that
+--   still has room for one of them.
+--   Classes: a player of one of the ticked classes; a group with one in it.
+--   Both ticked: a listing has to fit both.
+-- (The game doesn't say which spec anyone plays, so there's no spec filter: a
+-- player's roles are as close as it gets.)
+-- Settings: lfgFilters (on unless turned off); the picks in settings.lfg.
+---@type string, GoonbergTerminal
+local _, FI = ...
+
+---@class GT.GroupFinder
+local GF = {}
+FI.GroupFinder = GF
+
+GF.ROLES = { { "tank", "Tank", "TANK_REMAINING" }, { "healer", "Healer", "HEALER_REMAINING" }, { "dps", "DPS", "DAMAGER_REMAINING" } }
+
+local function enabled() return not FI.settings or FI.settings.lfgFilters ~= false end
+
+-- The saved picks: { roles = { tank = true, ... }, classes = { PRIEST = true, ... },
+-- players = true, groups = true }
+function GF:Picks()
+  local s = FI.settings
+  if not s then return { roles = {}, classes = {}, players = true, groups = true } end
+  s.lfg = s.lfg or {}
+  local p = s.lfg
+  p.roles = p.roles or {}
+  p.classes = p.classes or {}
+  if p.players == nil then p.players = true end
+  if p.groups == nil then p.groups = true end
+  return p
+end
+
+-- Any filter in use?
+function GF:Active()
+  local p = self:Picks()
+  return next(p.roles) ~= nil or next(p.classes) ~= nil or not p.players or not p.groups
+end
+
+-- Does one listing fit the picks? (Missing information never hides a listing.)
+function GF:Fits(resultID, p)
+  p = p or self:Picks()
+  local L = C_LFGList
+  local info = L.GetSearchResultInfo(resultID)
+  if not info then return true end
+  if info.hasSelf then return true end -- (your own listing always shows)
+  local solo = (info.numMembers or 1) <= 1
+  if solo and not p.players then return false end
+  if not solo and not p.groups then return false end
+
+  local members = {}
+  for i = 1, math.min(info.numMembers or 1, 40) do
+    local m = L.GetSearchResultPlayerInfo and L.GetSearchResultPlayerInfo(resultID, i)
+    if m then members[#members + 1] = m end
+  end
+
+  if next(p.roles) then
+    local fits = false
+    if solo then
+      local r = members[1] and members[1].lfgRoles
+      if not r then fits = true -- (roles unknown: kept)
+      else
+        for k in pairs(p.roles) do if r[k] then fits = true end end
+      end
+    else
+      local counts = L.GetSearchResultMemberCounts and L.GetSearchResultMemberCounts(resultID)
+      if not counts then fits = true
+      else
+        for _, role in ipairs(GF.ROLES) do
+          if p.roles[role[1]] and (counts[role[3]] or 0) > 0 then fits = true end
+        end
+      end
+    end
+    if not fits then return false end
+  end
+
+  if next(p.classes) then
+    if #members == 0 then return true end
+    local fits = false
+    for _, m in ipairs(members) do
+      if m.classFilename and p.classes[m.classFilename] then fits = true; break end
+    end
+    if not fits then return false end
+  end
+  return true
+end
+
+-- The game's list, narrowed to the picks. Kept: how many there were before.
+function GF:Apply(frame)
+  if not enabled() or not frame or type(frame.results) ~= "table" then return end
+  local all = frame.results
+  self.total = #all
+  if not self:Active() then self.shown = #all; self:UpdateCount(); return end
+  local p, kept = self:Picks(), {}
+  for _, id in ipairs(all) do
+    local ok, fits = pcall(self.Fits, self, id, p)
+    if not ok or fits then kept[#kept + 1] = id end
+  end
+  frame.results = kept
+  frame.totalResults = #kept
+  self.shown = #kept
+  self:UpdateCount()
+  frame:UpdateResults()
+end
+
+-- Re-filters the list now (after a pick changed)
+function GF:Refilter()
+  local frame = _G.LFGBrowseFrame
+  if frame and frame.UpdateResultList and frame:IsVisible() then frame:UpdateResultList() end
+end
+
+-- ---------------------------------------------------------------------------
+-- The panel
+-- ---------------------------------------------------------------------------
+local function classColor(class)
+  local c = (CUSTOM_CLASS_COLORS or RAID_CLASS_COLORS or {})[class]
+  return c and c.r or 1, c and c.g or 1, c and c.b or 1
+end
+
+local function check(parent, label, r, g, b, get, set, tip)
+  local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+  cb:SetSize(22, 22)
+  local text = cb.Text or cb.text
+  if type(text) ~= "table" then text = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") end
+  text:ClearAllPoints()
+  text:SetPoint("LEFT", cb, "RIGHT", 1, 1)
+  text:SetFontObject("GameFontHighlightSmall")
+  text:SetText(FI.Tr(label))
+  if r then text:SetTextColor(r, g, b) end
+  cb.label = text
+  cb.get = get
+  cb:SetScript("OnClick", function(self) set(self:GetChecked() and true or false); GF:Refilter() end)
+  if tip then
+    cb:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:AddLine(FI.Tr(label), 1, 1, 1)
+      GameTooltip:AddLine(FI.Tr(tip), nil, nil, nil, true)
+      GameTooltip:Show()
+    end)
+    cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  end
+  return cb
+end
+
+function GF:Build(host)
+  if self.panel then return self.panel end
+  local f = CreateFrame("Frame", "GoonbergLFGFilters", host, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  self.panel = f
+  f:SetSize(170, 400)
+  f:SetPoint("TOPLEFT", host, "TOPRIGHT", -2, -12)
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+      tile = true, tileSize = 16, edgeSize = 16, insets = { left = 4, right = 4, top = 4, bottom = 4 } })
+    f:SetBackdropColor(0.06, 0.06, 0.06, 0.92)
+  end
+  f.checks = {}
+  local y = -10
+  local function heading(text)
+    local h = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    h:SetPoint("TOPLEFT", 12, y)
+    h:SetText(FI.Tr(text))
+    y = y - 16
+    return h
+  end
+  local function add(cb)
+    cb:SetPoint("TOPLEFT", 10, y)
+    y = y - 20
+    f.checks[#f.checks + 1] = cb
+  end
+  local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  title:SetPoint("TOPLEFT", 12, y)
+  title:SetText(FI.Tr("Filters"))
+  y = y - 20
+
+  heading("Roles")
+  for _, role in ipairs(GF.ROLES) do
+    local key = role[1]
+    add(check(f, role[2], nil, nil, nil,
+      function() return GF:Picks().roles[key] == true end,
+      function(on) GF:Picks().roles[key] = on or nil end,
+      "Players listed alone who'll play it, and groups that still have room for it. Tick several for any of them."))
+  end
+  y = y - 4
+  heading("Show")
+  add(check(f, "Players", nil, nil, nil, function() return GF:Picks().players end,
+    function(on) GF:Picks().players = on end, "Players looking for a group."))
+  add(check(f, "Groups", nil, nil, nil, function() return GF:Picks().groups end,
+    function(on) GF:Picks().groups = on end, "Groups looking for players."))
+  y = y - 4
+  heading("Classes")
+  local classes = CLASS_SORT_ORDER or { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
+  local names = LOCALIZED_CLASS_NAMES_MALE or {}
+  for _, class in ipairs(classes) do
+    -- (only the classes this game has a name for)
+    if next(names) == nil or names[class] then
+      local r, g, b = classColor(class)
+      add(check(f, names[class] or class, r, g, b,
+        function() return GF:Picks().classes[class] == true end,
+        function(on) GF:Picks().classes[class] = on or nil end,
+        "Players of this class, and groups with one in them. Tick several for any of them."))
+    end
+  end
+  y = y - 6
+  local clear = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  clear:SetSize(70, 20)
+  clear:SetPoint("TOPLEFT", 12, y)
+  clear:SetText(FI.Tr("Clear"))
+  clear:SetScript("OnClick", function()
+    local p = GF:Picks()
+    p.roles, p.classes, p.players, p.groups = {}, {}, true, true
+    GF:SyncChecks()
+    GF:Refilter()
+  end)
+  f.count = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  f.count:SetPoint("LEFT", clear, "RIGHT", 8, 0)
+  f.count:SetPoint("RIGHT", f, "RIGHT", -8, 0)
+  f.count:SetJustifyH("LEFT")
+  y = y - 30
+  f:SetHeight(-y)
+  self:SyncChecks()
+  return f
+end
+
+function GF:SyncChecks()
+  if not self.panel then return end
+  for _, cb in ipairs(self.panel.checks) do cb:SetChecked(cb.get() and true or false) end
+end
+
+function GF:UpdateCount()
+  local f = self.panel
+  if not f or not f.count then return end
+  if self:Active() and self.total then
+    f.count:SetText(FI.Tr(("%d of %d shown"):format(self.shown or 0, self.total)))
+  else
+    f.count:SetText("")
+  end
+end
+
+-- ---------------------------------------------------------------------------
+-- Hooking the game's window (it's loaded on demand, often after login)
+-- ---------------------------------------------------------------------------
+local hooked = false
+function GF:Hook()
+  if hooked then return end
+  local frame = _G.LFGBrowseFrame
+  if not frame or not frame.UpdateResultList then return end
+  hooked = true
+  -- after the game fills its list (every search and update), narrow it
+  hooksecurefunc(frame, "UpdateResultList", function(self) GF:Apply(self) end)
+  local host = _G.LFGParentFrame or frame
+  frame:HookScript("OnShow", function()
+    if not enabled() then if GF.panel then GF.panel:Hide() end return end
+    GF:Build(host)
+    GF:SyncChecks()
+    GF.panel:Show()
+  end)
+  frame:HookScript("OnHide", function() if GF.panel then GF.panel:Hide() end end)
+  if frame:IsVisible() and enabled() then GF:Build(host); GF.panel:Show() end
+end
+
+-- Turned on or off in Settings
+function GF:SetEnabled(on)
+  FI.settings.lfgFilters = on and true or false
+  if not on and self.panel then self.panel:Hide() end
+  local frame = _G.LFGBrowseFrame
+  if frame and frame:IsVisible() then
+    if on then self:Hook(); self:Build(_G.LFGParentFrame or frame); self.panel:Show() end
+    if frame.UpdateResultList then frame:UpdateResultList() end
+  end
+end
+
+FI:On("ADDON_LOADED", function(_, name)
+  if name == "Blizzard_GroupFinder_VanillaStyle" then GF:Hook() end
+end)
+FI:On("PLAYER_LOGIN", function() GF:Hook() end)

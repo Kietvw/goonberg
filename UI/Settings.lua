@@ -151,6 +151,10 @@ local function sections()
       { "Casino sounds", "The reels, wins and the jackpot use the game's own sounds. Off: the casino is silent.",
         onUnlessOff("casinoSound"), plain("casinoSound"), true },
     } },
+    { "Looking for Group", {
+      { "Role and class filters", "A panel beside the game's Looking for Group list: tick any roles (Tank, Healer, DPS) and classes, several at once, and the list shows only the listings that fit. Roles: players who'll play one of them, and groups with room for one. Classes: players of those classes, and groups with one in them.",
+        onUnlessOff("lfgFilters"), function(on) FI.GroupFinder:SetEnabled(on) end },
+    } },
     { "Waylaid Crates", {
       { "Turn in sealed crates automatically", "Talk to a Durotar Supply and Logistics or Azeroth Commerce Authority officer and every sealed crate you carry is handed in for its Merchant's Favor: the quest is picked, accepted, completed and its reward taken. Hold Shift while you talk to them to do it yourself.",
         onUnlessOff("autoCrates"), plain("autoCrates") },
