@@ -887,6 +887,7 @@ end
 local help = {
   "/goon  - open or close the window",
   "/goon overview  |  /goon chart <item>  |  /goon pnl",
+  "/goon pnl use <item> [count]  - you're keeping it: out of your open positions, and not a loss",
   "/goon deals  - listings under what they're worth  |  /goon deals alert 10 | alert on|off",
   "/goon des <item>  - the item's profile page  |  /goon lab - test trading strategies on past prices",
   "/goon salvager  - the Arcane Salvager's measured disenchanting boost | on|off (use it for values) | here",
@@ -905,6 +906,7 @@ local help = {
   "/goon bank  - your bank at market  |  bank on|off|reset (the panel on the bank window; Alt + drag moves it)",
   "/goon gold  - your gold on every character, and the total  |  gold forget <name> (drops one you deleted)",
   "/goon bags  - your bags at market  |  bags on|off|reset (the panel beside your backpack; Alt + drag moves it)",
+  "/goon player stats on|off  |  player target on|off|reset  - dealings with a player (Alt + drag moves the panel)",
   "/goon de <item>  - what it disenchants into and is worth  |  /goon de watch",
   "/goon sync  - guild sync status  |  /goon sync on|off|history|catchup|scan",
   "/goon partner <guildmate>  - link ledgers: you both see each other's AH purchases and sales (/goon ledger)  |  partner accept|decline|unlink|sync|split 50|only <item>|pause|resume|paid 500g|got 500g|payments",
@@ -941,8 +943,10 @@ function FI:ExplainPrice(id, forgetVendor)
     return math.floor(a / 86400) .. " d ago"
   end
   self:Print("Price of %s (item %d):", self:ItemLink(id) or self:ItemName(id) or "?", id)
-  if forgetVendor and self.db.vendor and self.db.vendor[id] then
-    self.db.vendor[id] = nil
+  if forgetVendor and self.Crafting:VendorPrice(id) then
+    self.db.vendor = self.db.vendor or {}
+    -- (false, not nil, for a built-in price: nil would bring the built-in one straight back)
+    if self.Crafting.VENDOR_BASE[id] then self.db.vendor[id] = false else self.db.vendor[id] = nil end
     self:Print("  Vendor price forgotten.")
     self:Fire("FI_DATA_MERGED", "vendor")
   end
@@ -970,9 +974,13 @@ function FI:ExplainPrice(id, forgetVendor)
     end
     if #pts > 0 then self:Print("  History (newest first): %s", table.concat(pts, "  ·  ")) end
   end
-  local vendor = self.db.vendor and self.db.vendor[id]
+  local vendor, vendorFrom = self.Crafting:VendorPrice(id)
   if vendor then
-    self:Print("  Vendor price recorded: %s  (|cffe8b84acrafting uses it when it's cheaper than the AH|r; wrong? /goon price [item] forget vendor)", self.Money(vendor))
+    if vendorFrom == "seen" then
+      self:Print("  Vendor price recorded: %s  (|cffe8b84acrafting uses it when it's cheaper than the AH|r; wrong? /goon price [item] forget vendor)", self.Money(vendor))
+    else
+      self:Print("  Vendor price, built in: %s  (|cffe8b84acrafting uses it when it's cheaper than the AH|r; open the vendor once and Goonberg reads your own; wrong? /goon price [item] forget vendor)", self.Money(vendor))
+    end
   end
   local tsm = self.TSM:Price(id)
   if tsm then self:Print("  TradeSkillMaster (%s): %s", self.TSM:Source(), self.Money(tsm)) end
@@ -1038,6 +1046,27 @@ SlashCmdList.GOONBERG = function(msg)
         or "P&L check: everything the P&L holds is in your bags, bank, mail or auctions.")
     else
       FI:Print("P&L check couldn't run: %s", why or "unknown")
+    end
+  elseif cmd == "pnl" and (rest:lower() == "use" or rest:lower():match("^use%s+")) then
+    local arg = rest:match("^[Uu][Ss][Ee]%s*(.-)%s*$") or ""
+    if arg == "" then
+      return FI:Print("Usage: /goon pnl use <item> [count]")
+    end
+    local head, tail = arg:match("^(.-)%s+(%d+)$")
+    local hasLink = head and head:find("%[.-%]")
+    local ok, matched, qty
+    if hasLink then
+      ok, matched, qty = FI.Ledger:MarkUsed(head, tonumber(tail))
+    else
+      ok, matched, qty = FI.Ledger:MarkUsed(arg)
+      if not ok and head and head ~= "" then
+        ok, matched, qty = FI.Ledger:MarkUsed(head, tonumber(tail))
+      end
+    end
+    if ok then
+      FI:Print("P&L: %d %s marked as used yourself.", qty, matched)
+    else
+      FI:Print("%s", matched)
     end
   elseif cmd == "pnl" then
     FI.UI:Show("pnl")

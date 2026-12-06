@@ -221,6 +221,10 @@ end
 FI:On("LOOT_OPENED", function() readLoot() end)
 FI:On("LOOT_READY", function() readLoot() end)
 
+local function gameBuild()
+  if GetBuildInfo then return (select(2, GetBuildInfo())) end
+end
+
 -- forget old corpse IDs at login
 FI:On("PLAYER_LOGIN", function()
   LT:IndexBundled()
@@ -229,7 +233,14 @@ FI:On("PLAYER_LOGIN", function()
   for guid, t in pairs(d.seen) do
     if now - t > KEEP_SEEN then d.seen[guid] = nil end
   end
-  C_Timer.After(25, function() LT:ImportJournal() end)
+  local j = d.journal
+  -- (walking the whole Adventure Guide is one long frame: not at every login)
+  local fresh = j and j.dungeons and #j.dungeons > 0 and j.settled
+    and j.built and now - j.built < 7 * 86400
+    and j.build == gameBuild()
+  if not fresh then
+    C_Timer.After(25, function() LT:ImportJournal() end)
+  end
 end)
 
 -- ---------------------------------------------------------------------------
@@ -238,7 +249,7 @@ end)
 function LT:ImportJournal()
   if not (EJ_GetNumTiers and EJ_SelectTier and EJ_GetInstanceByIndex and EJ_GetEncounterInfoByIndex) then return false end
   local d = db()
-  local journal = { built = time(), dungeons = {} }
+  local journal = { built = time(), build = gameBuild(), dungeons = {} }
   local ok = pcall(function()
     for tier = 1, EJ_GetNumTiers() do
       EJ_SelectTier(tier)
@@ -272,6 +283,14 @@ function LT:ImportJournal()
     end
   end)
   if ok and #journal.dungeons > 0 then
+    -- (the guide can answer short while the game is still loading its items: a read only
+    -- counts as settled, and the login read is only skipped, once two in a row agree)
+    local count = 0
+    for _, inst in ipairs(journal.dungeons) do
+      for _, boss in ipairs(inst.bosses) do count = count + 1 + #boss.items end
+    end
+    journal.count = count
+    journal.settled = d.journal ~= nil and d.journal.count == count
     d.journal = journal
     invalidate()
     FI:Fire("FI_LOOT_CHANGED")

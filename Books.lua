@@ -507,15 +507,42 @@ end
 
 -- Targeting a player: a small panel under the target frame
 local panel
+local function placePanel()
+  local pos = FI.settings and FI.settings.playerTargetPos
+  panel:ClearAllPoints()
+  if pos and pos.moved then
+    panel:SetPoint("TOPLEFT", UIParent, "TOPLEFT", pos.x, pos.y)
+    return true
+  end
+  if TargetFrame and TargetFrame.IsShown and TargetFrame:IsShown() then
+    panel:SetPoint("TOPLEFT", TargetFrame, "BOTTOMLEFT", 10, 4)
+    return true
+  end
+  return false
+end
 local function showTarget()
   if panel then panel:Hide() end
-  if FI.settings and FI.settings.playerStats == false then return end
+  if FI.settings and (FI.settings.playerStats == false or FI.settings.playerTargetPanel == false) then return end
   local p = playerOf("target")
-  if not p or not TargetFrame then return end
+  if not p then return end
+  local pos = FI.settings and FI.settings.playerTargetPos
+  if not (pos and pos.moved) and not (TargetFrame and TargetFrame.IsShown and TargetFrame:IsShown()) then return end
   if not panel then
-    panel = CreateFrame("Frame", nil, TargetFrame, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    panel:SetPoint("TOPLEFT", TargetFrame, "BOTTOMLEFT", 10, 4)
+    panel = CreateFrame("Frame", nil, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     panel:SetFrameStrata("LOW")
+    panel:EnableMouse(true)
+    if FI.BankValue and FI.BankValue.AltMovable then
+      FI.BankValue.AltMovable(panel, "playerTargetPos")
+    end
+    -- (how to move it or turn it off, where the player is looking when it's in the way)
+    panel:SetScript("OnEnter", function(self)
+      if self.dragging then return end
+      GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+      GameTooltip:AddLine(FI.Tr("Your dealings with this player"), 1, 0.82, 0)
+      GameTooltip:AddLine(FI.Tr("Alt + drag moves this panel. /goon player target off hides it (or Settings, under Income)."), 1, 1, 1, true)
+      GameTooltip:Show()
+    end)
+    panel:SetScript("OnLeave", GameTooltip_Hide)
     if panel.SetBackdrop then
       panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
       panel:SetBackdropColor(0, 0, 0, 0.8)
@@ -523,6 +550,7 @@ local function showTarget()
     end
     panel.rows = {}
   end
+  if not placePanel() then return end
   local lines = B:PlayerLines(p)
   local width = 150
   for i, l in ipairs(lines) do
@@ -541,6 +569,7 @@ local function showTarget()
   panel:SetSize(math.min(width, 320), 12 + #lines * 13)
   panel:Show()
 end
+function B:RefreshTarget() pcall(showTarget) end
 FI:On("PLAYER_TARGET_CHANGED", function() pcall(showTarget) end)
 FI:On("FI_BOOKS_CHANGED", function() pcall(showTarget) end)
 FI:On("PLAYER_LOGIN", function()
@@ -577,7 +606,15 @@ function B:Command(cmd, rest)
     elseif verb == "stats" and (more:lower() == "off" or more:lower() == "on") then
       FI.settings.playerStats = (more:lower() == "on")
       FI:Print("Your dealings with a player on their tooltip and under the target frame: %s.", more:lower())
-      pcall(showTarget)
+      self:RefreshTarget()
+    elseif verb == "target" and (more:lower() == "off" or more:lower() == "on") then
+      FI.settings.playerTargetPanel = (more:lower() == "on")
+      FI:Print("Your dealings with a player under the target frame: %s.", more:lower())
+      self:RefreshTarget()
+    elseif verb == "target" and more:lower() == "reset" then
+      FI.settings.playerTargetPos = nil
+      FI:Print("The panel is back under the target frame.")
+      self:RefreshTarget()
     else
       local n = 0
       for _, e in pairs(self:Watchlist()) do

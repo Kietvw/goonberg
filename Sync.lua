@@ -575,11 +575,14 @@ end
 -- History for newcomers
 -- ---------------------------------------------------------------------------
 -- How much history we have: number of items with at least 3 days of data
-local function historyDepth()
+local function historyDepth(limit)
   local realm, now, n = home(), time(), 0
   for _, it in pairs(realm.items) do
-    local h = it.h
-    if h and h[1] and now - h[1] > 3 * 86400 then n = n + 1 end
+    local t = H.FirstTime(it)
+    if t and now - t > 3 * 86400 then
+      n = n + 1
+      if limit and n >= limit then return n end
+    end
   end
   return n
 end
@@ -597,7 +600,7 @@ end
 -- Daily closes of our busiest items, one message per item
 local function sendHistory(target)
   local now = time()
-  local list = busiest(home(), function(_, it) return it.mkt and it.h and it.h[1] end)
+  local list = busiest(home(), function(_, it) return it.mkt and H.HasHistory(it) end)
   local sent = 0
   for i = 1, math.min(HISTORY_ITEMS, #list) do
     local id, it = list[i][1], list[i][2]
@@ -645,7 +648,7 @@ local function answer(kind, from, fn, age)
 end
 
 local function onRequest(from)
-  if historyDepth() < 5 then return end
+  if historyDepth(5) < 5 then return end
   answer("h", from, function() sendHistory(from) end)
 end
 
@@ -983,7 +986,7 @@ FI:On("PLAYER_LOGIN", function()
     if not canSync() then return end
     send("V" .. (FI.version or ""))
     Y:RequestScan()
-    if historyDepth() < 200 then
+    if historyDepth(200) < 200 then
       Y:RequestHistory(false)
     elseif offlineSince and time() - offlineSince > 20 * 60 then
       Y:RequestCatchup(offlineSince, false)

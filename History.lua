@@ -1166,6 +1166,28 @@ local PACKED = { __index = function(it, k)
   return h
 end }
 
+-- First timestamp of an item's history without unpacking a packed "hs" string
+function H.FirstTime(it)
+  if type(it) ~= "table" then return nil end
+  local h = rawget(it, "h")
+  if type(h) == "table" then return h[1] end
+  local s = rawget(it, "hs")
+  if type(s) == "string" and s ~= "" then
+    local comma = s:find(",", 1, true)
+    local tok = comma and s:sub(1, comma - 1) or s
+    if tok ~= "" then return n36(tok) end
+  end
+  return nil
+end
+
+function H.HasHistory(it)
+  if type(it) ~= "table" then return false end
+  local h = rawget(it, "h")
+  if type(h) == "table" then return h[1] ~= nil end
+  local s = rawget(it, "hs")
+  return type(s) == "string" and s ~= ""
+end
+
 -- At login: items saved packed unpack themselves when first read
 function H.WatchPacked()
   for _, realm in pairs(FI.db and FI.db.realms or {}) do

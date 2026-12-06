@@ -580,6 +580,7 @@ end
 
 for ev, key in pairs(OPENS) do
   FI:On(ev, function()
+    if not next(busy) and not L.wornAtOpen then L.wornAtOpen = L:Carried().worn end
     busy[key] = true
     if key == "vendor" then L.vendorVisit = {} else L.carried = nil end
   end)
@@ -588,8 +589,77 @@ for ev, key in pairs(CLOSES) do
   FI:On(ev, function()
     busy[key] = nil
     -- what came out of the mail or bank is yours now: take stock once it has landed
-    C_Timer.After(1, function() if not next(busy) then L.carried = L:Carried() end end)
+    C_Timer.After(1, function()
+      if next(busy) then return end
+      local now = L:Carried()
+      L.carried = now
+      local atOpen = L.wornAtOpen
+      L.wornAtOpen = nil
+      if not atOpen then return end
+      local bought, open, d, added = L:Bought(), nil, L:Data(), 0
+      for name in pairs(bought) do
+        local inc = (now.worn[name] or 0) - (atOpen[name] or 0)
+        if inc > 0 then
+          open = open or L:Summary(0).open
+          local n = math.min(inc, open[name] or 0)
+          if n > 0 then
+            d.entries[#d.entries + 1] = { t = time(), k = "use", i = name, q = n, worn = true }
+            open[name] = open[name] - n
+            added = added + 1
+          end
+        end
+      end
+      if added > 0 then FI:Fire("FI_LEDGER_CHANGED") end
+    end)
   end)
+end
+
+-- Mark an open position as kept/used yourself (not a loss). Accepts an item name or link.
+function L:MarkUsed(name, qty)
+  local text = type(name) == "string" and (name:match("%[(.-)%]") or name) or ""
+  text = text:gsub("^%s+", ""):gsub("%s+$", "")
+  if text == "" then return false, "No item given." end
+  local open = self:Summary(0).open
+  local matched
+  if (open[text] or 0) > 0 then
+    matched = text
+  else
+    local needle = text:lower()
+    for k, n in pairs(open) do
+      if n > 0 and k:lower() == needle then matched = k; break end
+    end
+  end
+  local avail = matched and open[matched] or 0
+  if not matched or avail <= 0 then
+    return false, ("No open position for %s."):format(text)
+  end
+  if qty == nil then
+    qty = avail
+  else
+    qty = tonumber(qty)
+    if not qty or qty < 1 or qty ~= math.floor(qty) then
+      return false, "Count must be a whole number of 1 or more."
+    end
+    qty = math.min(qty, avail)
+  end
+  local d = self:Data()
+  d.entries[#d.entries + 1] = { t = time(), k = "use", i = matched, q = qty, manual = true }
+  FI:Fire("FI_LEDGER_CHANGED")
+  return true, matched, qty
+end
+
+-- Undo a manual "used yourself" entry.
+function L:UndoUsed(entry)
+  if type(entry) ~= "table" or entry.k ~= "use" or not entry.manual then return false end
+  local d = self:Data()
+  for i = #d.entries, 1, -1 do
+    if d.entries[i] == entry then
+      table.remove(d.entries, i)
+      FI:Fire("FI_LEDGER_CHANGED")
+      return true
+    end
+  end
+  return false
 end
 FI:On("BAG_UPDATE_DELAYED", function() FI:Debounce("ledgerUse", USE_DELAY, function() L:CheckUsed() end) end)
 FI:On("PLAYER_EQUIPMENT_CHANGED", function() FI:Debounce("ledgerUse", USE_DELAY, function() L:CheckUsed() end) end)
@@ -673,7 +743,7 @@ function L:RepairDisenchants()
   if not enchanter then d.deRepaired = true; return end
   local unknown, fixed = 0, 0
   for _, e in ipairs(d.entries) do
-    if e.k == "use" then
+    if e.k == "use" and not e.manual and not e.worn then
       local _, id = self:PriceByName(e.i)
       id = id or (FI.GetItemInfoInstant and FI.GetItemInfoInstant(e.i))
       local classID = id and select(6, FI.GetItemInfoInstant(id))
@@ -803,7 +873,10 @@ end
 local function reconcileSoon() FI:Debounce("ledgerReconcile", 3, function() L:Reconcile(true) end) end
 FI:On("MAIL_CLOSED", reconcileSoon)
 FI:On("BANKFRAME_CLOSED", reconcileSoon)
-FI:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(15, reconcileSoon) end)
+FI:On("PLAYER_ENTERING_WORLD", function(_, isLogin, isReload)
+  if (isLogin ~= nil or isReload ~= nil) and not (isLogin or isReload) then return end
+  C_Timer.After(15, reconcileSoon)
+end)
 
 -- Totals since `since` (a time), for this character.
 --

@@ -983,6 +983,7 @@ FI:On("CHAT_MSG_SYSTEM", function(_, msg) A:HandleLine(msg, "event") end)
 if ChatFrame_AddMessageEventFilter then
   ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(frame, _, msg, ...)
     if not FI.Readable(msg) then return false end
+    if not mayBeNotice(msg) and not (FI.settings and FI.settings.salesDebug) then return false end
     local ok, text = pcall(replacement, msg, "filter:" .. tostring(frame))
     if ok and text then
       if text == A.HIDE then return true end
@@ -1019,8 +1020,8 @@ end
 function A:HookChatFrames()
   if not hooksecurefunc then return end
   for i = 1, (NUM_CHAT_WINDOWS or 10) do
-    local cf = _G["ChatFrame" .. i]
-    if cf and not hooked[cf] and cf.AddMessage then
+    local cf = i ~= 2 and _G["ChatFrame" .. i]
+    if cf and not cf.isCombatLog and not hooked[cf] and cf.AddMessage then
       hooked[cf] = true
       local source = "print:" .. i
       hooksecurefunc(cf, "AddMessage", function(frame, msg, ...)

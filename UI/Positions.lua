@@ -31,6 +31,9 @@ end
 local function setColor(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
 local function each(total, n) return FI.Coins(math.floor(total / math.max(1, n) + 0.5)) end
 local function key(g) return g.opened .. "|" .. g.name end
+local function usedOnly(g)
+  return g.status == "closed" and (g.usedCost or 0) > 0 and (g.proceeds or 0) == 0 and (g.soldCost or 0) == 0
+end
 
 -- what one step says (plain labels: the money columns carry the green and red)
 local ACTIONS = {
@@ -58,6 +61,7 @@ local function describe(st)
     if e.wasUse then return ("%d %s  disenchanted (logged as used before 0.55)"):format(st.q, e.i) end
     return ("%d %s  gone: not in your bags, bank, mail or auctions, never seen sold"):format(st.q, e.i)
   elseif st.kind == "use" then
+    if e.manual then return ("%d %s  kept for yourself  |cff9e998f(right-click to undo)|r"):format(st.q, e.i) end
     return ("%d %s  yourself"):format(st.q, e.i)
   else
     local farmed = (st.of or st.q) - st.q
@@ -88,6 +92,7 @@ end
 
 local function makeRow(parent)
   local r = CreateFrame("Button", nil, parent)
+  r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   r.bg = W.RowBg(r) -- a faint band behind each position (its steps sit under it)
   local rule = W.Tex(r, C.border, 0.6, "BORDER")
   rule:SetPoint("BOTTOMLEFT"); rule:SetPoint("BOTTOMRIGHT"); rule:SetHeight(1)
@@ -124,9 +129,34 @@ local function makeRow(parent)
   r.sText:SetPoint("LEFT", 222, 0)
   r.sText:SetPoint("RIGHT", r, "RIGHT", -500, 0)
 
-  r:SetScript("OnClick", function(self)
+  r:SetScript("OnClick", function(self, button)
     local row = self.row
-    if row and row.kind == "pos" then
+    if not row then return end
+    if button == "RightButton" then
+      if row.kind == "pos" and row.g.status == "open" and row.g.held then
+        local names = {}
+        for name in pairs(row.g.held) do names[#names + 1] = name end
+        table.sort(names)
+        local total, label = 0, nil
+        for _, name in ipairs(names) do
+          local ok, matched, qty = FI.Ledger:MarkUsed(name, row.g.held[name])
+          if ok then
+            total = total + qty
+            label = label and (label .. " + " .. matched) or matched
+          end
+        end
+        if total > 0 then
+          FI:Print("P&L: %d %s kept for yourself. It is out of your open positions and is not a loss. Right-click its Used step to undo.", total, label or row.g.name)
+        end
+      elseif row.kind == "step" and row.st.kind == "use" and row.st.e and row.st.e.manual then
+        local e = row.st.e
+        if FI.Ledger:UndoUsed(e) then
+          FI:Print("P&L: %d %s is an open position again.", row.st.q or e.q or 1, e.i)
+        end
+      end
+      return
+    end
+    if row.kind == "pos" then
       local k = key(row.g)
       V.expanded[k] = not V.expanded[k] or nil
       V:Refresh()
@@ -139,7 +169,7 @@ local function makeRow(parent)
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
     GameTooltip:AddLine(FI.Tr(g.name))
     local function line(l, v, c) c = c or C.text; GameTooltip:AddDoubleLine(FI.Tr(l), FI.Tr(v), soft[1], soft[2], soft[3], c[1], c[2], c[3]) end
-    line("Status", g.status == "open" and "Open" or "Closed", g.status == "open" and C.text or C.soft)
+    line("Status", g.status == "open" and "Open" or (usedOnly(g) and "Used" or "Closed"), g.status == "open" and C.text or C.soft)
     line("Opened", date("%b %d %H:%M", g.opened))
     if g.closed then line("Closed", date("%b %d %H:%M", g.closed)) end
     line("Cost", FI.Coins(g.cost))
@@ -155,6 +185,9 @@ local function makeRow(parent)
       if g.unpriced > 0 then GameTooltip:AddLine(FI.Tr(("%d unit(s) have no market price yet: scan the AH."):format(g.unpriced)), 0.55, 0.58, 0.64) end
     end
     GameTooltip:AddLine(FI.Tr(V.expanded[key(g)] and "|cff9e998fClick to hide the steps.|r" or "|cff9e998fClick to see each step.|r"))
+    if g.status == "open" then
+      GameTooltip:AddLine(FI.Tr("Right-click: you're keeping it (not for sale)"), C.muted[1], C.muted[2], C.muted[3])
+    end
     GameTooltip:Show()
   end)
   r:SetScript("OnLeave", GameTooltip_Hide)
@@ -188,7 +221,7 @@ local function updateRow(r, i)
     if g.status == "open" then
       r.status:SetText(FI.Tr("Open")); setColor(r.status, C.text)
     else
-      r.status:SetText(FI.Tr("Closed")); setColor(r.status, C.muted)
+      r.status:SetText(FI.Tr(usedOnly(g) and "Used" or "Closed")); setColor(r.status, C.muted)
     end
     r.cells.cost:SetMoney(g.cost); setColor(r.cells.cost, C.text)
     if g.proceeds > 0 then r.cells.proceeds:SetMoney(g.proceeds) else r.cells.proceeds:SetText(FI.Tr("|cff9e998f-|r")) end

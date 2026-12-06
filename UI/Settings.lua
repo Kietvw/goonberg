@@ -162,6 +162,10 @@ local function sections()
     { "Income", {
       { "Last week's report at the first login of a week", "A summary of last week's gold in and out, shown once each week.",
         onUnlessOff("weekReport"), function(on) st().weekReport = on and true or false end },
+      { "Show your dealings with a player", "What passed between you and a player you've traded with, on their tooltip and under the target frame.\n\n/goon player stats on|off",
+        onUnlessOff("playerStats"), function(on) st().playerStats = on; if FI.Books then FI.Books:RefreshTarget() end end },
+      { "Panel under the target frame", "The small panel when you target them. Alt + drag moves it; /goon player target reset puts it back. Off: their tooltip only.\n\n/goon player target on|off|reset",
+        onUnlessOff("playerTargetPanel"), function(on) st().playerTargetPanel = on; if FI.Books then FI.Books:RefreshTarget() end end, true },
     } },
     { "Diagnostics", {
       { "Echo the diagnostic log in chat", "Every quick buy and auction read event also goes to chat as it happens.\n\n/goon log live on|off",

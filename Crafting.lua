@@ -102,6 +102,56 @@ FI:On("NEW_RECIPE_LEARNED", function() pending = true end)
 -- ---------------------------------------------------------------------------
 -- Vendor prices: anything an NPC sells without limit
 -- ---------------------------------------------------------------------------
+-- Standard crafting materials sold by NPCs (copper for one, no reputation discount).
+-- A merchant read in FI.db.vendor overrides this; false in FI.db.vendor hides it.
+K.VENDOR_BASE = {
+  [2320] = 10,      -- Coarse Thread
+  [2321] = 100,     -- Fine Thread
+  [4291] = 500,     -- Silken Thread
+  [8343] = 2000,    -- Heavy Silken Thread
+  [14341] = 5000,   -- Rune Thread
+  [2880] = 100,     -- Weak Flux
+  [3466] = 2000,    -- Strong Flux
+  [18567] = 150000, -- Elemental Flux
+  [3857] = 500,     -- Coal
+  [3371] = 4,       -- Empty Vial
+  [3372] = 40,      -- Leaded Vial
+  [8925] = 500,     -- Crystal Vial
+  [2324] = 25,      -- Bleach
+  [2604] = 50,      -- Red Dye
+  [2605] = 100,     -- Green Dye
+  [6260] = 50,      -- Blue Dye
+  [4340] = 350,     -- Gray Dye
+  [4341] = 500,     -- Yellow Dye
+  [4342] = 2500,    -- Purple Dye
+  [2325] = 1000,    -- Black Dye
+  [6261] = 1000,    -- Orange Dye
+  [10290] = 2500,   -- Pink Dye
+  [4289] = 50,      -- Salt
+  [2678] = 2,       -- Mild Spices
+  [2692] = 40,      -- Hot Spices
+  [3713] = 160,     -- Soothing Spices
+  [2665] = 20,      -- Stormwind Seasoning Herbs
+  [2894] = 50,      -- Rhapsody Malt
+  [159] = 5,        -- Refreshing Spring Water
+  [1179] = 25,      -- Ice Cold Milk
+  [4399] = 200,     -- Wooden Stock
+  [4400] = 2000,    -- Heavy Stock
+  [6217] = 124,     -- Copper Rod
+  [11291] = 4500,   -- Star Wood
+  [10647] = 2000,   -- Engineer's Ink
+  [10648] = 500,    -- Blank Parchment
+}
+
+function K:VendorPrice(itemID)
+  local saved = FI.db and FI.db.vendor and FI.db.vendor[itemID]
+  if type(saved) == "number" then return saved, "seen" end
+  if saved == false then return nil end
+  local base = K.VENDOR_BASE[itemID]
+  if base then return base, "listed" end
+  return nil
+end
+
 FI:On("MERCHANT_SHOW", function()
   if not GetMerchantNumItems then return end
   FI.db.vendor = FI.db.vendor or {}
@@ -167,6 +217,15 @@ local function ahBuyPrice(it, qty)
   return mkt, t, from == "scan" and "market" or from
 end
 
+function K:AHPrice(itemID, qty, own)
+  local ah, t, how = ahBuyPrice(own and FI:Realm().items[itemID] or not own and FI:Item(itemID) or nil, qty)
+  if not ah and not own then
+    ah = FI.TSM and FI.TSM:Price(itemID) or nil
+    if ah then how = "TSM" end
+  end
+  return ah, t, how
+end
+
 -- Best price to get a reagent: the cheaper of an NPC vendor and buying it on the AH.
 -- qty: how many you need (the AH price depends on it). Returns unit price,
 -- source ("vendor" | "ah"), dataTime, how — or nil when unknown.
@@ -174,12 +233,8 @@ end
 -- With no recent AH price of Goonberg's own, TradeSkillMaster's (if installed) stands
 -- in: how = "TSM", and no dataTime.
 function K:ReagentPrice(itemID, qty, own)
-  local vendor = FI.db.vendor and FI.db.vendor[itemID]
-  local ah, t, how = ahBuyPrice(own and FI:Realm().items[itemID] or not own and FI:Item(itemID) or nil, qty)
-  if not ah and not own then
-    ah = FI.TSM:Price(itemID)
-    if ah then how = "TSM" end
-  end
+  local vendor = self:VendorPrice(itemID)
+  local ah, t, how = self:AHPrice(itemID, qty, own)
   if vendor and (not ah or vendor <= ah) then return vendor, "vendor" end
   if ah then return ah, "ah", t, how end
 end
@@ -279,7 +334,7 @@ function K:ProfitAt(rec, t)
   local cost = 0
   for i = 1, #rec.r, 2 do
     local id, qty = rec.r[i], rec.r[i + 1]
-    local vendor = FI.db.vendor and FI.db.vendor[id]
+    local vendor = self:VendorPrice(id)
     local ah = FI.History.PriceAt(FI:Item(id), t, 2 * 86400)
     local p = vendor and ah and math.min(vendor, ah) or vendor or ah
     if not p then return nil end

@@ -57,10 +57,25 @@ worker:SetScript("OnUpdate", function(self)
   for n = I.i + 1, last do
     if n > I.i + 10 and clock() > stopAt then last = n - 1; break end
     local key = I.keys[n]
-    local ok, hist = pcall(A.Database.GetPriceHistory, A.Database, key)
+    local seen = realm.importSeen
+    local skip = false
+    if not I.manual and seen[key] ~= nil then
+      local e = A.Database.db[key]
+      if type(e) == "table" and type(e.h) == "table" then
+        local maxDay
+        for day in pairs(e.h) do
+          local d = tonumber(day)
+          if d and (not maxDay or d > maxDay) then maxDay = d end
+        end
+        if maxDay and tonumber(seen[key]) == maxDay then skip = true end
+      end
+    end
+    local ok, hist
+    if not skip then
+      ok, hist = pcall(A.Database.GetPriceHistory, A.Database, key)
+    end
     -- skip items whose newest Auctionator day was already imported last login
     local newest = ok and type(hist) == "table" and hist[1] and hist[1].rawDay
-    local seen = realm.importSeen
     if newest and seen[key] == newest and not I.manual then ok = false end
     if ok and type(hist) == "table" and #hist > 0 then
       local points = {}

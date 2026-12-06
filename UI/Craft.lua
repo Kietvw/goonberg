@@ -115,7 +115,8 @@ local function makeRow(parent)
     if id then
       GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
       GameTooltip:SetItemByID(id)
-      if self.e.kind == "recipe" then K:AddBreakdown(self.e.row) end
+      if self.e.kind == "recipe" then K:AddBreakdown(self.e.row)
+      elseif self.e.kind == "reagent" then K:AddReagentTip(self.e.g) end
       GameTooltip:AddLine(FI.Tr(self.e.kind == "recipe" and "|cff9e998fClick to show what it takes to craft.|r" or "|cff9e998fClick to open its chart.|r"))
       GameTooltip:Show()
     end
@@ -183,6 +184,21 @@ function K:AddBreakdown(row)
     end
   end
   GameTooltip:AddLine(FI.Tr("|cff9e998f/goon price <item> shows where any price comes from.|r"))
+end
+
+function K:AddReagentTip(g)
+  local vendor, vendorFrom = FI.Crafting:VendorPrice(g.id)
+  if not vendor then return end
+  local ah = (g.src == "ah") and g.price or FI.Crafting:AHPrice(g.id, g.qty)
+  GameTooltip:AddLine(" ")
+  if ah then
+    GameTooltip:AddLine(FI.Tr(("Vendor %s, AH %s: the cheaper one counts"):format(FI.Coins(vendor), FI.Coins(ah))), C.soft[1], C.soft[2], C.soft[3], true)
+  else
+    GameTooltip:AddLine(FI.Tr(("Vendor %s"):format(FI.Coins(vendor))), C.soft[1], C.soft[2], C.soft[3])
+  end
+  if vendorFrom == "listed" then
+    GameTooltip:AddLine(FI.Tr("Built-in vendor price. Open the vendor once and Goonberg reads your own."), C.muted[1], C.muted[2], C.muted[3], true)
+  end
 end
 
 local function updateRecipe(r, row)
