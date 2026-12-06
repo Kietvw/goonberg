@@ -115,12 +115,26 @@ end
 -- It stops at a jump: a listing priced over 1.5x the one before it isn't counted, nor
 -- anything above it. Otherwise a wall (10,000 posted at 50g over 100 at 1g) became most
 -- of "the cheapest 15%" and moved the market price to ~47g without a single sale.
+-- Unless what's under the jump is bait: a few units posted far under the item's usual
+-- price (to be sniped, or to drag the price down), with the market going on at its usual
+-- price above them. Then those few are left out and the price is worked out from the
+-- listings above the jump. Bait: fewer units than the cheapest 15%, averaging more than
+-- 1.5x under the usual price, and the listings over the jump no more than 1.5x over it.
+-- `usual` (optional): a function giving the item's usual price (its last 3 days), asked
+-- only when a jump comes before the 15%: working it out for every item would slow scans.
 H.MARKET_JUMP = 1.5
-function H.MarketPrice(pairsArr, totalQty)
+function H.MarketPrice(pairsArr, totalQty, usual)
   local want = math.max(1, math.ceil(totalQty * 0.15))
   local got, sum = 0, 0
+  local typical
   for i = 1, #pairsArr, 2 do
-    if got > 0 and pairsArr[i] > pairsArr[i - 2] * H.MARKET_JUMP then break end
+    if got > 0 and pairsArr[i] > pairsArr[i - 2] * H.MARKET_JUMP then
+      if got >= want or not usual then break end
+      if typical == nil then typical = usual() or false end
+      local above = pairsArr[i]
+      if not (typical and sum / got * H.MARKET_JUMP < typical and above <= typical * H.MARKET_JUMP) then break end
+      got, sum = 0, 0 -- bait: start again from the listings over the jump
+    end
     local take = math.min(pairsArr[i + 1], want - got)
     sum = sum + pairsArr[i] * take
     got = got + take

@@ -186,7 +186,10 @@ local function recordItem(job, itemID)
   if it and it.mkt and it.seen == job.lastScan then job.prev[itemID] = it.mkt end
   -- could it be bought out and relisted higher? (Resets.lua; judged on its history before this scan)
   FI.Resets.Consider(job, itemID, flat)
-  H.Record(job.realm, itemID, job.now, H.MarketPrice(flat, qty), flat[1], qty, k, H.Depth(flat, 10), soon)
+  -- (its usual price, from before this scan: only asked for when a few cheap listings
+  -- sit under a jump, to tell bait from the market)
+  local function usual() return it and (H.RecentValue(it, job.now, 3) or H.FairValue(it, job.now)) end
+  H.Record(job.realm, itemID, job.now, H.MarketPrice(flat, qty, usual), flat[1], qty, k, H.Depth(flat, 10), soon)
 end
 
 local function finishStep()
