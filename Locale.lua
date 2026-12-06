@@ -68,32 +68,48 @@ local MAGIC = "([%^%$%(%)%%%.%[%]%*%+%-%?])"
 -- letters or more ("Sold"), which any text it matches must contain
 local function compile(key)
   local parts, n, i = {}, 0, 1
-  local lits = {}
+  -- the literal pieces, and whether a %s sits right before / after each: a word glued
+  -- to one ("character%s", shown as "characters") isn't a whole word in the text
+  local lits, prevSpec = {}, false
   while i <= #key do
     local s, e = key:find(SPEC, i)
     local p, pe = key:find("%%%%", i, false)
     if p and (not s or p < s) then
-      parts[#parts + 1] = key:sub(i, p - 1):gsub(MAGIC, "%%%1") .. "%%"
-      lits[#lits + 1] = key:sub(i, p - 1)
+      local lit = key:sub(i, p - 1)
+      parts[#parts + 1] = lit:gsub(MAGIC, "%%%1") .. "%%"
+      lits[#lits + 1] = { lit, prevSpec, false }
+      prevSpec = false
       i = pe + 1
     elseif s then
       local lit = key:sub(i, s - 1)
       parts[#parts + 1] = lit:gsub(MAGIC, "%%%1") .. "(.-)"
-      lits[#lits + 1] = lit
+      lits[#lits + 1] = { lit, prevSpec, true }
+      prevSpec = true
       n = n + 1
       i = e + 1
     else
       local lit = key:sub(i)
       parts[#parts + 1] = lit:gsub(MAGIC, "%%%1")
-      lits[#lits + 1] = lit
+      lits[#lits + 1] = { lit, prevSpec, false }
       break
     end
   end
   if n == 0 then return nil end
-  local plain = table.concat(lits, " "):gsub("|c%x%x%x%x%x%x%x%x", " "):gsub("|r", " ")
-  local word = plain:match("%a%a%a+")
+  -- the longest whole word of three letters or more: any text it matches has it
+  local word, letters, plural = nil, 0, nil
+  for _, l in ipairs(lits) do
+    local text = l[1]:gsub("|c%x%x%x%x%x%x%x%x", "          "):gsub("|r", "  ")
+    local _, c = text:gsub("%a", "")
+    letters = letters + c
+    for a, w, b in text:gmatch("()(%a+)()") do
+      local glued = (a == 1 and l[2]) or (b == #text + 1 and l[3])
+      if #w >= 3 and not glued and (not word or #w > #word) then word = w end
+      -- (a word with a plural ending after it, "day%s": found as "day" in "days")
+      if #w >= 3 and glued and not (a == 1 and l[2]) and not plural then plural = w end
+    end
+  end
+  word = word or plural
   if not word then return nil end -- ("%s: %s" would match everything)
-  local _, letters = plain:gsub("%a", "")
   return "^" .. table.concat(parts) .. "$", word:lower(), n, letters
 end
 
@@ -166,17 +182,23 @@ local function wordy(caps)
 end
 
 local function template(s)
-  local seen
-  for word in s:gsub("|c%x%x%x%x%x%x%x%x", " "):gsub("|r", " "):gmatch("%a%a%a+") do
-    word = word:lower()
-    local list = byWord[word]
-    if list and not (seen and seen[word]) then
-      seen = seen or {}
-      seen[word] = true
-      for _, t in ipairs(list) do
-        local caps = { s:match(t.pattern) }
-        if caps[1] ~= nil and #caps == t.n and not (t.short and wordy(caps)) then
-          return fill(dict[t.key], caps)
+  local seen = {}
+  for found in s:gsub("|c%x%x%x%x%x%x%x%x", " "):gsub("|r", " "):gmatch("%a%a%a+") do
+    found = found:lower()
+    -- (the word, and the word without a plural ending: "days" finds "day%s" too)
+    local words = { found }
+    local a, b = found:match("^(%a%a%a+)s$"), found:match("^(%a%a%a+)es$")
+    if a then words[#words + 1] = a end
+    if b then words[#words + 1] = b end
+    for _, word in ipairs(words) do
+      local list = byWord[word]
+      if list and not seen[word] then
+        seen[word] = true
+        for _, t in ipairs(list) do
+          local caps = { s:match(t.pattern) }
+          if caps[1] ~= nil and #caps == t.n and not (t.short and wordy(caps)) then
+            return fill(dict[t.key], caps)
+          end
         end
       end
     end
@@ -252,3 +274,15 @@ function FI:SetLanguage(code)
     _G.StaticPopup_Show("GOONBERG_RELOAD_LANGUAGE")
   end
 end
+
+-- A language that was picked but can't be shown says why, once, at login
+FI:On("PLAYER_LOGIN", function()
+  C_Timer.After(3, function()
+    local pick = FI.settings and FI.settings.language
+    if not pick or pick == "auto" or pick == "enUS" then return end
+    FI.Tr("") -- (loads its table, if nothing has yet)
+    if L.problem then
+      FI:Print("Goonberg is in English: %s. /goon language shows more.", L.problem)
+    end
+  end)
+end)

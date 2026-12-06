@@ -1,8 +1,10 @@
 # Goonberg Terminal
 
-## Unreleased
+## 0.66.2 - Chinese text fixed
 
 - **Fixed: Chinese showed as boxes.** Goonberg picked a font by measuring how wide it drew Chinese characters, but a missing character draws as a box, which is wide too. It now asks the game which font it uses for Chinese characters itself, so it's the one your client really has.
+- **Fixed: some translated lines stayed in English.** Lines with a number and a plural ("3 characters", "2 days", "12 flips sold") were never matched to their translation.
+- A language you picked that can't be shown (its add-on is missing or off, or the client has no Chinese font) now says so in chat at login, instead of quietly staying English.
 
 ## 0.66.1 - Language menu fixed
 
