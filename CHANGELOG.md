@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Live listings for gear** (#28, by Tox616). The Chart's Market Depth now loads live listings for gear and other non-stackable items, where it used to sit on "Loading live listings...". Buying from the list is still for stackable goods only: gear says to buy at the Auction House. Its searches follow the same rule as the rest: none while another addon is searching.
+- **Fixed: windows jumping when restored on ultrawide screens** (#37, by jakobdylanc). With a centred or scaled UI, the main window, the bank and bag value panels and the casino no longer shift each time they are reopened or rescaled.
 
 ## 0.67.1 - Overview opens smoother
 
