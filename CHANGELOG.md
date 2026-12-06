@@ -1,6 +1,6 @@
 # Goonberg Terminal
 
-## Unreleased
+## 0.66.1 - Language menu fixed
 
 - **Fixed: the Language menu in Settings did nothing, and showed no choice.** Its options were passed the wrong way round, so picking one saved nothing. It now saves the pick (then /reload), and shows it.
 - The menu names each language in English too ("Chinese (简体中文)"): a game client without a Chinese font draws Chinese characters as nothing.
