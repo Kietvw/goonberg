@@ -3,6 +3,7 @@ local worker, events, due = nil, {}, {}
 local realm = { lastScan = 100, price = 10000 }
 local loaded, lookups = false, {}
 local fi = { db = {}, Realm = function() return realm end, ItemName = function() end }
+fi.Tr = function(s) return s end -- (English: no language table loaded)
 function fi:On(key, cb) events[key] = cb end
 function fi:Fire(key, ...) if events[key] then events[key](key, ...) end end
 function fi:Debounce(key, _, cb) due[key] = cb end

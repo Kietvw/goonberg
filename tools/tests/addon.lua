@@ -9,6 +9,8 @@ env.CreateFrame = function()
 end
 local addon = { Print = noop, Number = tostring,
   WorkUntil = function() return math.huge end }
+-- the text as it is (Locale.lua's FI.Tr: English, with no language table loaded)
+function addon.Tr(s) return s end
 -- the player's name, as Core.lua's FI:Me gives it (a test sets env.UnitName)
 function addon:Me() return (env.UnitName and env.UnitName("player")) or "?" end
 -- events between the addon's own files: handlers run at once, in the order they were added
