@@ -1,5 +1,10 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Overview opens without a hitch.** Its first build looked up the name of every item (ten thousand of them) in one frame; names are now looked up only for the rows on screen, or to search. The worst frame opening it about halves.
+- Removed a leftover unused helper (Arbitrage).
+
 ## 0.67.0 - Waylaid Crates, slots at 99%
 
 - **Market prices ignore bait listings.** A few units posted far under an item's usual price (to be sniped, or to drag the price down) no longer set its market price when the market goes on at the usual price above them: the price comes from the listings above. Bait: fewer units than the cheapest 15% the price is made from, more than 1.5x under the item's price over the last 3 days, with the listings above near that price. A wall of overpriced listings still can't push a price up, and a real drop (most of the market at the new price) still shows. Takes effect from each item's next scan.

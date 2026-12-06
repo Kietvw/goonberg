@@ -106,7 +106,7 @@ local function updateRow(r, i)
   r.itemID = row.id
   r.cells.rank:SetText(FI.Tr(i))
   r.icon:SetTexture(FI:ItemIcon(row.id))
-  if row.loading then row.name, row.loading = FI:ItemName(row.id); row.lname = nil end
+  if not row.name or row.loading then row.name, row.loading = FI:ItemName(row.id); row.lname = nil end
   r.name:SetText(FI.Tr(row.name))
   r.name:SetTextColor(FI:ItemQualityColor(row.id))
   r.cat:ClearAllPoints()
@@ -416,10 +416,12 @@ function O:Refresh()
       local v = s[key]
       ok = v and not s.thin and ((self.move == "Gainers" and v > 0) or (self.move == "Losers" and v < 0))
     end
-    if ok then
-      -- looked up once per scan, not every refresh (again if the game was still loading it)
+    if ok and self.search ~= "" then
+      -- (a name is looked up only to search it, or when its row is shown: looking up
+      -- all ten thousand at once was most of a 40 ms frame. Once per scan, and again
+      -- if the game was still loading it.)
       if not s.name or s.loading then s.name, s.loading = FI:ItemName(s.id); s.lname = nil end
-      if self.search ~= "" then
+      do
         s.lname = s.lname or s.name:lower()
         if not s.lname:find(self.search, 1, true) then ok = false end
       end

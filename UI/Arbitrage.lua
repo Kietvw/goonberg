@@ -42,11 +42,6 @@ local function marketName(which)
   if which == "other" then return otherFaction() .. " AH" end
   return FI:MarketName(which)
 end
-local function perDay(n)
-  if not n then return "-" end
-  if n < 10 then return (("%.1f"):format(n):gsub("%.0$", "")) end
-  return FI.Number(n)
-end
 local function ageText(s)
   if not s then return "?" end
   if s < 3600 then return ("%dm"):format(math.max(1, math.floor(s / 60))) end
