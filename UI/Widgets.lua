@@ -48,15 +48,39 @@ function W.ApplySkin(skin)
   W.NUMFONT = loads(skin.numFont) and skin.numFont or (skin.font and W.FONT or "Fonts\\ARIALN.TTF")
   W.BOLDFONT = loads(skin.boldFont) and skin.boldFont or W.FONT
   -- Chinese (and the like) needs a font that has its characters: the skin's own fonts
-  -- and Arial Narrow don't. The game's font does in a Chinese client; elsewhere its
-  -- Chinese font, which every client ships (else the game's, as a last try).
+  -- and Arial Narrow don't. The first of the game's fonts that actually draws them is
+  -- used (W.CJKFont); with none, the language falls back to English (Locale.lua).
   local code = FI.Language and FI:Language()
   if code and FI.Locale.CJK[code] then
-    local cjk = (GetLocale and FI.Locale.CJK[GetLocale()]) and game
-      or (code == "koKR" and "Fonts\\2002.TTF") or (code == "zhTW" and "Fonts\\bLEI00D.ttf") or "Fonts\\ARHei.ttf"
-    if not loads(cjk) then cjk = game end
-    W.FONT, W.NUMFONT, W.BOLDFONT = cjk, cjk, cjk
+    local cjk = W.CJKFont()
+    if cjk then W.FONT, W.NUMFONT, W.BOLDFONT = cjk, cjk, cjk end
   end
+end
+
+-- A font of the game's that draws Chinese characters, or nil. Each is tried for real:
+-- a font file that's missing, or has no such characters, draws them zero wide.
+local CJK_FONTS = { "Fonts\\ARHei.ttf", "Fonts\\ARKai_T.ttf", "Fonts\\ARKai_C.ttf",
+  "Fonts\\bHEI01B.ttf", "Fonts\\bHEI00M.ttf", "Fonts\\bLEI00D.ttf", "Fonts\\2002.ttf" }
+local cjkFont
+function W.CJKFont()
+  if cjkFont ~= nil then return cjkFont or nil end
+  cjkFont = false
+  if not CreateFrame then return nil end
+  local probe = CreateFrame("Frame", nil, UIParent)
+  local fs = probe:CreateFontString(nil, "OVERLAY")
+  local list = { STANDARD_TEXT_FONT }
+  for _, f in ipairs(CJK_FONTS) do list[#list + 1] = f end
+  for _, path in ipairs(list) do
+    -- (SetFont's answer differs between clients: whether a font is set is asked after)
+    if path then pcall(fs.SetFont, fs, path, 14, "") end
+    if path and fs:GetFont() then
+      fs:SetText("\228\184\173\230\150\135") -- (two Chinese characters)
+      local w = fs:GetStringWidth() or 0
+      if w > 10 then cjkFont = path; break end
+    end
+  end
+  probe:Hide()
+  return cjkFont or nil
 end
 
 -- Does the client have this Blizzard template? (making a frame from a missing one is an

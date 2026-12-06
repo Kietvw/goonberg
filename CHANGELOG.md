@@ -1,5 +1,12 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Fixed: the Language menu in Settings did nothing, and showed no choice.** Its options were passed the wrong way round, so picking one saved nothing. It now saves the pick (then /reload), and shows it.
+- The menu names each language in English too ("Chinese (简体中文)"): a game client without a Chinese font draws Chinese characters as nothing.
+- Chinese uses the first of the game's fonts that actually draws Chinese characters. If the client has none, Goonberg says so and stays in English rather than showing blanks.
+- `/goon language` says which language is in use, which one is picked, how many phrases loaded, and why it's English if something's in the way (a missing or turned-off language add-on, or no Chinese font).
+
 ## 0.66.0 - Chinese, German and Spanish; faster loading
 
 - **Goonberg Terminal speaks Simplified Chinese, German and Spanish.** It shows in your game's language when it's one of those, or pick one in Settings > Appearance > Language (or `/goon language zh`, `de`, `es`, `en` or `auto`), then /reload. Item names come from the game as before. Chinese uses the game's Chinese font, since the Goonberg and Windows 95 skins' fonts don't have its characters. Anything not translated yet shows in English.

@@ -21,9 +21,10 @@ FI.Locale = L
 L.LIST = {
   { "auto", "Game language" },
   { "enUS", "English" },
-  { "zhCN", "简体中文" },
-  { "deDE", "Deutsch" },
-  { "esES", "Español" },
+  -- (each name in English too: a client without a Chinese font draws 简体中文 as nothing)
+  { "zhCN", "Chinese (简体中文)" },
+  { "deDE", "German (Deutsch)" },
+  { "esES", "Spanish (Español)" },
 }
 -- languages whose text needs a font with Chinese, Japanese or Korean characters
 L.CJK = { zhCN = true, zhTW = true, koKR = true }
@@ -42,6 +43,11 @@ function FI:Language()
     if code == "esMX" then code = "esES" end -- (one Spanish table for both)
     if code == "enGB" then code = "enUS" end
     if not L.HAVE[code] then code = "enUS" end
+  end
+  -- (a client with no font for Chinese characters can't show them: English instead)
+  if L.CJK[code] and self.Widgets and self.Widgets.CJKFont and not self.Widgets.CJKFont() then
+    L.problem = "this game client has no font for Chinese characters"
+    code = "enUS"
   end
   if self.settings then L.current = code end -- (before the saved settings are read it may still change)
   return code
@@ -96,11 +102,23 @@ local function load()
   local code = FI:Language()
   if code == "enUS" then return end
   local loadAddOn = (C_AddOns and C_AddOns.LoadAddOn) or _G.LoadAddOn
-  if loadAddOn then pcall(loadAddOn, "GoonbergTerminal_" .. code) end
+  local name = "GoonbergTerminal_" .. code
+  -- (a load-on-demand add-on turned off in the AddOns list won't load: it's turned on
+  -- for this character first, since picking the language asked for it)
+  local enable = (C_AddOns and C_AddOns.EnableAddOn) or _G.EnableAddOn
+  if enable then pcall(enable, name, UnitName and UnitName("player") or nil) end
+  local ok, loaded, reason = false, nil, nil
+  if loadAddOn then ok, loaded, reason = pcall(loadAddOn, name) end
   local all = _G.GoonbergTerminalLocales
   _G.GoonbergTerminalLocales = nil
   dict = type(all) == "table" and all[code] or nil
-  if not dict then return end -- (its add-on is missing or turned off: English)
+  if not dict then -- (its add-on is missing or turned off: English)
+    L.problem = ("its add-on, %s, didn't load (%s): reinstall Goonberg Terminal, or turn %s on in the AddOns list"):format(
+      name, tostring(ok and reason or loaded or "no LoadAddOn"), name)
+    return
+  end
+  L.count = 0
+  for _ in pairs(dict) do L.count = L.count + 1 end
   byWord = {}
   for k in pairs(dict) do
     if k:find(SPEC) then

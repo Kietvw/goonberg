@@ -52,7 +52,12 @@ local function sections()
         hint = "The window's look.\n\nThe game's own: Blizzard's buttons, tabs and frames.\nGoonberg terminal: goonberg.io's style, IBM Plex Mono, amber labels, square everything.\nWindows 95: silver buttons with 3D edges, a navy title bar, white lists and black text.\nWindows 95, dark: the same in charcoal, with light text on near-black lists.\n\n/goon skin classic|goonberg|win95|win95dark",
         get = function() return FI:SkinName() end,
         set = function(v) FI:SetSkin(v) end },
-      { dropdown = FI.Locale.LIST, label = "Language", width = 170, note = "Shows after a /reload.",
+      { dropdown = (function()
+          -- (Locale.LIST is { code, name }; a dropdown wants { name, value })
+          local list = {}
+          for i, l in ipairs(FI.Locale.LIST) do list[i] = { l[2], l[1] } end
+          return list
+        end)(), label = "Language", width = 170, note = "Shows after a /reload.",
         hint = "The language Goonberg Terminal is shown in. Game language: the one your game is in, if Goonberg has it (Simplified Chinese, German and Spanish), else English. Item names always come from the game.\n\n/goon language auto|en|zh|de|es",
         get = function() return FI.settings.language or "auto" end,
         set = function(v) FI:SetLanguage(v) end },

@@ -1301,7 +1301,14 @@ SlashCmdList.GOONBERG = function(msg)
     local arg = rest:lower()
     local codes = { auto = "auto", en = "enUS", zh = "zhCN", cn = "zhCN", de = "deDE", es = "esES" }
     if codes[arg] then return FI:SetLanguage(codes[arg]) end
-    FI:Print("Language: %s. /goon language auto (the game's), en, zh, de or es.", FI:Language())
+    FI.Tr("") -- (loads the language's table, if it hasn't been yet)
+    local L = FI.Locale
+    local pick = FI.settings.language or "auto"
+    local line = ("Language: %s (picked: %s)"):format(FI:Language(), pick)
+    if L.count then line = line .. (", %d phrases loaded"):format(L.count) end
+    if L.problem then line = line .. ". English is shown because " .. L.problem end
+    if pick ~= "auto" and pick ~= FI:Language() and not L.problem then line = line .. ". Type /reload to switch" end
+    FI:Print(line .. ". /goon language auto (the game's), en, zh, de or es.")
   elseif cmd == "skin" or cmd == "theme" then
     local arg = rest:lower()
     if FI.SKINS[arg] then return FI:SetSkin(arg) end
