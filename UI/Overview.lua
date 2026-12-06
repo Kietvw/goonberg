@@ -2,7 +2,12 @@
 ---@type string, GoonbergTerminal
 local _, FI = ...
 ---@class GT.OverviewTab
-local O = { cat = "All", move = "All", tf = "24h", sort = "sold", dir = -1, search = "", minP = nil, maxP = nil, mode = "Table" }
+local O = { cat = "All", move = "All", tf = "24h", sort = "sold", dir = -1, search = "", minP = nil, maxP = nil, mode = "Table", minSold = "Any" }
+-- How many must sell a day (est., over the week) to be shown: the Deals tab's choices.
+-- Sorted by % move, an item nobody buys tops the list on one odd listing otherwise.
+local SOLD_ENTRIES = { "Any", "1+", "5+", "20+", "50+" }
+local MIN_SOLD = { Any = 0, ["1+"] = 1, ["5+"] = 5, ["20+"] = 20, ["50+"] = 50 }
+O.MIN_SOLD = MIN_SOLD
 -- Timeframes: which change and sales figures each one uses
 local TF = {
   ["15m"] = { chg = "c15", sold = "sold15", win = 900, label = "15m", long = "past 15 minutes" },
@@ -192,10 +197,21 @@ function O:Build(parent)
     end)
   hide:SetPoint("RIGHT", cats, "LEFT", -12, 0)
   above(hide, "Hide")
+  -- items that sell less than this a day are left out (of the list, the heat map and the
+  -- top gainer/loser), kept between sessions
+  if MIN_SOLD[FI.settings.ovMinSold] then self.minSold = FI.settings.ovMinSold end
+  local sold = W.Dropdown(tab, SOLD_ENTRIES, function(v)
+    O.minSold = v
+    FI.settings.ovMinSold = v ~= "Any" and v or nil
+    O:Refresh()
+  end, 62)
+  sold:SetPoint("RIGHT", hide, "LEFT", -12, 0)
+  sold:Select(self.minSold)
+  above(sold, "Sold/day")
 
   -- price range per unit (1g50s, 75s, 1.5 = gold); either box may be blank
   local function priceBox(hint, field)
-    local e = W.EditBox(tab, 70, hint, true)
+    local e = W.EditBox(tab, 58, hint, true)
     e:HookScript("OnTextChanged", function(self)
       local t = self:GetText()
       local v = FI.ParseMoney(t)
@@ -217,12 +233,14 @@ function O:Build(parent)
     return e
   end
   local maxBox = priceBox("max", "maxP")
-  maxBox:SetPoint("RIGHT", hide, "LEFT", -20, 0)
+  -- (the price boxes and the gaps were narrowed to make room for Sold/day: at the
+  -- narrowest window the search box still gets about 75)
+  maxBox:SetPoint("RIGHT", sold, "LEFT", -14, 0)
   local to = W.Text(tab, 12, C.soft)
   to:SetText(FI.Tr("to"))
-  to:SetPoint("RIGHT", maxBox, "LEFT", -6, 0)
+  to:SetPoint("RIGHT", maxBox, "LEFT", -4, 0)
   local minBox = priceBox("min", "minP")
-  minBox:SetPoint("RIGHT", to, "LEFT", -6, 0)
+  minBox:SetPoint("RIGHT", to, "LEFT", -4, 0)
   above(minBox, "Price")
 
   -- Table | Heat map (UI/Heatmap.lua)
@@ -231,9 +249,9 @@ function O:Build(parent)
   modes:SetPoint("BOTTOMLEFT", tab, "TOPLEFT", 16, ROW_Y + 4)
   modes:Select(self.mode)
   self.modeChoice = modes
-  local search = W.EditBox(tab, 240, "Search items")
+  local search = W.EditBox(tab, 240, "Search")
   search:SetPoint("TOPLEFT", 16, ROW_Y)
-  search:SetPoint("RIGHT", minBox, "LEFT", -20, 0)
+  search:SetPoint("RIGHT", minBox, "LEFT", -14, 0)
   search:HookScript("OnTextChanged", function(self)
     O.search = self:GetText():lower()
     FI:Debounce("ovsearch", 0.2, function() O:Refresh() end)
@@ -372,14 +390,17 @@ function O:Refresh()
   for c in pairs(hidden) do hiddenSig[#hiddenSig + 1] = c end
   table.sort(hiddenSig)
   local memo = table.concat({ tostring(data), self.cat, self.move, self.tf, self.sort, self.dir, self.search,
-    self.minP or "", self.maxP or "", table.concat(hiddenSig, ",") }, "|")
+    self.minP or "", self.maxP or "", self.minSold, table.concat(hiddenSig, ",") }, "|")
+  -- est. sales a day, over the week: under the floor (or not measured yet) is left out
+  local floor = MIN_SOLD[self.minSold] or 0
+  local function sells(s) return floor <= 0 or (s.soldPerDay ~= nil and s.soldPerDay >= floor) end
   local same = self.memo == memo
   self.memo = memo
   -- (the top movers depend only on the data, the time frame and what's hidden; the
   -- filtered rows not on the sort: each is kept on its own, so changing the sort or the
   -- time frame redoes only what it must)
   local hiddenKey = table.concat(hiddenSig, ",")
-  local cardsKey = tostring(data) .. "|" .. self.tf .. "|" .. hiddenKey
+  local cardsKey = tostring(data) .. "|" .. self.tf .. "|" .. hiddenKey .. "|" .. self.minSold
   local cardsSame = self.cardsMemo == cardsKey
   self.cardsMemo = cardsKey
   local up, down = self.up, self.down
@@ -387,7 +408,7 @@ function O:Refresh()
   for _, s in ipairs(cardsSame and {} or data.rows) do
     -- ignore thin markets so one odd listing can't top the list
     -- top gainer/loser: on the AH now with a real market (5+ listed), not one seller
-    if s[key] and s.onAH and s.qty >= 5 and not hidden[s.cat] then
+    if s[key] and s.onAH and s.qty >= 5 and not hidden[s.cat] and sells(s) then
       if not up or s[key] > up[key] then up = s end
       if not down or s[key] < down[key] then down = s end
     end
@@ -401,13 +422,14 @@ function O:Refresh()
 
   -- Rows
   local filterKey2 = table.concat({ tostring(data), self.cat, self.move, self.move ~= "All" and self.tf or "", self.search,
-    self.minP or "", self.maxP or "", hiddenKey }, "|")
+    self.minP or "", self.maxP or "", self.minSold, hiddenKey }, "|")
   local filterSame = not same and self.filterMemo == filterKey2 and self.filtered
   local rows = {}
   if filterSame then for i, r in ipairs(self.filtered) do rows[i] = r end end
   for _, s in ipairs((same or filterSame) and {} or data.rows) do
     -- picking a category by name shows it even if it's also hidden
     local ok = (self.cat == "All" and not hidden[s.cat]) or s.cat == self.cat
+    if ok then ok = sells(s) end
     if ok and (self.minP or self.maxP) then
       local p = s.price
       ok = p and (not self.minP or p >= self.minP) and (not self.maxP or p <= self.maxP) or false
@@ -477,7 +499,7 @@ function O:Refresh()
   if heat then FI.Heatmap:Show(rows, key, self.tf) end
   if not same then PRICE:Fit(rows, "price") end
   local filterKey = table.concat({ self.cat, self.move, self.tf, self.sort, self.dir, self.search,
-    self.minP or "", self.maxP or "" }, "|")
+    self.minP or "", self.maxP or "", self.minSold }, "|")
   if self.lastFilter ~= filterKey then
     self.list.offset = 0
     self.lastFilter = filterKey

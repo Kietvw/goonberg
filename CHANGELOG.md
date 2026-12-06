@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **New: a Sold/day filter on the Overview.** Sorted by % move, the top of the list used to fill with items nobody buys: one odd listing puts something up 4,000% with nothing sold. Pick 1+, 5+, 20+ or 50+ beside the price range and only items with at least that many estimated sales a day (over the last 7 days) stay, in the table, the heat map and the Top Gainer and Top Loser cards. Items whose sales haven't been measured yet are left out too. It's the filter the Deals tab already has, and your pick is kept between sessions.
 - **Fixed: Net Worth showing 0 gold for your other characters.** Logging out saved the character you were on with no gold (the game already says 0 at that moment), so after switching, every other character showed 0 with "gold last seen" a minute ago. A character's gold is now kept through logout, and characters already left at 0 get their gold back at your next login. Net worth points saved while it was wrong stay as they are on the chart.
 
 ## 0.68.0 - Looking for Group filters, Settings in categories

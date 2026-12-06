@@ -58,7 +58,7 @@ Only your own scans are sent, nothing is relayed twice, and price data is only a
 The whole market at a glance.
 - Cards: the **Goonberg Index**, est. gold traded, listings on the AH, top gainer and top loser.
 - Timeframes: **15m · 1h · 6h · 12h · 24h · 7d**. Every number on the screen follows the one you pick.
-- Filters by category (Herbs, Ore & Bars, Cloth, Leather, Enchanting, Trade Goods, Consumables, Gear, Recipes, Other), **Gainers / Losers**, and a search box.
+- Filters by category (Herbs, Ore & Bars, Cloth, Leather, Enchanting, Trade Goods, Consumables, Gear, Recipes, Other), **Gainers / Losers**, a price range, **Sold/day** (leave out what sells less than 1, 5, 20 or 50 a day, so a move on something nobody buys doesn't top the list), and a search box.
 - Click any column header to sort; click again to flip. Click a row to open its chart; shift-click to link it in chat.
 
 ### Deals
