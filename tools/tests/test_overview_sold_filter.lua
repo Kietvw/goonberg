@@ -1,4 +1,4 @@
--- The Overview's "Sold/day" filter: items that sell less than the pick a day (or whose
+-- The Overview's "Volume" filter (est. sales a day): items that sell less than the pick a day (or whose
 -- sales aren't measured yet) leave the list and the top gainer/loser, the pick is kept
 -- between sessions, and the filter row still leaves the search box room at the
 -- narrowest window.
@@ -73,7 +73,7 @@ local function open(settings)
   O:Refresh()
   local sold
   for _, d in ipairs(dropdowns) do if d.entries[1] == "Any" and d.entries[2] == "1+" then sold = d end end
-  assert(sold, "no Sold/day dropdown on the Overview")
+  assert(sold, "no Volume dropdown on the Overview")
   return O, sold, fi, boxes, tab
 end
 

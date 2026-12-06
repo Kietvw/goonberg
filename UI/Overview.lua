@@ -207,7 +207,7 @@ function O:Build(parent)
   end, 62)
   sold:SetPoint("RIGHT", hide, "LEFT", -12, 0)
   sold:Select(self.minSold)
-  above(sold, "Sold/day")
+  above(sold, "Volume")
 
   -- price range per unit (1g50s, 75s, 1.5 = gold); either box may be blank
   local function priceBox(hint, field)
@@ -233,7 +233,7 @@ function O:Build(parent)
     return e
   end
   local maxBox = priceBox("max", "maxP")
-  -- (the price boxes and the gaps were narrowed to make room for Sold/day: at the
+  -- (the price boxes and the gaps were narrowed to make room for Volume: at the
   -- narrowest window the search box still gets about 75)
   maxBox:SetPoint("RIGHT", sold, "LEFT", -14, 0)
   local to = W.Text(tab, 12, C.soft)

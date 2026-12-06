@@ -2385,3 +2385,4 @@
 2930	Buscar en la configuración
 2931	Compartir
 2932	Descripciones
+2933	Volumen

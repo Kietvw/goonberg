@@ -1682,6 +1682,7 @@ GoonbergTerminalLocales.esES = {
   ["Version"] = "Versión",
   ["Versions: %s  (you: %s)"] = "Versiones: %s  (tú: %s)",
   ["Volatile"] = "Volátil",
+  ["Volume"] = "Volumen",
   ["WIN +%s"] = "GANAS +%s",
   ["Waiting"] = "Esperando",
   ["Waiting for %s to accept your question (asked %s). /goon partner unlink takes it back."] = "Esperando a que %s acepte tu petición (enviada %s). /goon partner unlink la retira.",

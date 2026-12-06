@@ -2930,3 +2930,4 @@ Quick Buy
 Search settings
 Sharing
 Tooltips
+Volume

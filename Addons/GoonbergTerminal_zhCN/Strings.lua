@@ -1688,6 +1688,7 @@ GoonbergTerminalLocales.zhCN = {
   ["Version"] = "版本",
   ["Versions: %s  (you: %s)"] = "版本：%s（你：%s）",
   ["Volatile"] = "波动大",
+  ["Volume"] = "成交量",
   ["WIN +%s"] = "赢 +%s",
   ["Waiting"] = "等待中",
   ["Waiting for %s to accept your question (asked %s). /goon partner unlink takes it back."] = "正在等待 %s 接受你的请求（于 %s 发出）。/goon partner unlink 可撤回。",
