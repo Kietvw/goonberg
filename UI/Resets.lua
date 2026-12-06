@@ -16,7 +16,7 @@ local COLS = {
   { key = "relist", label = "Relist at", r = -322 },
   { key = "profit", label = "Est. profit", r = -206 },
   { key = "days", label = "Sells back", r = -100 },
-  { key = "sold", label = "Sold/Day", r = -16 },
+  { key = "sold", label = "Volume", r = -16 },
 }
 local NAME_RIGHT = -710
 -- What each column means, shown when you hover its header (D:HeaderTips)

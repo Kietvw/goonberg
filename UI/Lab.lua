@@ -18,7 +18,7 @@ local COLS = {
   { key = "pct", label = "Avg Return", r = -452 },
   { key = "profit", label = "Profit Each", r = -362 },
   { key = "worst", label = "Worst", r = -294 },
-  { key = "sold", label = "Sold/Day", r = -214 },
+  { key = "sold", label = "Volume", r = -214 },
   { key = "week", label = "Profit/Week", r = -96 },
   { key = "days", label = "Days", r = -16 },
 }

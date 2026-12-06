@@ -21,7 +21,7 @@ local COLS = {
   { key = "trend", label = "7d Price", r = -246 },
   { key = "units", label = "Units", r = -186 },
   { key = "profit", label = "Total Profit", r = -86 },
-  { key = "sold", label = "Sold/Day", r = -16 },
+  { key = "sold", label = "Volume", r = -16 },
 }
 local NAME_RIGHT = -690
 -- What each column means, shown when you hover its header (D:HeaderTips)

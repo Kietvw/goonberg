@@ -18,7 +18,7 @@ local COLS = {
   { key = "sell", label = "AH Price", r = -276 },
   { key = "profit", label = "Profit*", r = -184 },
   { key = "margin", label = "Margin", r = -100 },
-  { key = "sold", label = "Sold/Day", r = -14 },
+  { key = "sold", label = "Volume", r = -14 },
 }
 local NAME_RIGHT = -440
 
