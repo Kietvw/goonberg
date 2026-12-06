@@ -387,6 +387,29 @@ function UI:Build()
     self.betBtns[#self.betBtns + 1] = btn
     prev = btn
   end
+  -- Goon Slots only: any bet you type, or every chip you have
+  local box = W.EditBox(f, 64, "Custom", true)
+  box:SetPoint("LEFT", prev, "RIGHT", 8, 0)
+  if box.SetNumeric then box:SetNumeric(true) end
+  if box.SetMaxLetters then box:SetMaxLetters(9) end
+  local function useTyped()
+    local n = math.floor(tonumber(box:GetText()) or 0)
+    if n >= 1 then UI.bet = math.min(n, math.max(1, math.floor(CS:Chips()))) end
+    box:ClearFocus()
+    UI:Refresh()
+  end
+  box:SetScript("OnEnterPressed", useTyped)
+  box:SetScript("OnEscapePressed", function() box:ClearFocus(); UI:Refresh() end)
+  box:HookScript("OnEditFocusLost", function() UI:Refresh() end)
+  self.betBox = box
+  local maxBtn = W.Button(f, "Max", 44, 22, "pill")
+  maxBtn:SetPoint("LEFT", box, "RIGHT", 4, 0)
+  maxBtn:SetScript("OnClick", function()
+    UI.bet = math.max(1, math.floor(CS:Chips()))
+    box:ClearFocus()
+    UI:Refresh()
+  end)
+  self.maxBtn = maxBtn
 
   -- Goon Slots (UI/Slots.lua)
   local slots = CreateFrame("Frame", nil, f)
@@ -936,11 +959,25 @@ function UI:Refresh()
   local RU = FI.RouletteUI
   local wheel = RU.spin ~= nil
   local busy = self.spinning ~= nil or bj.state == "play" or wheel
+  -- a typed or Max bet is Goon Slots' alone: the other games go back to a chip of theirs
+  local preset = false
+  for _, v in ipairs(CS.BETS) do if v == self.bet then preset = true end end
+  local slotsTab = self.tab == "Slots"
+  if preset then self.presetBet = self.bet
+  elseif not slotsTab and not busy then self.bet = self.presetBet or CS.BETS[1] end
   for _, b in ipairs(self.betBtns) do
     b:SetSelected(b.amount == self.bet)
     b:SetEnabled(not busy)
   end
-  self.refillBtn:SetShown(CS:CanRefill() and not busy)
+  local broke = CS:CanRefill() and not busy
+  local box = self.betBox
+  box:SetShown(slotsTab and not broke)
+  box:SetEnabled(not busy)
+  if not box:HasFocus() then box:SetText(preset and "" or tostring(self.bet)) end
+  self.maxBtn:SetShown(slotsTab and not broke)
+  self.maxBtn:SetEnabled(not busy)
+  self.maxBtn:SetSelected(not preset and self.bet == math.floor(CS:Chips()))
+  self.refillBtn:SetShown(broke)
   self.slots:SetShown(self.tab == "Slots")
   self.bjFrame:SetShown(self.tab == "Blackjack")
   -- the Goblins tab (UI/Goblins.lua) has no bet

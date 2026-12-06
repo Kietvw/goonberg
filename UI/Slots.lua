@@ -23,6 +23,7 @@ local LINE_COLORS = {
 }
 
 local function CUI() return FI.CasinoUI end
+local function fmt(n) return FI.Number(n) end
 local function sound(name) return CUI().sound(name) end
 local function stopSound(h) if h and StopSound then pcall(StopSound, h, 200) end end
 
@@ -251,8 +252,6 @@ end
 -- ---------------------------------------------------------------------------
 -- Playing it out
 -- ---------------------------------------------------------------------------
-local function fmt(n) return FI.Number(n) end
-
 -- start the reels for one round (fast: the free spins)
 function SU:Roll(round, fast)
   local st = self.st
