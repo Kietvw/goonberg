@@ -146,32 +146,78 @@ local function check(parent, label, r, g, b, get, set, tip)
   return cb
 end
 
--- The panel sits against the window's right edge, the same height as its frame, like
--- the right half of a profession window: the list on the left, the filters on the
--- right. (The window's art is smaller than its frame: these are its visible edges.)
-GF.EDGE_RIGHT, GF.EDGE_TOP, GF.EDGE_BOTTOM = -34, -12, 76
-GF.WIDTH = 230
+-- The panel is a window of its own against the right of the game's Looking for Group
+-- window, its height, like the right half of a profession window: the list on the
+-- left, the filters on the right, nothing on top of anything. It goes past anything
+-- the game hangs off that window's right edge, and its edges are the window's visible
+-- ones (an old-style frame is bigger than its art: its hit insets say by how much).
+GF.WIDTH = 236
+
+-- How far past the window's right edge its own pieces reach (side tabs and the like)
+local function overhang(host, insetR)
+  local edge = host:GetRight()
+  if not edge then return 0 end
+  edge = edge - (insetR or 0)
+  local most = edge
+  for _, c in ipairs({ host:GetChildren() }) do
+    if c ~= GF.panel and c:IsShown() then
+      local l, r = c:GetLeft(), c:GetRight()
+      if l and r and r > most and l > edge - 60 then most = r end
+    end
+  end
+  return most - edge
+end
+
+function GF:Place()
+  local f, host = self.panel, self.host
+  if not f or not host then return end
+  local _, insetR, insetT, insetB = 0, 0, 0, 0
+  if host.GetHitRectInsets then _, insetR, insetT, insetB = host:GetHitRectInsets() end
+  insetR, insetT, insetB = insetR or 0, insetT or 0, insetB or 0
+  local x = -insetR + overhang(host, insetR) + 2
+  f:ClearAllPoints()
+  f:SetPoint("TOPLEFT", host, "TOPRIGHT", x, -insetT)
+  f:SetPoint("BOTTOMLEFT", host, "BOTTOMRIGHT", x, insetB)
+  f:SetWidth(GF.WIDTH)
+end
 
 function GF:Build(host)
   if self.panel then return self.panel end
-  local f = CreateFrame("Frame", "GoonbergLFGFilters", host, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  self.panel = f
-  f:SetWidth(GF.WIDTH)
-  f:SetPoint("TOPLEFT", host, "TOPRIGHT", GF.EDGE_RIGHT, GF.EDGE_TOP)
-  f:SetPoint("BOTTOMLEFT", host, "BOTTOMRIGHT", GF.EDGE_RIGHT, GF.EDGE_BOTTOM)
-  if f.SetBackdrop then
-    f:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-      edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-      tile = true, tileSize = 32, edgeSize = 24, insets = { left = 6, right = 6, top = 6, bottom = 6 } })
-    f:SetBackdropColor(0.08, 0.07, 0.06, 0.97)
+  self.host = host
+  -- the game's own window style when it has it (a frame with a title and an inset,
+  -- no portrait), else a plain dark panel
+  local ok, f = pcall(CreateFrame, "Frame", "GoonbergLFGFilters", host, "ButtonFrameTemplate")
+  if not ok or not f then
+    f = CreateFrame("Frame", "GoonbergLFGFilters", host, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    if f.SetBackdrop then
+      f:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
+        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+        tile = true, tileSize = 32, edgeSize = 24, insets = { left = 6, right = 6, top = 6, bottom = 6 } })
+      f:SetBackdropColor(0.08, 0.07, 0.06, 0.97)
+    end
+  else
+    if ButtonFrameTemplate_HidePortrait then pcall(ButtonFrameTemplate_HidePortrait, f) end
+    if ButtonFrameTemplate_HideButtonBar then pcall(ButtonFrameTemplate_HideButtonBar, f) end
+    local close = f.CloseButton or _G["GoonbergLFGFiltersCloseButton"]
+    if close then close:Hide() end
+    f.templated = true
   end
+  self.panel = f
+  f:SetFrameStrata(host:GetFrameStrata())
+  self:Place()
+  -- the title in the window's title bar (or at the top)
+  local tt = f.TitleText or (f.TitleContainer and f.TitleContainer.TitleText)
+  if f.SetTitle then pcall(f.SetTitle, f, FI.Tr("Filters"))
+  elseif type(tt) == "table" and tt.SetText then tt:SetText(FI.Tr("Filters")) end
   f.checks = {}
-  local y = -14
-
-  local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  title:SetPoint("TOP", 0, y)
-  title:SetText(FI.Tr("Filters"))
-  y = y - 24
+  -- (inside the template's inset, below its title bar; the plain panel has its own title)
+  local y = -34
+  if not f.templated then
+    local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    title:SetPoint("TOP", 0, -14)
+    title:SetText(FI.Tr("Filters"))
+    y = -38
+  end
 
   -- a section's heading, as the profession window's categories look: gold on a bar
   local function heading(text)
@@ -240,7 +286,7 @@ function GF:Build(host)
   -- Clear, and how many are shown, along the bottom
   local clear = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   clear:SetSize(80, 22)
-  clear:SetPoint("BOTTOMLEFT", 12, 12)
+  clear:SetPoint("BOTTOMLEFT", 12, f.templated and 10 or 12)
   clear:SetText(FI.Tr("Clear"))
   clear:SetScript("OnClick", function()
     local p = GF:Picks()
@@ -286,6 +332,7 @@ function GF:Hook()
   frame:HookScript("OnShow", function()
     if not enabled() then if GF.panel then GF.panel:Hide() end return end
     GF:Build(host)
+    GF:Place()
     GF:SyncChecks()
     GF.panel:Show()
   end)
