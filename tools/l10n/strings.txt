@@ -2918,3 +2918,15 @@ What passed between you and a player you've traded with, on their tooltip and un
 Your dealings with a player under the target frame: %s.
 Your dealings with this player
 Back to default.
+Casino
+Extras
+General
+More
+No setting matches.
+Panels
+Pop-ups
+Price Sources
+Quick Buy
+Search settings
+Sharing
+Tooltips

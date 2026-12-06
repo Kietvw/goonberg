@@ -2373,3 +2373,15 @@
 2918	Tus tratos con un jugador bajo el marco de objetivo: %s.
 2919	Tus tratos con este jugador
 2920	Restablecido.
+2921	=
+2922	=
+2923	=
+2924	Más
+2925	Ninguna opción coincide.
+2926	Paneles
+2927	Ventanas
+2928	Fuentes de precios
+2929	Compra rápida
+2930	Buscar en la configuración
+2931	Compartir
+2932	Descripciones

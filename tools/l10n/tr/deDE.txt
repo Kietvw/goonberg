@@ -2373,3 +2373,15 @@
 2918	Deine Geschäfte mit einem Spieler unter dem Zielrahmen: %s.
 2919	Deine Geschäfte mit diesem Spieler
 2920	Zurückgesetzt.
+2921	=
+2922	=
+2923	Allgemein
+2924	Mehr
+2925	Keine Einstellung passt.
+2926	Felder
+2927	=
+2928	Preisquellen
+2929	Schnellkauf
+2930	Einstellungen durchsuchen
+2931	Teilen
+2932	=
