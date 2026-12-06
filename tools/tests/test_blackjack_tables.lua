@@ -101,4 +101,25 @@ end
 assert(not host:Seat("Bob"), "a quiet player kept his seat")
 assert(host:Seat("Ann"), "a player who bets every hand lost her seat")
 assert(gone and bob.phase == "off", "Bob wasn't told his seat went")
+
+-- chat: everyone at the table reads it; one line a second; never game markup
+tick(2)
+local function last(t) return t.chat[#t.chat] end
+assert(ann:Say("  hi all  "), "couldn't chat")
+assert(last(host).from == "Ann" and last(host).text == "hi all", "the host didn't get Ann's line")
+assert(last(ann).text == "hi all", "Ann doesn't see her own line")
+assert(not ann:Say("again"), "a second line straight away went")
+tick(1.1)
+assert(ann:Say("|cffff0000red|r |Hitem:1|h[link]|h"))
+assert(not last(host).text:find("|", 1, true), "game markup got through: " .. last(host).text)
+tick(1.1)
+assert(host:Say(("x"):rep(500)) and #last(ann).text == players.Hal.CasinoTable.CHAT_LEN, "a long line wasn't cut")
+assert(not host:Say("   "), "an empty line went")
+local n = #host.chat
+host:OnMessage("Stranger", "CH:Hal:buy gold at...")
+bob:OnMessage("Ann", "CH:Hal:hi") -- (Bob's not at the table any more)
+assert(#host.chat == n and #bob.chat == 0, "someone not at the table chatted")
+-- a colon in the line is fine
+tick(1.1)
+assert(ann:Say("ok: 3:1") and last(host).text == "ok: 3:1")
 print("ok")

@@ -33,10 +33,15 @@ TB.SPAM = 40             -- messages from one player in 10 seconds before they'r
 TB.IDLE_ROUNDS = 5       -- a player who sits out this many hands in a row gives up the seat
 TB.ALL_IN_SECS = 1.5     -- once everyone sitting has bet, the cards come this soon
 -- Reactions anyone sitting can show on their seat ("EM:host:n"; older versions ignore it).
--- A fixed few, not free text: the table is strangers.
+-- A fixed few, one tap each (the table chat below is for typing).
 TB.EMOTES = { "GG", "Nice!", "Ouch!", "Come on!" }
 TB.EMOTE_SECS = 3        -- how long one shows
 TB.EMOTE_GAP = 1.5       -- the soonest the same player's next one counts
+-- Table chat ("CH:host:text"; older versions ignore it): only from players sitting at
+-- your table, one line a second each, kept short, and never game markup.
+TB.CHAT_LEN = 120
+TB.CHAT_GAP = 1
+TB.CHAT_KEEP = 50        -- lines kept (the window shows the newest)
 
 -- cards travel as two letters: rank 1-13 as 1-9,a,b,c,d and the suit
 local RANK_CH = "123456789abcd"
@@ -94,6 +99,7 @@ function TB:Reset()
   self.splits = false      -- the host deals splits (see the top)
   self.log = nil
   self.nextAd = nil
+  self.chat, self.chatSeq, self.chatAt = {}, 0, {}
 end
 
 function TB:Seat(name)
@@ -464,6 +470,36 @@ function TB:Emote(n)
   return true
 end
 
+-- one line of chat as it's safe to show: no "|" (the game's colour and link codes), no
+-- control characters, trimmed, and cut short (never in the middle of a letter)
+function TB.CleanChat(text)
+  if type(text) ~= "string" then return nil end
+  text = text:gsub("|", "/"):gsub("%c", " "):gsub("^%s+", ""):gsub("%s+$", "")
+  if #text > TB.CHAT_LEN then
+    text = text:sub(1, TB.CHAT_LEN):gsub("[\192-\255][\128-\191]*$", "")
+  end
+  return text ~= "" and text or nil
+end
+
+local function addChat(self, from, text, now)
+  self.chatSeq = self.chatSeq + 1
+  self.chat[#self.chat + 1] = { seq = self.chatSeq, from = from, text = text }
+  if #self.chat > TB.CHAT_KEEP then table.remove(self.chat, 1) end
+  self.chatAt[from] = now
+  changed(self)
+end
+
+---Say something to everyone at the table (you have to be sitting at it)
+function TB:Say(text)
+  text = TB.CleanChat(text)
+  local now = self:Now()
+  if not text or not self:MySeat() or self.phase == "joining" then return false end
+  if self.chatAt[self.me] and now - self.chatAt[self.me] < TB.CHAT_GAP then return false end
+  self.send(("CH:%s:%s"):format(self.hosting and self.me or self.host, text))
+  addChat(self, self.me, text, now)
+  return true
+end
+
 function TB:Move(move)
   if self.phase ~= "play" or self.turn ~= self.me then return false end
   local s = self:MySeat()
@@ -544,6 +580,18 @@ function TB:OnMessage(from, text)
   if not kind then return end
   local f = {}
   for part in (rest .. ":"):gmatch("([^:]*):") do f[#f + 1] = part end
+
+  -- a line of chat from someone at your table
+  if kind == "CH" then
+    local to, said = rest:match("^([^:]*):(.*)$")
+    said = TB.CleanChat(said)
+    local at = self.chatAt[from]
+    if to == (self.hosting and self.me or self.host) and said and self:Seat(from)
+      and not (at and now - at < TB.CHAT_GAP) then
+      addChat(self, from, said, now)
+    end
+    return
+  end
 
   -- a reaction from someone at your table
   if kind == "EM" then

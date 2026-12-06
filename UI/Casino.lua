@@ -14,6 +14,7 @@ FI.CasinoUI = UI
 
 local WIDTH, HEIGHT = 440, 400
 local SEAT_W = 80 -- a table seat (5 across)
+local CHAT_W = 230 -- the table chat, beside the window
 local SEAT_H = 104
 local BTN_W = 76  -- the five buttons under a table (Deal/Bet, Hit, Stand, Double, Split)
 local LOBBY_ROWS = 6
@@ -590,6 +591,37 @@ function UI:Build()
   leave:SetFrameLevel(tv:GetFrameLevel() + 20)
   leave:SetScript("OnClick", function() UI:LeaveTable() end)
   self.tLeave = leave
+  -- chat with the table, in a panel beside the window (shown while you're at a table)
+  local chat = W.Box(tv, C.bg, C.gold, 0.97)
+  chat:SetSize(CHAT_W, HEIGHT)
+  chat:SetPoint("TOPLEFT", f, "TOPRIGHT", 4, 0)
+  chat:EnableMouse(true)
+  local ct = W.Text(chat, 12, C.gold, false, nil, true)
+  ct:SetPoint("TOPLEFT", 12, -10)
+  ct:SetText("Table chat")
+  local lines = CreateFrame("ScrollingMessageFrame", nil, chat)
+  lines:SetPoint("TOPLEFT", 12, -30)
+  lines:SetPoint("BOTTOMRIGHT", -12, 42)
+  lines:SetFontObject(GameFontHighlightSmall)
+  lines:SetJustifyH("LEFT")
+  lines:SetFading(false)
+  lines:SetMaxLines(FI.CasinoTable.CHAT_KEEP)
+  lines:EnableMouseWheel(true)
+  lines:SetScript("OnMouseWheel", function(self, d) if d > 0 then self:ScrollUp() else self:ScrollDown() end end)
+  self.tChat = lines
+  local box = W.EditBox(chat, CHAT_W - 24, "Say something...", true)
+  box:SetPoint("BOTTOMLEFT", 14, 8)
+  box:SetMaxLetters(FI.CasinoTable.CHAT_LEN)
+  box:SetScript("OnEnterPressed", function(self)
+    local t = UI.table
+    if self:GetText() == "" or (t and t:Say(self:GetText())) then
+      self:SetText("")
+      self:ClearFocus()
+    end -- (too soon after your last line: it stays, to send again)
+  end)
+  box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  tv:HookScript("OnHide", function() box:ClearFocus() end)
+  self.tChatBox = box
 
   -- the lobby: every table going
   local lv = CreateFrame("Frame", nil, self.bjFrame)
@@ -1546,7 +1578,29 @@ function UI:RefreshTable()
   self.tBtns.Double:SetEnabled(t:CanDouble())
   self.tBtns.Split:SetEnabled(t:CanSplit())
   for _, b in ipairs(self.tEmotes) do b:SetEnabled(mine ~= nil) end
+  self:RefreshChat(t)
   for _, b in ipairs(self.betBtns) do b:SetEnabled(t.phase ~= "play" and not (mine and mine.bet)) end
+end
+
+-- the table's new chat lines (all of them again for a new table); none from anyone
+-- you've put on your ignore list
+local function ignored(name)
+  return C_FriendList and C_FriendList.IsIgnored and C_FriendList.IsIgnored(name) or false
+end
+function UI:RefreshChat(t)
+  if self.chatFor ~= t then
+    self.tChat:Clear()
+    self.chatFor, self.chatSeen = t, 0
+  end
+  for _, m in ipairs(t.chat) do
+    if m.seq > self.chatSeen then
+      self.chatSeen = m.seq
+      if m.from == t.me or not ignored(m.from) then
+        self.tChat:AddMessage(("|cff%s%s:|r %s"):format(m.from == t.me and "9e998f" or "e8b84a", m.from, m.text), 1, 1, 1)
+      end
+    end
+  end
+  self.tChatBox:SetEnabled(t:MySeat() ~= nil and t.phase ~= "joining")
 end
 
 function UI:Show(byFlight)
