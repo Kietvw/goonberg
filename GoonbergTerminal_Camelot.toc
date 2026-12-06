@@ -19,6 +19,7 @@ Suffix.lua
 Resets.lua
 Arbitrage.lua
 Darkmoon.lua
+Crates.lua
 Share.lua
 Scanner.lua
 Alerts.lua
@@ -57,6 +58,7 @@ UI\Deals.lua
 UI\Resets.lua
 UI\Arbitrage.lua
 UI\Darkmoon.lua
+UI\Crates.lua
 UI\Lab.lua
 UI\Casino.lua
 UI\Slots.lua

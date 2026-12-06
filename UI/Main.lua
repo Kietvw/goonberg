@@ -16,7 +16,7 @@ UI.TOP = 60   -- title bar and header row: the sidebar and body start below this
 -- The sidebar, top to bottom: { heading, { { tab, label }, ... } }
 UI.GROUPS = {
   { "Market", { { "overview", "Overview" }, { "chart", "Chart" } } },
-  { "Opportunities", { { "deals", "Deals" }, { "arbitrage", "Arbitrage" }, { "darkmoon", "Darkmoon" }, { "craft", "Crafting" }, { "loot", "Loot" }, { "lab", "Lab" } } },
+  { "Opportunities", { { "deals", "Deals" }, { "arbitrage", "Arbitrage" }, { "darkmoon", "Darkmoon" }, { "crates", "Crates" }, { "craft", "Crafting" }, { "loot", "Loot" }, { "lab", "Lab" } } },
   { "Portfolio", { { "worth", "Net Worth" }, { "auctions", "Auctions" }, { "pnl", "P&L" }, { "ledger", "Ledger" }, { "income", "Income" } } },
   { "Goonberg", { { "settings", "Settings" } } },
 }
@@ -329,6 +329,7 @@ function UI:Build()
     deals = function(p) return FI.DealsTab:Build(p) end,
     arbitrage = function(p) return FI.ArbitrageTab:Build(p) end,
     darkmoon = function(p) return FI.DarkmoonTab:Build(p) end,
+    crates = function(p) return FI.CratesTab:Build(p) end,
     lab = function(p) return FI.LabTab:Build(p) end,
     loot = function(p) return FI.LootTab:Build(p) end,
     pnl = function(p) return FI.PnLTab:Build(p) end,
@@ -706,7 +707,7 @@ function UI:FindLayoutProblems(root)
 end
 
 local CHECKS = {
-  { "overview" }, { "deals", "Deals", function(v) FI.DealsTab.view = v end }, { "deals", "Resets", function(v) FI.DealsTab.view = v end }, { "arbitrage" }, { "darkmoon" },
+  { "overview" }, { "deals", "Deals", function(v) FI.DealsTab.view = v end }, { "deals", "Resets", function(v) FI.DealsTab.view = v end }, { "arbitrage" }, { "darkmoon" }, { "crates" },
   { "lab", "Weekly flip", function(v) FI.LabTab.strategy = "weekly" end }, { "lab", "Buy the dip", function(v) FI.LabTab.strategy = "dip" end },
   { "loot" },
   { "chart", "Chart", function(v) FI.ChartTab.view = v end }, { "chart", "Profile", function(v) FI.ChartTab.view = v end },

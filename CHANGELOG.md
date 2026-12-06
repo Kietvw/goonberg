@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **New: Crates tab under Opportunities.** Every Waylaid Crate (30 of them, Apprentice to Artisan): what the crate costs on the AH, the cheapest bundle that fills it, the two together, and what that comes to for each Merchant's Favor the sealed crate turns in for (5, 10, 15 or 20 by tier; crafted-goods crates, the green Fabrics, Ingots and Parts ones, double). Cheapest Favor first. Hover a crate for every bundle that fills it and its cost, the cheapest marked. Click to find the crate on the AH, right-click to find its cheapest fill.
 - **Goon Slots pays back more: about 99%, up from 95%.** Three in a row of Copper Ore now pays 5 (was 4), Linen Cloth 6 (was 5) and Black Lotus 30 (was 25), times the bet per line, and free spins double them as before. The reels return 98.8% of bets (worked out over every stop of the reels), and the jackpot adds the rest, more as the pot grows.
 - **The Goon Jackpot is in proportion to your bet.** The pot is what a 100-chip bet wins; a 500 bet wins five times the pot, a 10 bet a tenth of it. The jackpot over the machine shows what your bet would win, and SPIN's pay table shows the pot itself. Everyone's bets still fill one shared pot, and it starts over when it's won.
 
