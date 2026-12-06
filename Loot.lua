@@ -401,7 +401,9 @@ local function buildRows(job)
   for key, e in pairs(d.enc) do
     if not known[key] and not known["name:" .. (e.n or ""):lower()] then
       for id, n in pairs(e.d) do
-        add(id, { boss = e.n, instance = e.i, kills = e.k, drops = n })
+        -- (a kill can come without a boss or a dungeon name, from a guildmate too: a row
+        -- without either broke the tab, for good, as kills are saved)
+        add(id, { boss = e.n or "Unknown", instance = e.i or "Unknown", kills = e.k, drops = n })
         known[key .. ":" .. id] = true
       end
     end

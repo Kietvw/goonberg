@@ -335,8 +335,9 @@ function UI:Build()
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", function(s)
     s:StopMovingOrSizing()
-    local p, _, rp, x, y = s:GetPoint()
-    FI.db.casinoPos = { p, rp, x, y }
+    -- (a dragged frame is anchored to the screen, not UIParent: saved as it was, it
+    -- came back shifted on a centred or scaled UI. This anchors it to UIParent first.)
+    UI:SetCasinoScale(s:GetScale() or 1)
   end)
   -- Size: drag the corner grip to make the whole casino bigger or smaller. Everything
   -- scales together (reels, cards, text), so nothing can overlap or spill at any size;

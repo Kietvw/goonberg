@@ -149,6 +149,8 @@ end
 -- itemID -> true while RefreshItemSearchResults might still report an empty list.
 -- Declared up here: the refresh can fire the results event before it returns.
 local refreshAwait = {}
+-- itemID -> true while the search sent to check an empty read hasn't answered
+local confirming = {}
 
 -- The itemKey a gear search came back with. Refresh that book only while the game
 -- still has it; a dropped search is a new query. Never the commodity API.
@@ -166,6 +168,10 @@ function L:LoadItem(id, now)
   -- up when the search is known to be ours)
   local before = self.asked[id]
   self.asked[id] = now
+  confirming[id] = nil -- (a new ask: an old check that never answered doesn't count)
+  -- (put back as it was, not to false: results can arrive inside the call, and following
+  -- them up sends a search of its own from inside this one)
+  local was = L.ours
   L.ours = true
   if cached and ca.RefreshItemSearchResults then
     -- Set before the call: the empty update can fire inside the refresh.
@@ -177,7 +183,7 @@ function L:LoadItem(id, now)
     refreshAwait[id] = nil
     sent = pcall(ca.SendSearchQuery, key, {}, false)
   end
-  L.ours = false
+  L.ours = was
   if not sent then self.asked[id] = before end
   return sent
 end
@@ -211,6 +217,7 @@ function L:Load(id, auto)
   local sent = false
   local before = self.asked[id]
   self.asked[id] = now
+  local was = L.ours
   L.ours = true
   if cached and ca.RefreshCommoditySearchResults then
     sent = pcall(ca.RefreshCommoditySearchResults, id)
@@ -218,7 +225,7 @@ function L:Load(id, auto)
   if not sent and key and ca.SendSearchQuery then
     sent = pcall(ca.SendSearchQuery, key, {}, false)
   end
-  L.ours = false
+  L.ours = was
   if not sent then self.asked[id] = before end
   return sent
 end
@@ -230,7 +237,8 @@ do
   local ca = CA()
   if ca and hooksecurefunc then
     for _, name in ipairs({ "SendBrowseQuery", "SendSearchQuery", "SearchForItemKeys", "SendSellSearchQuery",
-      "RequestMoreBrowseResults", "RequestMoreItemSearchResults", "RefreshCommoditySearchResults" }) do
+      "RequestMoreBrowseResults", "RequestMoreItemSearchResults", "RefreshCommoditySearchResults",
+      "RefreshItemSearchResults" }) do
       if type(ca[name]) == "function" then
         hooksecurefunc(ca, name, function() if not L.ours then L.othersAt = GetTime() end end)
       end
@@ -289,9 +297,14 @@ end
 
 -- keep, again: an empty read that must not replace a book which still has rows,
 -- and whether that book should be fetched with SendSearchQuery.
-local function emptyKeepsBook(prev, key, fromRefresh)
+-- confirmed: this is the answer to the search we sent to check an earlier empty read.
+-- Empty twice is a market with nothing listed (kept again, the book never emptied: it
+-- went stale and the chart sat on "Loading live listings...").
+local function emptyKeepsBook(prev, key, fromRefresh, confirmed)
   if not sameKey(prev.itemKey, key) or not itemFull(key) then return true, false end
-  if fromRefresh or cacheGone(key) then return true, true end
+  if fromRefresh then return true, true end
+  if confirmed then return false, false end
+  if cacheGone(key) then return true, true end
   return false, false
 end
 
@@ -314,10 +327,13 @@ local function researchItem(id, key)
   if not (ca and ca.SendSearchQuery and searchReady()) then return false end
   if not oursToFollow(id) or (researched[id] and now - researched[id] < L.AUTO_EVERY) then return false end
   researched[id] = now
+  -- (set before sending: the answer can arrive inside the call)
+  confirming[id] = true
+  local was = L.ours
   L.ours = true
   local sent = pcall(ca.SendSearchQuery, key, {}, false)
-  L.ours = false
-  if sent then L.asked[id] = now end
+  L.ours = was
+  if sent then L.asked[id] = now else confirming[id] = nil end
   return sent
 end
 
@@ -329,9 +345,10 @@ local function requestMoreItems(itemKey)
   local ok, full = pcall(ca.HasFullItemSearchResults, itemKey)
   if not ok or full ~= false then return end
   itemPages = itemPages + 1
+  local was = L.ours
   L.ours = true
   pcall(ca.RequestMoreItemSearchResults, itemKey)
-  L.ours = false
+  L.ours = was
 end
 
 -- key is the event's itemKey. Results are stored under itemID, which is what the Chart looks up.
@@ -350,7 +367,7 @@ local function itemResults(event, itemKey)
   local prev = L.live[id]
   local fromRefresh = refreshAwait[id] and true or false
   if (listed or 0) == 0 and prev and (prev.listed or 0) > 0 then
-    local keep, again = emptyKeepsBook(prev, key, fromRefresh)
+    local keep, again = emptyKeepsBook(prev, key, fromRefresh, confirming[id])
     if keep then
       if again then
         refreshAwait[id] = nil
@@ -360,6 +377,7 @@ local function itemResults(event, itemKey)
     end
   end
   refreshAwait[id] = nil
+  confirming[id] = nil
   L.live[id] = { t = GetTime(), levels = levels, listed = listed, itemKey = key }
   FI:Fire("FI_LADDER", id)
   requestMoreItems(key)

@@ -33,3 +33,14 @@ H.Record(realm, 4, scanT, 100, 100, 50, 3)
 assert(H.RecordShared(realm, 4, scanT - 2 * 86400, 80, 80, 20, 2))
 local h = realm.items[4].h
 assert(h[1] == scanT - 2 * 86400 and h[4] >= 0, "a scan, not a daily import")
+
+-- an import saved before daily points were marked: 0 sales, on a quarter hour, its time
+-- kept on the item. Ahead of the scan and on the next UTC day, it is still today's.
+H.Record(realm, 5, scanT - 5 * 3600, 100, 100, 50, 3)
+local old = realm.items[5]
+local m = #old.h
+old.h[m + 1], old.h[m + 2], old.h[m + 3], old.h[m + 4] = importT, 90, 40, 0
+old.imported, old.src = importT, "Auctionator"
+H.Record(realm, 5, scanT, 100, 95, 7, 2)
+assert(old.seen == scanT and old.qty == 7 and old.min == 95, "the scan updated an item with an old-style import ahead of it")
+assert(old.h[#old.h - 3] == scanT, "and is its newest point")

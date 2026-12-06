@@ -227,7 +227,10 @@ local function replaceDaily(it, t)
   -- An import stamps a day's price at noon of the player's own day, which east of UTC
   -- can be the next UTC day: a daily point up to a day ahead of this scan is today's
   -- too. Left in, it sat in the scan's future and the scan couldn't update the item.
-  local ahead = h[n] == DAILY and last > t and last - t < DAY
+  -- (an import saved before daily points were marked has 0 sales instead: on a quarter
+  -- hour, later than anything a scan of yours saw)
+  local ahead = last > t and last - t < DAY
+    and (h[n] == DAILY or (h[n] == 0 and last % 900 == 0 and (not it.seen or it.seen < last)))
   if not ahead and math.floor(last / DAY) ~= math.floor(t / DAY) then return end
   -- (a point later than this scan, on a quarter hour, with no sales: an imported noon
   -- price, whether or not the import knew how many were listed)

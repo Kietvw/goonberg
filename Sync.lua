@@ -445,7 +445,9 @@ local function onBatch(key, rest)
   for entry in body:gmatch("[^;]+") do
     local a, b, c, d, e = entry:match("^(%w+),(%w+),(%w+),(%w+),(%w+)$")
     local id, mkt, mn, qty, cnt = n36(a), n36(b), n36(c), n36(d), n36(e)
-    if validItem(id) and validPrice(mkt) and whole(mn, 0, MAX_PRICE) and validCount(qty) and validCount(cnt) then
+    -- (a scan only sends what is listed, at a price: a lowest price or a count of 0 is
+    -- not a scan's, and a lowest price of 0 made a deal with nothing to divide by)
+    if validItem(id) and validPrice(mkt) and validPrice(mn) and whole(qty, 1, MAX_QUANTITY) and validCount(cnt) then
       s.buf[#s.buf + 1] = { id, mkt, mn, qty, cnt }
     end
   end

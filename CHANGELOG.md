@@ -6,6 +6,8 @@
 
 - **Live listings for gear** (#28, by Tox616). The Chart's Market Depth now loads live listings for gear and other non-stackable items, where it used to sit on "Loading live listings...". Buying from the list is still for stackable goods only: gear says to buy at the Auction House. Its searches follow the same rule as the rest: none while another addon is searching.
 - **Fixed: windows jumping when restored on ultrawide screens** (#37, by jakobdylanc). With a centred or scaled UI, the main window, the bank and bag value panels and the casino no longer shift each time they are reopened or rescaled.
+- **Fixed: gear listings.** A piece of gear that sold out kept showing its old listings, Goonberg's own gear searches could be taken for another add-on's and hold its searches back, and another add-on refreshing a gear search went unnoticed.
+- **Fixed:** the casino window shifting after being dragged on a centred or scaled UI; the Loot tab breaking on a guildmate's kill that came without a boss or instance name; a guildmate's scan with a price or amount of zero being taken in; a scan not updating an item while an old Auctionator import sat ahead of it (players east of UTC); and deal pop-ups for the market you had just left after switching markets.
 
 ## 0.67.1 - Overview opens smoother
 

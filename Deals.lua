@@ -763,8 +763,12 @@ FI:On("FI_SCAN_DONE", function(_, _, from)
 end)
 
 -- Looking at the other market: its deals (quietly)
+-- (the search waiting after a scan shares this timer, and a second call while one waits
+-- is dropped: so the waiting search is made quiet here, or a scan of the market you
+-- just left would pop up deals for this one)
 FI:On("FI_MARKET_CHANGED", function()
-  FI:Debounce("deals", 0.2, function() DL:Run() end)
+  ownScan = false
+  FI:Debounce("deals", 0.2, searchAfterScan)
 end)
 
 -- Found out an item can't be disenchanted (or can): search again. Without alerts, unless
