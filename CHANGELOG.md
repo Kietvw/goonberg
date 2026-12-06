@@ -1,5 +1,9 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Live listings for gear** (#28, by Tox616). The Chart's Market Depth now loads live listings for gear and other non-stackable items, where it used to sit on "Loading live listings...". Buying from the list is still for stackable goods only: gear says to buy at the Auction House. Its searches follow the same rule as the rest: none while another addon is searching.
+
 ## 0.67.1 - Overview opens smoother
 
 - **Overview opens without a hitch.** Its first build looked up the name of every item (ten thousand of them) in one frame; names are now looked up only for the rows on screen, or to search. The worst frame opening it about halves, and its rows are sorted on the frame after the build finishes rather than in the same one.
