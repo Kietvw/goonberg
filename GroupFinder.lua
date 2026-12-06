@@ -41,50 +41,57 @@ function GF:Active()
   return next(p.roles) ~= nil or next(p.classes) ~= nil or not p.players or not p.groups
 end
 
--- Does one listing fit the picks? (Missing information never hides a listing.)
+-- Does one listing fit the picks? Missing information never hides a listing: a role or a
+-- class the game hasn't told us (yet) counts as fitting.
 function GF:Fits(resultID, p)
   p = p or self:Picks()
   local L = C_LFGList
   local info = L.GetSearchResultInfo(resultID)
   if not info then return true end
   if info.hasSelf then return true end -- (your own listing always shows)
-  local solo = (info.numMembers or 1) <= 1
+  local n = info.numMembers or 1
+  local solo = n <= 1
   if solo and not p.players then return false end
   if not solo and not p.groups then return false end
-
-  local members = {}
-  for i = 1, math.min(info.numMembers or 1, 40) do
-    local m = L.GetSearchResultPlayerInfo and L.GetSearchResultPlayerInfo(resultID, i)
-    if m then members[#members + 1] = m end
-  end
+  local player = L.GetSearchResultPlayerInfo
 
   if next(p.roles) then
     local fits = false
     if solo then
-      local r = members[1] and members[1].lfgRoles
-      if not r then fits = true -- (roles unknown: kept)
+      local m = player and player(resultID, 1)
+      local r = m and m.lfgRoles
+      if type(r) ~= "table" then fits = true -- (roles unknown: kept)
       else
         for k in pairs(p.roles) do if r[k] then fits = true end end
       end
     else
+      -- room for a role is only something to go by when the game counts any: a group it
+      -- counts no room in at all (a raid, a quest group) isn't being counted by role
       local counts = L.GetSearchResultMemberCounts and L.GetSearchResultMemberCounts(resultID)
-      if not counts then fits = true
-      else
-        for _, role in ipairs(GF.ROLES) do
-          if p.roles[role[1]] and (counts[role[3]] or 0) > 0 then fits = true end
+      local room = 0
+      for _, role in ipairs(GF.ROLES) do
+        local left = counts and counts[role[3]]
+        if type(left) == "number" and left > 0 then
+          room = room + left
+          if p.roles[role[1]] then fits = true end
         end
       end
+      if room == 0 then fits = true end
     end
     if not fits then return false end
   end
 
   if next(p.classes) then
-    if #members == 0 then return true end
-    local fits = false
-    for _, m in ipairs(members) do
-      if m.classFilename and p.classes[m.classFilename] then fits = true; break end
+    -- hidden only when every member's class is known and none is ticked
+    if not player then return true end
+    local fits, unknown = false, false
+    for i = 1, math.min(n, 40) do
+      local m = player(resultID, i)
+      local class = m and m.classFilename
+      if not class then unknown = true
+      elseif p.classes[class] then fits = true; break end
     end
-    if not fits then return false end
+    if not fits and not unknown then return false end
   end
   return true
 end
@@ -131,9 +138,18 @@ local function check(parent, label, r, g, b, get, set, tip)
   text:SetFontObject("GameFontHighlightSmall")
   text:SetText(FI.Tr(label))
   if r then text:SetTextColor(r, g, b) end
+  -- (the label clicks and hovers too)
+  cb:SetHitRectInsets(0, -(math.ceil(text:GetStringWidth() or 0) + 2), 0, 0)
   cb.label = text
   cb.get = get
-  cb:SetScript("OnClick", function(self) set(self:GetChecked() and true or false); GF:Refilter() end)
+  cb:SetScript("OnClick", function(self)
+    local on = self:GetChecked() and true or false
+    if PlaySound and SOUNDKIT then
+      PlaySound(on and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
+    end
+    set(on)
+    GF:Refilter()
+  end)
   if tip then
     cb:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -313,7 +329,7 @@ end
 function GF:UpdateCount()
   local f = self.panel
   if not f or not f.count then return end
-  if self:Active() and self.total then
+  if self:Active() and (self.total or 0) > 0 then
     f.count:SetText(FI.Tr(("%d of %d shown"):format(self.shown or 0, self.total)))
   else
     f.count:SetText("")

@@ -76,9 +76,11 @@ C_LFGList = {
 
 -- The game's window: its list is read again on every UpdateResultList
 local browse = stub("LFGBrowseFrame")
+local unpack = unpack or table.unpack
 local drawn
+local listed = { 1, 2, 3, 4, 5, 6 }
 function browse:UpdateResultList()
-  self.results, self.totalResults = { 1, 2, 3, 4, 5, 6 }, 6
+  self.results, self.totalResults = { unpack(listed) }, #listed
   self:UpdateResults()
 end
 function browse:UpdateResults() drawn = table.concat(self.results, ",") end
@@ -116,6 +118,33 @@ assert(shown({ groups = false }) == "1,2,5,6", drawn)
 assert(shown({ players = false }) == "3,4,5", drawn)
 assert(browse.totalResults == 3, "the game's count follows the narrowed list")
 
+-- What the game hasn't said never hides a listing.
+-- 7: a raid, where the game counts no room for any role. 8: a group whose counts come
+-- without the room at all. 9: five members, two of them not known yet. 10: a player
+-- whose class isn't known yet. 11: a full roster, all known, none of them a priest.
+infos[7], counts[7] = { numMembers = 12 }, { TANK = 2, HEALER = 3, DAMAGER = 7, TANK_REMAINING = 0, HEALER_REMAINING = 0, DAMAGER_REMAINING = 0 }
+players[7] = {}
+for i = 1, 12 do players[7][i] = { classFilename = "WARRIOR" } end
+infos[8], counts[8] = { numMembers = 3 }, { TANK = 1, HEALER = 0, DAMAGER = 2 }
+players[8] = { { classFilename = "MAGE" }, { classFilename = "MAGE" }, { classFilename = "MAGE" } }
+infos[9], counts[9] = { numMembers = 5 }, { TANK_REMAINING = 0, HEALER_REMAINING = 1, DAMAGER_REMAINING = 0 }
+players[9] = { { classFilename = "WARRIOR" }, { classFilename = "MAGE" }, { classFilename = "MAGE" } }
+infos[10] = { numMembers = 1 }
+players[10] = { { lfgRoles = { dps = true } } }
+infos[11], counts[11] = { numMembers = 2 }, { TANK_REMAINING = 1, HEALER_REMAINING = 0, DAMAGER_REMAINING = 2 }
+players[11] = { { classFilename = "WARRIOR" }, { classFilename = "MAGE" } }
+local function fits(id, picks)
+  return gf:Fits(id, { roles = picks.roles or {}, classes = picks.classes or {}, players = true, groups = true })
+end
+assert(fits(7, { roles = { tank = true } }), "a raid with no room counted for any role was hidden")
+assert(fits(8, { roles = { healer = true } }), "a group with no room counts at all was hidden")
+assert(fits(9, { roles = { healer = true } }) and not fits(9, { roles = { tank = true } }), "room is gone by where it's counted")
+assert(fits(9, { classes = { PRIEST = true } }), "a group with members not known yet was hidden by class")
+assert(fits(10, { classes = { PRIEST = true } }), "a player whose class isn't known yet was hidden")
+assert(not fits(10, { roles = { tank = true } }), "known roles still count")
+assert(not fits(11, { classes = { PRIEST = true } }), "a group known in full, with none of the class, stays hidden")
+assert(fits(11, { classes = { MAGE = true } }))
+
 -- Picks saved from before, and the window opened for the first time: the list is
 -- narrowed before the panel exists, and the panel still says how many are shown.
 assert(gf.panel == nil, "the panel is built when the window first shows")
@@ -139,5 +168,10 @@ assert(drawn == "1,2,3,4,5,6", drawn)
 assert(not gf.panel.shown)
 gf:SetEnabled(true)
 assert(drawn == "2,4,5,6" and gf.panel.shown, drawn)
+
+-- Nothing listed at all: no "0 of 0 shown"
+listed = {}
+browse:UpdateResultList()
+assert(gf:Active() and gf.panel.count.text == "", tostring(gf.panel.count.text))
 
 print("ok")
