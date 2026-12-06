@@ -157,7 +157,8 @@ function SU:PayTip(owner)
   GameTooltip:AddLine("Your bet covers all 9 lines (bet per line = bet / 9).", 0.8, 0.8, 0.8, true)
   GameTooltip:AddLine("Gold coins: 3 / 4 / 5 pay 2x / 5x / 20x the bet and give 8 / 12 / 20 free spins.", 0.8, 0.8, 0.8, true)
   GameTooltip:AddLine(("Lockboxes: pick 3 of 9, each %dx to %dx the bet."):format(SL.BOX_PRIZES[1], SL.BOX_PRIZES[#SL.BOX_PRIZES]), 0.8, 0.8, 0.8, true)
-  GameTooltip:AddLine("1% of every bet goes into the Goon Jackpot.", 0.8, 0.8, 0.8, true)
+  GameTooltip:AddLine(("1%% of every bet goes into the Goon Jackpot. Five Black Lotus win it in proportion to the bet: the pot (now %s) at a %d bet, %s at yours."):format(
+    fmt(SL:Pot()), SL.JACKPOT_BET, fmt(SL:JackpotFor(CUI().bet or SL.JACKPOT_BET))), 0.8, 0.8, 0.8, true)
   GameTooltip:Show()
 end
 
@@ -808,7 +809,8 @@ function SU:Refresh()
   if not self.frame then return end
   local shares = 0
   for _, n in pairs(SL:Shares()) do if n >= 1 then shares = shares + 1 end end
-  self.pot:SetText(("GOON JACKPOT  %s%s"):format(fmt(SL:Pot()),
+  -- what five Black Lotus win at your bet (the pot is what a 100-chip bet wins)
+  self.pot:SetText(("GOON JACKPOT  %s%s"):format(fmt(SL:JackpotFor(CUI().bet or SL.JACKPOT_BET)),
     shares > 1 and ("  |cff9e998f(%d players' bets)|r"):format(shares) or ""))
   local st = self.st
   local b = self.spinBtn

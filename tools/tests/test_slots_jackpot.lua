@@ -94,4 +94,16 @@ for k = 1, 400 do
 end
 ne:OnMessage("Real", ("JC:%d:%s:7"):format(E.Slots.Jackpot().t, E.Slots.Jackpot().w))
 assert(E.Slots:Shares().Real == 7, "made-up names kept a real player out")
+-- the jackpot is in proportion to the bet: the pot at a 100 bet, 5x it at 500, a tenth at 10
+for _, bet in ipairs({ 500, 10, 100 }) do
+  local P = player("Pat" .. bet)
+  local pot = P.Slots:Pot()
+  local chips = P.Casino:Chips()
+  local res = P.Slots:Spin(bet, nil, "jackpot")
+  -- (the spin adds its own share to the pot before it wins it)
+  local want = math.floor((pot + bet * P.Slots.JACKPOT_SHARE) * bet / P.Slots.JACKPOT_BET)
+  assert(res.base.jackpot == want, ("a %d bet's jackpot paid %s, not %d"):format(bet, tostring(res.base.jackpot), want))
+  assert(P.Casino:Chips() - chips >= want - bet, "the jackpot wasn't paid")
+  assert(P.Slots:Pot() == P.Slots.JACKPOT_SEED, "the pot didn't start over")
+end
 print("ok")

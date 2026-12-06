@@ -9,11 +9,14 @@
 --                            in the free spins add more)
 --   Lockboxes (reels 1,3,5)  all three: pick 3 of 9 lockboxes for 2x-25x the bet each
 --   Goon Jackpot             1% of every bet goes into the pot (it starts at 5,000);
---                            five Black Lotus on a line wins all of it. The pot is
---                            shared: everyone with the casino open on your realm adds
---                            to the same one (SL.Net, below)
+--                            five Black Lotus on a line wins it, in proportion to the
+--                            bet: the pot is what a 100-chip bet wins (a 500 bet wins 5
+--                            times the pot, a 10 bet a tenth), and it starts over. The
+--                            pot is shared: everyone with the casino open on your realm
+--                            adds to the same one (SL.Net, below)
 -- Worked out exactly (tools/tests/test_slots.lua checks it against a long run): about
--- 95% of bets come back from the reels, plus the 1% that goes to the pot.
+-- 98.8% of bets come back from the reels, plus the jackpot (about 99% with the pot at
+-- its 5,000 start, more as it grows).
 --
 -- Everything a spin pays (free spins, lockboxes, the pot) is worked out and paid the
 -- moment you spin, so landing mid-spin can't lose it; the window then plays it out.
@@ -27,16 +30,17 @@ FI.Slots = SL
 SL.ROWS, SL.REELS = 3, 5
 SL.JACKPOT_SEED = 5000
 SL.JACKPOT_SHARE = 0.01
+SL.JACKPOT_BET = 100      -- the bet that wins the pot as it stands; others win in proportion
 
 -- id: an item whose icon the symbol shows (or icon: a texture)
 SL.LOTUS, SL.WILD, SL.COIN, SL.BOX = 1, 7, 8, 9
 SL.SYMBOLS = {
-  { id = 13468, name = "Black Lotus",  pays = { [3] = 25, [4] = 100 } }, -- 5: the jackpot
+  { id = 13468, name = "Black Lotus",  pays = { [3] = 30, [4] = 100 } }, -- 5: the jackpot
   { id = 12360, name = "Arcanite Bar", pays = { [3] = 15, [4] = 60, [5] = 250 } },
   { id = 14047, name = "Runecloth",    pays = { [3] = 12, [4] = 40, [5] = 150 } },
   { id = 10620, name = "Thorium Ore",  pays = { [3] = 9,  [4] = 25, [5] = 100 } },
-  { id = 2589,  name = "Linen Cloth",  pays = { [3] = 5,  [4] = 15, [5] = 60 } },
-  { id = 2770,  name = "Copper Ore",   pays = { [3] = 4,  [4] = 10, [5] = 40 } },
+  { id = 2589,  name = "Linen Cloth",  pays = { [3] = 6,  [4] = 15, [5] = 60 } },
+  { id = 2770,  name = "Copper Ore",   pays = { [3] = 5,  [4] = 10, [5] = 40 } },
   -- (the three specials get a coloured tile and a word on the reels: tag, tint)
   { id = 10646, name = "Goblin Wild",  wild = true, tag = "WILD", tint = { 1.00, 0.70, 0.10 } },
   { icon = "Interface\\Icons\\INV_Misc_Coin_01", name = "Gold Coin", scatter = true, tag = "FREE", tint = { 0.20, 0.85, 0.30 } },
@@ -163,6 +167,11 @@ local function players(j)
   for _ in pairs(j.own) do n = n + 1 end
   for who, r in pairs(j.heard) do if not j.own[who] and agreed(r) then n = n + 1 end end
   return n
+end
+
+---What five Black Lotus win at this bet: the pot, in proportion to the bet
+function SL:JackpotFor(bet)
+  return math.floor(self:Pot() * bet / SL.JACKPOT_BET)
 end
 
 ---A share as its player says it. true if the pot changed.
@@ -326,7 +335,7 @@ function SL:Spin(bet, rand, force)
   local res = { bet = bet, free = {}, back = 0 }
   local function jackpot(r)
     if not r.eval.jackpot then return end
-    local pot = SL:Pot()
+    local pot = SL:JackpotFor(bet)
     r.jackpot = pot
     r.win = r.win + pot
     -- a new pot, as of now, won by you: the channel hears it (SL.onWon)

@@ -1,5 +1,10 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Goon Slots pays back more: about 99%, up from 95%.** Three in a row of Copper Ore now pays 5 (was 4), Linen Cloth 6 (was 5) and Black Lotus 30 (was 25), times the bet per line, and free spins double them as before. The reels return 98.8% of bets (worked out over every stop of the reels), and the jackpot adds the rest, more as the pot grows.
+- **The Goon Jackpot is in proportion to your bet.** The pot is what a 100-chip bet wins; a 500 bet wins five times the pot, a 10 bet a tenth of it. The jackpot over the machine shows what your bet would win, and SPIN's pay table shows the pot itself. Everyone's bets still fill one shared pot, and it starts over when it's won.
+
 ## 0.65.0 - Goon Slots, Roulette, a real blackjack table and the Darkmoon tab
 
 - **Flight Path Casino: Roulette.** A single-zero wheel (0 to 36) drawn from the game's own art: a Golden Pearl for the ball and an engineer's gear turning in the middle. Every pocket shows its number. The ball races round the rim against the wheel, slows and comes off the rim a different way each spin: straight in with three bounces, a rattle back and forth over the pockets, a near miss that sits next door and then hops into its number, a slow spiral that drops at the last moment, or a skate along the pocket edges. How long it runs and how many turns it makes change too, all with the game's own sounds.

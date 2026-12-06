@@ -1,5 +1,5 @@
 -- Goon Slots: lines, wilds, coins and lockboxes pay as the paytable says, and over a
--- long run the reels pay back what Slots.lua's header says (about 95%, plus 1% to the pot).
+-- long run the reels pay back what Slots.lua's header says (about 98.8%, plus the jackpot).
 local fi, env = dofile("tools/tests/addon.lua")
 env.GetItemInfoInstant = function() return nil end
 fi.GetItemInfoInstant = function() return nil end
@@ -63,8 +63,8 @@ end
 local rtp = back / paidIn
 print(("payback %.4f  free-spin runs 1 in %.0f  lockboxes 1 in %.0f  jackpots %d"):format(
   rtp, spins / freeRuns, spins / math.max(boxes, 1), SL.Data().jackpots or 0))
--- worked out exactly: 0.949 from the reels (+ jackpots won); a long run lands near it
-assert(rtp > 0.90 and rtp < 1.02, "payback out of line: " .. rtp)
+-- worked out exactly: 0.988 from the reels (+ jackpots won); a long run lands near it
+assert(rtp > 0.94 and rtp < 1.04, "payback out of line: " .. rtp)
 assert(spins / freeRuns > 55 and spins / freeRuns < 85, "free spins 1 in ~68")
 assert(spins / boxes > 450 and spins / boxes < 680, "lockboxes 1 in ~555")
 assert(CS:Data().chips == 1e12 - paidIn + back, "chips don't add up")
