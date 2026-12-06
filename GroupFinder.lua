@@ -299,6 +299,9 @@ function GF:Build(host)
   f.count:SetPoint("RIGHT", f, "RIGHT", -12, 0)
   f.count:SetJustifyH("RIGHT")
   self:SyncChecks()
+  -- (the list was narrowed before there was a panel to say so: the first time the
+  -- window opens after login, with picks saved from before)
+  self:UpdateCount()
   return f
 end
 
