@@ -2887,3 +2887,34 @@ scan the AH to price the crates
 scan the AH to price the crates and their fills
 ·  cheapest fill
 DPS
+%d %s  kept for yourself  |cff9e998f(right-click to undo)|r
+A box you drag to where the Auction House's Buy popup should open; it opens there from then on (/goon buypopup move, and /goon buypopup reset puts it back).
+Alt + drag moves this panel. /goon player target off hides it (or Settings, under Income).
+Built-in vendor price. Open the vendor once and Goonberg reads your own.
+Count must be a whole number of 1 or more.
+Everything of Goonberg's you've dragged somewhere goes back where it started: the bags and bank worth panels, the Quick sell and Quick search panels, the panel under the target frame, the AH popups, the casino and the minimap button.
+Gameplay
+Goonberg's panels are back where they started (AH popups after a /reload, if one is open now).
+Looking for Group role and class filters
+Move the AH buy popup
+No item given.
+No open position for %s.
+Not installed
+P&L: %d %s is an open position again.
+P&L: %d %s kept for yourself. It is out of your open positions and is not a loss. Right-click its Used step to undo.
+P&L: %d %s marked as used yourself.
+Panel under the target frame
+Reset panel positions
+Right-click: you're keeping it (not for sale)
+See chat.
+Show your dealings with a player
+The panel is back under the target frame.
+The small panel when you target them. Alt + drag moves it; /goon player target reset puts it back. Off: their tooltip only.
+Usage: /goon pnl use <item> [count]
+Vendor %s
+Vendor %s, AH %s: the cheaper one counts
+Vendor price, built in: %s  (|cffe8b84acrafting uses it when it's cheaper than the AH|r; open the vendor once and Goonberg reads your own; wrong? /goon price [item] forget vendor)
+What passed between you and a player you've traded with, on their tooltip and under the target frame.
+Your dealings with a player under the target frame: %s.
+Your dealings with this player
+Back to default.

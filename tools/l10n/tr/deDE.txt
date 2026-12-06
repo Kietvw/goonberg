@@ -2342,3 +2342,34 @@
 2729	Allein gelistete Spieler, die sie spielen, und Gruppen, die dafür noch Platz haben. Mehrere ankreuzen für jede davon.
 2731	Spieler dieser Klasse und Gruppen mit einem davon. Mehrere ankreuzen für jede davon.
 2349	Ein Feld neben der Gruppensuche des Spiels: kreuze beliebige Rollen (Tank, Heiler, Schaden) und Klassen an, mehrere zugleich, und die Liste zeigt nur passende Einträge. Rollen: Spieler, die eine davon spielen, und Gruppen mit Platz dafür. Klassen: Spieler dieser Klassen und Gruppen mit einem davon.
+2890	%d %s  für dich behalten  |cff9e998f(Rechtsklick macht es rückgängig)|r
+2891	Ein Feld, das du dorthin ziehst, wo das Kauf-Pop-up des Auktionshauses erscheinen soll; von da an öffnet es sich dort (/goon buypopup move, und /goon buypopup reset setzt es zurück).
+2892	Alt + Ziehen verschiebt dieses Feld. /goon player target off blendet es aus (oder Einstellungen, unter Einkommen).
+2893	Eingebauter Händlerpreis. Öffne den Händler einmal, und Goonberg liest deinen eigenen.
+2894	Die Anzahl muss eine ganze Zahl ab 1 sein.
+2895	Alles von Goonberg, das du irgendwohin gezogen hast, kehrt an seinen Ausgangsplatz zurück: die Taschenwert- und Bankwert-Felder, die Schnellverkauf- und Schnellsuche-Felder, das Feld unter dem Zielrahmen, die AH-Pop-ups, das Casino und der Minikarten-Knopf.
+2896	=
+2897	Goonbergs Felder sind wieder an ihrem Ausgangsplatz (AH-Pop-ups nach einem /reload, falls gerade eines offen ist).
+2898	Rollen- und Klassenfilter der Gruppensuche
+2899	AH-Kauf-Pop-up verschieben
+2900	Kein Artikel angegeben.
+2901	Keine offene Position für %s.
+2902	Nicht installiert
+2903	G&V: %d %s ist wieder eine offene Position.
+2904	G&V: %d %s für dich behalten. Es ist aus deinen offenen Positionen heraus und kein Verlust. Rechtsklick auf seinen Schritt „Verbraucht“ macht es rückgängig.
+2905	G&V: %d %s als selbst verbraucht markiert.
+2906	Feld unter dem Zielrahmen
+2907	Feldpositionen zurücksetzen
+2908	Rechtsklick: du behältst es (nicht zum Verkauf)
+2909	Siehe Chat.
+2910	Deine Geschäfte mit einem Spieler anzeigen
+2911	Das Feld ist wieder unter dem Zielrahmen.
+2912	Das kleine Feld, wenn du ihn anvisierst. Alt + Ziehen verschiebt es; /goon player target reset setzt es zurück. Aus: nur sein Tooltip.
+2913	Nutzung: /goon pnl use <Artikel> [Anzahl]
+2914	Händler %s
+2915	Händler %s, AH %s: der günstigere zählt
+2916	Händlerpreis, eingebaut: %s  (|cffe8b84aHandwerk nutzt ihn, wenn er günstiger als das AH ist|r; öffne den Händler einmal, und Goonberg liest deinen eigenen; falsch? /goon price [Artikel] forget vendor)
+2917	Was zwischen dir und einem Spieler, mit dem du gehandelt hast, geflossen ist, in seinem Tooltip und unter dem Zielrahmen.
+2918	Deine Geschäfte mit einem Spieler unter dem Zielrahmen: %s.
+2919	Deine Geschäfte mit diesem Spieler
+2920	Zurückgesetzt.

@@ -2342,3 +2342,34 @@
 2729	Jugadores apuntados solos que la harán, y grupos que aún tienen hueco para ella. Marca varias para cualquiera de ellas.
 2731	Jugadores de esta clase, y grupos con uno. Marca varias para cualquiera de ellas.
 2349	Un panel junto a la lista de Buscar grupo del juego: marca funciones (Tanque, Sanador, Daño) y clases, varias a la vez, y la lista muestra solo lo que encaja. Funciones: jugadores que harán una de ellas, y grupos con hueco para una. Clases: jugadores de esas clases, y grupos con uno.
+2890	%d %s  guardado para ti  |cff9e998f(clic derecho para deshacer)|r
+2891	Un recuadro que arrastras a donde debe abrirse la ventana de compra de la casa de subastas; desde entonces se abre ahí (/goon buypopup move, y /goon buypopup reset la devuelve a su sitio).
+2892	Alt + arrastrar mueve este panel. /goon player target off lo oculta (o Configuración, en Ingresos).
+2893	Precio de vendedor incorporado. Abre el vendedor una vez y Goonberg leerá el tuyo.
+2894	La cantidad debe ser un número entero de 1 o más.
+2895	Todo lo de Goonberg que hayas arrastrado a algún sitio vuelve a donde empezó: los paneles del valor de las bolsas y del banco, los paneles de venta rápida y búsqueda rápida, el panel bajo el marco de objetivo, las ventanas de la CS, el casino y el botón del minimapa.
+2896	Jugabilidad
+2897	Los paneles de Goonberg han vuelto a donde empezaron (las ventanas de la CS tras un /reload, si hay alguna abierta ahora).
+2898	Filtros de función y clase en Buscar grupo
+2899	Mover la ventana de compra de la CS
+2900	No se indicó ningún objeto.
+2901	No hay posición abierta de %s.
+2902	No instalado
+2903	PyG: %d %s vuelve a ser una posición abierta.
+2904	PyG: %d %s guardado para ti. Sale de tus posiciones abiertas y no es una pérdida. Clic derecho en su paso Usado para deshacerlo.
+2905	PyG: %d %s marcado como usado por ti.
+2906	Panel bajo el marco de objetivo
+2907	Restablecer posiciones de los paneles
+2908	Clic derecho: te lo quedas (no está en venta)
+2909	Mira el chat.
+2910	Mostrar tus tratos con un jugador
+2911	El panel vuelve a estar bajo el marco de objetivo.
+2912	El pequeño panel cuando lo seleccionas como objetivo. Alt + arrastrar lo mueve; /goon player target reset lo devuelve a su sitio. Desactivado: solo su descripción.
+2913	Uso: /goon pnl use <objeto> [cantidad]
+2914	Vendedor %s
+2915	Vendedor %s, CS %s: cuenta el más barato
+2916	Precio de vendedor, incorporado: %s  (|cffe8b84ala fabricación lo usa cuando es más barato que la CS|r; abre el vendedor una vez y Goonberg leerá el tuyo; ¿incorrecto? /goon price [objeto] forget vendor)
+2917	Lo que ha pasado entre tú y un jugador con el que has comerciado, en su descripción y bajo el marco de objetivo.
+2918	Tus tratos con un jugador bajo el marco de objetivo: %s.
+2919	Tus tratos con este jugador
+2920	Restablecido.
