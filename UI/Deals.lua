@@ -448,7 +448,7 @@ function D:Build(parent)
   local search = W.EditBox(tab, 160, "Search deals")
   search:SetPoint("TOPRIGHT", -16, -16)
   -- how many must sell a day (est.): thin items are hard to judge and to sell again
-  local sold = W.Dropdown(tab, { "Any", "1+", "5+", "20+", "50+" }, function(v) D.minSold = v; D:Refresh() end, 64, "Sold/day")
+  local sold = W.Dropdown(tab, { "Any", "1+", "5+", "20+", "50+" }, function(v) D.minSold = v; D:Refresh() end, 64, "Volume")
   sold:SetPoint("RIGHT", search, "LEFT", -12, 0)
   sold:Select(self.minSold)
 
