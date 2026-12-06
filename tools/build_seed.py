@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Seed/Data.lua: shared daily price history that ships with Goonberg Terminal.
+"""Build Addons/GoonbergTerminal_Seed/Data.lua: shared daily price history that ships with Goonberg Terminal.
 
 Usage:
     python tools/build_seed.py [--region US] GoonbergTerminal.lua [more.lua ...]
@@ -9,7 +9,7 @@ Each argument is a GoonbergTerminal.lua SavedVariables file, found at
 
 Only prices leave the file: for every market, item and day, the median market price
 and the average quantity listed. Character names, your P&L, alerts, watch lists and
-settings are never read into the output. Days already in Seed/Data.lua are kept, so
+settings are never read into the output. Days already in Addons/GoonbergTerminal_Seed/Data.lua are kept, so
 running it again with a newer file (or someone else's) only adds to the history; a day
 that's in the new files too is replaced, so pass everyone's files together.
 
@@ -39,7 +39,7 @@ OUTLIER = 5    # a price this many times over or under the usual one is dropped
 AROUND = 7     # "usual" looks this many days each way
 SAME_SCAN = 600  # the same price within this many seconds is one scan, seen by two people
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "Seed", "Data.lua")
+OUT = os.path.join(HERE, "..", "Addons", "GoonbergTerminal_Seed", "Data.lua")
 
 REGIONS = ("US", "EU", "KR", "TW", "CN")
 
@@ -84,9 +84,30 @@ def is_daily(t):
     return t % 900 == 0
 
 
+def unpack_hs(s):
+    """An item's history as Goonberg 0.66+ saves it (History.lua H.Pack): base-36
+    numbers joined by commas, 4 per scan, each time the gap from the one before."""
+    out, prev = [], None
+    for i, tok in enumerate(s.split(",")):
+        if not tok:
+            continue
+        if tok[0] == "!":
+            v = float(tok[1:])
+        elif tok[0] == "-":
+            v = -int(tok[1:], 36)
+        else:
+            v = int(tok, 36)
+        if i % 4 == 0:
+            v = v if prev is None else prev + v
+            prev = v
+        out.append(v)
+    return out
+
+
 def scans(it, first_day, last_t):
     """-> ([(time, price, qty)], how many imported days were left out)"""
-    h = arr((it or {}).get("h") or {})
+    it = it or {}
+    h = unpack_hs(it["hs"]) if isinstance(it.get("hs"), str) else arr(it.get("h") or {})
     out, skipped = [], 0
     for i in range(0, len(h) - 3, 4):
         t, mkt, qty = h[i], h[i + 1], h[i + 2] or 0
@@ -191,6 +212,14 @@ def main(argv):
     seed = read_seed(OUT)
     first_day = combine(seed, dbs, now, args.region)
     total_items, total_points = write_seed(OUT, seed, now, first_day, MIN_DAYS)
+    # (its add-on's TOC carries the build time, so the addon knows without loading
+    # the data whether this market has had it)
+    for suffix in ("", "_Camelot"):
+        toc = os.path.join(os.path.dirname(OUT), "GoonbergTerminal_Seed%s.toc" % suffix)
+        if os.path.exists(toc):
+            text = open(toc, encoding="utf-8").read()
+            text = re.sub(r"(?m)^## X-Built: *\d+", "## X-Built: %d" % now, text)
+            open(toc, "w", encoding="utf-8", newline="\n").write(text)
     size = os.path.getsize(OUT)
     print("Wrote %s: %d items, %d days of prices, %.1f MB" % (os.path.normpath(OUT), total_items, total_points, size / 1e6))
 

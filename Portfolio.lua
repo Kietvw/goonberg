@@ -271,31 +271,61 @@ local function compact(h, now)
   return out
 end
 
+-- Each character's own line too, so picking one in Net Worth shows theirs, not the
+-- account's (who -> the same flat list: time, value, ...)
+local function logs()
+  local home = FI:Market("home")
+  home.worthLogBy = home.worthLogBy or {}
+  return home.worthLogBy
+end
+P.Logs = logs
+
+local function addPoint(h, now, v)
+  local n = #h
+  if n >= 2 and now - h[n - 1] < LOG_EVERY then
+    h[n - 1], h[n] = now, v
+  else
+    h[n + 1], h[n + 2] = now, v
+  end
+end
+
 function P:Record()
   if not FI.db then return end
   local w = store()[me()]
   if not (w and w.gold) then return end -- not saved yet this session
-  local total = self:All("home").total
+  local all, list = self:All("home")
+  local total = all.total
   if total <= 0 then return end
   local h, now = log(), time()
-  local n = #h
-  if n >= 2 and now - h[n - 1] < LOG_EVERY then
-    h[n - 1], h[n] = now, total
-  else
-    h[n + 1], h[n + 2] = now, total
+  addPoint(h, now, total)
+  local by = logs()
+  for _, c in ipairs(list) do
+    if c.who and c.total then
+      by[c.who] = by[c.who] or {}
+      addPoint(by[c.who], now, c.total)
+    end
   end
   local home = FI:Market("home")
   home.worthAdds = (home.worthAdds or 0) + 1
   if home.worthAdds >= 24 then
     home.worthLog = compact(h, now)
+    for who, l in pairs(by) do by[who] = compact(l, now) end
     home.worthAdds = 0
   end
   FI:Fire("FI_WORTH_CHANGED")
 end
 
 -- The points from `since` on: { {t, v}, ... } oldest first
-function P:History(since)
-  local h, out = log(), {}
+-- (who: one character's line; none: every character added up. Only one character:
+-- theirs is the account's, saved since before each character had its own.)
+local function lineOf(who)
+  if not who then return log() end
+  local own = logs()[who]
+  if (not own or #own == 0) and #P:Characters() == 1 then return log() end
+  return own or {}
+end
+function P:History(since, who)
+  local h, out = lineOf(who), {}
   for i = 1, #h, 2 do
     if h[i] >= (since or 0) then out[#out + 1] = { h[i], h[i + 1] } end
   end
@@ -303,8 +333,8 @@ function P:History(since)
 end
 
 -- Net worth at about `t` (the last point at or before it), for "this week" changes
-function P:WorthAt(t)
-  local h, v = log(), nil
+function P:WorthAt(t, who)
+  local h, v = lineOf(who), nil
   for i = 1, #h, 2 do
     if h[i] <= t then v = h[i + 1] else break end
   end

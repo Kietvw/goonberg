@@ -1,5 +1,6 @@
 -- Goonberg Terminal: price history that ships with the addon.
--- Seed\Data.lua holds history built from players' saved data (tools/build_seed.py).
+-- GoonbergTerminal_Seed (an add-on of its own, loaded on demand) holds history built
+-- from players' saved data (tools/build_seed.py).
 -- Its days are added to your own history (never over a day you already have), a
 -- little each frame, and the data is then dropped from memory.
 ---@type string, GoonbergTerminal
@@ -10,6 +11,7 @@ FI.Seed = SD
 
 local DAY = 86400
 local BUDGET_MS = 6
+local SEED = "GoonbergTerminal_Seed"
 
 local function n36(s) return s and tonumber(s, 36) end
 
@@ -65,12 +67,19 @@ end)
 -- The merge waits until after the Auctionator import (8 s) so the two don't run at
 -- the same time.
 FI:On("PLAYER_LOGIN", function()
+  -- (the data is its own load-on-demand add-on, GoonbergTerminal_Seed: its TOC says
+  -- when it was built, so it's only loaded when this market hasn't had it yet)
+  local home = FI:Market("home")
+  local meta = (C_AddOns and C_AddOns.GetAddOnMetadata) or _G.GetAddOnMetadata
+  local built = meta and tonumber(meta(SEED, "X-Built") or "")
+  if not built or home.seedBuilt == built then return end
+  local loadAddOn = (C_AddOns and C_AddOns.LoadAddOn) or _G.LoadAddOn
+  if loadAddOn then pcall(loadAddOn, SEED) end
   local seed = _G.GoonbergSeed
   _G.GoonbergSeed = nil -- the data lives on in the job until it's merged
   if type(seed) ~= "table" or type(seed.realms) ~= "table" then return end
-  local home = FI:Market("home")
   -- Kept by market ("US PvP - Horde"), like your own history
   local data = seed.realms[FI.realmKey]
-  if not data or home.seedBuilt == seed.built then return end
+  if not data then home.seedBuilt = built; return end
   C_Timer.After(12, function() start({ data = data, built = seed.built }) end)
 end)

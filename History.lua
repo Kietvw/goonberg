@@ -1079,3 +1079,116 @@ FI:On("PLAYER_LOGIN", function()
     FI:Print("Fixed %s prices that an Auctionator import had replaced with a single cheap listing.", FI.Number(fixed))
   end
 end)
+
+-- ---------------------------------------------------------------------------
+-- Saved compactly
+-- ---------------------------------------------------------------------------
+-- Every item's history is saved as one string ("hs"): times as the gap from the one
+-- before, the numbers joined by commas. Saved as tables, a season of scans was
+-- millions of numbers: the game took most of a second to read them at every login,
+-- held tens of MB for them, and wrote them all out again at every logout. A string
+-- is read in a blink, and an item's history is only unpacked the first time
+-- something looks at it (most items aren't looked at in a session); it's packed
+-- again at logout.
+-- (whole numbers in base 36, as GoonbergTerminal_Seed\Data.lua has them: "1216" is "xs". Anything
+-- else, which shouldn't happen, is written in full after a "!".)
+local DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
+local function b36(v)
+  if v ~= math.floor(v) or v >= 2^52 or v <= -2^52 then return "!" .. ("%.17g"):format(v) end
+  if v == 0 then return "0" end
+  local neg = v < 0
+  if neg then v = -v end
+  local out = ""
+  while v > 0 do
+    local d = v % 36
+    out = DIGITS:sub(d + 1, d + 1) .. out
+    v = (v - d) / 36
+  end
+  return neg and ("-" .. out) or out
+end
+
+function H.Pack(h)
+  local out, prev = {}, nil
+  for i = 1, #h do
+    local v = h[i]
+    if i % STRIDE == 1 then
+      out[i] = prev and b36(v - prev) or b36(v)
+      prev = v
+    else
+      out[i] = b36(v)
+    end
+  end
+  return table.concat(out, ",")
+end
+
+local function n36(tok)
+  local c = tok:byte(1)
+  if c == 33 then return tonumber(tok:sub(2)) or 0 end -- ("!")
+  -- (the game's Lua reads "-1" in base 36 as a huge number: the sign is taken off first)
+  if c == 45 then return -(tonumber(tok:sub(2), 36) or 0) end
+  return tonumber(tok, 36) or 0
+end
+
+function H.Unpack(s)
+  local out, i, prev = {}, 0, nil
+  for tok in s:gmatch("[^,]+") do
+    i = i + 1
+    local v = n36(tok)
+    if i % STRIDE == 1 then
+      if prev then v = prev + v end
+      prev = v
+    end
+    out[i] = v
+  end
+  return out
+end
+
+-- A history unpacked but not changed this session is saved as the very string it came
+-- from (packing every item again made logging out slow): a weighted sum of its numbers
+-- tells whether it changed. (Weak keys: a replaced history is simply forgotten.)
+local unpacked = setmetatable({}, { __mode = "k" })
+local function sum(h)
+  local n = 0
+  for i = 1, #h do n = (n + h[i] * (i % 97 + 1)) % 4503599627370496 end
+  return n
+end
+
+local PACKED = { __index = function(it, k)
+  if k ~= "h" then return nil end
+  local s = rawget(it, "hs")
+  local h = type(s) == "string" and H.Unpack(s) or {}
+  rawset(it, "h", h)
+  rawset(it, "hs", nil)
+  if type(s) == "string" then unpacked[h] = { s = s, n = #h, sum = sum(h) } end
+  return h
+end }
+
+-- At login: items saved packed unpack themselves when first read
+function H.WatchPacked()
+  for _, realm in pairs(FI.db and FI.db.realms or {}) do
+    for _, it in pairs(realm.items or {}) do
+      if type(it) == "table" and rawget(it, "hs") ~= nil and rawget(it, "h") == nil then
+        setmetatable(it, PACKED)
+      end
+    end
+  end
+end
+
+-- At logout: every unpacked history goes back to a string (one never read is still one)
+function H.PackAll()
+  for _, realm in pairs(FI.db and FI.db.realms or {}) do
+    for _, it in pairs(realm.items or {}) do
+      if type(it) == "table" then
+        local h = rawget(it, "h")
+        if type(h) == "table" then
+          local was = unpacked[h]
+          it.hs = (was and was.n == #h and was.sum == sum(h)) and was.s or H.Pack(h)
+          it.h = nil
+        end
+      end
+    end
+  end
+end
+
+-- (H.WatchPacked runs from Core's ADDON_LOADED, before anything reads a history)
+FI:On("PLAYER_LOGOUT", function() H.PackAll() end)

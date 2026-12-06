@@ -83,37 +83,37 @@ local function makeRow(parent)
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
     GameTooltip:SetItemByID(x.id)
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine("Reset: buy it out, relist higher", 1, 0.82, 0)
-    GameTooltip:AddDoubleLine("Usual price (14-day, or last 3 days' if lower)", FI.Coins(x.fair), m[1], m[2], m[3], 1, 1, 1)
-    GameTooltip:AddDoubleLine(("Buy every listing under %s"):format(FI.Coins(math.floor(x.fair * FI.Resets.BUY_UNDER))),
-      ("%s for %s"):format(FI.Number(x.units), FI.Coins(x.cost)), m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddLine(FI.Tr("Reset: buy it out, relist higher"), 1, 0.82, 0)
+    GameTooltip:AddDoubleLine(FI.Tr("Usual price (14-day, or last 3 days' if lower)"), FI.Tr(FI.Coins(x.fair)), m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine(FI.Tr(("Buy every listing under %s"):format(FI.Coins(math.floor(x.fair * FI.Resets.BUY_UNDER)))),
+      FI.Tr(("%s for %s"):format(FI.Number(x.units), FI.Coins(x.cost))), m[1], m[2], m[3], 1, 1, 1)
     if x.wall then
-      GameTooltip:AddDoubleLine("Then the cheapest left", FI.Coins(x.wall), m[1], m[2], m[3], 1, 1, 1)
+      GameTooltip:AddDoubleLine(FI.Tr("Then the cheapest left"), FI.Tr(FI.Coins(x.wall)), m[1], m[2], m[3], 1, 1, 1)
     else
-      GameTooltip:AddDoubleLine("Then the cheapest left", "none: you set the price", m[1], m[2], m[3], 1, 1, 1)
+      GameTooltip:AddDoubleLine(FI.Tr("Then the cheapest left"), FI.Tr("none: you set the price"), m[1], m[2], m[3], 1, 1, 1)
     end
-    GameTooltip:AddDoubleLine(x.relist < x.fair and "Relist at (just under it)" or "Relist at (its usual price)", FI.Coins(x.relist) .. " each", m[1], m[2], m[3], 1, 1, 1)
-    GameTooltip:AddDoubleLine(("After the %s AH cut, you keep"):format(FI:CutText()), FI.Coins(math.floor(x.relist * (1 - FI:CutRate()) + 0.5)) .. " each", m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine(FI.Tr(x.relist < x.fair and "Relist at (just under it)" or "Relist at (its usual price)"), FI.Tr(FI.Coins(x.relist) .. " each"), m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine(FI.Tr(("After the %s AH cut, you keep"):format(FI:CutText())), FI.Tr(FI.Coins(math.floor(x.relist * (1 - FI:CutRate()) + 0.5)) .. " each"), m[1], m[2], m[3], 1, 1, 1)
     if x.profit then
       local pc = x.profit > 0 and C.up or C.down
-      GameTooltip:AddDoubleLine(("Est. profit in %d days"):format(FI.Resets.HORIZON), (x.profit > 0 and "+" or "") .. FI.Coins(math.floor(x.profit + 0.5)), m[1], m[2], m[3], pc[1], pc[2], pc[3])
+      GameTooltip:AddDoubleLine(FI.Tr(("Est. profit in %d days"):format(FI.Resets.HORIZON)), FI.Tr((x.profit > 0 and "+" or "") .. FI.Coins(math.floor(x.profit + 0.5))), m[1], m[2], m[3], pc[1], pc[2], pc[3])
     else
-      GameTooltip:AddDoubleLine("Est. profit", "? (no sales seen yet)", m[1], m[2], m[3], C.muted[1], C.muted[2], C.muted[3])
+      GameTooltip:AddDoubleLine(FI.Tr("Est. profit"), FI.Tr("? (no sales seen yet)"), m[1], m[2], m[3], C.muted[1], C.muted[2], C.muted[3])
     end
-    GameTooltip:AddDoubleLine("Best case, if every unit sells", "+" .. FI.Coins(math.floor(x.best + 0.5)), m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine(FI.Tr("Best case, if every unit sells"), FI.Tr("+" .. FI.Coins(math.floor(x.best + 0.5))), m[1], m[2], m[3], 1, 1, 1)
     local dep = x.deposit
     if dep then
-      GameTooltip:AddDoubleLine("Deposit to relist them all", FI.Coins(dep * x.units) .. " (back as they sell)", m[1], m[2], m[3], 1, 1, 1)
-      GameTooltip:AddLine("|cffe8b84aLost on any that expire unsold: relisting slow sellers costs it again each time.|r", 1, 1, 1, true)
+      GameTooltip:AddDoubleLine(FI.Tr("Deposit to relist them all"), FI.Tr(FI.Coins(dep * x.units) .. " (back as they sell)"), m[1], m[2], m[3], 1, 1, 1)
+      GameTooltip:AddLine(FI.Tr("|cffe8b84aLost on any that expire unsold: relisting slow sellers costs it again each time.|r"), 1, 1, 1, true)
     else
-      GameTooltip:AddLine("|cff9e998fDeposit: known once you've posted something with Goonberg watching (it's back when they sell, lost if they expire).|r", 1, 1, 1, true)
+      GameTooltip:AddLine(FI.Tr("|cff9e998fDeposit: known once you've posted something with Goonberg watching (it's back when they sell, lost if they expire).|r"), 1, 1, 1, true)
     end
-    GameTooltip:AddDoubleLine("Sold a day (est.)", x.days and ("%s: %s to sell back"):format(perDay(x.soldPerDay), daysText(x.days)) or perDay(x.soldPerDay), m[1], m[2], m[3], 1, 1, 1)
-    GameTooltip:AddDoubleLine("Listed in total", FI.Number(x.listed), m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine(FI.Tr("Sold a day (est.)"), FI.Tr(x.days and ("%s: %s to sell back"):format(perDay(x.soldPerDay), daysText(x.days)) or perDay(x.soldPerDay)), m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine(FI.Tr("Listed in total"), FI.Tr(FI.Number(x.listed)), m[1], m[2], m[3], 1, 1, 1)
     D.RiskLines(x.risks)
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(("|cff9e998fEst. profit: what sells back in %d days at its est. sales a day, after the %s cut, minus deposits lost relisting the rest daily; units left over count at what they cost. Relist price: its usual 14-day price, or just under the cheapest listing left. Est. sold can still count cancelled listings, so selling back can take longer than shown. Others may relist cheap: only spend what you can hold.|r"):format(FI.Resets.HORIZON, FI:CutText()), 1, 1, 1, true)
-    GameTooltip:AddLine("|cff9e998fClick: find it on the AH. Right-click: its profile.|r")
+    GameTooltip:AddLine(FI.Tr(("|cff9e998fEst. profit: what sells back in %d days at its est. sales a day, after the %s cut, minus deposits lost relisting the rest daily; units left over count at what they cost. Relist price: its usual 14-day price, or just under the cheapest listing left. Est. sold can still count cancelled listings, so selling back can take longer than shown. Others may relist cheap: only spend what you can hold.|r"):format(FI.Resets.HORIZON, FI:CutText())), 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr("|cff9e998fClick: find it on the AH. Right-click: its profile.|r"))
     GameTooltip:Show()
   end)
   r:SetScript("OnLeave", GameTooltip_Hide)
@@ -137,10 +137,10 @@ local function updateRow(r, i)
   local x = D.resetRows[i]
   r.row = x
   r.icon:SetTexture(FI:ItemIcon(x.id))
-  r.name:SetText(x.name)
+  r.name:SetText(FI.Tr(x.name))
   r.name:SetTextColor(FI:ItemQualityColor(x.id))
   r.flag:Set(x.risks)
-  r.cells.units:SetText(FI.Number(x.units))
+  r.cells.units:SetText(FI.Tr(FI.Number(x.units)))
   setColor(r.cells.units, C.text)
   r.cells.top:SetMoney(x.top)
   setColor(r.cells.top, C.soft)
@@ -150,9 +150,9 @@ local function updateRow(r, i)
   setColor(r.cells.relist, C.soft)
   r.cells.profit:SetMoney(x.profit, true)
   setColor(r.cells.profit, not x.profit and C.muted or x.profit > 0 and C.up or C.down)
-  r.cells.days:SetText(daysText(x.days))
+  r.cells.days:SetText(FI.Tr(daysText(x.days)))
   setColor(r.cells.days, not x.days and C.muted or x.days > 3 and C.down or C.text)
-  r.cells.sold:SetText(perDay(x.soldPerDay))
+  r.cells.sold:SetText(FI.Tr(perDay(x.soldPerDay)))
   setColor(r.cells.sold, C.text)
 end
 
@@ -216,16 +216,16 @@ function D:RefreshResets()
   if fkey ~= self.lastResetFilter then self.resetList.offset = 0; self.lastResetFilter = fkey end
   self.resetList:SetCount(#rows)
   if not t then
-    self.resetEmpty:SetText("Resets are found during a full scan of the Auction House. Open the AH to run one.")
+    self.resetEmpty:SetText(FI.Tr("Resets are found during a full scan of the Auction House. Open the AH to run one."))
     self.resetEmpty:Show()
   elseif #rows == 0 then
-    self.resetEmpty:SetText(#all == 0 and "No market in the latest scan could be bought out and relisted for a profit."
+    self.resetEmpty:SetText(FI.Tr(#all == 0 and "No market in the latest scan could be bought out and relisted for a profit."
       or hideFlagged and "No reset fits these limits. Try spending more, allowing more days to sell back, or unticking Hide flagged."
-      or "No reset fits these limits. Try spending more, or allow more days to sell back.")
+      or "No reset fits these limits. Try spending more, or allow more days to sell back."))
     self.resetEmpty:Show()
   else
     self.resetEmpty:Hide()
   end
-  self.resetFooter:SetText(t and ("%d reset%s from your full scan %s  ·  buys everything under 80%% of the usual price  ·  est. profit: what sells in %d days, after the %s cut and lost deposits"):format(
-    #rows, #rows == 1 and "" or "s", FI.Ago(t), FI.Resets.HORIZON, FI:CutText()) or "")
+  self.resetFooter:SetText(FI.Tr(t and ("%d reset%s from your full scan %s  ·  buys everything under 80%% of the usual price  ·  est. profit: what sells in %d days, after the %s cut and lost deposits"):format(
+    #rows, #rows == 1 and "" or "s", FI.Ago(t), FI.Resets.HORIZON, FI:CutText()) or ""))
 end

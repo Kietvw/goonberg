@@ -103,8 +103,8 @@ function A:Toast(itemID, title, body, onClick)
   toast.itemID = itemID
   toast.onClick = onClick
   toast.icon:SetTexture(FI:ItemIcon(itemID))
-  toast.title:SetText(title)
-  toast.body:SetText(body)
+  toast.title:SetText(FI.Tr(title))
+  toast.body:SetText(FI.Tr(body))
   toast.shown = GetTime()
   toast:SetAlpha(1)
   toast:Show()

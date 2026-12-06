@@ -7,6 +7,38 @@
 - **Goon Slots pays back more: about 99%, up from 95%.** Three in a row of Copper Ore now pays 5 (was 4), Linen Cloth 6 (was 5) and Black Lotus 30 (was 25), times the bet per line, and free spins double them as before. The reels return 98.8% of bets (worked out over every stop of the reels), and the jackpot adds the rest, more as the pot grows.
 - **The Goon Jackpot is in proportion to your bet.** The pot is what a 100-chip bet wins; a 500 bet wins five times the pot, a 10 bet a tenth of it. The jackpot over the machine shows what your bet would win, and SPIN's pay table shows the pot itself. Everyone's bets still fill one shared pot, and it starts over when it's won.
 
+## 0.66.2 - Chinese text fixed
+
+- **Fixed: Chinese showed as boxes.** Goonberg picked a font by measuring how wide it drew Chinese characters, but a missing character draws as a box, which is wide too. It now asks the game which font it uses for Chinese characters itself, so it's the one your client really has.
+- **Fixed: some translated lines stayed in English.** Lines with a number and a plural ("3 characters", "2 days", "12 flips sold") were never matched to their translation.
+- A language you picked that can't be shown (its add-on is missing or off, or the client has no Chinese font) now says so in chat at login, instead of quietly staying English.
+
+## 0.66.1 - Language menu fixed
+
+- **Fixed: the Language menu in Settings did nothing, and showed no choice.** Its options were passed the wrong way round, so picking one saved nothing. It now saves the pick (then /reload), and shows it.
+- The menu names each language in English too ("Chinese (简体中文)"): a game client without a Chinese font draws Chinese characters as nothing.
+- Chinese uses the first of the game's fonts that actually draws Chinese characters. If the client has none, Goonberg says so and stays in English rather than showing blanks.
+- `/goon language` says which language is in use, which one is picked, how many phrases loaded, and why it's English if something's in the way (a missing or turned-off language add-on, or no Chinese font).
+
+## 0.66.0 - Chinese, German and Spanish; faster loading
+
+- **Goonberg Terminal speaks Simplified Chinese, German and Spanish.** It shows in your game's language when it's one of those, or pick one in Settings > Appearance > Language (or `/goon language zh`, `de`, `es`, `en` or `auto`), then /reload. Item names come from the game as before. Chinese uses the game's Chinese font, since the Goonberg and Windows 95 skins' fonts don't have its characters. Anything not translated yet shows in English.
+- **Loads faster and uses half the memory.**
+  - Price history is saved in a compact form: the saved file shrinks by about 40%, the game reads it at login in about a fifth of the time, and it takes about half the memory. Each item's history is unpacked only when something first looks at it. (The first login after updating still reads the old form; the logout after it saves the new one.)
+  - The shipped price history and the three languages are now small add-ons of their own next to Goonberg Terminal (GoonbergTerminal_Seed, GoonbergTerminal_zhCN, _deDE, _esES), loaded only when they're needed. Most logins load none of them.
+
+## 0.65.1 - Settings fixed, no more stutters, Net Worth by character
+
+- **Fixed: Settings didn't load in 0.65.0.** One line of its text (the Flight Path Casino description) broke across two lines, which the game can't read: the whole Settings file failed to load, with a Lua error at login.
+- **Arbitrage shows only routes between your faction's auction house and the neutral one.** The Horde <> Alliance routes are gone: the only way to carry goods between factions is to hand them to your own character of the other faction through the neutral AH, and Blizzard treats trading goods or gold across factions as an unsupported transaction (prohibited in Classic since 2025). Goonberg won't point anyone at it. The other faction's Goonberg Data isn't loaded any more either.
+- **Fixed: Net Worth showed every character's line when you picked one.** Picking a character now charts that character's own net worth, and the change next to the headline is theirs too. Each character's line starts with this update (Goonberg only saved the account's total before), so it fills in as you play; with a single character, its line goes back as far as the account's.
+- **Fixed: stutters after logging in and in crowded places.**
+  - Nothing is worked out in the background after login any more: P&L for every character, the busiest tabs, the Overview's rows and the neutral AH's prices were all made ready in the first 30 seconds, each a long frame while the game was still loading everyone around you. Each is now worked out the first time you open it, and kept.
+  - P&L isn't worked out again behind your back after every guildmate's scan or trade.
+  - Spell casts by other players no longer reach the addon. It only cares about your own disenchants, but every cast of every player nearby was passed to it to be ignored: hundreds a second in a city or a raid.
+  - Hovering a player no longer reads through every trade you've ever made to fill in their tooltip lines; the per-player totals are kept and redone only when you trade. The tooltip also stopped laying itself out twice.
+  - Sharing your P&L with the guild leaderboard works it out a little at a time, out of combat.
+
 ## 0.65.0 - Goon Slots, Roulette, a real blackjack table and the Darkmoon tab
 
 - **Flight Path Casino: Roulette.** A single-zero wheel (0 to 36) drawn from the game's own art: a Golden Pearl for the ball and an engineer's gear turning in the middle. Every pocket shows its number. The ball races round the rim against the wheel, slows and comes off the rim a different way each spin: straight in with three bounces, a rattle back and forth over the pockets, a near miss that sits next door and then hops into its number, a slow spiral that drops at the last moment, or a skate along the pocket edges. How long it runs and how many turns it makes change too, all with the game's own sounds.

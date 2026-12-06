@@ -33,11 +33,11 @@ local TURN_MONEY = { price = W.MoneyColumn(), cost = W.MoneyColumn(), perTicket 
 local SORT_GET = { name = function(x) return x.name end }
 
 local function setColor(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
-local function grey(text) GameTooltip:AddLine("|cff9e998f" .. text .. "|r", 1, 1, 1, true) end
+local function grey(text) GameTooltip:AddLine(FI.Tr("|cff9e998f" .. text .. "|r"), 1, 1, 1, true) end
 local function line2(a, b, col)
   local m = C.soft
   col = col or { 1, 1, 1 }
-  GameTooltip:AddDoubleLine(a, b, m[1], m[2], m[3], col[1], col[2], col[3])
+  GameTooltip:AddDoubleLine(FI.Tr(a), FI.Tr(b), m[1], m[2], m[3], col[1], col[2], col[3])
 end
 
 -- a row: icon, name, a line under it, and its cells (shared by both tables)
@@ -92,7 +92,7 @@ local function makeDeckRow(parent)
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
     GameTooltip:SetItemByID(x.id)
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine("Buy the eight cards, complete the deck, sell it", 1, 0.82, 0)
+    GameTooltip:AddLine(FI.Tr("Buy the eight cards, complete the deck, sell it"), 1, 0.82, 0)
     for _, card in ipairs(x.cards) do
       line2("   " .. (FI:ItemName(card.id) or card.rank), card.price and FI.Coins(card.price) or "none listed", not card.price and C.muted or nil)
     end
@@ -105,7 +105,7 @@ local function makeDeckRow(parent)
       line2("Profit", "? (needs a price for every card and the deck)", C.muted)
     end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine("Or turn it in at the Darkmoon Faire for", 1, 0.82, 0)
+    GameTooltip:AddLine(FI.Tr("Or turn it in at the Darkmoon Faire for"), 1, 0.82, 0)
     line2("   " .. (FI:ItemName(x.deck.trinket) or x.deck.trinketName), "trinket, bind on pickup")
     grey("Right-click a card in your bags to combine all eight into the deck. The cards drop from monsters (Aces from bosses); every card and the deck trade on the AH, the trinket doesn't.")
     grey("Click: find the deck on the AH. Right-click: its profile.")
@@ -118,13 +118,13 @@ local function updateDeckRow(r, i)
   local x = D.deckRows[i]
   r.row = x
   r.icon:SetTexture(FI:ItemIcon(x.id))
-  r.name:SetText(x.name)
+  r.name:SetText(FI.Tr(x.name))
   r.name:SetTextColor(FI:ItemQualityColor(x.id))
   if x.missing > 0 then
-    r.sub:SetText(("%d of 8 cards with no price  ·  hover for each card"):format(x.missing))
+    r.sub:SetText(FI.Tr(("%d of 8 cards with no price  ·  hover for each card"):format(x.missing)))
     setColor(r.sub, C.down)
   else
-    r.sub:SetText("Turns in for " .. (FI:ItemName(x.deck.trinket) or x.deck.trinketName) .. "  ·  hover for each card")
+    r.sub:SetText(FI.Tr("Turns in for " .. (FI:ItemName(x.deck.trinket) or x.deck.trinketName) .. "  ·  hover for each card"))
     setColor(r.sub, C.muted)
   end
   r.cells.cost:SetMoney(x.cost)
@@ -135,7 +135,7 @@ local function updateDeckRow(r, i)
   setColor(r.cells.after, C.soft)
   r.cells.profit:SetMoney(x.profit, true)
   setColor(r.cells.profit, not x.profit and C.muted or x.profit >= 0 and C.up or C.down)
-  r.cells.margin:SetText(x.margin and ("%d%%"):format(math.floor(x.margin + 0.5)) or "-")
+  r.cells.margin:SetText(FI.Tr(x.margin and ("%d%%"):format(math.floor(x.margin + 0.5)) or "-"))
   setColor(r.cells.margin, not x.margin and C.muted or x.margin >= 0 and C.up or C.down)
 end
 
@@ -147,7 +147,7 @@ local function makeTurnRow(parent)
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
     GameTooltip:SetItemByID(x.id)
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(("Darkmoon Faire: %s"):format(x.quest), 1, 0.82, 0)
+    GameTooltip:AddLine(FI.Tr(("Darkmoon Faire: %s"):format(x.quest)), 1, 0.82, 0)
     line2("Turn in", ("%d x %s"):format(x.qty, x.name))
     line2("For", ("%d prize ticket%s"):format(x.tickets, x.tickets == 1 and "" or "s"))
     line2("Needs level", tostring(x.level))
@@ -171,14 +171,14 @@ local function updateTurnRow(r, i)
   local x = D.turnRows[i]
   r.row = x
   r.icon:SetTexture(FI:ItemIcon(x.id))
-  r.name:SetText(x.name)
+  r.name:SetText(FI.Tr(x.name))
   r.name:SetTextColor(FI:ItemQualityColor(x.id))
-  r.sub:SetText(x.quest .. "  ·  " .. x.kind .. (x.repeatable and "  ·  repeatable" or ""))
+  r.sub:SetText(FI.Tr(x.quest .. "  ·  " .. x.kind .. (x.repeatable and "  ·  repeatable" or "")))
   setColor(r.sub, x.repeatable and C.gold or C.muted)
-  r.cells.qty:SetText(FI.Number(x.qty))
-  r.cells.level:SetText(tostring(x.level))
+  r.cells.qty:SetText(FI.Tr(FI.Number(x.qty)))
+  r.cells.level:SetText(FI.Tr(tostring(x.level)))
   setColor(r.cells.level, C.soft)
-  r.cells.tickets:SetText(FI.Number(x.tickets))
+  r.cells.tickets:SetText(FI.Tr(FI.Number(x.tickets)))
   setColor(r.cells.tickets, C.gold)
   r.cells.price:SetMoney(x.price)
   setColor(r.cells.price, C.soft)
@@ -246,9 +246,9 @@ function D:Refresh()
     if x.perTicket and (not best or x.perTicket < best.perTicket) then best = x end
   end
   local home = FI:Market("home")
-  self.footer:SetText(("Prices: %s scanned %s  ·  Profit is after the AH's %s cut  ·  %s"):format(
+  self.footer:SetText(FI.Tr(("Prices: %s scanned %s  ·  Profit is after the AH's %s cut  ·  %s"):format(
     FI:MarketName("home"), (home.lastScan or 0) > 0 and FI.Ago(home.lastScan) or "never", FI:CutText(),
-    best and ("cheapest tickets: %s at %s each"):format(best.name, FI.Coins(math.floor(best.perTicket + 0.5))) or "scan the AH to price the turn-ins"))
+    best and ("cheapest tickets: %s at %s each"):format(best.name, FI.Coins(math.floor(best.perTicket + 0.5))) or "scan the AH to price the turn-ins")))
 end
 
 -- new prices: show them if the tab's up

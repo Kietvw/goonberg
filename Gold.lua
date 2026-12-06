@@ -108,14 +108,14 @@ function G:AddToTooltip(tip, max)
     if i > max then
       local rest = 0
       for j = i, #list do rest = rest + list[j].money end
-      tip:AddDoubleLine(("  and %d more"):format(#list - max), FI.Coins(rest), 0.55, 0.58, 0.64, 1, 1, 1)
+      tip:AddDoubleLine(FI.Tr(("  and %d more"):format(#list - max)), FI.Tr(FI.Coins(rest)), 0.55, 0.58, 0.64, 1, 1, 1)
       break
     end
     local label = "  " .. self:Label(c)
     if c.key ~= me and c.t and FI.Ago then label = label .. " |cff8b95a3(" .. FI.Ago(c.t) .. ")|r" end
-    tip:AddDoubleLine(label, FI.Coins(c.money), 1, 1, 1, 1, 1, 1)
+    tip:AddDoubleLine(FI.Tr(label), FI.Tr(FI.Coins(c.money)), 1, 1, 1, 1, 1, 1)
   end
-  tip:AddDoubleLine(("All characters (%d)"):format(#list), FI.Coins(total), 1, 0.82, 0, 1, 1, 1)
+  tip:AddDoubleLine(FI.Tr(("All characters (%d)"):format(#list)), FI.Tr(FI.Coins(total)), 1, 0.82, 0, 1, 1, 1)
 end
 
 -- /goon gold | gold forget <name>

@@ -47,6 +47,39 @@ function W.ApplySkin(skin)
   W.FONT = loads(skin.font) and skin.font or game
   W.NUMFONT = loads(skin.numFont) and skin.numFont or (skin.font and W.FONT or "Fonts\\ARIALN.TTF")
   W.BOLDFONT = loads(skin.boldFont) and skin.boldFont or W.FONT
+  -- Chinese (and the like) needs a font that has its characters: the skin's own fonts
+  -- and Arial Narrow don't. The first of the game's fonts that actually draws them is
+  -- used (W.CJKFont); with none, the language falls back to English (Locale.lua).
+  local code = FI.Language and FI:Language()
+  if code and FI.Locale.CJK[code] then
+    local cjk = W.CJKFont()
+    if cjk then W.FONT, W.NUMFONT, W.BOLDFONT = cjk, cjk, cjk end
+  end
+end
+
+-- A font of the game's that draws Chinese characters, or nil. The game's own text
+-- falls back to a Chinese font for Chinese characters (its fonts are families, one
+-- file per alphabet): that file is asked for, so it's the one this client really has.
+-- (A missing glyph draws as a box, which has a width too: measuring can't tell.)
+local cjkFont
+function W.CJKFont()
+  if cjkFont ~= nil then return cjkFont or nil end
+  cjkFont = false
+  -- a Chinese client's own font draws them
+  if GetLocale and (GetLocale() == "zhCN" or GetLocale() == "zhTW") and STANDARD_TEXT_FONT then
+    cjkFont = STANDARD_TEXT_FONT
+    return cjkFont
+  end
+  for _, name in ipairs({ "GameFontNormal", "GameFontHighlight", "GameFontHighlightSmall", "ChatFontNormal",
+      "SystemFont_Shadow_Med1", "GameTooltipText" }) do
+    local fo = _G[name]
+    if fo and fo.GetFontObjectForAlphabet then
+      local ok, member = pcall(fo.GetFontObjectForAlphabet, fo, "simplifiedchinese")
+      local file = ok and member and member.GetFont and member:GetFont()
+      if file then cjkFont = file; return cjkFont end
+    end
+  end
+  return nil
 end
 
 -- Does the client have this Blizzard template? (making a frame from a missing one is an
@@ -301,7 +334,7 @@ local function nativeButton(parent, label, width, height)
   local b = CreateFrame("Button", nil, parent, NATIVE_BUTTON)
   b.native = true
   b:SetHeight(math.max(20, (height or 26) - 4))
-  b:SetText(label or "")
+  b:SetText(FI.Tr(label or ""))
   b.label = b:GetFontString() or b.Text
   b:SetWidth(width or math.max(40, b:GetTextWidth() + 24))
   function b:SetSelected(on)
@@ -309,7 +342,7 @@ local function nativeButton(parent, label, width, height)
     self:Refresh()
   end
   function b:SetLabel(text)
-    self:SetText(text)
+    self:SetText(FI.Tr(text))
   end
   function b:Refresh()
     if self.selected then
@@ -340,7 +373,7 @@ function W.Button(parent, label, width, height, style)
   b.label = W.Text(b, 12, C.soft, nil, nil, W.terminal)
   b.label:SetPoint("CENTER")
   b.label:SetJustifyH("CENTER")
-  b.label:SetText(label or "")
+  b.label:SetText(FI.Tr(label or ""))
   if not width then b:SetWidth(math.max(40, b.label:GetStringWidth() + 22)) end
   if W.win95 then
     -- where the label sits (a held button's moves a pixel down and right, as in Windows)
@@ -359,7 +392,7 @@ function W.Button(parent, label, width, height, style)
     self:Refresh()
   end
   function b:SetLabel(text)
-    self.label:SetText(text)
+    self.label:SetText(FI.Tr(text))
   end
   function b:Refresh()
     local s, hover, on = self.style, self:IsMouseOver(), self.selected
@@ -448,7 +481,7 @@ local function nativeTabs(parent, values, onPick, height)
   for _, v in ipairs(values) do
     local t = CreateFrame("Button", nil, g, NATIVE_SUBTAB)
     t.native = true
-    t:SetText(v)
+    t:SetText(FI.Tr(v))
     t:SetScript("OnShow", function(self)
       PanelTemplates_TabResize(self, 10, nil, 60)
       if self.selected then PanelTemplates_SelectTab(self) else PanelTemplates_DeselectTab(self) end
@@ -523,11 +556,11 @@ local function keyButton(parent, label, n)
   cap:SetPoint("LEFT", 6, 0)
   local num = W.Text(b, 11, C.onAccent, nil, nil, true)
   num:SetPoint("CENTER", cap, "CENTER", 0, 0)
-  num:SetText(tostring(n % 10))
+  num:SetText(FI.Tr(tostring(n % 10)))
   local text = W.Text(b, W.SIZE.label, C.gold)
   text:SetPoint("LEFT", cap, "RIGHT", 7, 0)
   text:SetPoint("RIGHT", -6, 0)
-  text:SetText(label)
+  text:SetText(FI.Tr(label))
   b:SetScript("OnEnter", function(self) if not self.selected then hl:Show() end end)
   b:SetScript("OnLeave", function() hl:Hide() end)
   function b:SetSelected(on)
@@ -581,7 +614,7 @@ local function navButton(parent, label, n)
   local text = W.Text(b, W.SIZE.label, C.gold)
   text:SetPoint("LEFT", 10, 0)
   text:SetPoint("RIGHT", -6, 0)
-  text:SetText(label)
+  text:SetText(FI.Tr(label))
   function b:SetSelected(on)
     self.selected = on
     sel:SetShown(on)
@@ -695,7 +728,7 @@ function W.Toggle(parent, label, onToggle)
     t.label = W.Text(t, W.SIZE.label, C.text)
     t.label:SetPoint("LEFT", cb, "RIGHT", 1, 0)
     function t:SetLabel(text)
-      self.label:SetText(text)
+      self.label:SetText(FI.Tr(text))
       local w = math.ceil(self.label:GetStringWidth() or 0)
       self:SetSize(22 + 1 + w + 4, 24)
       cb:SetHitRectInsets(0, -(w + 4), 0, 0) -- the label clicks too
@@ -738,7 +771,7 @@ function W.Toggle(parent, label, onToggle)
     t.label = W.Text(t, W.SIZE.label, C.text)
     t.label:SetPoint("LEFT", box, "RIGHT", 6, 0)
     function t:SetLabel(text)
-      self.label:SetText(text)
+      self.label:SetText(FI.Tr(text))
       self:SetSize(13 + 6 + math.ceil(self.label:GetStringWidth() or 0) + 4, 24)
     end
     function t:SetOn(on)
@@ -809,7 +842,7 @@ function W.Dropdown(parent, entries, onPick, width, label, emptyText)
   local x = 0
   if label then
     g.label = W.Text(g, 12, C.soft)
-    g.label:SetText(label)
+    g.label:SetText(FI.Tr(label))
     g.label:SetPoint("LEFT")
     x = math.ceil(g.label:GetStringWidth() or 0) + 8
   end
@@ -860,7 +893,7 @@ function W.Dropdown(parent, entries, onPick, width, label, emptyText)
     local e = find(self.value)
     if self.native then
       dd:GenerateMenu() -- re-reads which option is picked and shows its text
-      if not e and dd.Text and not dd.SetDefaultText then dd.Text:SetText(self.emptyText) end
+      if not e and dd.Text and not dd.SetDefaultText then dd.Text:SetText(FI.Tr(self.emptyText)) end
     else
       dd:SetLabel(e and e.text or self.emptyText)
     end
@@ -920,7 +953,7 @@ function W.CheckDropdown(parent, entries, isOn, toggle, width, label, textFn)
   local x = 0
   if label then
     g.label = W.Text(g, 12, C.soft)
-    g.label:SetText(label)
+    g.label:SetText(FI.Tr(label))
     g.label:SetPoint("LEFT")
     x = math.ceil(g.label:GetStringWidth() or 0) + 8
   end
@@ -978,7 +1011,7 @@ function W.CheckDropdown(parent, entries, isOn, toggle, width, label, textFn)
       else
         if dd.SetSelectionText then dd:SetSelectionText(function() return t end) end
         if dd.GenerateMenu then dd:GenerateMenu() end
-        if dd.Text then dd.Text:SetText(t) end
+        if dd.Text then dd.Text:SetText(FI.Tr(t)) end
       end
     else
       dd:SetLabel(t)
@@ -999,12 +1032,12 @@ function W.EditBox(parent, width, placeholder, plain)
     e:SetAutoFocus(false)
     e.native = true
     if e.Instructions then
-      e.Instructions:SetText(placeholder or "")
+      e.Instructions:SetText(FI.Tr(placeholder or ""))
       e.Instructions:SetWordWrap(false) -- one line, cut short with "..." if it must be
     elseif placeholder then
       e.ph = W.Text(e, 12, C.muted)
       e.ph:SetPoint("LEFT", 2, 0)
-      e.ph:SetText(placeholder)
+      e.ph:SetText(FI.Tr(placeholder))
       e:HookScript("OnTextChanged", function(self) self.ph:SetShown(self:GetText() == "") end)
     end
     return e
@@ -1032,7 +1065,7 @@ function W.EditBox(parent, width, placeholder, plain)
   if placeholder then
     e.ph = W.Text(e, 12, C.muted)
     e.ph:SetPoint("LEFT", 8, 0)
-    e.ph:SetText(placeholder)
+    e.ph:SetText(FI.Tr(placeholder))
     e:HookScript("OnTextChanged", function(self) self.ph:SetShown(self:GetText() == "") end)
   end
   return e
@@ -1041,7 +1074,7 @@ end
 -- A heading, in the game's gold (Title Case, like the game's own column headers)
 function W.Heading(parent, text)
   local fs = W.Text(parent, W.SIZE.label, C.gold)
-  fs:SetText(text)
+  fs:SetText(FI.Tr(text))
   return fs
 end
 
@@ -1063,7 +1096,7 @@ function W.PanelTitle(panel, text)
     -- a window title: white on navy, not numbered
     fs.raw = true
     fs:SetTextColor(C.bandText[1], C.bandText[2], C.bandText[3])
-    fs:SetText(text)
+    fs:SetText(FI.Tr(text))
     return fs
   end
   -- its number: the next one in the tab it's on (the tabs sit on the window's body)
@@ -1076,7 +1109,7 @@ function W.PanelTitle(panel, text)
   end
   local set = fs.SetText
   function fs:SetText(t) set(self, prefix .. (t or "")) end
-  fs:SetText(text)
+  fs:SetText(FI.Tr(text))
   return fs
 end
 
@@ -1241,7 +1274,7 @@ function W.MoneyCell(r, right, column, size)
     else
       out = cv .. FI.COIN.c
     end
-    self:SetText(pre .. out)
+    self:SetText(FI.Tr(pre .. out))
   end
   return fs
 end
@@ -1542,7 +1575,7 @@ function W.SortHeaders(head, cols, state, onChange)
         -- the sorted header keeps its black-on-amber in the terminal
         if not (W.terminal and state.sort == col.key) then self.text:SetTextColor(C.text[1], C.text[2], C.text[3]) end
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:AddLine(state.sort == col.key and "Click to reverse the order" or ("Click to sort by " .. col.label:lower()), C.soft[1], C.soft[2], C.soft[3])
+        GameTooltip:AddLine(FI.Tr(state.sort == col.key and "Click to reverse the order" or ("Click to sort by " .. col.label:lower())), C.soft[1], C.soft[2], C.soft[3])
         GameTooltip:Show()
       end)
       b:SetScript("OnLeave", function() hs:Update(); GameTooltip_Hide() end)
@@ -1566,7 +1599,7 @@ function W.SortHeaders(head, cols, state, onChange)
     local b = self.buttons[key]
     if not b then return end
     b.col.label = text
-    b.text:SetText(text)
+    b.text:SetText(FI.Tr(text))
     b:SetWidth(b.text:GetStringWidth() + 14)
   end
   hs:Update()

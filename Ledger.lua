@@ -817,14 +817,10 @@ FI:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(15, reconcileSoon) end)
 -- Callers only read the result.
 local summaryCache, summaryVersion = {}, 0
 local positionsCache
-local warmPnL -- (below)
 local function summaryChanged()
   summaryVersion = summaryVersion + 1; summaryCache = {}; positionsCache = {}
-  -- worked out again out of sight a few seconds later, so P&L and Net Worth open at
-  -- once: only once the window has been open this session (otherwise vendoring,
-  -- looting and guildmates' scans redid every character's P&L every few seconds for
-  -- a window nobody looks at; the first look then works it out)
-  if warmPnL and FI.Debounce and FI.UI and FI.UI.opened then FI:Debounce("warmPnL", 5, warmPnL) end
+  -- (it used to be worked out again out of sight a few seconds later: a long frame
+  -- per character, felt in busy places. The first look after a change works it out.)
 end
 for _, ev in ipairs({ "FI_LEDGER_CHANGED", "FI_SCAN_DONE", "FI_DATA_MERGED", "FI_MARKET_CHANGED", "FI_PARTNER_CHANGED" }) do
   FI:On(ev, summaryChanged)
@@ -1439,24 +1435,3 @@ function L:RecordTrade(t, now)
   return out
 end
 
--- The P&L worked out out of sight: a little after login, and again a few seconds after
--- trades or prices change (it walks every trade you've made: a few frames' worth). Your
--- other characters' too, one a second (Net Worth shows them all).
-warmPnL = function()
-  if not FI.db or (InCombatLockdown and InCombatLockdown()) then return end
-  pcall(L.Positions, L, 0)
-  local others, i = {}, 0
-  for who in pairs(FI:Market("home").ledger or {}) do if who ~= FI:Me() then others[#others + 1] = who end end
-  local function nextOne()
-    i = i + 1
-    if not others[i] or (InCombatLockdown and InCombatLockdown()) then return end
-    pcall(L.Positions, L, 0, others[i])
-    C_Timer.After(1, nextOne)
-  end
-  C_Timer.After(1, nextOne)
-  C_Timer.After(1, function()
-    if InCombatLockdown and InCombatLockdown() then return end
-    if FI.Sync and FI.Sync.MyTotals then pcall(FI.Sync.MyTotals, FI.Sync) end
-  end)
-end
-FI:On("PLAYER_LOGIN", function() C_Timer.After(20, warmPnL) end)

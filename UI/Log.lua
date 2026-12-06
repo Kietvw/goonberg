@@ -15,8 +15,8 @@ local function refreshText(selectAll)
   editBox:SetText(text)
   editBox:SetCursorPosition(#text)
   if statusText then
-    statusText:SetText(("Showing %s  ·  %d total entries saved  ·  Ctrl+A then Ctrl+C to copy"):format(
-      activeFilter or "All", #FI.Log:Entries()))
+    statusText:SetText(FI.Tr(("Showing %s  ·  %d total entries saved  ·  Ctrl+A then Ctrl+C to copy"):format(
+      activeFilter or "All", #FI.Log:Entries())))
   end
   if selectAll then
     editBox:SetFocus()
@@ -47,7 +47,7 @@ local function makeBtn(parent, text, w, onClick)
   border:SetColorTexture(0.32, 0.30, 0.26, 0.8)
   b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   b.label:SetPoint("CENTER")
-  b.label:SetText(text)
+  b.label:SetText(FI.Tr(text))
   b:SetScript("OnClick", onClick)
   b:SetScript("OnEnter", function(self) self.bg:SetAlpha(1) end)
   b:SetScript("OnLeave", function(self) self.bg:SetAlpha(0.9) end)
@@ -78,7 +78,7 @@ local function build()
 
   local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   title:SetPoint("TOPLEFT", 14, -12)
-  title:SetText("|cffffd100Goonberg Diagnostic Log|r")
+  title:SetText(FI.Tr("|cffffd100Goonberg Diagnostic Log|r"))
 
   local close = makeBtn(frame, "Close", 56, function() frame:Hide() end)
   close:SetPoint("TOPRIGHT", -12, -10)
@@ -92,7 +92,7 @@ local function build()
   local liveBtn
   liveBtn = makeBtn(frame, "Live: Off", 72, function()
     FI.Log:SetLive()
-    liveBtn.label:SetText(FI.settings.logLive and "Live: On" or "Live: Off")
+    liveBtn.label:SetText(FI.Tr(FI.settings.logLive and "Live: On" or "Live: Off"))
     styleBtn(liveBtn, FI.settings.logLive)
   end)
   liveBtn:SetPoint("RIGHT", clear, "LEFT", -8, 0)
@@ -164,7 +164,7 @@ local function build()
   scroll:SetScrollChild(editBox)
 
   frame:SetScript("OnShow", function()
-    liveBtn.label:SetText(FI.settings.logLive and "Live: On" or "Live: Off")
+    liveBtn.label:SetText(FI.Tr(FI.settings.logLive and "Live: On" or "Live: Off"))
     styleBtn(liveBtn, FI.settings.logLive)
     refreshText(true)
   end)

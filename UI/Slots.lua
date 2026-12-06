@@ -130,8 +130,8 @@ function SU:Build(parent)
   pays:SetPoint("BOTTOMRIGHT", -10, 6)
   pays:SetJustifyH("CENTER")
   pays:SetWordWrap(true)
-  pays:SetText("9 lines, left to right. |cffffb31aWILD|r (reels 2-4) stands in for all but Black Lotus. "
-    .. "3+ |cff33d94dFREE|r coins anywhere: free spins, wins x2. 3 |cffb359ffBONUS|r lockboxes: pick 3 for prizes. Five Black Lotus on a line: the Goon Jackpot.")
+  pays:SetText(FI.Tr("9 lines, left to right. |cffffb31aWILD|r (reels 2-4) stands in for all but Black Lotus. "
+    .. "3+ |cff33d94dFREE|r coins anywhere: free spins, wins x2. 3 |cffb359ffBONUS|r lockboxes: pick 3 for prizes. Five Black Lotus on a line: the Goon Jackpot."))
   self.session = W.Text(f, 11, C.soft)
   self.session:SetPoint("BOTTOMLEFT", pays, "TOPLEFT", 0, 4)
   self.session:SetPoint("BOTTOMRIGHT", pays, "TOPRIGHT", 0, 4)
@@ -148,18 +148,18 @@ end
 
 function SU:PayTip(owner)
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-  GameTooltip:AddLine("Goon Slots pays (times the bet per line)")
+  GameTooltip:AddLine(FI.Tr("Goon Slots pays (times the bet per line)"))
   for i = 1, 6 do
     local s = SL.SYMBOLS[i]
-    GameTooltip:AddDoubleLine(s.name, ("3: %dx   4: %dx   5: %s"):format(s.pays[3], s.pays[4],
-      i == SL.LOTUS and "JACKPOT" or (s.pays[5] .. "x")), 1, 1, 1, 1, 0.82, 0.2)
+    GameTooltip:AddDoubleLine(FI.Tr(s.name), FI.Tr(("3: %dx   4: %dx   5: %s"):format(s.pays[3], s.pays[4],
+      i == SL.LOTUS and "JACKPOT" or (s.pays[5] .. "x"))), 1, 1, 1, 1, 0.82, 0.2)
   end
   GameTooltip:AddLine(" ")
-  GameTooltip:AddLine("Your bet covers all 9 lines (bet per line = bet / 9).", 0.8, 0.8, 0.8, true)
-  GameTooltip:AddLine("Gold coins: 3 / 4 / 5 pay 2x / 5x / 20x the bet and give 8 / 12 / 20 free spins.", 0.8, 0.8, 0.8, true)
-  GameTooltip:AddLine(("Lockboxes: pick 3 of 9, each %dx to %dx the bet."):format(SL.BOX_PRIZES[1], SL.BOX_PRIZES[#SL.BOX_PRIZES]), 0.8, 0.8, 0.8, true)
-  GameTooltip:AddLine(("1%% of every bet goes into the Goon Jackpot. Five Black Lotus win it in proportion to the bet: the pot (now %s) at a %d bet, %s at yours."):format(
-    fmt(SL:Pot()), SL.JACKPOT_BET, fmt(SL:JackpotFor(CUI().bet or SL.JACKPOT_BET))), 0.8, 0.8, 0.8, true)
+  GameTooltip:AddLine(FI.Tr("Your bet covers all 9 lines (bet per line = bet / 9)."), 0.8, 0.8, 0.8, true)
+  GameTooltip:AddLine(FI.Tr("Gold coins: 3 / 4 / 5 pay 2x / 5x / 20x the bet and give 8 / 12 / 20 free spins."), 0.8, 0.8, 0.8, true)
+  GameTooltip:AddLine(FI.Tr(("Lockboxes: pick 3 of 9, each %dx to %dx the bet."):format(SL.BOX_PRIZES[1], SL.BOX_PRIZES[#SL.BOX_PRIZES])), 0.8, 0.8, 0.8, true)
+  GameTooltip:AddLine(FI.Tr(("1%% of every bet goes into the Goon Jackpot. Five Black Lotus win it in proportion to the bet: the pot (now %s) at a %d bet, %s at yours."):format(
+    fmt(SL:Pot()), SL.JACKPOT_BET, fmt(SL:JackpotFor(CUI().bet or SL.JACKPOT_BET)))), 0.8, 0.8, 0.8, true)
   GameTooltip:Show()
 end
 
@@ -185,7 +185,7 @@ function SU:DrawReel(r)
     tile:SetPoint("TOP", reel.clip, "TOP", 0, y - 1)
     if s.tint then
       tile:SetColorTexture(s.tint[1], s.tint[2], s.tint[3], 0.55)
-      tag:SetText(s.tag)
+      tag:SetText(FI.Tr(s.tag))
       tag:SetTextColor(math.min(1, s.tint[1] + 0.3), math.min(1, s.tint[2] + 0.3), math.min(1, s.tint[3] + 0.3))
     else
       tile:SetColorTexture(0, 0, 0, 0)
@@ -315,7 +315,7 @@ function SU:BuildLever(machine)
     lv.hot = true
     SU:DrawLever()
     GameTooltip:SetOwner(lv, "ANCHOR_RIGHT")
-    GameTooltip:SetText("Pull to spin")
+    GameTooltip:SetText(FI.Tr("Pull to spin"))
     GameTooltip:Show()
   end)
   lv:SetScript("OnLeave", function() lv.hot = false; SU:DrawLever(); GameTooltip:Hide() end)
@@ -405,7 +405,7 @@ function SU:Press(force)
   local bet = CUI().bet
   local res = SL:Spin(bet, nil, force)
   if not res then
-    self.result:SetText("|cffff6060Not enough chips for that bet.|r")
+    self.result:SetText(FI.Tr("|cffff6060Not enough chips for that bet.|r"))
     return
   end
   self.st = { res = res, phase = "base", shown = 0 }
@@ -428,7 +428,7 @@ local function reveal(self, n)
   ui.pendingWin = math.max(0, (ui.pendingWin or 0) - n)
   if ui.pendingWin == 0 then ui.pendingWin = nil end
   ui:ShowGain(n)
-  ui.chips:SetText(ui.ChipsText())
+  ui.chips:SetText(FI.Tr(ui.ChipsText()))
 end
 
 -- the win line under the reels counts up
@@ -489,8 +489,8 @@ function SU:Landed()
       reveal(self, round.win)
       bigWin(self, round.win, bet, round.jackpot)
     else
-      self.result:SetText(round.eval.coins == 2 and "|cff9e998fTwo gold coins... so close!|r"
-        or "|cff9e998fNo luck. Spin again?|r")
+      self.result:SetText(FI.Tr(round.eval.coins == 2 and "|cff9e998fTwo gold coins... so close!|r"
+        or "|cff9e998fNo luck. Spin again?|r"))
     end
     st.wait = round.win > 0 and 1.4 or 0.2
     st.after = "base"
@@ -507,7 +507,7 @@ function SU:Landed()
       sound("UI_EPICLOOT_TOAST")
       CUI():Celebrate(("+%d FREE SPINS"):format(round.more), C.up, nil, 1.4)
     end
-    self.result:SetText(("|cff66c761Free spins: +%s chips|r"):format(fmt(st.freeWon)))
+    self.result:SetText(FI.Tr(("|cff66c761Free spins: +%s chips|r"):format(fmt(st.freeWon))))
     st.wait = st.skip and 0 or (round.win > 0 and 0.9 or 0.35)
     st.after = "free"
   end
@@ -554,7 +554,7 @@ function SU:Next()
       return self:Done(1.6)
     end
     local total = #res.free
-    self.free:SetText(("FREE SPIN %d of %d  ·  wins x%d"):format(st.freeIdx, total, SL.FREE_MULT))
+    self.free:SetText(FI.Tr(("FREE SPIN %d of %d  ·  wins x%d"):format(st.freeIdx, total, SL.FREE_MULT)))
     self:Roll(r, true)
   end
 end
@@ -586,7 +586,7 @@ function SU:Finish()
     ss.streak = 0
   end
   if res.back > 0 and (res.box or #res.free > 0) then
-    self.result:SetText(("|cffffd100This spin paid +%s chips in all|r"):format(fmt(res.back)))
+    self.result:SetText(FI.Tr(("|cffffd100This spin paid +%s chips in all|r"):format(fmt(res.back))))
   end
   ui:Refresh()
 end
@@ -599,7 +599,7 @@ function SU:OpenBoxes()
   st.phase = "box"
   st.picked = {}
   local p = self.pick
-  p.title:SetText(("LOCKBOX BONUS: pick %d"):format(SL.BOX_PICKS))
+  p.title:SetText(FI.Tr(("LOCKBOX BONUS: pick %d"):format(SL.BOX_PICKS)))
   for _, b in ipairs(p.boxes) do
     b.icon:SetTexture(SL.Icon(SL.BOX))
     b.icon:SetDesaturated(false)
@@ -623,7 +623,7 @@ function SU:PickBox(i)
   -- the boxes were dealt at random: the n-th box you open holds the n-th prize
   st.picked[i] = prizes[n]
   local b = self.pick.boxes[i]
-  b.prize:SetText(("x%d"):format(prizes[n]))
+  b.prize:SetText(FI.Tr(("x%d"):format(prizes[n])))
   b:Disable()
   sound("LOOT_WINDOW_COIN_SOUND")
   if n == SL.BOX_PICKS then
@@ -632,7 +632,7 @@ function SU:PickBox(i)
     for j, bj in ipairs(self.pick.boxes) do
       if not st.picked[j] then
         k = k + 1
-        bj.prize:SetText(("|cff808080x%d|r"):format(prizes[k]))
+        bj.prize:SetText(FI.Tr(("|cff808080x%d|r"):format(prizes[k])))
         bj.icon:SetDesaturated(true)
         bj.icon:SetAlpha(0.5)
         bj:Disable()
@@ -672,7 +672,7 @@ function SU:Animate(e)
   if c then
     c.t = c.t + e
     local u = math.min(1, c.t / 0.8)
-    self.result:SetText(("|cff%s%s: +%s chips|r"):format(c.color, c.label, fmt(math.floor(c.n * u))))
+    self.result:SetText(FI.Tr(("|cff%s%s: +%s chips|r"):format(c.color, c.label, fmt(math.floor(c.n * u)))))
     if u >= 1 then self.count = nil end
   end
   -- winning cells pulse; the jackpot flashes the machine gold
@@ -809,8 +809,8 @@ function SU:Refresh()
   local shares = 0
   for _, n in pairs(SL:Shares()) do if n >= 1 then shares = shares + 1 end end
   -- what five Black Lotus win at your bet (the pot is what a 100-chip bet wins)
-  self.pot:SetText(("GOON JACKPOT  %s%s"):format(fmt(SL:JackpotFor(CUI().bet or SL.JACKPOT_BET)),
-    shares > 1 and ("  |cff9e998f(%d players' bets)|r"):format(shares) or ""))
+  self.pot:SetText(FI.Tr(("GOON JACKPOT  %s%s"):format(fmt(SL:JackpotFor(CUI().bet or SL.JACKPOT_BET)),
+    shares > 1 and ("  |cff9e998f(%d players' bets)|r"):format(shares) or "")))
   local st = self.st
   local b = self.spinBtn
   if st and st.rolling then

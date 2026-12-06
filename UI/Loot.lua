@@ -81,51 +81,51 @@ local function makeRow(parent)
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
     local soft = C.soft
     if row.group then
-      GameTooltip:AddLine(literal(row.name))
-      if row.minLevel then GameTooltip:AddDoubleLine("Levels", ("%d-%d"):format(row.minLevel, row.maxLevel or row.minLevel), soft[1], soft[2], soft[3], 1, 1, 1) end
-      GameTooltip:AddDoubleLine("Drops you can sell", row.count, soft[1], soft[2], soft[3], 1, 1, 1)
+      GameTooltip:AddLine(FI.Tr(literal(row.name)))
+      if row.minLevel then GameTooltip:AddDoubleLine(FI.Tr("Levels"), FI.Tr(("%d-%d"):format(row.minLevel, row.maxLevel or row.minLevel)), soft[1], soft[2], soft[3], 1, 1, 1) end
+      GameTooltip:AddDoubleLine(FI.Tr("Drops you can sell"), FI.Tr(row.count), soft[1], soft[2], soft[3], 1, 1, 1)
       if row.best and row.best.price then
         local q = { FI:ItemQualityColor(row.best.id) }
-        GameTooltip:AddDoubleLine("Most valuable drop", row.best.name, soft[1], soft[2], soft[3], q[1], q[2], q[3])
-        GameTooltip:AddDoubleLine(" ", FI.Coins(row.best.price), 1, 1, 1, 1, 1, 1)
+        GameTooltip:AddDoubleLine(FI.Tr("Most valuable drop"), FI.Tr(row.best.name), soft[1], soft[2], soft[3], q[1], q[2], q[3])
+        GameTooltip:AddDoubleLine(" ", FI.Tr(FI.Coins(row.best.price)), 1, 1, 1, 1, 1, 1)
       end
-      if row.perClear and row.perClear > 0 then GameTooltip:AddDoubleLine("Worth per run (bosses and chests)", FI.Coins(row.perClear), soft[1], soft[2], soft[3], C.up[1], C.up[2], C.up[3]) end
-      if row.runs and row.runs > 0 then GameTooltip:AddDoubleLine("Runs counted", FI.Number(row.runs), soft[1], soft[2], soft[3], 1, 1, 1) end
-      GameTooltip:AddLine(T:IsOpen(row) and "|cff9e998fClick to hide its drops.|r" or "|cff9e998fClick to show its drops.|r")
+      if row.perClear and row.perClear > 0 then GameTooltip:AddDoubleLine(FI.Tr("Worth per run (bosses and chests)"), FI.Tr(FI.Coins(row.perClear)), soft[1], soft[2], soft[3], C.up[1], C.up[2], C.up[3]) end
+      if row.runs and row.runs > 0 then GameTooltip:AddDoubleLine(FI.Tr("Runs counted"), FI.Tr(FI.Number(row.runs)), soft[1], soft[2], soft[3], 1, 1, 1) end
+      GameTooltip:AddLine(FI.Tr(T:IsOpen(row) and "|cff9e998fClick to hide its drops.|r" or "|cff9e998fClick to show its drops.|r"))
     else
       GameTooltip:SetItemByID(row.id)
       GameTooltip:AddLine(" ")
-      GameTooltip:AddDoubleLine("Drops from", row.trash and ("Trash in " .. literal(row.instance)) or (literal(row.boss) .. ", " .. literal(row.instance)), soft[1], soft[2], soft[3], 1, 1, 1)
+      GameTooltip:AddDoubleLine(FI.Tr("Drops from"), FI.Tr(row.trash and ("Trash in " .. literal(row.instance)) or (literal(row.boss) .. ", " .. literal(row.instance))), soft[1], soft[2], soft[3], 1, 1, 1)
       if row.trash and row.listedChance then
-        GameTooltip:AddDoubleLine("Drop chance, per trash mob", ("%.2f%%"):format(row.chance * 100), soft[1], soft[2], soft[3], 1, 1, 1)
-        if row.drops > 0 then GameTooltip:AddDoubleLine("   Seen by you and your guild", ("%d times"):format(row.drops), soft[1], soft[2], soft[3], 0.82, 0.82, 0.82) end
+        GameTooltip:AddDoubleLine(FI.Tr("Drop chance, per trash mob"), FI.Tr(("%.2f%%"):format(row.chance * 100)), soft[1], soft[2], soft[3], 1, 1, 1)
+        if row.drops > 0 then GameTooltip:AddDoubleLine(FI.Tr("   Seen by you and your guild"), FI.Tr(("%d times"):format(row.drops)), soft[1], soft[2], soft[3], 0.82, 0.82, 0.82) end
       elseif row.trash then
-        GameTooltip:AddDoubleLine("Seen", ("%d times in %d looted mobs"):format(row.drops, row.kills), soft[1], soft[2], soft[3], 1, 1, 1)
+        GameTooltip:AddDoubleLine(FI.Tr("Seen"), FI.Tr(("%d times in %d looted mobs"):format(row.drops, row.kills)), soft[1], soft[2], soft[3], 1, 1, 1)
       elseif row.chance then
-        GameTooltip:AddDoubleLine("Drop chance", ("%.1f%%"):format(row.chance * 100), soft[1], soft[2], soft[3], 1, 1, 1)
+        GameTooltip:AddDoubleLine(FI.Tr("Drop chance"), FI.Tr(("%.1f%%"):format(row.chance * 100)), soft[1], soft[2], soft[3], 1, 1, 1)
         if row.listedChance then
-          GameTooltip:AddDoubleLine("   Listed (WoW Forever loot tables)", ("%.1f%%"):format(row.listedChance * 100), soft[1], soft[2], soft[3], 0.82, 0.82, 0.82)
+          GameTooltip:AddDoubleLine(FI.Tr("   Listed (WoW Forever loot tables)"), FI.Tr(("%.1f%%"):format(row.listedChance * 100)), soft[1], soft[2], soft[3], 0.82, 0.82, 0.82)
         end
         if row.kills > 0 then
-          GameTooltip:AddDoubleLine("   Your and your guild's kills", ("%d of %d"):format(row.drops, row.kills), soft[1], soft[2], soft[3], 0.82, 0.82, 0.82)
+          GameTooltip:AddDoubleLine(FI.Tr("   Your and your guild's kills"), FI.Tr(("%d of %d"):format(row.drops, row.kills)), soft[1], soft[2], soft[3], 0.82, 0.82, 0.82)
         elseif row.listedChance then
-          GameTooltip:AddLine("|cff9e998fYour kills will sharpen this as you play.|r")
+          GameTooltip:AddLine(FI.Tr("|cff9e998fYour kills will sharpen this as you play.|r"))
         end
       else
-        GameTooltip:AddDoubleLine("Drop chance", "not seen drop yet", soft[1], soft[2], soft[3], 0.55, 0.58, 0.64)
+        GameTooltip:AddDoubleLine(FI.Tr("Drop chance"), FI.Tr("not seen drop yet"), soft[1], soft[2], soft[3], 0.55, 0.58, 0.64)
       end
       if row.price then
-        GameTooltip:AddDoubleLine("AH value", FI.Coins(row.price), soft[1], soft[2], soft[3], 1, 1, 1)
+        GameTooltip:AddDoubleLine(FI.Tr("AH value"), FI.Tr(FI.Coins(row.price)), soft[1], soft[2], soft[3], 1, 1, 1)
         if row.perKill then
-          GameTooltip:AddDoubleLine(row.trash and "Worth per trash mob, on average" or (row.object and "Worth per chest, on average" or "Worth per kill, on average"),
-            FI.Coins(row.perKill), soft[1], soft[2], soft[3], C.up[1], C.up[2], C.up[3])
+          GameTooltip:AddDoubleLine(FI.Tr(row.trash and "Worth per trash mob, on average" or (row.object and "Worth per chest, on average" or "Worth per kill, on average")),
+            FI.Tr(FI.Coins(row.perKill)), soft[1], soft[2], soft[3], C.up[1], C.up[2], C.up[3])
         end
       else
-        GameTooltip:AddDoubleLine("AH value", "not seen on the AH", soft[1], soft[2], soft[3], 0.55, 0.58, 0.64)
+        GameTooltip:AddDoubleLine(FI.Tr("AH value"), FI.Tr("not seen on the AH"), soft[1], soft[2], soft[3], 0.55, 0.58, 0.64)
       end
-      if row.twink then GameTooltip:AddLine(("|cffffd100Twink gear:|r one of the priciest items for the %d bracket."):format(row.bracket), 1, 1, 1, true) end
-      if row.rare then GameTooltip:AddLine("|cff66adffRare drop|r worth real gold.", 1, 1, 1, true) end
-      GameTooltip:AddLine("|cff9e998fClick: find it on the AH. Right-click: chart. Shift-click: link.|r")
+      if row.twink then GameTooltip:AddLine(FI.Tr(("|cffffd100Twink gear:|r one of the priciest items for the %d bracket."):format(row.bracket)), 1, 1, 1, true) end
+      if row.rare then GameTooltip:AddLine(FI.Tr("|cff66adffRare drop|r worth real gold."), 1, 1, 1, true) end
+      GameTooltip:AddLine(FI.Tr("|cff9e998fClick: find it on the AH. Right-click: chart. Shift-click: link.|r"))
     end
     GameTooltip:Show()
   end)
@@ -164,31 +164,31 @@ local function updateItemRow(r, row)
   local tags = {}
   if row.twink then tags[#tags + 1] = "|c" .. FI.hex.gold .. TAG.twink:format(row.bracket) .. "|r" end
   if row.rare then tags[#tags + 1] = TAG.rare end
-  r.name:SetText(row.name .. (#tags > 0 and ("   " .. table.concat(tags, "  ")) or ""))
+  r.name:SetText(FI.Tr(row.name .. (#tags > 0 and ("   " .. table.concat(tags, "  ")) or "")))
   r.name:SetTextColor(FI:ItemQualityColor(row.id))
-  r.from:SetText(row.trash and "Trash (any mob)" or (literal(row.boss) .. (row.rareSpawn and " (rare spawn)" or "") .. (row.object and " (chest)" or "")))
+  r.from:SetText(FI.Tr(row.trash and "Trash (any mob)" or (literal(row.boss) .. (row.rareSpawn and " (rare spawn)" or "") .. (row.object and " (chest)" or ""))))
   local c = r.cells
-  c.req:SetText(row.req > 1 and row.req or "-")
+  c.req:SetText(FI.Tr(row.req > 1 and row.req or "-"))
   setColor(c.req, C.soft)
   if row.trash and not row.listedChance then
-    c.chance:SetText(("seen %dx"):format(row.drops))
+    c.chance:SetText(FI.Tr(("seen %dx"):format(row.drops)))
     setColor(c.chance, C.soft)
   elseif row.chance and row.drops == 0 and not row.listedChance then
-    c.chance:SetText("none yet")
+    c.chance:SetText(FI.Tr("none yet"))
     setColor(c.chance, C.muted)
   elseif row.chance then
     local pct = row.chance * 100
-    c.chance:SetText(pct >= 10 and ("%d%%"):format(math.floor(pct + 0.5)) or (pct >= 1 and ("%.1f%%"):format(pct) or ("%.2f%%"):format(pct)))
+    c.chance:SetText(FI.Tr(pct >= 10 and ("%d%%"):format(math.floor(pct + 0.5)) or (pct >= 1 and ("%.1f%%"):format(pct) or ("%.2f%%"):format(pct))))
     setColor(c.chance, C.text)
   else
-    c.chance:SetText("not yet")
+    c.chance:SetText(FI.Tr("not yet"))
     setColor(c.chance, C.muted)
   end
   c.value:SetMoney(row.price)
   setColor(c.value, row.price and C.text or C.muted)
   c.perKill:SetMoney(row.perKill)
   setColor(c.perKill, row.perKill and C.up or C.muted)
-  c.kills:SetText(row.kills > 0 and FI.Number(row.kills) or "-")
+  c.kills:SetText(FI.Tr(row.kills > 0 and FI.Number(row.kills) or "-"))
   setColor(c.kills, C.soft)
 end
 
@@ -197,11 +197,11 @@ local function updateGroupRow(r, g)
   showGroup(r, true)
   r.zebra:Hide()
   if T:IsOpen(g) then r.gArrow:SetDown(true) else r.gArrow:SetRight() end
-  r.gName:SetText(literal(g.name))
-  r.from:SetText(("%d drop%s"):format(g.count, g.count == 1 and "" or "s")
-    .. (g.bossCount and g.bossCount > 0 and ("  ·  %d boss%s"):format(g.bossCount, g.bossCount == 1 and "" or "es") or ""))
+  r.gName:SetText(FI.Tr(literal(g.name)))
+  r.from:SetText(FI.Tr(("%d drop%s"):format(g.count, g.count == 1 and "" or "s")
+    .. (g.bossCount and g.bossCount > 0 and ("  ·  %d boss%s"):format(g.bossCount, g.bossCount == 1 and "" or "es") or "")))
   local c = r.cells
-  c.req:SetText(g.minLevel and ("%d-%d"):format(g.minLevel, g.maxLevel or g.minLevel) or "-")
+  c.req:SetText(FI.Tr(g.minLevel and ("%d-%d"):format(g.minLevel, g.maxLevel or g.minLevel) or "-"))
   setColor(c.req, C.soft)
   c.chance:SetText("")
   local best = g.best and g.best.price
@@ -209,7 +209,7 @@ local function updateGroupRow(r, g)
   setColor(c.value, best and C.text or C.muted)
   c.perKill:SetMoney(g.perClear > 0 and g.perClear or nil)
   setColor(c.perKill, g.perClear > 0 and C.up or C.muted)
-  c.kills:SetText(g.runs > 0 and FI.Number(g.runs) or "-")
+  c.kills:SetText(FI.Tr(g.runs > 0 and FI.Number(g.runs) or "-"))
   setColor(c.kills, C.soft)
 end
 
@@ -302,13 +302,13 @@ function T:Build(parent)
   why:EnableMouse(true)
   why:SetScript("OnEnter", function(f)
     GameTooltip:SetOwner(f, "ANCHOR_TOP")
-    GameTooltip:AddLine("Reading the list")
-    GameTooltip:AddLine("A dungeon's row: its level range under Req, its best drop under AH Value, what a run's sellable boss drops are worth under Per Kill, and runs counted under Kills.", 0.82, 0.82, 0.82, true)
-    GameTooltip:AddLine("Sorting by Req, Per Kill or Kills reorders the dungeons too; the other columns sort the drops inside each one.", 0.82, 0.82, 0.82, true)
+    GameTooltip:AddLine(FI.Tr("Reading the list"))
+    GameTooltip:AddLine(FI.Tr("A dungeon's row: its level range under Req, its best drop under AH Value, what a run's sellable boss drops are worth under Per Kill, and runs counted under Kills."), 0.82, 0.82, 0.82, true)
+    GameTooltip:AddLine(FI.Tr("Sorting by Req, Per Kill or Kills reorders the dungeons too; the other columns sort the drops inside each one."), 0.82, 0.82, 0.82, true)
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine("Where the drop chances come from")
-    GameTooltip:AddLine("WoW Forever's loot tables, plus boss kills seen by you and guildmates running Goonberg.", 0.82, 0.82, 0.82, true)
-    GameTooltip:AddLine("Only Bind on Equip and unbound drops are listed: what you can sell on the AH.", 0.55, 0.58, 0.64, true)
+    GameTooltip:AddLine(FI.Tr("Where the drop chances come from"))
+    GameTooltip:AddLine(FI.Tr("WoW Forever's loot tables, plus boss kills seen by you and guildmates running Goonberg."), 0.82, 0.82, 0.82, true)
+    GameTooltip:AddLine(FI.Tr("Only Bind on Equip and unbound drops are listed: what you can sell on the AH."), 0.55, 0.58, 0.64, true)
     GameTooltip:Show()
   end)
   why:SetScript("OnLeave", GameTooltip_Hide)
@@ -344,7 +344,7 @@ function T:Refresh()
     self.list:SetCount(0)
     self.empty:Hide()
     self.collapseAll:Hide()
-    self.footer:SetText("Updating dungeon loot...")
+    self.footer:SetText(FI.Tr("Updating dungeon loot..."))
     return
   end
   self.collapseAll:Show()
@@ -429,16 +429,16 @@ function T:Refresh()
   local none = #all == 0
   self.empty:SetShown(#rows == 0)
   if none then
-    self.empty:SetText("No dungeon loot recorded yet.\n\nGoonberg learns what drops where by watching boss kills: loot a boss in any dungeon and its drops are counted. Guildmates running Goonberg share their kills too, so drop chances fill in quickly.\n\nOnly items you can sell on the AH are listed: Bind on Equip gear, recipes and materials.")
+    self.empty:SetText(FI.Tr("No dungeon loot recorded yet.\n\nGoonberg learns what drops where by watching boss kills: loot a boss in any dungeon and its drops are counted. Guildmates running Goonberg share their kills too, so drop chances fill in quickly.\n\nOnly items you can sell on the AH are listed: Bind on Equip gear, recipes and materials."))
   else
-    self.empty:SetText("Nothing matches these filters.")
+    self.empty:SetText(FI.Tr("Nothing matches these filters."))
   end
   local items = 0
   for _, g in ipairs(groups) do items = items + g.count end
   local pending = L.pendingItems or 0
-  self.footer:SetText(("%s%d item%s in %d dungeon%s  ·  %s boss kills counted")
+  self.footer:SetText(FI.Tr(("%s%d item%s in %d dungeon%s  ·  %s boss kills counted")
     :format(pending > 0 and ("Item details unavailable for %d item%s  ·  "):format(pending, pending == 1 and "" or "s") or "",
-      items, items == 1 and "" or "s", #groups, #groups == 1 and "" or "s", FI.Number(kills)))
+      items, items == 1 and "" or "s", #groups, #groups == 1 and "" or "s", FI.Number(kills))))
   local anyOpen = false
   for _, g in ipairs(groups) do if self:IsOpen(g) then anyOpen = true end end
   self.collapseAll:SetLabel(anyOpen and "Collapse all" or "Expand all")

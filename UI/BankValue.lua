@@ -52,7 +52,7 @@ function BV:Build()
   f:SetFrameStrata("HIGH")
   f.label = W.Text(f, 11, C.gold)
   f.label:SetPoint("TOPLEFT", 10, -8)
-  f.label:SetText("Bank worth")
+  f.label:SetText(FI.Tr("Bank worth"))
   f.value = W.Text(f, 13, C.text, true)
   f.value:SetPoint("TOPRIGHT", -10, -7)
   f.value:SetJustifyH("RIGHT")
@@ -97,10 +97,10 @@ function BV:Update()
   local f = self.frame
   if not f then return end
   local total, list, _, unpriced = FI.Ledger:BankValue()
-  f.value:SetText(total and FI.Coins(total) or "|cff8b95a3counting...|r")
+  f.value:SetText(FI.Tr(total and FI.Coins(total) or "|cff8b95a3counting...|r"))
   local n = list and #list or 0
-  f.sub:SetText(("%d kind%s of item at %s prices%s"):format(n, n == 1 and "" or "s", FI:MarketName(),
-    (unpriced or 0) > 0 and ("  ·  " .. unpriced .. " unpriced") or ""))
+  f.sub:SetText(FI.Tr(("%d kind%s of item at %s prices%s"):format(n, n == 1 and "" or "s", FI:MarketName(),
+    (unpriced or 0) > 0 and ("  ·  " .. unpriced .. " unpriced") or "")))
   f:SetWidth(math.max(230, f.label:GetStringWidth() + f.value:GetStringWidth() + 40, f.sub:GetStringWidth() + 24))
 end
 
@@ -123,12 +123,12 @@ function BV:Tooltip(owner)
   local soft = C.soft
   local function line(l, v, c)
     c = c or C.text
-    GameTooltip:AddDoubleLine(l, v, soft[1], soft[2], soft[3], c[1], c[2], c[3])
+    GameTooltip:AddDoubleLine(FI.Tr(l), FI.Tr(v), soft[1], soft[2], soft[3], c[1], c[2], c[3])
   end
   GameTooltip:SetOwner(owner, "ANCHOR_BOTTOMRIGHT")
-  GameTooltip:AddLine("Your bank at AH prices (" .. FI:MarketName() .. ")")
+  GameTooltip:AddLine(FI.Tr("Your bank at AH prices (" .. FI:MarketName() .. ")"))
   if not total then
-    GameTooltip:AddLine("Counting what's in it...", 0.82, 0.82, 0.82, true)
+    GameTooltip:AddLine(FI.Tr("Counting what's in it..."), 0.82, 0.82, 0.82, true)
   else
     for i = 1, math.min(12, #list) do
       local e = list[i]
@@ -137,12 +137,12 @@ function BV:Tooltip(owner)
     if #list > 12 then line(("and %d more"):format(#list - 12), "") end
     line("Total", money(total), C.gold)
     if (unpriced or 0) > 0 then
-      GameTooltip:AddLine(("%d kind%s of item without an AH price (not counted)."):format(unpriced, unpriced == 1 and "" or "s"), 0.55, 0.58, 0.64, true)
+      GameTooltip:AddLine(FI.Tr(("%d kind%s of item without an AH price (not counted)."):format(unpriced, unpriced == 1 and "" or "s")), 0.55, 0.58, 0.64, true)
     end
     if (bound or 0) > 0 then
-      GameTooltip:AddLine(("%d soulbound item%s (can't be sold, not counted)."):format(bound, bound == 1 and "" or "s"), 0.55, 0.58, 0.64, true)
+      GameTooltip:AddLine(FI.Tr(("%d soulbound item%s (can't be sold, not counted)."):format(bound, bound == 1 and "" or "s")), 0.55, 0.58, 0.64, true)
     end
-    if t and time() - t > 60 then GameTooltip:AddLine("As of " .. ago(t) .. ".", 0.55, 0.58, 0.64) end
+    if t and time() - t > 60 then GameTooltip:AddLine(FI.Tr("As of " .. ago(t) .. "."), 0.55, 0.58, 0.64) end
   end
   local me, others, sum = FI:Me(), {}, 0
   for _, b in ipairs(L:Banks()) do
@@ -150,11 +150,11 @@ function BV:Tooltip(owner)
   end
   if #others > 0 then
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine("Your other characters' banks")
+    GameTooltip:AddLine(FI.Tr("Your other characters' banks"))
     for _, b in ipairs(others) do line("  " .. b.who, money(b.total)) end
     line("All banks", money(sum + (total or 0)), C.gold)
   end
-  GameTooltip:AddLine("|cff8b95a3Prices from the market picked in Goonberg (Horde/Alliance or Neutral AH). Alt + drag to move it (/goon bank reset puts it back). /goon bank off hides this.|r", 1, 1, 1, true)
+  GameTooltip:AddLine(FI.Tr("|cff8b95a3Prices from the market picked in Goonberg (Horde/Alliance or Neutral AH). Alt + drag to move it (/goon bank reset puts it back). /goon bank off hides this.|r"), 1, 1, 1, true)
   GameTooltip:Show()
 end
 

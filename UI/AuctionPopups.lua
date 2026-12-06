@@ -256,11 +256,11 @@ function P:ShowPlacer()
     local text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     text:SetPoint("TOP", 0, -16)
     text:SetWidth(350)
-    text:SetText("|cffffd100Goonberg|r\nDrag this box to where the Buy popup should open.")
+    text:SetText(FI.Tr("|cffffd100Goonberg|r\nDrag this box to where the Buy popup should open."))
     local done = CreateFrame("Button", nil, box, "UIPanelButtonTemplate")
     done:SetSize(110, 24)
     done:SetPoint("BOTTOM", 0, 12)
-    done:SetText("Done")
+    done:SetText(FI.Tr("Done"))
     done:SetScript("OnClick", function() P:SavePlacer() end)
     self.placer = box
   end

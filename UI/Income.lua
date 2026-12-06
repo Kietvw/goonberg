@@ -118,10 +118,10 @@ local function buildTable(f, cols, nameLabel, sortState, makeRow, updateRow, tip
     if b then
       b:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:AddLine(self.col.label, 1, 0.82, 0)
-        GameTooltip:AddLine(type(tip) == "function" and tip() or tip, 1, 1, 1, true)
+        GameTooltip:AddLine(FI.Tr(self.col.label), 1, 0.82, 0)
+        GameTooltip:AddLine(FI.Tr(type(tip) == "function" and tip() or tip), 1, 1, 1, true)
         if sortState then
-          GameTooltip:AddLine(sortState.sort == key and "Click to reverse the order" or ("Click to sort by " .. self.col.label:lower()), C.soft[1], C.soft[2], C.soft[3])
+          GameTooltip:AddLine(FI.Tr(sortState.sort == key and "Click to reverse the order" or ("Click to sort by " .. self.col.label:lower())), C.soft[1], C.soft[2], C.soft[3])
         end
         GameTooltip:Show()
       end)
@@ -157,7 +157,7 @@ end
 local function updateFlowRow(r, i)
   local x = T.flowRows[i]
   r.row = x
-  r.name:SetText(x.name)
+  r.name:SetText(FI.Tr(x.name))
   setColor(r.name, x.total and C.gold or C.text)
   r.cells.tin:SetMoney(x.tin)
   setColor(r.cells.tin, x.tin > 0 and C.text or C.muted)
@@ -185,12 +185,12 @@ function T:RefreshIncome()
   local v = self.flow
   v.list:SetCount(#rows)
   if #rows == 0 then
-    v.empty:SetText("No gold has moved in this period yet.\nGoonberg files every change in your gold from now on: it can't see what happened before it was installed.")
+    v.empty:SetText(FI.Tr("No gold has moved in this period yet.\nGoonberg files every change in your gold from now on: it can't see what happened before it was installed."))
     v.empty:Show()
   else
     v.empty:Hide()
   end
-  v.footer:SetText(("%s  ·  this character only  ·  Auction House includes sale gold taken from the mailbox  ·  hover a header for what it means"):format(FI:Me()))
+  v.footer:SetText(FI.Tr(("%s  ·  this character only  ·  Auction House includes sale gold taken from the mailbox  ·  hover a header for what it means"):format(FI:Me())))
 end
 
 -- ---------------------------------------------------------------------------
@@ -198,13 +198,13 @@ end
 -- ---------------------------------------------------------------------------
 local function itemLines(label, gold, items)
   if gold == 0 and not items[1] then return end
-  GameTooltip:AddLine(label, 1, 0.82, 0)
-  if gold > 0 then GameTooltip:AddDoubleLine("Gold", FI.Coins(gold), C.soft[1], C.soft[2], C.soft[3], 1, 1, 1) end
+  GameTooltip:AddLine(FI.Tr(label), 1, 0.82, 0)
+  if gold > 0 then GameTooltip:AddDoubleLine(FI.Tr("Gold"), FI.Tr(FI.Coins(gold)), C.soft[1], C.soft[2], C.soft[3], 1, 1, 1) end
   for i = 1, #items, 2 do
     local id, qty = items[i], items[i + 1]
     local p = FI:ValuePrice(id, FI:Market("home"))
     local r, g, b = FI:ItemQualityColor(id)
-    GameTooltip:AddDoubleLine(("%s x%d"):format(FI:ItemName(id), qty), p and FI.Coins(p * qty) or "no AH price", r or 1, g or 1, b or 1, p and 1 or C.muted[1], p and 1 or C.muted[2], p and 1 or C.muted[3])
+    GameTooltip:AddDoubleLine(FI.Tr(("%s x%d"):format(FI:ItemName(id), qty)), FI.Tr(p and FI.Coins(p * qty) or "no AH price"), r or 1, g or 1, b or 1, p and 1 or C.muted[1], p and 1 or C.muted[2], p and 1 or C.muted[3])
   end
 end
 
@@ -218,16 +218,16 @@ local function makeTradeRow(parent)
     if not x then return end
     local B = FI.Books
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
-    GameTooltip:AddLine(("Trade with %s"):format(x.who), 1, 1, 1)
-    GameTooltip:AddLine(date("%b %d, %H:%M", x.t), C.soft[1], C.soft[2], C.soft[3])
+    GameTooltip:AddLine(FI.Tr(("Trade with %s"):format(x.who)), 1, 1, 1)
+    GameTooltip:AddLine(FI.Tr(date("%b %d, %H:%M", x.t)), C.soft[1], C.soft[2], C.soft[3])
     GameTooltip:AddLine(" ")
     itemLines("You gave", x.give, x.gave)
     itemLines("You got", x.take, x.got)
     GameTooltip:AddLine(" ")
     local c = rateColor(x.rate)
-    GameTooltip:AddLine(("%s: %s"):format(B.RATE_NAMES[x.rate] or "?", x.why or ""), c[1], c[2], c[3], true)
-    GameTooltip:AddLine("|cff9e998fItems are counted at their price when you traded. A rating is a private estimate, not proof of anything.|r", 1, 1, 1, true)
-    GameTooltip:AddLine(("|cff9e998fRight-click: %s.|r"):format(B:Watched(x.who) and "take them off your watchlist" or "put them on your watchlist"))
+    GameTooltip:AddLine(FI.Tr(("%s: %s"):format(B.RATE_NAMES[x.rate] or "?", x.why or "")), c[1], c[2], c[3], true)
+    GameTooltip:AddLine(FI.Tr("|cff9e998fItems are counted at their price when you traded. A rating is a private estimate, not proof of anything.|r"), 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr(("|cff9e998fRight-click: %s.|r"):format(B:Watched(x.who) and "take them off your watchlist" or "put them on your watchlist")))
     GameTooltip:Show()
   end)
   r:SetScript("OnClick", function(self, button)
@@ -248,15 +248,15 @@ local function updateTradeRow(r, i)
   local x = T.tradeRows[i]
   r.row = x
   local watched = FI.Books:Watched(x.who)
-  r.name:SetText(x.who .. (watched and "  |cffff7366(watchlist)|r" or ""))
+  r.name:SetText(FI.Tr(x.who .. (watched and "  |cffff7366(watchlist)|r" or "")))
   setColor(r.name, C.text)
   r.cells.gaveV:SetMoney(x.gaveV)
   r.cells.gotV:SetMoney(x.gotV)
   r.cells.diff:SetMoney(x.diff, true)
   setColor(r.cells.diff, x.diff > 0 and C.up or x.diff < 0 and C.down or C.muted)
-  r.cells.rate:SetText(FI.Books.RATE_NAMES[x.rate] or "?")
+  r.cells.rate:SetText(FI.Tr(FI.Books.RATE_NAMES[x.rate] or "?"))
   setColor(r.cells.rate, rateColor(x.rate))
-  r.cells.t:SetText(FI.Ago(x.t))
+  r.cells.t:SetText(FI.Tr(FI.Ago(x.t)))
   setColor(r.cells.t, C.soft)
 end
 
@@ -278,13 +278,13 @@ function T:RefreshTrades()
   local v = self.trades
   v.list:SetCount(#rows)
   if #rows == 0 then
-    v.empty:SetText("No trades with players yet.\nEvery trade that goes through is written down here, with what each side was worth.")
+    v.empty:SetText(FI.Tr("No trades with players yet.\nEvery trade that goes through is written down here, with what each side was worth."))
     v.empty:Show()
   else
     v.empty:Hide()
   end
-  v.footer:SetText(("%d trade%s  ·  %d to look at  ·  items at their AH worth when you traded  ·  hover a row for what changed hands, right-click to watch the player"):format(
-    #rows, #rows == 1 and "" or "s", flagged))
+  v.footer:SetText(FI.Tr(("%d trade%s  ·  %d to look at  ·  items at their AH worth when you traded  ·  hover a row for what changed hands, right-click to watch the player"):format(
+    #rows, #rows == 1 and "" or "s", flagged)))
 end
 
 -- ---------------------------------------------------------------------------
@@ -302,9 +302,9 @@ local function makePlayerRow(parent)
     local x = self.row
     if not x then return end
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
-    GameTooltip:AddLine(x.name, 1, 1, 1)
-    if x.note then GameTooltip:AddLine(x.note, 1, 0.82, 0, true) end
-    GameTooltip:AddLine("|cff9e998fYou're warned when a trade with them opens. Right-click: take them off.|r", 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr(x.name), 1, 1, 1)
+    if x.note then GameTooltip:AddLine(FI.Tr(x.note), 1, 0.82, 0, true) end
+    GameTooltip:AddLine(FI.Tr("|cff9e998fYou're warned when a trade with them opens. Right-click: take them off.|r"), 1, 1, 1, true)
     GameTooltip:Show()
   end)
   r:SetScript("OnClick", function(self, button)
@@ -319,11 +319,11 @@ end
 local function updatePlayerRow(r, i)
   local x = T.playerRows[i]
   r.row = x
-  r.name:SetText(x.name)
-  r.note:SetText(x.note or "")
-  r.cells.trades:SetText(x.trades > 0 and FI.Number(x.trades) or "-")
+  r.name:SetText(FI.Tr(x.name))
+  r.note:SetText(FI.Tr(x.note or ""))
+  r.cells.trades:SetText(FI.Tr(x.trades > 0 and FI.Number(x.trades) or "-"))
   setColor(r.cells.trades, x.trades > 0 and C.text or C.muted)
-  r.cells.t:SetText(FI.Ago(x.t))
+  r.cells.t:SetText(FI.Tr(FI.Ago(x.t)))
   setColor(r.cells.t, C.soft)
 end
 
@@ -343,12 +343,12 @@ function T:RefreshPlayers()
   local v = self.players
   v.list:SetCount(#rows)
   if #rows == 0 then
-    v.empty:SetText("Nobody on your watchlist.\nAdd a player you want to be careful with: you'll get a warning when a trade with them opens. Goonberg never blocks a trade.")
+    v.empty:SetText(FI.Tr("Nobody on your watchlist.\nAdd a player you want to be careful with: you'll get a warning when a trade with them opens. Goonberg never blocks a trade."))
     v.empty:Show()
   else
     v.empty:Hide()
   end
-  v.footer:SetText(("%d player%s  ·  kept on this computer only  ·  right-click a row to take them off"):format(#rows, #rows == 1 and "" or "s"))
+  v.footer:SetText(FI.Tr(("%d player%s  ·  kept on this computer only  ·  right-click a row to take them off"):format(#rows, #rows == 1 and "" or "s")))
 end
 
 -- ---------------------------------------------------------------------------
@@ -374,11 +374,11 @@ end
 local function dayText(day) return date("%b %d", day * 86400 + 43200) end
 
 local function fillWeek(box, w)
-  box.dates:SetText(dayText(w.from) .. " to " .. dayText(w.to))
+  box.dates:SetText(FI.Tr(dayText(w.from) .. " to " .. dayText(w.to)))
   local labels, values = {}, {}
   local function line(l, v) labels[#labels + 1] = l; values[#values + 1] = v end
   if w.tin == 0 and w.tout == 0 and w.trades == 0 then
-    box.labels:SetText("Nothing in your books for this week.")
+    box.labels:SetText(FI.Tr("Nothing in your books for this week."))
     box.values:SetText("")
     return
   end
@@ -392,8 +392,8 @@ local function fillWeek(box, w)
   line(" ", " ")
   line("Trades with players", FI.Number(w.trades))
   line("To look at", w.flagged > 0 and ("|cffe8b84a%d|r"):format(w.flagged) or "0")
-  box.labels:SetText(table.concat(labels, "\n"))
-  box.values:SetText(table.concat(values, "\n"))
+  box.labels:SetText(FI.Tr(table.concat(labels, "\n")))
+  box.values:SetText(FI.Tr(table.concat(values, "\n")))
 end
 
 function T:RefreshWeek()

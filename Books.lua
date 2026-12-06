@@ -404,23 +404,53 @@ end)
 -- An addon can't see anyone else's gold: this is only what passed between you.
 -- ---------------------------------------------------------------------------
 ---@return table|nil  { name, n, give, take, gaveV, gotV, net, last, check, lopsided, watched }, nil when there's nothing to say
+-- Every trade, summed per player, made once and kept until the trades change: hovering
+-- players (in a crowd, a tooltip a moment) used to walk every trade of every character
+-- each time. byKey: whole names; byBare: trades filed under a first name alone (before
+-- surnames were read); byFirst: everything by first name.
+local index
+FI:On("FI_BOOKS_CHANGED", function() index = nil end)
+local function add(map, k, t)
+  local a = map[k]
+  if not a then a = { n = 0, give = 0, take = 0, gaveV = 0, gotV = 0, check = 0, lopsided = 0 }; map[k] = a end
+  a.n = a.n + 1
+  a.give, a.take = a.give + (t.give or 0), a.take + (t.take or 0)
+  a.gaveV, a.gotV = a.gaveV + (t.gaveV or 0), a.gotV + (t.gotV or 0)
+  if t.rate == "check" then a.check = a.check + 1 elseif t.rate == "lopsided" then a.lopsided = a.lopsided + 1 end
+  if not a.last or (t.t or 0) > a.last then a.last = t.t end
+end
+local function buildIndex()
+  local count = 0
+  for _, d in pairs(home().books or {}) do count = count + #(d.trades or {}) end
+  if index and index.count == count and index.realm == home() then return index end
+  index = { count = count, realm = home(), byKey = {}, byBare = {}, byFirst = {} }
+  for _, d in pairs(home().books or {}) do
+    for _, t in ipairs(d.trades or {}) do
+      local tk = key(t.who)
+      if tk ~= "" then
+        add(index.byKey, tk, t)
+        add(index.byFirst, tk:match("^(%S+)"), t)
+        if not tk:find(" ") then add(index.byBare, tk, t) end
+      end
+    end
+  end
+  return index
+end
+
 function B:Player(name)
   local k = key(name)
   if k == "" then return nil end
   local first = k:match("^(%S+)")
   local p = { name = name, n = 0, give = 0, take = 0, gaveV = 0, gotV = 0, check = 0, lopsided = 0, watched = self:Watched(name) }
-  for _, d in pairs(home().books or {}) do
-    for _, t in ipairs(d.trades or {}) do
-      local tk = key(t.who)
-      -- (a trade filed before surnames were read matches on the first name)
-      if tk == k or (not tk:find(" ") and tk == first) or (not k:find(" ") and tk:match("^(%S+)") == k) then
-        p.n = p.n + 1
-        p.give, p.take = p.give + (t.give or 0), p.take + (t.take or 0)
-        p.gaveV, p.gotV = p.gaveV + (t.gaveV or 0), p.gotV + (t.gotV or 0)
-        if t.rate == "check" then p.check = p.check + 1 elseif t.rate == "lopsided" then p.lopsided = p.lopsided + 1 end
-        if not p.last or (t.t or 0) > p.last then p.last = t.t end
-      end
-    end
+  local ix = buildIndex()
+  -- (a whole name also matches trades filed under its first name alone; a first name
+  -- alone matches everyone with it)
+  local parts = k:find(" ") and { ix.byKey[k], k ~= first and ix.byBare[first] or nil } or { ix.byFirst[k] }
+  for _, a in pairs(parts) do
+    p.n = p.n + a.n
+    p.give, p.take, p.gaveV, p.gotV = p.give + a.give, p.take + a.take, p.gaveV + a.gaveV, p.gotV + a.gotV
+    p.check, p.lopsided = p.check + a.check, p.lopsided + a.lopsided
+    if a.last and (not p.last or a.last > p.last) then p.last = a.last end
   end
   p.net = p.gotV - p.gaveV
   if p.n == 0 and not p.watched then return nil end
@@ -467,11 +497,12 @@ local function onUnitTooltip(tip)
   local p = unit and playerOf(unit)
   if not p then return end
   tip:AddLine(" ")
-  tip:AddLine("Goonberg", 1, 0.82, 0)
+  tip:AddLine(FI.Tr("Goonberg"), 1, 0.82, 0)
   for _, l in ipairs(B:PlayerLines(p)) do
-    if l[2] then tip:AddDoubleLine(l[1], l[2], l[3], l[4], l[5], 1, 1, 1) else tip:AddLine(l[1], l[3], l[4], l[5], true) end
+    if l[2] then tip:AddDoubleLine(FI.Tr(l[1]), FI.Tr(l[2]), l[3], l[4], l[5], 1, 1, 1) else tip:AddLine(FI.Tr(l[1]), l[3], l[4], l[5], true) end
   end
-  tip:Show()
+  -- (no tip:Show() here: the game shows the tooltip after this; showing it from inside
+  -- its own update made it lay itself out again, over and over on a crowd of players)
 end
 
 -- Targeting a player: a small panel under the target frame
@@ -502,8 +533,8 @@ local function showTarget()
       row.right:SetPoint("TOPRIGHT", -6, -6 - (i - 1) * 13)
       panel.rows[i] = row
     end
-    row.left:SetText(l[1]); row.left:SetTextColor(l[3], l[4], l[5]); row.left:Show()
-    row.right:SetText(l[2] or ""); row.right:Show()
+    row.left:SetText(FI.Tr(l[1])); row.left:SetTextColor(l[3], l[4], l[5]); row.left:Show()
+    row.right:SetText(FI.Tr(l[2] or "")); row.right:Show()
     width = math.max(width, row.left:GetStringWidth() + row.right:GetStringWidth() + 24)
   end
   for i = #lines + 1, #panel.rows do panel.rows[i].left:Hide(); panel.rows[i].right:Hide() end

@@ -283,7 +283,13 @@ function FI:On(event, fn)
   if not handlers[event] then
     handlers[event] = {}
     -- Our own events are all upper case and start with FI_
-    if not event:find("^FI_") then pcall(eventFrame.RegisterEvent, eventFrame, event) end
+    -- (unit events only for you: registered for every unit, each spell anyone nearby
+    -- casts reached us, hundreds a second in a crowd, only to be ignored)
+    if event:find("^UNIT_") and eventFrame.RegisterUnitEvent then
+      pcall(eventFrame.RegisterUnitEvent, eventFrame, event, "player")
+    elseif not event:find("^FI_") then
+      pcall(eventFrame.RegisterEvent, eventFrame, event)
+    end
   end
   table.insert(handlers[event], fn)
 end
@@ -359,6 +365,9 @@ end
 -- ---------------------------------------------------------------------------
 function FI:Print(msg, ...)
   if select("#", ...) > 0 then msg = msg:format(...) end
+  -- (in the player's language: Locale.lua. After formatting, so a translation can put
+  -- the parts in its own order.)
+  msg = FI.Tr and FI.Tr(msg) or msg
   DEFAULT_CHAT_FRAME:AddMessage("|cffffd100Goonberg Terminal|r: " .. tostring(msg))
 end
 
@@ -833,6 +842,8 @@ FI:On("ADDON_LOADED", function(_, name)
   fill(GoonbergTerminalDB, defaults)
   FI.db = GoonbergTerminalDB
   FI.settings = FI.db.settings
+  -- (item histories saved as strings unpack when first read: History.lua)
+  if FI.History and FI.History.WatchPacked then FI.History.WatchPacked() end
   FI.settings.pnlHideOld = nil -- the "leave out trades from before 0.25" toggle is gone: they always count
   -- before anything is drawn: the window and panels take their colours when built
   FI:ApplySkin(FI:SkinName())
@@ -1286,6 +1297,18 @@ SlashCmdList.GOONBERG = function(msg)
     FI.UI:CheckLayout()
   elseif cmd == "options" then
     FI.UI:ShowOptions()
+  elseif cmd == "language" or cmd == "lang" then
+    local arg = rest:lower()
+    local codes = { auto = "auto", en = "enUS", zh = "zhCN", cn = "zhCN", de = "deDE", es = "esES" }
+    if codes[arg] then return FI:SetLanguage(codes[arg]) end
+    FI.Tr("") -- (loads the language's table, if it hasn't been yet)
+    local L = FI.Locale
+    local pick = FI.settings.language or "auto"
+    local line = ("Language: %s (picked: %s)"):format(FI:Language(), pick)
+    if L.count then line = line .. (", %d phrases loaded"):format(L.count) end
+    if L.problem then line = line .. ". English is shown because " .. L.problem end
+    if pick ~= "auto" and pick ~= FI:Language() and not L.problem then line = line .. ". Type /reload to switch" end
+    FI:Print(line .. ". /goon language auto (the game's), en, zh, de or es.")
   elseif cmd == "skin" or cmd == "theme" then
     local arg = rest:lower()
     if FI.SKINS[arg] then return FI:SetSkin(arg) end

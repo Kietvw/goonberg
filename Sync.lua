@@ -1137,7 +1137,31 @@ function Y:ShareTotals(force)
     end
     return
   end
-  local t, parts = self:MyTotals(), {}
+  -- (worked out one period a frame, out of combat: all at once was a long frame right
+  -- after login, felt while the game was still busy)
+  if InCombatLockdown and InCombatLockdown() then
+    return C_Timer.After(10, function() Y:ShareTotals(force) end)
+  end
+  if self.totalsBusy then return C_Timer.After(1, function() Y:ShareTotals(force) end) end
+  self.totalsBusy = true
+  local t, i = {}, 0
+  local function step()
+    i = i + 1
+    local p = PERIODS[i]
+    if p then
+      local ok, s = pcall(FI.Ledger.Summary, FI.Ledger, periodStart(p))
+      if ok and s then t[p] = { total = s.total, flip = s.net, farm = s.farmed, sales = (s.sales or 0) + (s.farmedSales or 0) } end
+      return C_Timer.After(0.1, step)
+    end
+    Y.totalsBusy = nil
+    for _, q in ipairs(PERIODS) do if not t[q] then return end end
+    Y:SendTotals(t, force, now)
+  end
+  step()
+end
+
+function Y:SendTotals(t, force, now)
+  local parts = {}
   for _, p in ipairs(PERIODS) do
     local v = t[p]
     parts[#parts + 1] = table.concat({ sb36(v.total), sb36(v.flip), sb36(v.farm), sb36(v.sales) }, ",")

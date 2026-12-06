@@ -88,11 +88,11 @@ local function makeRow(parent)
     local x = self.row
     if not x then return end
     local m, w = C.soft, { 1, 1, 1 }
-    local function line2(a, b, col) col = col or w; GameTooltip:AddDoubleLine(a, b, m[1], m[2], m[3], col[1], col[2], col[3]) end
+    local function line2(a, b, col) col = col or w; GameTooltip:AddDoubleLine(FI.Tr(a), FI.Tr(b), m[1], m[2], m[3], col[1], col[2], col[3]) end
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
     GameTooltip:SetItemByID(x.id)
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(("Arbitrage: buy at the %s, sell at the %s"):format(marketName(x.from), marketName(x.to)), 1, 0.82, 0)
+    GameTooltip:AddLine(FI.Tr(("Arbitrage: buy at the %s, sell at the %s"):format(marketName(x.from), marketName(x.to))), 1, 0.82, 0)
     line2(("Buy at the %s"):format(marketName(x.from)), FI.Coins(x.buy) .. " each")
     if x.qtyKnown and x.units > 1 then line2("   the units worth buying, up to", FI.Coins(x.top)) end
     line2(("Sell at the %s"):format(marketName(x.to)), FI.Coins(x.sell) .. " each")
@@ -109,12 +109,12 @@ local function makeRow(parent)
     line2("Actual spread (each)", "+" .. FI.Coins(math.floor(x.actual + 0.5)) .. ("  (%d%%)"):format(math.floor(x.margin + 0.5)), C.up)
     if x.cross then
       GameTooltip:AddLine(" ")
-      GameTooltip:AddLine(("Handoff: list at the Neutral AH, your %s alt buys it back"):format(otherFaction()), 1, 0.82, 0)
+      GameTooltip:AddLine(FI.Tr(("Handoff: list at the Neutral AH, your %s alt buys it back"):format(otherFaction())), 1, 0.82, 0)
       line2("   list it there at", FI.Coins(x.handoff) .. " each")
       line2("   neutral AH price now", x.viaPrice and FI.Coins(x.viaPrice) or "none listed", C.soft)
       line2("   lost to its 15% cut", FI.Coins(math.floor(x.leak + 0.5)) .. " each", C.down)
       line2("Capital (each)", FI.Coins(x.capitalEach) .. "  (buy + handoff)")
-      GameTooltip:AddLine(("|cff9e998fThe handoff is priced %d%% over the best anyone could get for it (here, there or at the neutral AH), so nobody snipes it. Your alt needs that gold to buy it back; 85%% of it comes back to you, 15%% is the leakage.|r"):format(FI.Arbitrage.HANDOFF_PAD * 100), 1, 1, 1, true)
+      GameTooltip:AddLine(FI.Tr(("|cff9e998fThe handoff is priced %d%% over the best anyone could get for it (here, there or at the neutral AH), so nobody snipes it. Your alt needs that gold to buy it back; 85%% of it comes back to you, 15%% is the leakage.|r"):format(FI.Arbitrage.HANDOFF_PAD * 100)), 1, 1, 1, true)
     end
     if x.net then
       line2(("Net: %s unit%s"):format(FI.Number(x.units), x.units == 1 and "" or "s"), "+" .. FI.Coins(math.floor(x.net + 0.5)), C.up)
@@ -124,7 +124,7 @@ local function makeRow(parent)
     end
     if x.cap then line2(("   the %s buys about"):format(marketName(x.to)), ("%s in %d days"):format(FI.Number(x.cap), FI.Arbitrage.HORIZON)) end
     if x.paceFromListings then
-      GameTooltip:AddLine("|cff9e998f(No sales measured there yet: estimated from listings going, and never more than are listed there now.)|r", 1, 1, 1, true)
+      GameTooltip:AddLine(FI.Tr("|cff9e998f(No sales measured there yet: estimated from listings going, and never more than are listed there now.)|r"), 1, 1, 1, true)
     end
     line2("Capital", FI.Coins(math.floor(x.capital + 0.5)))
     if x.soldPerDay then line2(("Sold a day at the %s (est.)"):format(marketName(x.to)), (("%.1f"):format(x.soldPerDay):gsub("%.0$", ""))) end
@@ -135,16 +135,16 @@ local function makeRow(parent)
         line2("Deposit to list them there", "? (known once you've posted there)", C.muted)
       end
     end
-    GameTooltip:AddLine("|cffe8b84aDeposits are lost on any that expire unsold.|r", 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr("|cffe8b84aDeposits are lost on any that expire unsold.|r"), 1, 1, 1, true)
     GameTooltip:AddLine(" ")
     line2(marketName(x.from) .. " price", ("%s old, from %s"):format(ageText(time() - x.tFrom), source(x, "From")))
     line2(marketName(x.to) .. " price", ("%s old, from %s"):format(ageText(time() - x.tTo), source(x, "To")))
     if not x.qtyKnown then
-      GameTooltip:AddLine("|cffe8b84aOnly the cheapest price here is known (not how many are listed), so Net counts one.|r", 1, 1, 1, true)
+      GameTooltip:AddLine(FI.Tr("|cffe8b84aOnly the cheapest price here is known (not how many are listed), so Net counts one.|r"), 1, 1, 1, true)
     end
-    GameTooltip:AddLine("|cff9e998fNominal: what it sells for there minus what it costs here. Actual: after that AH's cut (15% at the neutral AH, 5% at yours). Net: every unit that still pays, cheapest first, up to what the other AH buys in " .. FI.Arbitrage.HORIZON .. " days. Prices only last until the next scan: check both before you carry anything over.|r", 1, 1, 1, true)
-    GameTooltip:AddLine("|cff9e998fLeft out: prices nobody pays (listings sitting for days with none going) and 5x spreads with under 5 listed. Where only 1 or 2 are listed, it's priced at the lowest listing there in 3 days.|r", 1, 1, 1, true)
-    GameTooltip:AddLine("|cff9e998fClick: find it on the AH. Right-click: its profile.|r")
+    GameTooltip:AddLine(FI.Tr("|cff9e998fNominal: what it sells for there minus what it costs here. Actual: after that AH's cut (15% at the neutral AH, 5% at yours). Net: every unit that still pays, cheapest first, up to what the other AH buys in " .. FI.Arbitrage.HORIZON .. " days. Prices only last until the next scan: check both before you carry anything over.|r"), 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr("|cff9e998fLeft out: prices nobody pays (listings sitting for days with none going) and 5x spreads with under 5 listed. Where only 1 or 2 are listed, it's priced at the lowest listing there in 3 days.|r"), 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr("|cff9e998fClick: find it on the AH. Right-click: its profile.|r"))
     GameTooltip:Show()
   end)
   r:SetScript("OnLeave", GameTooltip_Hide)
@@ -168,10 +168,10 @@ local function updateRow(r, i)
   local x = D.arbRows[i]
   r.row = x
   r.icon:SetTexture(FI:ItemIcon(x.id))
-  r.name:SetText(x.name)
+  r.name:SetText(FI.Tr(x.name))
   r.name:SetTextColor(FI:ItemQualityColor(x.id))
   -- (across factions in gold, like its Capital: the hover has the handoff)
-  r.route:SetText(("%s  >  %s"):format(short(x.from), short(x.to)))
+  r.route:SetText(FI.Tr(("%s  >  %s"):format(short(x.from), short(x.to))))
   setColor(r.route, x.cross and C.gold or C.muted)
   r.cells.buy:SetMoney(x.buy)
   setColor(r.cells.buy, C.text)
@@ -181,13 +181,13 @@ local function updateRow(r, i)
   setColor(r.cells.nominal, C.soft)
   r.cells.actual:SetMoney(x.actual, true)
   setColor(r.cells.actual, C.up)
-  r.cells.units:SetText(x.qtyKnown and FI.Number(x.units) or "1+")
+  r.cells.units:SetText(FI.Tr(x.qtyKnown and FI.Number(x.units) or "1+"))
   setColor(r.cells.units, x.qtyKnown and C.text or C.muted)
   r.cells.net:SetMoney(x.net, true)
   setColor(r.cells.net, x.net and C.up or C.muted)
   r.cells.capital:SetMoney(x.capital)
   setColor(r.cells.capital, x.cross and C.gold or C.soft)
-  r.cells.age:SetText(ageText(x.age))
+  r.cells.age:SetText(FI.Tr(ageText(x.age)))
   setColor(r.cells.age, x.age > 6 * 3600 and C.down or x.age > 3600 and C.soft or C.up)
 end
 
@@ -198,8 +198,12 @@ function D:Build(parent)
   self.frame = f
 
   local fac, oth = UnitFactionGroup("player") or "Faction", otherFaction()
-  local way = W.Dropdown(f, { { "All routes", "All" }, { fac .. " > Neutral", "home>neutral" }, { "Neutral > " .. fac, "neutral>home" },
-    { fac .. " > " .. oth, "home>other" }, { oth .. " > " .. fac, "other>home" } },
+  local routes = { { "All routes", "All" }, { fac .. " > Neutral", "home>neutral" }, { "Neutral > " .. fac, "neutral>home" } }
+  if FI.Arbitrage.CROSS_FACTION then
+    routes[#routes + 1] = { fac .. " > " .. oth, "home>other" }
+    routes[#routes + 1] = { oth .. " > " .. fac, "other>home" }
+  end
+  local way = W.Dropdown(f, routes,
     function(v) D.arbWay = v; D:Refresh() end, 150, "Route")
   way:SetPoint("TOPLEFT", 16, -16)
   way:Select(self.arbWay)
@@ -264,7 +268,7 @@ function D:Refresh()
     if not cache or cache.age ~= age then
       self.arbRows = {}
       self.arbList:SetCount(0)
-      self.arbEmpty:SetText("Finding routes...")
+      self.arbEmpty:SetText(FI.Tr("Finding routes..."))
       self.arbEmpty:Show()
       self.arbFooter:SetText("")
       return
@@ -289,18 +293,18 @@ function D:Refresh()
   local neutral = FI:Market("neutral")
   local haveNeutral = (neutral.lastScan or 0) > 0 or (FI.Pack.Time and FI.Pack:Time(neutral))
   if not haveNeutral then
-    self.arbEmpty:SetText("Arbitrage compares your faction's auction house with the neutral one (Booty Bay, Gadgetzan, Everlook). Scan the neutral AH once (or get a guildmate's scan of it) to see the routes.")
+    self.arbEmpty:SetText(FI.Tr("Arbitrage compares your faction's auction house with the neutral one (Booty Bay, Gadgetzan, Everlook). Scan the neutral AH once (or get a guildmate's scan of it) to see the routes."))
     self.arbEmpty:Show()
   elseif #rows == 0 then
-    self.arbEmpty:SetText(#all == 0 and ("No item is cheaper in one auction house than it sells for in the other, with prices from the last %s."):format(self.arbAge:lower())
-      or "No route fits these limits. Try a lower margin, or allow older prices.")
+    self.arbEmpty:SetText(FI.Tr(#all == 0 and ("No item is cheaper in one auction house than it sells for in the other, with prices from the last %s."):format(self.arbAge:lower())
+      or "No route fits these limits. Try a lower margin, or allow older prices."))
     self.arbEmpty:Show()
   else
     self.arbEmpty:Hide()
   end
   local home = FI:Market("home")
-  self.arbFooter:SetText(("%d route%s  ·  %s scanned %s, Neutral AH %s  ·  cuts: %s %s, Neutral %s  ·  Net: what the other AH buys in %d days"):format(
+  self.arbFooter:SetText(FI.Tr(("%d route%s  ·  %s scanned %s, Neutral AH %s  ·  cuts: %s %s, Neutral %s  ·  Net: what the other AH buys in %d days"):format(
     #rows, #rows == 1 and "" or "s", FI:MarketName("home"), (home.lastScan or 0) > 0 and FI.Ago(home.lastScan) or "never",
     (neutral.lastScan or 0) > 0 and FI.Ago(neutral.lastScan) or "never",
-    short("home"), FI:CutText("home"), FI:CutText("neutral"), FI.Arbitrage.HORIZON))
+    short("home"), FI:CutText("home"), FI:CutText("neutral"), FI.Arbitrage.HORIZON)))
 end

@@ -52,6 +52,15 @@ local function sections()
         hint = "The window's look.\n\nThe game's own: Blizzard's buttons, tabs and frames.\nGoonberg terminal: goonberg.io's style, IBM Plex Mono, amber labels, square everything.\nWindows 95: silver buttons with 3D edges, a navy title bar, white lists and black text.\nWindows 95, dark: the same in charcoal, with light text on near-black lists.\n\n/goon skin classic|goonberg|win95|win95dark",
         get = function() return FI:SkinName() end,
         set = function(v) FI:SetSkin(v) end },
+      { dropdown = (function()
+          -- (Locale.LIST is { code, name }; a dropdown wants { name, value })
+          local list = {}
+          for i, l in ipairs(FI.Locale.LIST) do list[i] = { l[2], l[1] } end
+          return list
+        end)(), label = "Language", width = 170, note = "Shows after a /reload.",
+        hint = "The language Goonberg Terminal is shown in. Game language: the one your game is in, if Goonberg has it (Simplified Chinese, German and Spanish), else English. Item names always come from the game.\n\n/goon language auto|en|zh|de|es",
+        get = function() return FI.settings.language or "auto" end,
+        set = function(v) FI:SetLanguage(v) end },
     } },
     { "Window", {
       { "Open beside the Auction House", "The window opens next to the AH when you open it, and closes with it.\n\n/goon dock on|off",
@@ -137,9 +146,7 @@ local function sections()
         function(on) st().deSalvager = on; FI.Disenchant:ForgetCache(); FI.Deals:Run() end },
     } },
     { "Flight Path Casino", {
-      { "Offer the casino on flight paths", "A small banner when you take a flight path: Play opens Goon Slots, Blackjack and Roulette (play chips only, never gold). /goon casino opens it mid-flight too; it never opens on the ground.
-
-/goon casino on|off",
+      { "Offer the casino on flight paths", "A small banner when you take a flight path: Play opens Goon Slots, Blackjack and Roulette (play chips only, never gold). /goon casino opens it mid-flight too; it never opens on the ground.\n\n/goon casino on|off",
         onUnlessOff("casino"), plain("casino") },
       { "Casino sounds", "The reels, wins and the jackpot use the game's own sounds. Off: the casino is silent.",
         onUnlessOff("casinoSound"), plain("casinoSound"), true },
@@ -162,7 +169,7 @@ local function hover(region, hint)
   if not hint then return end
   region:HookScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(type(hint) == "function" and hint() or hint, 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr(type(hint) == "function" and hint() or hint), 1, 1, 1, true)
     GameTooltip:Show()
   end)
   region:HookScript("OnLeave", GameTooltip_Hide)
@@ -185,12 +192,12 @@ local function buildColumn(col, list, toggles, dropdowns)
         d:SetPoint("TOPLEFT", 0, y)
         d.get = e.get
         if e.hint then
-          d:SetTooltip(function(tip) tip:AddLine(e.hint, 1, 1, 1, true) end)
+          d:SetTooltip(function(tip) tip:AddLine(FI.Tr(e.hint), 1, 1, 1, true) end)
         end
         if e.note then
           local note = W.Text(col, W.SIZE.hint, C.muted)
           note:SetPoint("LEFT", d, "RIGHT", 10, 0)
-          note:SetText(e.note)
+          note:SetText(FI.Tr(e.note))
         end
         dropdowns[#dropdowns + 1] = d
         y = y - ROW - 6
@@ -230,7 +237,7 @@ function S:Build(parent)
   title:SetPoint("TOPLEFT", PAD, -PAD)
   local note = W.Text(tab, W.SIZE.hint, C.muted)
   note:SetPoint("LEFT", title, "RIGHT", 14, 0)
-  note:SetText("Hover an option for what it does and its slash command.")
+  note:SetText(FI.Tr("Hover an option for what it does and its slash command."))
 
   -- the scrolling area under the title: the game's scroll frame with its bar where it
   -- has one, else the mouse wheel alone

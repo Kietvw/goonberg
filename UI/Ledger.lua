@@ -72,7 +72,7 @@ end
 local function showItem(r, name)
   local _, id = FI.Ledger:PriceByName(name)
   r.icon:SetTexture(id and FI:ItemIcon(id) or 134400)
-  r.name:SetText(name or "?")
+  r.name:SetText(FI.Tr(name or "?"))
   if id then r.name:SetTextColor(FI:ItemQualityColor(id)) else setColor(r.name, C.text) end
 end
 
@@ -99,16 +99,16 @@ local function newRow(parent)
   return r
 end
 
-local function tipLine(l, v) GameTooltip:AddDoubleLine(l, v, C.soft[1], C.soft[2], C.soft[3], 1, 1, 1) end
+local function tipLine(l, v) GameTooltip:AddDoubleLine(FI.Tr(l), FI.Tr(v), C.soft[1], C.soft[2], C.soft[3], 1, 1, 1) end
 
 -- a row whose item the totals leave out is drawn faded
 local function fade(r, name) r:SetAlpha(FI.Partner:Counted(name) and 1 or 0.4) end
 local function countedTip(name)
   if not FI.Partner:Only() then return end
   if FI.Partner:Counted(name) then
-    GameTooltip:AddLine("Counted in the totals above.", 0.4, 0.78, 0.38, true)
+    GameTooltip:AddLine(FI.Tr("Counted in the totals above."), 0.4, 0.78, 0.38, true)
   else
-    GameTooltip:AddLine("Not counted in the totals above: you picked other items.", 0.55, 0.58, 0.64, true)
+    GameTooltip:AddLine(FI.Tr("Not counted in the totals above: you picked other items."), 0.55, 0.58, 0.64, true)
   end
 end
 
@@ -123,13 +123,13 @@ local function makeTradeRow(parent)
     if not row then return end
     local sale = row.kind == "sale"
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
-    GameTooltip:AddLine(row.name or "?")
+    GameTooltip:AddLine(FI.Tr(row.name or "?"))
     tipLine(row.mine and "You" or row.who, (sale and "sold " or "bought ") .. FI.Number(row.q))
     tipLine("When", date("%b %d, %H:%M", row.t))
     if sale and row.via == "trade" then
       tipLine("Sold by trade to", row.to or "a player")
       tipLine("Got", FI.Coins(row.gross) .. " (no AH cut)")
-      if row.odd then GameTooltip:AddLine(("%sx its usual price: other gold may have changed hands in that trade."):format(row.odd), 0.91, 0.72, 0.29, true) end
+      if row.odd then GameTooltip:AddLine(FI.Tr(("%sx its usual price: other gold may have changed hands in that trade."):format(row.odd)), 0.91, 0.72, 0.29, true) end
     elseif sale then
       tipLine("Sold for", FI.Coins(row.gross))
       tipLine("AH cut", FI.Coins(row.fee))
@@ -140,7 +140,7 @@ local function makeTradeRow(parent)
     if row.q > 1 then tipLine("Each", FI.Coins(row.each)) end
     countedTip(row.name)
     if row.via ~= "trade" then
-      GameTooltip:AddLine("Read from the AH mail, so the time is when the mail was sent.", 0.55, 0.58, 0.64, true)
+      GameTooltip:AddLine(FI.Tr("Read from the AH mail, so the time is when the mail was sent."), 0.55, 0.58, 0.64, true)
     end
     GameTooltip:Show()
   end)
@@ -153,15 +153,15 @@ local function updateTradeRow(r, i)
   showItem(r, row.name)
   fade(r, row.name)
   local sale = row.kind == "sale"
-  r.cells.who:SetText(row.who)
+  r.cells.who:SetText(FI.Tr(row.who))
   setColor(r.cells.who, row.mine and C.gold or C.text)
-  r.cells.kind:SetText(sale and (row.via == "trade" and "Traded" or "Sold") or "Bought")
+  r.cells.kind:SetText(FI.Tr(sale and (row.via == "trade" and "Traded" or "Sold") or "Bought"))
   setColor(r.cells.kind, sale and C.up or C.soft)
-  r.cells.q:SetText(FI.Number(row.q))
+  r.cells.q:SetText(FI.Tr(FI.Number(row.q)))
   r.cells.each:SetMoney(row.each)
   r.cells.total:SetMoney(row.total, true)
   setColor(r.cells.total, sale and C.up or C.down)
-  r.cells.t:SetText(date("%b %d %H:%M", row.t))
+  r.cells.t:SetText(FI.Tr(date("%b %d %H:%M", row.t)))
   setColor(r.cells.t, C.soft)
 end
 
@@ -173,7 +173,7 @@ local function makeItemRow(parent)
     local it = self.row
     if not it then return end
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
-    GameTooltip:AddLine(it.name or "?")
+    GameTooltip:AddLine(FI.Tr(it.name or "?"))
     local function person(who, qty, paid, soldQty, sold)
       if qty > 0 then tipLine(who .. " bought " .. FI.Number(qty), FI.Coins(paid) .. "  (" .. FI.Coins(paid / qty) .. " each)") end
       if soldQty > 0 then tipLine(who .. " sold " .. FI.Number(soldQty), FI.Coins(sold) .. "  (" .. FI.Coins(sold / soldQty) .. " each)") end
@@ -183,14 +183,14 @@ local function makeItemRow(parent)
     local left = it.myQty + it.theirQty - it.mySoldQty - it.theirSoldQty
     if left > 0 then tipLine("Bought but not sold yet", FI.Number(left)) end
     countedTip(it.name)
-    GameTooltip:AddLine("Sold amounts are after the AH cut.", 0.55, 0.58, 0.64, true)
+    GameTooltip:AddLine(FI.Tr("Sold amounts are after the AH cut."), 0.55, 0.58, 0.64, true)
     local P = FI.Partner
     local hint
     if not P:Only() then hint = "Click to count only this item in the totals."
     elseif not P:Counted(it.name) then hint = "Click to count this item in the totals too."
     elseif #P:OnlyList() == 1 then hint = "Click to count every item again."
     else hint = "Click to leave this item out of the totals." end
-    GameTooltip:AddLine(hint, 1, 0.82, 0, true)
+    GameTooltip:AddLine(FI.Tr(hint), 1, 0.82, 0, true)
     GameTooltip:Show()
   end)
   r:SetScript("OnClick", function(self)
@@ -229,7 +229,7 @@ local function card(parent, labels)
   for j, label in ipairs(labels or {}) do
     local l = W.Text(c, W.SIZE.hint, C.soft)
     l:SetPoint("TOPLEFT", 14, -13 - j * 17)
-    l:SetText(label)
+    l:SetText(FI.Tr(label))
     local v = W.Text(c, W.SIZE.cell, C.text, true)
     v:SetPoint("TOPRIGHT", -14, -12 - j * 17)
     v:SetJustifyH("RIGHT")
@@ -293,8 +293,8 @@ function T:Build(parent)
     b:HookScript("OnEnter", function(self)
       if not self.tip then return end
       GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
-      GameTooltip:AddLine(self.tip[1])
-      GameTooltip:AddLine(self.tip[2], 0.76, 0.79, 0.83, true)
+      GameTooltip:AddLine(FI.Tr(self.tip[1]))
+      GameTooltip:AddLine(FI.Tr(self.tip[2]), 0.76, 0.79, 0.83, true)
       GameTooltip:Show()
     end)
     b:HookScript("OnLeave", GameTooltip_Hide)
@@ -328,7 +328,7 @@ function T:Build(parent)
     self.cards[key] = c
   end
   local settle = self.cards.settle
-  settle.title:SetText("Settling Up")
+  settle.title:SetText(FI.Tr("Settling Up"))
   settle.text = W.Text(settle, 12, C.text)
   settle.text:SetPoint("TOPLEFT", 14, -30)
   settle.text:SetPoint("RIGHT", -12, 0)
@@ -337,15 +337,15 @@ function T:Build(parent)
   settle:EnableMouse(true)
   settle:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
-    GameTooltip:AddLine("Settling up")
-    GameTooltip:AddLine("What the two of you made together in this period (sold after the AH cut, minus bought), split by your shares. Whoever holds more than their share owes the difference.", 0.76, 0.79, 0.83, true)
-    GameTooltip:AddLine("Your share is 50% unless you change it: /goon partner split 60", 0.55, 0.58, 0.64, true)
-    GameTooltip:AddLine("Gold you trade or mail each other is taken off what's owed. One the addon didn't see: /goon partner paid 500g (or got 500g). /goon partner payments lists them.", 0.76, 0.79, 0.83, true)
+    GameTooltip:AddLine(FI.Tr("Settling up"))
+    GameTooltip:AddLine(FI.Tr("What the two of you made together in this period (sold after the AH cut, minus bought), split by your shares. Whoever holds more than their share owes the difference."), 0.76, 0.79, 0.83, true)
+    GameTooltip:AddLine(FI.Tr("Your share is 50% unless you change it: /goon partner split 60"), 0.55, 0.58, 0.64, true)
+    GameTooltip:AddLine(FI.Tr("Gold you trade or mail each other is taken off what's owed. One the addon didn't see: /goon partner paid 500g (or got 500g). /goon partner payments lists them."), 0.76, 0.79, 0.83, true)
     if (T.paidOut or 0) > 0 or (T.paidIn or 0) > 0 then
       tipLine("You paid", FI.Coins(T.paidOut or 0))
       tipLine("You got", FI.Coins(T.paidIn or 0))
     end
-    GameTooltip:AddLine("Click items on the By item view to count only those (here and in the cards). /goon partner only clear counts every item again.", 0.55, 0.58, 0.64, true)
+    GameTooltip:AddLine(FI.Tr("Click items on the By item view to count only those (here and in the cards). /goon partner only clear counts every item again."), 0.55, 0.58, 0.64, true)
     GameTooltip:Show()
   end)
   settle:SetScript("OnLeave", GameTooltip_Hide)
@@ -490,19 +490,19 @@ local function showLink()
   box.text:ClearAllPoints()
   box.text:SetPoint("LEFT", 14, 0)
   box.text:SetPoint("RIGHT", box, "RIGHT", -inset, 0)
-  box.text:SetText(text)
+  box.text:SetText(FI.Tr(text))
   return linked and link or nil
 end
 
 local function fillCard(c, title, v)
-  c.title:SetText(title)
+  c.title:SetText(FI.Tr(title))
   if not v then
     for _, line in ipairs(c.lines) do line:SetText("-"); setColor(line, C.muted) end
     return
   end
-  c.lines[1]:SetText(FI.Coins(v.spent)); setColor(c.lines[1], C.text)
-  c.lines[2]:SetText(FI.Coins(v.sold - v.fees)); setColor(c.lines[2], C.text)
-  c.lines[3]:SetText(signed(v.net)); setColor(c.lines[3], v.net >= 0 and C.up or C.down)
+  c.lines[1]:SetText(FI.Tr(FI.Coins(v.spent))); setColor(c.lines[1], C.text)
+  c.lines[2]:SetText(FI.Tr(FI.Coins(v.sold - v.fees))); setColor(c.lines[2], C.text)
+  c.lines[3]:SetText(FI.Tr(signed(v.net))); setColor(c.lines[3], v.net >= 0 and C.up or C.down)
 end
 
 -- (a pause, a payment or new trades from the partner: the tables are made again)
@@ -555,9 +555,9 @@ function T:Refresh()
     local scope = n > 0 and (" on %d picked item%s"):format(n, n == 1 and "" or "s") or ""
     local paid = ""
     if out ~= inn then paid = (", after %s you %s"):format(FI.Coins(math.abs(out - inn)), out > inn and "paid" or "got") end
-    settle.text:SetText(("%s\n|cff9e998fSplit %d / %d of %s made together%s%s.|r"):format(line, pct, 100 - pct, signed(totals.both.net), scope, paid))
+    settle.text:SetText(FI.Tr(("%s\n|cff9e998fSplit %d / %d of %s made together%s%s.|r"):format(line, pct, 100 - pct, signed(totals.both.net), scope, paid)))
   else
-    settle.text:SetText("|cff9e998fLink up with a guildmate to see both sides and who owes whom.|r")
+    settle.text:SetText(FI.Tr("|cff9e998fLink up with a guildmate to see both sides and who owes whom.|r"))
   end
 
   -- the tables show who you picked; the cards above always show both
@@ -586,20 +586,20 @@ function T:Refresh()
 
   self.empty:SetShown(#rows == 0)
   if #all == 0 and self.period == "All" then
-    self.empty:SetText("No Auction House trades yet. Goonberg reads your purchases and sales from the AH mail: open a mailbox and they show up here.")
+    self.empty:SetText(FI.Tr("No Auction House trades yet. Goonberg reads your purchases and sales from the AH mail: open a mailbox and they show up here."))
   else
-    self.empty:SetText("Nothing here for this period.")
+    self.empty:SetText(FI.Tr("Nothing here for this period."))
   end
   local only = P:OnlyList()
   if #only > 0 then
-    self.footer:SetText(("|c" .. FI.hex.gold .. "The totals count only %s.|r Faded rows are left out. Click an item on By item to change it; /goon partner only clear counts every item."):format(
-      #only <= 3 and table.concat(only, ", ") or (#only .. " picked items")))
+    self.footer:SetText(FI.Tr(("|c" .. FI.hex.gold .. "The totals count only %s.|r Faded rows are left out. Click an item on By item to change it; /goon partner only clear counts every item."):format(
+      #only <= 3 and table.concat(only, ", ") or (#only .. " picked items"))))
   else
-    self.footer:SetText(link and "Trades come from each player's AH mail, read when they open a mailbox. Net is sold (after the AH cut) minus bought, so stock not sold yet counts as spent. Click an item on By item to count only it."
-      or "Your AH purchases and sales, from your AH mail. Net is sold (after the AH cut) minus bought, so stock not sold yet counts as spent. Click an item on By item to count only it.")
+    self.footer:SetText(FI.Tr(link and "Trades come from each player's AH mail, read when they open a mailbox. Net is sold (after the AH cut) minus bought, so stock not sold yet counts as spent. Click an item on By item to count only it."
+      or "Your AH purchases and sales, from your AH mail. Net is sold (after the AH cut) minus bought, so stock not sold yet counts as spent. Click an item on By item to count only it."))
   end
   if paused > 0 then
-    self.footer:SetText(("|c" .. FI.hex.gold .. "%s trade%s made while paused %s left out.|r "):format(FI.Number(paused), paused == 1 and "" or "s", paused == 1 and "is" or "are") .. self.footer:GetText())
+    self.footer:SetText(FI.Tr(("|c" .. FI.hex.gold .. "%s trade%s made while paused %s left out.|r "):format(FI.Number(paused), paused == 1 and "" or "s", paused == 1 and "is" or "are") .. self.footer:GetText()))
   end
 end
 

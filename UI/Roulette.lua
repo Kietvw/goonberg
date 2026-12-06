@@ -142,7 +142,7 @@ function R:Spot(key, w, h, color)
   b.text:SetPoint("CENTER", 0, 0)
   b.text:SetJustifyH("CENTER")
   b.label = (CS.SpotInfo(key))
-  b.text:SetText(b.label)
+  b.text:SetText(FI.Tr(b.label))
   -- a chip on a number: a gold coin in its corner (the amount is on hover)
   b.chip = b:CreateTexture(nil, "OVERLAY")
   b.chip:SetSize(9, 9)
@@ -191,7 +191,7 @@ function R:Build(parent)
     fs:SetShadowOffset(1, -1)
     fs:SetShadowColor(0, 0, 0, 1)
     fs:SetTextColor(1, 1, 1)
-    fs:SetText(n)
+    fs:SetText(FI.Tr(n))
     self.numbers[i] = fs
   end
   circle(wheel, (POCKET_MID - POCKET_H / 2 - 1) * 2, { 0.42, 0.26, 0.1 }, "ARTWORK", 1)
@@ -317,7 +317,7 @@ function R:Animate(elapsed)
     if not s.landed then
       s.landed = true
       stopSound(s.loop)
-      self.center:SetText(numberText(s.n))
+      self.center:SetText(FI.Tr(numberText(s.n)))
     end
   end
   self:Lay(angle, phi, r)
@@ -366,15 +366,15 @@ function R:SpotTooltip(b)
   local n = tonumber(b.key:match("^n(%d+)$"))
   if n then
     local col = CS.RouletteColor(n)
-    GameTooltip:AddLine(("%s  |cff%s%s|r"):format(name, HEX[col], col:sub(1, 1):upper() .. col:sub(2)), 1, 0.82, 0)
+    GameTooltip:AddLine(FI.Tr(("%s  |cff%s%s|r"):format(name, HEX[col], col:sub(1, 1):upper() .. col:sub(2))), 1, 0.82, 0)
   else
-    GameTooltip:AddLine(name, 1, 0.82, 0)
+    GameTooltip:AddLine(FI.Tr(name), 1, 0.82, 0)
   end
-  GameTooltip:AddDoubleLine("Pays", ("%d to 1"):format(pays - 1), 0.62, 0.6, 0.56, 1, 1, 1)
+  GameTooltip:AddDoubleLine(FI.Tr("Pays"), FI.Tr(("%d to 1"):format(pays - 1)), 0.62, 0.6, 0.56, 1, 1, 1)
   local on = self.bets[b.key]
-  if on then GameTooltip:AddDoubleLine("Your chips on it", FI.Number(on), 0.62, 0.6, 0.56, 1, 0.82, 0) end
-  if not n and b.key ~= "n0" then GameTooltip:AddLine("The zero loses it.", 0.62, 0.6, 0.56) end
-  GameTooltip:AddLine(("|cff9e998fClick: put %s on it.%s|r"):format(FI.Number(CUI.bet or CS.BETS[1]), on and " Right-click: take it off." or ""))
+  if on then GameTooltip:AddDoubleLine(FI.Tr("Your chips on it"), FI.Tr(FI.Number(on)), 0.62, 0.6, 0.56, 1, 0.82, 0) end
+  if not n and b.key ~= "n0" then GameTooltip:AddLine(FI.Tr("The zero loses it."), 0.62, 0.6, 0.56) end
+  GameTooltip:AddLine(FI.Tr(("|cff9e998fClick: put %s on it.%s|r"):format(FI.Number(CUI.bet or CS.BETS[1]), on and " Right-click: take it off." or "")))
   GameTooltip:Show()
 end
 
@@ -427,7 +427,7 @@ function R:Finish(quiet)
   CUI.pendingWin = nil
   local final = (s.phi0 + s.delta)
   self:Lay(self.angle, final, BALL_REST)
-  self.center:SetText(numberText(s.n))
+  self.center:SetText(FI.Tr(numberText(s.n)))
   table.insert(self.last, 1, s.n)
   while #self.last > HISTORY do table.remove(self.last) end
   self.won = s.n
@@ -445,11 +445,11 @@ function R:Finish(quiet)
   local col = CS.RouletteColor(s.n)
   local name = ("%s %s"):format(numberText(s.n), col:sub(1, 1):upper() .. col:sub(2))
   if net > 0 then
-    self.result:SetText(("%s  ·  |cff66c761+%s chips|r"):format(name, FI.Number(net)))
+    self.result:SetText(FI.Tr(("%s  ·  |cff66c761+%s chips|r"):format(name, FI.Number(net))))
   elseif net < 0 then
-    self.result:SetText(("%s  ·  |cffff6060-%s|r"):format(name, FI.Number(-net)))
+    self.result:SetText(FI.Tr(("%s  ·  |cffff6060-%s|r"):format(name, FI.Number(-net))))
   else
-    self.result:SetText(name .. "  ·  |cffc8c8c8bets back|r")
+    self.result:SetText(FI.Tr(name .. "  ·  |cffc8c8c8bets back|r"))
   end
   if s.back > 0 then CUI:ShowGain(s.back) end
   if not quiet then
@@ -484,7 +484,7 @@ function R:Refresh()
     if isNumber then
       b.chip:SetShown(on ~= nil)
     else
-      b.text:SetText(on and ("%s  |cffffd100%s|r"):format(b.label, FI.Number(on)) or b.label)
+      b.text:SetText(FI.Tr(on and ("%s  |cffffd100%s|r"):format(b.label, FI.Number(on)) or b.label))
     end
     -- the edge: white on the number that came up, green on a bet that won, gold on a
     -- bet that's down
@@ -498,10 +498,10 @@ function R:Refresh()
 
   local chips = CS:Chips()
   if self.note then
-    self.summary:SetText(self.note)
+    self.summary:SetText(FI.Tr(self.note))
   elseif staked == 0 then
-    self.summary:SetText(("Click a spot to put %s on it, as many as you like; right-click takes it off. A number pays 35 to 1, a dozen 2 to 1, the rest 1 to 1.")
-      :format(FI.Number(CUI.bet or CS.BETS[1])))
+    self.summary:SetText(FI.Tr(("Click a spot to put %s on it, as many as you like; right-click takes it off. A number pays 35 to 1, a dozen 2 to 1, the rest 1 to 1.")
+      :format(FI.Number(CUI.bet or CS.BETS[1]))))
   else
     local parts = {}
     local keys = {}
@@ -514,17 +514,17 @@ function R:Refresh()
     elseif not spinning then
       line = line .. "\n|cff9e998fYour bets stay on for the next spin.|r"
     end
-    self.summary:SetText(line)
+    self.summary:SetText(FI.Tr(line))
   end
 
   local hist = {}
   for i, n in ipairs(self.last) do hist[i] = numberText(n) end
-  self.history:SetText(#hist > 0 and ("Last: " .. table.concat(hist, " ")) or "")
-  if not spinning and #self.last == 0 then self.result:SetText("|cff9e998fPlace your bets.|r") end
+  self.history:SetText(FI.Tr(#hist > 0 and ("Last: " .. table.concat(hist, " ")) or ""))
+  if not spinning and #self.last == 0 then self.result:SetText(FI.Tr("|cff9e998fPlace your bets.|r")) end
 
   self.spinBtn:SetEnabled(not spinning and staked > 0 and staked <= chips)
   self.clearBtn:SetEnabled(not spinning and staked > 0)
-  self.session:SetText(CUI.sessionLine or "")
+  self.session:SetText(FI.Tr(CUI.sessionLine or ""))
 end
 
 function R:Show(on)
