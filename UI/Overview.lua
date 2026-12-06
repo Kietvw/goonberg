@@ -512,7 +512,11 @@ end
 
 FI:On("FI_OVERVIEW_READY", function()
   O:SetBuilding(false)
-  if O.frame and O.frame:IsVisible() then O:Refresh() end
+  -- (on the next frame: the build's last slice and the sort of every row in one frame
+  -- was the longest frame the Overview had)
+  C_Timer.After(0, function()
+    if O.frame and O.frame:IsVisible() then O:Refresh() end
+  end)
 end)
 
 FI:On("FI_ITEM_LOADED", function()
