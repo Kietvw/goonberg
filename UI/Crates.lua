@@ -3,10 +3,13 @@
 -- comes to for each Merchant's Favor the sealed crate turns in for (Crates.lua). Click a
 -- crate to open it: a row for each bundle that fills it, with its cost, the crate and
 -- that bundle together, and the cost per Favor that way. `expanded`: the crates opened.
+-- Left-click always finds the row's item on the AH; the +/- (or a right-click) opens a crate.
+-- Show: a profession instead lists what the Waylaid merchants sell for it (CrateShop.lua),
+-- each item's Favor at the cheapest crate's price, its AH price, and the cheaper of the two.
 ---@type string, GoonbergTerminal
 local _, FI = ...
 ---@class GT.CratesTab
-local T = { expanded = {} }
+local T = { expanded = {}, view = "Crates" }
 FI.CratesTab = T
 local W = FI.Widgets
 local C = FI.colors
@@ -25,6 +28,17 @@ local NAME_RIGHT = -700
 local MONEY = { price = W.MoneyColumn(), fill = W.MoneyColumn(), total = W.MoneyColumn(), perFavor = W.MoneyColumn() }
 local SORT_GET = { name = function(x) return x.name end }
 
+-- the merchant's items, for one profession
+T.shopSort = { sort = "skill", dir = 1 }
+local SHOP_COLS = {
+  { key = "skill", label = "Skill", r = -650, dir = 1 },
+  { key = "favor", label = "Favor", r = -560, dir = 1 },
+  { key = "viaFavor", label = "Via Favor", r = -400, dir = 1 },
+  { key = "ah", label = "AH price", r = -235, dir = 1 },
+  { key = "cost", label = "Expected cost", r = -16, dir = 1 },
+}
+local SHOP_MONEY = { viaFavor = W.MoneyColumn(), ah = W.MoneyColumn(), cost = W.MoneyColumn() }
+
 local function setColor(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
 local function grey(text) GameTooltip:AddLine("|cff9e998f" .. text .. "|r", 1, 1, 1, true) end
 local function line2(a, b, col)
@@ -33,6 +47,21 @@ local function line2(a, b, col)
   GameTooltip:AddDoubleLine(a, b, m[1], m[2], m[3], col[1], col[2], col[3])
 end
 local function coins(n) return FI.Coins(math.floor(n + 0.5)) end
+
+-- Merchant's Favor's own icon (the gold coin in the currency tab), inline after a number
+local FAVOR_CURRENCY = 3402
+local favorTex
+local function favorIcon()
+  if not favorTex then
+    local info = C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo and C_CurrencyInfo.GetCurrencyInfo(FAVOR_CURRENCY)
+    local icon = info and (info.iconFileID or info.icon)
+    if not icon and GetCurrencyInfo then icon = select(3, GetCurrencyInfo(FAVOR_CURRENCY)) end
+    favorTex = ("|T%s:0|t"):format(tostring(icon or "Interface\\Icons\\INV_Misc_Coin_17"))
+  end
+  return favorTex
+end
+-- n Favor, with the icon: "15 (icon)"
+local function favor(n) return FI.Number(n) .. " " .. favorIcon() end
 
 function T:IsOpen(x) return self.expanded[x.id] == true end
 
@@ -56,8 +85,8 @@ local function crateTip(x)
   grey(("Filled, it seals as a %s %s Crate: turn it in (\"A Sealed Crate\") to a Durotar Supply and Logistics or Azeroth Commerce Authority officer for %d Merchant's Favor.")
     :format(x.crafted and "green" or "white", x.tier, x.favor))
   if x.crafted then grey("Crafted goods: a green crate, worth double the Favor of a raw-goods crate of its tier.") end
-  grey(T:IsOpen(x) and "Click: hide its fills. Right-click: find the crate on the AH."
-    or "Click: show every fill and its cost. Right-click: find the crate on the AH.")
+  grey(T:IsOpen(x) and "Click: find the crate on the AH. Right-click or +/-: hide its fills."
+    or "Click: find the crate on the AH. Right-click or +/-: show every fill and its cost.")
 end
 
 local function bundleTip(row)
@@ -86,6 +115,17 @@ local function makeRow(parent)
   line:SetPoint("BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT"); line:SetHeight(1)
   r.arrow = W.Expander(r)
   r.arrow:SetPoint("LEFT", 8, 0)
+  -- the +/-: opens or closes the crate (left-click on the row finds it on the AH)
+  r.toggle = CreateFrame("Button", nil, r)
+  r.toggle:SetPoint("TOPLEFT")
+  r.toggle:SetPoint("BOTTOMLEFT")
+  r.toggle:SetWidth(26)
+  r.toggle:SetScript("OnClick", function(self)
+    local row = self:GetParent().row
+    if not row or row.bundle then return end
+    T.expanded[row.id] = not T:IsOpen(row) or nil
+    T:Refresh()
+  end)
   r.icon = r:CreateTexture(nil, "ARTWORK")
   r.icon:SetSize(22, 22)
   r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -114,7 +154,7 @@ local function makeRow(parent)
     if IsModifiedClick("CHATLINK") then
       local link = FI:ItemLink(id)
       if link then ChatEdit_InsertLink(link) end
-    elseif not row.bundle and button == "LeftButton" then
+    elseif not row.bundle and button == "RightButton" then
       T.expanded[row.id] = not T:IsOpen(row) or nil
       T:Refresh()
     elseif row.bundle and button == "RightButton" then
@@ -137,6 +177,7 @@ end
 local function updateCrate(r, x)
   r.bg:SetShown(T:IsOpen(x))
   r.arrow:Show()
+  r.toggle:Show()
   if T:IsOpen(x) then r.arrow:SetDown(true) else r.arrow:SetRight() end
   r.icon:ClearAllPoints()
   r.icon:SetPoint("LEFT", 28, 0)
@@ -144,10 +185,10 @@ local function updateCrate(r, x)
   r.name:SetText(x.name)
   r.name:SetTextColor(FI:ItemQualityColor(x.id))
   if x.best then
-    r.sub:SetText(("Fill: %d %s  ·  %d ways  ·  click to see them all"):format(x.best.qty, FI.Crates.ItemName(x.best.id), #x.bundles))
+    r.sub:SetText(("Fill: %d %s  ·  %d ways  ·  +/- to see them all"):format(x.best.qty, FI.Crates.ItemName(x.best.id), #x.bundles))
     setColor(r.sub, C.muted)
   else
-    r.sub:SetText(("No price for any of its %d fills yet  ·  click to see them"):format(#x.bundles))
+    r.sub:SetText(("No price for any of its %d fills yet  ·  +/- to see them"):format(#x.bundles))
     setColor(r.sub, C.down)
   end
   r.cells.level:SetText(tostring(x.level))
@@ -158,7 +199,7 @@ local function updateCrate(r, x)
   setColor(r.cells.fill, x.fill and C.soft or C.muted)
   r.cells.total:SetMoney(x.total)
   setColor(r.cells.total, x.total and C.text or C.muted)
-  r.cells.favor:SetText(tostring(x.favor))
+  r.cells.favor:SetText(favor(x.favor))
   setColor(r.cells.favor, C.gold)
   r.cells.perFavor:SetMoney(x.perFavor)
   setColor(r.cells.perFavor, x.perFavor and C.up or C.muted)
@@ -171,6 +212,7 @@ local function updateBundle(r, row)
   local best = b == x.best
   r.bg:Hide()
   r.arrow:Hide()
+  r.toggle:Hide()
   r.icon:ClearAllPoints()
   r.icon:SetPoint("LEFT", 52, 0)
   r.icon:SetTexture(FI:ItemIcon(b.id))
@@ -200,6 +242,126 @@ local function updateRow(r, i)
   if row.bundle then updateBundle(r, row) else updateCrate(r, row) end
 end
 
+
+-- ---------------------------------------------------------------------------
+-- A profession: what the merchants sell for it
+-- ---------------------------------------------------------------------------
+local function crateName(x) return (x.name:gsub("^Waylaid Crate: ", "")) end
+
+local function makeShopRow(parent)
+  local r = CreateFrame("Button", nil, parent)
+  r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  local line = W.Tex(r, C.border, 0.6, "BORDER")
+  line:SetPoint("BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT"); line:SetHeight(1)
+  r.icon = r:CreateTexture(nil, "ARTWORK")
+  r.icon:SetSize(22, 22)
+  r.icon:SetPoint("LEFT", 12, 0)
+  r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  r.name = W.Text(r, 12, C.text)
+  r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 8, 2)
+  r.name:SetPoint("RIGHT", r, "RIGHT", NAME_RIGHT, 0)
+  r.sub = W.Text(r, 10, C.muted)
+  r.sub:SetPoint("BOTTOMLEFT", r.icon, "BOTTOMRIGHT", 8, -2)
+  r.sub:SetPoint("RIGHT", r, "RIGHT", NAME_RIGHT, 0)
+  r.cells = {}
+  for _, col in ipairs(SHOP_COLS) do
+    if SHOP_MONEY[col.key] then
+      r.cells[col.key] = W.MoneyCell(r, col.r, SHOP_MONEY[col.key])
+    else
+      local fs = W.Text(r, W.SIZE.cell, C.text, true)
+      fs:SetPoint("RIGHT", r, "RIGHT", col.r, 0)
+      fs:SetJustifyH("RIGHT")
+      r.cells[col.key] = fs
+    end
+  end
+  r:SetScript("OnLeave", GameTooltip_Hide)
+  r:SetScript("OnClick", function(self, button)
+    local x = self.row
+    if not x then return end
+    if IsModifiedClick("CHATLINK") then
+      local link = FI:ItemLink(x.id)
+      if link then ChatEdit_InsertLink(link) end
+    elseif button == "RightButton" then
+      -- the cheapest crate: find it on the AH
+      if T.best then FI.DealsTab:FindOnAH(T.best.id) end
+    else
+      FI.DealsTab:FindOnAH(x.id)
+    end
+  end)
+  r:SetScript("OnEnter", function(self)
+    local x = self.row
+    if not x then return end
+    local best = T.best
+    GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
+    GameTooltip:SetItemByID(x.id)
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine("From the Waylaid merchants", 1, 0.82, 0)
+    line2("Price", favor(x.favor) .. " Merchant's Favor", C.gold)
+    if x.skill then line2("Needs " .. x.prof, tostring(x.skill)) end
+    if best then
+      line2(("   at %s a Favor"):format(coins(best.perFavor)), coins(x.viaFavor))
+      line2(("   about %d x %s"):format(x.crates, crateName(best)), favor(best.favor) .. " each")
+    else
+      line2("Via Favor", "scan the AH to price the crates", C.muted)
+    end
+    line2("On the AH", x.ah and coins(x.ah) or "none listed", not x.ah and C.muted or nil)
+    if x.cost then
+      line2("Cheapest way", (x.how == "ah" and "buy it on the AH: " or "earn the Favor: ") .. coins(x.cost), C.up)
+    end
+    GameTooltip:AddLine(" ")
+    grey("Via Favor: its price in Merchant's Favor, at what Favor costs right now through the cheapest Waylaid Crate (its crate and cheapest fill).")
+    grey("Click: find it on the AH. Right-click: find the cheapest crate.")
+    GameTooltip:Show()
+  end)
+  return r
+end
+
+local function updateShopRow(r, i)
+  local x = T.shopRows[i]
+  r.row = x
+  r.icon:SetTexture(FI:ItemIcon(x.id))
+  r.name:SetText(x.name)
+  r.name:SetTextColor(FI:ItemQualityColor(x.id))
+  if x.how == "ah" then
+    r.sub:SetText("Cheaper on the AH than " .. favor(x.favor))
+    setColor(r.sub, C.up)
+  elseif x.crates then
+    r.sub:SetText(("%s  ·  about %d x %s"):format(favor(x.favor), x.crates, crateName(T.best)))
+    setColor(r.sub, C.muted)
+  else
+    r.sub:SetText(("%s  ·  scan the AH to price it"):format(favor(x.favor)))
+    setColor(r.sub, C.muted)
+  end
+  r.cells.skill:SetText(x.skill and tostring(x.skill) or "-")
+  setColor(r.cells.skill, C.soft)
+  r.cells.favor:SetText(favor(x.favor))
+  setColor(r.cells.favor, C.gold)
+  r.cells.viaFavor:SetMoney(x.viaFavor)
+  setColor(r.cells.viaFavor, not x.viaFavor and C.muted or x.how == "favor" and C.text or C.soft)
+  r.cells.ah:SetMoney(x.ah)
+  setColor(r.cells.ah, not x.ah and C.muted or x.how == "ah" and C.text or C.soft)
+  r.cells.cost:SetMoney(x.cost)
+  setColor(r.cells.cost, x.cost and C.up or C.muted)
+end
+
+local function table_(f, cols, state, nameLabel, count, makeRow_, updateRow_)
+  local tbl = W.Box(f, C.panel, C.border)
+  tbl:SetPoint("TOPLEFT", 16, -54)
+  tbl:SetPoint("BOTTOMRIGHT", -16, 16)
+  local head = W.TableHeader(tbl, 30)
+  local all = { { key = "name", label = nameLabel, x = 12, dir = 1 } }
+  for _, col in ipairs(cols) do all[#all + 1] = { key = col.key, label = col.label, r = col.r, dir = col.dir or -1 } end
+  W.SortHeaders(head, all, state, function() T:Refresh() end)
+  local holder = CreateFrame("Frame", nil, tbl)
+  holder:SetPoint("TOPLEFT", head, "BOTTOMLEFT")
+  holder:SetPoint("BOTTOMRIGHT", tbl, "BOTTOMRIGHT", -1, 30)
+  local list = W.List(holder, count, ROW_H, makeRow_, updateRow_)
+  list:SetAllPoints(holder)
+  local footer = W.Text(tbl, 10, C.muted)
+  footer:SetPoint("BOTTOMLEFT", 12, 9)
+  return tbl, list, footer
+end
+
 function T:Build(parent)
   local f = CreateFrame("Frame", nil, parent)
   f:SetAllPoints()
@@ -207,18 +369,17 @@ function T:Build(parent)
   self.frame = f
   self.rows = {}
 
-  local tbl = W.Box(f, C.panel, C.border)
-  tbl:SetPoint("TOPLEFT", 16, -16)
-  tbl:SetPoint("BOTTOMRIGHT", -16, 16)
-  local head = W.TableHeader(tbl, 30)
-  local all = { { key = "name", label = "Waylaid Crate", x = 12, dir = 1 } }
-  for _, col in ipairs(COLS) do all[#all + 1] = { key = col.key, label = col.label, r = col.r, dir = col.dir or -1 } end
-  W.SortHeaders(head, all, self.sortState, function() T:Refresh() end)
-  local holder = CreateFrame("Frame", nil, tbl)
-  holder:SetPoint("TOPLEFT", head, "BOTTOMLEFT")
-  holder:SetPoint("BOTTOMRIGHT", tbl, "BOTTOMRIGHT", -1, 30)
-  self.list = W.List(holder, #FI.Crates.CRATES, ROW_H, makeRow, updateRow)
-  self.list:SetAllPoints(holder)
+  -- Show: the crates, or what the merchants sell for one profession
+  local entries = { { "Waylaid Crates", "Crates" } }
+  for _, p in ipairs(FI.Crates.PROFESSIONS) do entries[#entries + 1] = { p == "Other" and "Other merchant goods" or p, p } end
+  local show = W.Dropdown(f, entries, function(v) T.view = v; T:Refresh() end, 190, "Show")
+  show:SetPoint("TOPLEFT", 16, -16)
+  show:Select(self.view)
+  self.show = show
+
+  local tbl, list, footer = table_(f, COLS, self.sortState, "Waylaid Crate", #FI.Crates.CRATES, makeRow, updateRow)
+  self.crateTable, self.list = tbl, list
+  footer:Hide()
   -- open every crate at once (or close them all again)
   local fold = W.Button(tbl, "Expand all", nil, 20, "pill")
   fold:SetPoint("BOTTOMRIGHT", -8, 5)
@@ -233,12 +394,24 @@ function T:Build(parent)
   self.footer:SetPoint("BOTTOMLEFT", 12, 9)
   self.footer:SetPoint("RIGHT", fold, "LEFT", -12, 0)
 
+  -- W.List makes only this many rows: enough for the longest list (it shows what fits)
+  local most = 1
+  for _, items in pairs(FI.Crates.SHOP) do most = math.max(most, #items) end
+  local stbl, slist, sfooter = table_(f, SHOP_COLS, self.shopSort, "Merchant item", most, makeShopRow, updateShopRow)
+  sfooter:SetPoint("RIGHT", -12, 0)
+  self.shopTable, self.shopList, self.shopFooter = stbl, slist, sfooter
+  self.shopRows = {}
+
   f.Refresh = function() T:Refresh() end
   return f
 end
 
 function T:Refresh()
   if not self.frame then return end
+  local shop = self.view ~= "Crates"
+  self.crateTable:SetShown(not shop)
+  self.shopTable:SetShown(shop)
+  if shop then return self:RefreshShop() end
   local crates = FI.Crates:Rows()
   W.SortRows(crates, self.sortState.sort, self.sortState.dir, SORT_GET[self.sortState.sort])
   local rows = {}
@@ -264,6 +437,23 @@ function T:Refresh()
     FI:MarketName("home"), (home.lastScan or 0) > 0 and FI.Ago(home.lastScan) or "never",
     best and ("cheapest Favor: %s at %s each"):format(best.name:gsub("^Waylaid Crate: ", ""), coins(best.perFavor))
       or "scan the AH to price the crates and their fills"))
+end
+
+function T:RefreshShop()
+  local CR = FI.Crates
+  local best = CR:CheapestFavor()
+  self.best = best
+  local rows = CR:ShopRows(self.view, best)
+  W.SortRows(rows, self.shopSort.sort, self.shopSort.dir, SORT_GET[self.shopSort.sort])
+  for k, col in pairs(SHOP_MONEY) do col:Fit(rows, k) end
+  self.shopRows = rows
+  self.shopList:SetCount(#rows)
+  local total = 0
+  for _, x in ipairs(rows) do total = total + x.favor end
+  self.shopFooter:SetText(best
+    and ("%d items, %s for all  ·  Favor at %s each through %s (crate and cheapest fill)"):format(
+      #rows, favor(total), coins(best.perFavor), crateName(best))
+    or ("%d items, %s for all  ·  scan the AH to price the crates (and so the Favor)"):format(#rows, favor(total)))
 end
 
 -- new prices: show them if the tab's up

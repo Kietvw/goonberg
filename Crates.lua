@@ -142,3 +142,62 @@ function CR:Rows()
   end
   return rows
 end
+
+-- ---------------------------------------------------------------------------
+-- Turning sealed crates in: at the Durotar Supply and Logistics (or Azeroth Commerce
+-- Authority) officer, each "A Sealed Crate" quest is picked from the NPC's list, accepted,
+-- completed and its reward taken, one after another until no sealed crate is left.
+-- Settings: autoCrates (on unless turned off). Shift held while talking: hands off.
+-- ---------------------------------------------------------------------------
+CR.TURN_IN_TITLE = "Sealed Crate" -- in every "A Sealed Crate" quest's title
+
+function CR.IsTurnIn(title)
+  return type(title) == "string" and title:find(CR.TURN_IN_TITLE, 1, true) ~= nil
+end
+
+local function auto()
+  return FI.settings and FI.settings.autoCrates ~= false and not (IsShiftKeyDown and IsShiftKeyDown())
+end
+
+-- the NPC's gossip window: a finished crate quest first, then one it offers
+local function gossip()
+  if not auto() then return end
+  local G = C_GossipInfo
+  if G and G.GetActiveQuests then
+    for _, q in ipairs(G.GetActiveQuests() or {}) do
+      if q.isComplete and CR.IsTurnIn(q.title) then return G.SelectActiveQuest(q.questID) end
+    end
+    for _, q in ipairs(G.GetAvailableQuests and G.GetAvailableQuests() or {}) do
+      if CR.IsTurnIn(q.title) then return G.SelectAvailableQuest(q.questID) end
+    end
+  end
+end
+
+-- an NPC with a quest list but no gossip (the "greeting" window)
+local function greeting()
+  if not auto() then return end
+  for i = 1, (GetNumActiveQuests and GetNumActiveQuests() or 0) do
+    local title, complete = GetActiveTitle(i)
+    if CR.IsTurnIn(title) and complete ~= false then return SelectActiveQuest(i) end
+  end
+  for i = 1, (GetNumAvailableQuests and GetNumAvailableQuests() or 0) do
+    if CR.IsTurnIn(GetAvailableTitle(i)) then return SelectAvailableQuest(i) end
+  end
+end
+
+local function ours() return auto() and CR.IsTurnIn(GetTitleText and GetTitleText()) end
+
+FI:On("GOSSIP_SHOW", gossip)
+FI:On("QUEST_GREETING", greeting)
+FI:On("QUEST_DETAIL", function() if ours() then AcceptQuest() end end)
+FI:On("QUEST_PROGRESS", function()
+  if ours() and IsQuestCompletable() then CompleteQuest() end
+end)
+FI:On("QUEST_COMPLETE", function()
+  if not ours() then return end
+  -- a reward to choose between is the player's to pick
+  local choices = GetNumQuestChoices and GetNumQuestChoices() or 0
+  if choices > 1 then return end
+  CR.turnedIn = (CR.turnedIn or 0) + 1
+  GetQuestReward(choices)
+end)

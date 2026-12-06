@@ -151,6 +151,10 @@ local function sections()
       { "Casino sounds", "The reels, wins and the jackpot use the game's own sounds. Off: the casino is silent.",
         onUnlessOff("casinoSound"), plain("casinoSound"), true },
     } },
+    { "Waylaid Crates", {
+      { "Turn in sealed crates automatically", "Talk to a Durotar Supply and Logistics or Azeroth Commerce Authority officer and every sealed crate you carry is handed in for its Merchant's Favor: the quest is picked, accepted, completed and its reward taken. Hold Shift while you talk to them to do it yourself.",
+        onUnlessOff("autoCrates"), plain("autoCrates") },
+    } },
     { "Income", {
       { "Last week's report at the first login of a week", "A summary of last week's gold in and out, shown once each week.",
         onUnlessOff("weekReport"), function(on) st().weekReport = on and true or false end },

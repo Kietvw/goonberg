@@ -6,6 +6,7 @@ local prices = {}
 function fi:Price(id) return prices[id] end
 function fi:ItemName() return nil end
 fi.load("Crates")
+fi.load("CrateShop")
 local CR = fi.Crates
 
 -- --- the data: 30 crates, each named and priced in Favor, every fill item named ------
@@ -50,6 +51,43 @@ prices[PARTS], prices[16000] = 20000, 50000 -- 2 Thorium Tubes
 x = row(PARTS)
 assert(x.favor == 40 and x.fill == 100000 and x.total == 120000 and x.perFavor == 3000)
 
+-- --- the merchants' goods: every profession listed, every item priced in Favor ---------
+local n = 0
+for _, p in ipairs(CR.PROFESSIONS) do
+  assert(CR.SHOP[p] and #CR.SHOP[p] > 0, "no goods for " .. p)
+  for _, it in ipairs(CR.SHOP[p]) do
+    n = n + 1
+    assert(type(it[1]) == "number" and type(it[2]) == "string" and it[3] > 0, p .. ": " .. tostring(it[2]))
+  end
+end
+assert(n == 334, "merchant goods: " .. n)
+-- Favor through the cheapest crate: Apprentice Ore at 116c a Favor (crate 80 + 600 copper)
+prices[TIN] = nil
+local best = CR:CheapestFavor()
+assert(best and best.id == ORE and best.perFavor == 136, "cheapest favor: " .. tostring(best and best.name) .. " " .. tostring(best and best.perFavor))
+local fake = { id = ORE, favor = 5, perFavor = 100, name = "Waylaid Crate: Apprentice Ore" }
+local ench = CR:ShopRows("Enchanting", fake)
+assert(#ench == #CR.SHOP.Enchanting)
+local e = ench[1]
+assert(e.viaFavor == e.favor * 100 and e.crates == math.ceil(e.favor / 5) and e.cost == e.viaFavor and e.how == "favor")
+prices[e.id] = e.viaFavor - 1
+e = CR:ShopRows("Enchanting", fake)[1]
+assert(e.ah == e.viaFavor - 1 and e.cost == e.ah and e.how == "ah", "cheaper on the AH")
+prices[e.id] = nil
+-- an item the game hasn't loaded: our own name, not "Item 123"
+local itemName = fi.ItemName
+function fi:ItemName(id) return "Item " .. id, true end
+assert(CR:ShopRows("Enchanting", fake)[1].name == CR.SHOP.Enchanting[1][2], "a placeholder name")
+function fi:ItemName() return "Loaded" end
+assert(CR:ShopRows("Enchanting", fake)[1].name == "Loaded")
+fi.ItemName = itemName
+-- no crate priced: no Favor price, no cost
+local po, pp = prices[ORE], prices[PARTS]
+prices[ORE], prices[PARTS] = nil, nil
+e = CR:ShopRows("Enchanting")[1]
+prices[ORE], prices[PARTS] = po, pp
+assert(e.viaFavor == nil and e.cost == nil)
+
 -- --- the tab, with stand-in frames ---------------------------------------------------
 local function stub()
   return setmetatable({}, { __index = function(_, k)
@@ -75,7 +113,7 @@ fi.Widgets = setmetatable({
   end,
   List = function(_, n, _, makeRow, update)
     local l = stub()
-    l.makeRow, l.update = makeRow, update
+    l.makeRow, l.update, l.rowCount = makeRow, update, n
     function l:SetCount(c) self.count = c end
     lists[#lists + 1] = l
     return l
@@ -89,51 +127,105 @@ fi.Coins = function(c) return tostring(c) .. "c" end
 fi.Ago = function() return "now" end
 fi.load("UI/Crates")
 local T = fi.CratesTab
+-- each stand-in frame keeps its own scripts
+local frames = {}
+local function scripted()
+  local f = stub()
+  f._scripts = {}
+  f.SetScript = function(self, ev, fn) self._scripts[ev] = fn end
+  f.GetParent = function(self) return self._parent end
+  frames[#frames + 1] = f
+  return f
+end
+local found = {}
+fi.DealsTab = { FindOnAH = function(_, id) found[#found + 1] = id end }
 T:Build(stub())
 T:Refresh()
-assert(#lists == 1 and lists[1].count == 30)
+assert(#lists == 2 and lists[1].count == 30)
 -- cheapest Favor first, the unpriced ones last
 assert(T.rows[1].id == ORE, "the cheapest Favor isn't first")
 assert(T.rows[#T.rows].perFavor == nil)
--- every row draws, and its tooltip too (and clicking a crate opens it)
 local l = lists[1]
-local function drawAll()
-  local scripts
-  for i = 1, #T.rows do
-    scripts = {}
-    env.CreateFrame = function() local f = stub(); f.SetScript = function(_, ev, fn) scripts[ev] = fn end; return f end
-    local r = l.makeRow(stub())
-    env.CreateFrame = function() return stub() end
-    l.update(r, i)
-    scripts.OnEnter(r)
+-- a row and its +/- (the frames makeRow made: the row, then the toggle)
+local function newRow(list)
+  frames = {}
+  env.CreateFrame = function(_, _, parent) local f = scripted(); f._parent = parent; return f end
+  local r = list.makeRow(stub())
+  env.CreateFrame = function() return stub() end
+  return r, frames[2]
+end
+local function drawAll(list, rows)
+  for i = 1, #rows do
+    local r = newRow(list)
+    list.update(r, i)
+    r._scripts.OnEnter(r)
   end
 end
-drawAll()
+drawAll(l, T.rows)
 
--- open Apprentice Ore by clicking it: a row for each of its two fills, under it
-local scripts = {}
-env.CreateFrame = function() local f = stub(); f.SetScript = function(_, ev, fn) scripts[ev] = fn end; return f end
-local r = l.makeRow(stub())
-env.CreateFrame = function() return stub() end
+-- left-click a crate: find it on the AH (it stays shut); its +/- opens it
+local r, toggle = newRow(l)
 l.update(r, 1)
-assert(r.row.id == ORE)
-scripts.OnClick(r, "LeftButton")
+assert(r.row.id == ORE and toggle and toggle._parent == r)
+r._scripts.OnClick(r, "LeftButton")
+assert(found[#found] == ORE and not T.expanded[ORE], "left-click finds the crate")
+toggle._scripts.OnClick(toggle)
 assert(T.expanded[ORE] and lists[1].count == 32, "opening a crate: " .. lists[1].count)
 local copper, tin = T.rows[2], T.rows[3]
 assert(copper.bundle and copper.crate.id == ORE and copper.bundle.id == COPPER)
 assert(copper.fill == 600 and copper.total == 680 and copper.perFavor == 136)
 assert(tin.bundle.id == TIN and tin.fill == nil and tin.total == nil and tin.perFavor == nil, "an unpriced fill has no cost")
 assert(not T.rows[4].bundle, "the next crate follows its fills")
-drawAll()
--- Expand all opens every crate (every fill under it); again closes them
-T.expanded = {}
+drawAll(l, T.rows)
+-- left-click a fill: find the fill
+local b = newRow(l)
+l.update(b, 2)
+b._scripts.OnClick(b, "LeftButton")
+assert(found[#found] == COPPER)
+-- right-click the crate: closes it
+r._scripts.OnClick(r, "RightButton")
+assert(not T.expanded[ORE] and lists[1].count == 30)
+-- Expand all opens every crate (every fill under it)
 for _, c in ipairs(CR.CRATES) do T.expanded[c.id] = true end
 T:Refresh()
 local fills = 0
 for _, c in ipairs(CR.CRATES) do fills = fills + #c.fills end
 assert(lists[1].count == 30 + fills, "all open: " .. lists[1].count)
-drawAll()
-l.update(r, 1)
-scripts.OnClick(r, "LeftButton")
-assert(not T.expanded[T.rows[1].id] or T.rows[1].bundle == nil)
+drawAll(l, T.rows)
+T.expanded = {}
+
+-- --- Show: Enchanting lists the merchant's enchanting goods -----------------------------
+T.view = "Enchanting"
+T:Refresh()
+local sl = lists[2]
+for _, p in ipairs(CR.PROFESSIONS) do assert(sl.rowCount >= #CR.SHOP[p], "the list makes too few rows for " .. p) end
+assert(sl.count == #CR.SHOP.Enchanting, "enchanting goods: " .. tostring(sl.count))
+assert(T.best and T.best.id == ORE)
+drawAll(sl, T.shopRows)
+for _, x in ipairs(T.shopRows) do
+  assert(x.viaFavor == math.floor(x.favor * T.best.perFavor + 0.5) and x.cost)
+end
+-- sorted by skill, lowest first (the unskilled last)
+for i = 2, #T.shopRows do
+  local a, c = T.shopRows[i - 1].skill, T.shopRows[i].skill
+  assert(c == nil or (a and a <= c), "skill order")
+end
+local s1 = newRow(sl)
+sl.update(s1, 1)
+s1._scripts.OnClick(s1, "LeftButton")
+assert(found[#found] == T.shopRows[1].id)
+-- every profession draws
+for _, p in ipairs(CR.PROFESSIONS) do
+  T.view = p
+  T:Refresh()
+  assert(sl.count == #CR.SHOP[p])
+  drawAll(sl, T.shopRows)
+end
+-- no crate priced: still drawn, no costs
+for k in pairs(prices) do prices[k] = nil end
+T:Refresh()
+assert(T.best == nil and T.shopRows[1].cost == nil)
+drawAll(sl, T.shopRows)
+T.view = "Crates"
+T:Refresh()
 print("ok")
