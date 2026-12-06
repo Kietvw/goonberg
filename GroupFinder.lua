@@ -146,68 +146,101 @@ local function check(parent, label, r, g, b, get, set, tip)
   return cb
 end
 
+-- The panel sits against the window's right edge, the same height as its frame, like
+-- the right half of a profession window: the list on the left, the filters on the
+-- right. (The window's art is smaller than its frame: these are its visible edges.)
+GF.EDGE_RIGHT, GF.EDGE_TOP, GF.EDGE_BOTTOM = -34, -12, 76
+GF.WIDTH = 230
+
 function GF:Build(host)
   if self.panel then return self.panel end
   local f = CreateFrame("Frame", "GoonbergLFGFilters", host, BackdropTemplateMixin and "BackdropTemplate" or nil)
   self.panel = f
-  f:SetSize(170, 400)
-  f:SetPoint("TOPLEFT", host, "TOPRIGHT", -2, -12)
+  f:SetWidth(GF.WIDTH)
+  f:SetPoint("TOPLEFT", host, "TOPRIGHT", GF.EDGE_RIGHT, GF.EDGE_TOP)
+  f:SetPoint("BOTTOMLEFT", host, "BOTTOMRIGHT", GF.EDGE_RIGHT, GF.EDGE_BOTTOM)
   if f.SetBackdrop then
-    f:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-      tile = true, tileSize = 16, edgeSize = 16, insets = { left = 4, right = 4, top = 4, bottom = 4 } })
-    f:SetBackdropColor(0.06, 0.06, 0.06, 0.92)
+    f:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
+      edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+      tile = true, tileSize = 32, edgeSize = 24, insets = { left = 6, right = 6, top = 6, bottom = 6 } })
+    f:SetBackdropColor(0.08, 0.07, 0.06, 0.97)
   end
   f.checks = {}
-  local y = -10
-  local function heading(text)
-    local h = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    h:SetPoint("TOPLEFT", 12, y)
-    h:SetText(FI.Tr(text))
-    y = y - 16
-    return h
-  end
-  local function add(cb)
-    cb:SetPoint("TOPLEFT", 10, y)
-    y = y - 20
-    f.checks[#f.checks + 1] = cb
-  end
+  local y = -14
+
   local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  title:SetPoint("TOPLEFT", 12, y)
+  title:SetPoint("TOP", 0, y)
   title:SetText(FI.Tr("Filters"))
-  y = y - 20
+  y = y - 24
+
+  -- a section's heading, as the profession window's categories look: gold on a bar
+  local function heading(text)
+    local bar = f:CreateTexture(nil, "ARTWORK")
+    bar:SetPoint("TOPLEFT", 12, y)
+    bar:SetPoint("TOPRIGHT", -12, y)
+    bar:SetHeight(18)
+    bar:SetColorTexture(0.35, 0.25, 0.08, 0.45)
+    local line = f:CreateTexture(nil, "ARTWORK")
+    line:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT")
+    line:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT")
+    line:SetHeight(1)
+    line:SetColorTexture(0.85, 0.65, 0.15, 0.7)
+    local h = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    h:SetPoint("LEFT", bar, "LEFT", 6, 0)
+    h:SetText(FI.Tr(text))
+    y = y - 22
+  end
+  -- checkboxes in columns: cols per row
+  local function grid(list, cols)
+    local colW = (GF.WIDTH - 24) / cols
+    for i, cb in ipairs(list) do
+      local c = (i - 1) % cols
+      local r = math.floor((i - 1) / cols)
+      cb:SetPoint("TOPLEFT", 12 + c * colW, y - r * 20)
+      f.checks[#f.checks + 1] = cb
+    end
+    y = y - math.ceil(#list / cols) * 20 - 6
+  end
 
   heading("Roles")
+  local roles = {}
   for _, role in ipairs(GF.ROLES) do
     local key = role[1]
-    add(check(f, role[2], nil, nil, nil,
+    roles[#roles + 1] = check(f, role[2], nil, nil, nil,
       function() return GF:Picks().roles[key] == true end,
       function(on) GF:Picks().roles[key] = on or nil end,
-      "Players listed alone who'll play it, and groups that still have room for it. Tick several for any of them."))
+      "Players listed alone who'll play it, and groups that still have room for it. Tick several for any of them.")
   end
-  y = y - 4
+  grid(roles, 3)
+
   heading("Show")
-  add(check(f, "Players", nil, nil, nil, function() return GF:Picks().players end,
-    function(on) GF:Picks().players = on end, "Players looking for a group."))
-  add(check(f, "Groups", nil, nil, nil, function() return GF:Picks().groups end,
-    function(on) GF:Picks().groups = on end, "Groups looking for players."))
-  y = y - 4
+  grid({
+    check(f, "Players", nil, nil, nil, function() return GF:Picks().players end,
+      function(on) GF:Picks().players = on end, "Players looking for a group."),
+    check(f, "Groups", nil, nil, nil, function() return GF:Picks().groups end,
+      function(on) GF:Picks().groups = on end, "Groups looking for players."),
+  }, 2)
+
   heading("Classes")
   local classes = CLASS_SORT_ORDER or { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
   local names = LOCALIZED_CLASS_NAMES_MALE or {}
+  local list = {}
   for _, class in ipairs(classes) do
     -- (only the classes this game has a name for)
     if next(names) == nil or names[class] then
       local r, g, b = classColor(class)
-      add(check(f, names[class] or class, r, g, b,
+      list[#list + 1] = check(f, names[class] or class, r, g, b,
         function() return GF:Picks().classes[class] == true end,
         function(on) GF:Picks().classes[class] = on or nil end,
-        "Players of this class, and groups with one in them. Tick several for any of them."))
+        "Players of this class, and groups with one in them. Tick several for any of them.")
     end
   end
-  y = y - 6
+  grid(list, 2)
+
+  -- Clear, and how many are shown, along the bottom
   local clear = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-  clear:SetSize(70, 20)
-  clear:SetPoint("TOPLEFT", 12, y)
+  clear:SetSize(80, 22)
+  clear:SetPoint("BOTTOMLEFT", 12, 12)
   clear:SetText(FI.Tr("Clear"))
   clear:SetScript("OnClick", function()
     local p = GF:Picks()
@@ -215,12 +248,10 @@ function GF:Build(host)
     GF:SyncChecks()
     GF:Refilter()
   end)
-  f.count = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  f.count = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   f.count:SetPoint("LEFT", clear, "RIGHT", 8, 0)
-  f.count:SetPoint("RIGHT", f, "RIGHT", -8, 0)
-  f.count:SetJustifyH("LEFT")
-  y = y - 30
-  f:SetHeight(-y)
+  f.count:SetPoint("RIGHT", f, "RIGHT", -12, 0)
+  f.count:SetJustifyH("RIGHT")
   self:SyncChecks()
   return f
 end
