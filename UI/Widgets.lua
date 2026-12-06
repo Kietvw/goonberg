@@ -57,30 +57,29 @@ function W.ApplySkin(skin)
   end
 end
 
--- A font of the game's that draws Chinese characters, or nil. Each is tried for real:
--- a font file that's missing, or has no such characters, draws them zero wide.
-local CJK_FONTS = { "Fonts\\ARHei.ttf", "Fonts\\ARKai_T.ttf", "Fonts\\ARKai_C.ttf",
-  "Fonts\\bHEI01B.ttf", "Fonts\\bHEI00M.ttf", "Fonts\\bLEI00D.ttf", "Fonts\\2002.ttf" }
+-- A font of the game's that draws Chinese characters, or nil. The game's own text
+-- falls back to a Chinese font for Chinese characters (its fonts are families, one
+-- file per alphabet): that file is asked for, so it's the one this client really has.
+-- (A missing glyph draws as a box, which has a width too: measuring can't tell.)
 local cjkFont
 function W.CJKFont()
   if cjkFont ~= nil then return cjkFont or nil end
   cjkFont = false
-  if not CreateFrame then return nil end
-  local probe = CreateFrame("Frame", nil, UIParent)
-  local fs = probe:CreateFontString(nil, "OVERLAY")
-  local list = { STANDARD_TEXT_FONT }
-  for _, f in ipairs(CJK_FONTS) do list[#list + 1] = f end
-  for _, path in ipairs(list) do
-    -- (SetFont's answer differs between clients: whether a font is set is asked after)
-    if path then pcall(fs.SetFont, fs, path, 14, "") end
-    if path and fs:GetFont() then
-      fs:SetText("\228\184\173\230\150\135") -- (two Chinese characters)
-      local w = fs:GetStringWidth() or 0
-      if w > 10 then cjkFont = path; break end
+  -- a Chinese client's own font draws them
+  if GetLocale and (GetLocale() == "zhCN" or GetLocale() == "zhTW") and STANDARD_TEXT_FONT then
+    cjkFont = STANDARD_TEXT_FONT
+    return cjkFont
+  end
+  for _, name in ipairs({ "GameFontNormal", "GameFontHighlight", "GameFontHighlightSmall", "ChatFontNormal",
+      "SystemFont_Shadow_Med1", "GameTooltipText" }) do
+    local fo = _G[name]
+    if fo and fo.GetFontObjectForAlphabet then
+      local ok, member = pcall(fo.GetFontObjectForAlphabet, fo, "simplifiedchinese")
+      local file = ok and member and member.GetFont and member:GetFont()
+      if file then cjkFont = file; return cjkFont end
     end
   end
-  probe:Hide()
-  return cjkFont or nil
+  return nil
 end
 
 -- Does the client have this Blizzard template? (making a frame from a missing one is an

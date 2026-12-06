@@ -1,5 +1,9 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **Fixed: Chinese showed as boxes.** Goonberg picked a font by measuring how wide it drew Chinese characters, but a missing character draws as a box, which is wide too. It now asks the game which font it uses for Chinese characters itself, so it's the one your client really has.
+
 ## 0.66.1 - Language menu fixed
 
 - **Fixed: the Language menu in Settings did nothing, and showed no choice.** Its options were passed the wrong way round, so picking one saved nothing. It now saves the pick (then /reload), and shows it.
