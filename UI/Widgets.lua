@@ -836,7 +836,7 @@ end
 --   entries: strings, or { text, value } when the text shown differs from the value
 --   label: optional text to its left, part of the returned frame
 --   emptyText: shown when the value isn't one of the entries (a chart zoomed by hand)
-function W.Dropdown(parent, entries, onPick, width, label, emptyText)
+function W.Dropdown(parent, entries, onPick, width, label, emptyText, labelWidth)
   local g = CreateFrame("Frame", nil, parent)
   g.isDropdown, g.emptyText = true, emptyText or ""
   local x = 0
@@ -844,7 +844,8 @@ function W.Dropdown(parent, entries, onPick, width, label, emptyText)
     g.label = W.Text(g, 12, C.soft)
     g.label:SetText(FI.Tr(label))
     g.label:SetPoint("LEFT")
-    x = math.ceil(g.label:GetStringWidth() or 0) + 8
+    -- (labelWidth: the same for the dropdowns of a column, so their boxes line up)
+    x = math.max(labelWidth or 0, math.ceil(g.label:GetStringWidth() or 0)) + 8
   end
 
   local function find(value)
@@ -1470,6 +1471,100 @@ function W.List(parent, rowCount, rowHeight, makeRow, update, onDemand)
     if onDemand then self:SetCount(self.count) else self:Fit(); self:UpdateBar() end
   end)
   return l
+end
+
+-- A scroll bar for a plain scroll frame in the flat looks (the game's look has its own
+-- template): a list's thin track, its thumb's size how much of the page you see. Drag
+-- the thumb, click the track for a page, or use the wheel. It sits against the scroll
+-- frame's right edge, in the room left for it. bar:Update() after the page or the frame
+-- changes size.
+function W.ScrollBar(scroll)
+  local bar = CreateFrame("Button", nil, scroll:GetParent())
+  bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 6, 0)
+  bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 6, 0)
+  bar:SetWidth(7)
+  bar.track = W.Tex(bar, C.border, 0.55, "BACKGROUND")
+  if W.win95 then bar.track:SetColorTexture(W95.light[1], W95.light[2], W95.light[3], 1) end
+  bar.track:SetAllPoints()
+  local thumb = CreateFrame("Frame", nil, bar)
+  thumb:SetWidth(7)
+  thumb:SetPoint("TOP")
+  thumb:EnableMouse(true)
+  thumb.tex = W.Tex(thumb, C.muted, 0.9, "ARTWORK")
+  thumb.tex:SetAllPoints()
+  if W.win95 then W.Bevel(thumb, "raised") end
+  local function lit(on)
+    if W.win95 then
+      thumb.tex:SetColorTexture(C.raised[1], C.raised[2], C.raised[3], 1)
+    elseif on then
+      thumb.tex:SetColorTexture(C.soft[1], C.soft[2], C.soft[3], 1)
+    else
+      thumb.tex:SetColorTexture(C.muted[1], C.muted[2], C.muted[3], 0.9)
+    end
+  end
+  lit(false)
+  bar.thumb = thumb
+  -- how far the page can scroll, and how tall the frame is
+  local function range()
+    local child = scroll:GetScrollChild()
+    local h = scroll:GetHeight() or 0
+    return math.max(0, ((child and child:GetHeight()) or 0) - h), h
+  end
+  function bar:Update()
+    local max, h = range()
+    if max <= 0 or h <= 0 then self:Hide(); return end
+    self:Show()
+    local at = math.min(max, scroll:GetVerticalScroll() or 0)
+    if at ~= (scroll:GetVerticalScroll() or 0) then scroll:SetVerticalScroll(at) end -- (the page got shorter)
+    thumb:SetHeight(math.max(24, h * h / (h + max)))
+    thumb:ClearAllPoints()
+    thumb:SetPoint("TOP", self, "TOP", 0, -math.max(0, h - thumb:GetHeight()) * at / max)
+  end
+  function bar:ScrollTo(v)
+    local max = range()
+    scroll:SetVerticalScroll(math.max(0, math.min(max, v)))
+    self:Update()
+  end
+  scroll:EnableMouseWheel(true)
+  scroll:SetScript("OnMouseWheel", function(self, delta)
+    bar:ScrollTo((self:GetVerticalScroll() or 0) - delta * 40)
+  end)
+  local function cursorY()
+    local _, y = GetCursorPosition()
+    return (y or 0) / ((bar.GetEffectiveScale and bar:GetEffectiveScale()) or 1)
+  end
+  thumb:SetScript("OnEnter", function() lit(true) end)
+  thumb:SetScript("OnLeave", function() if not bar.dragging then lit(false) end end)
+  thumb:SetScript("OnMouseDown", function()
+    bar.dragging = { y = cursorY(), at = scroll:GetVerticalScroll() or 0 }
+  end)
+  thumb:SetScript("OnMouseUp", function()
+    bar.dragging = nil
+    lit(false)
+  end)
+  bar:SetScript("OnUpdate", function()
+    local d = bar.dragging
+    if not d then return end
+    if IsMouseButtonDown and not IsMouseButtonDown("LeftButton") then
+      bar.dragging = nil
+      lit(false)
+      return
+    end
+    local max, h = range()
+    local room = h - (thumb:GetHeight() or 0)
+    if room <= 0 then return end
+    bar:ScrollTo(d.at + (d.y - cursorY()) / room * max)
+  end)
+  bar:SetScript("OnClick", function()
+    -- a page towards where you clicked
+    local _, h = range()
+    local y = cursorY()
+    local at = scroll:GetVerticalScroll() or 0
+    if y > (thumb:GetTop() or 0) then bar:ScrollTo(at - h) elseif y < (thumb:GetBottom() or 0) then bar:ScrollTo(at + h) end
+  end)
+  scroll:HookScript("OnSizeChanged", function() bar:Update() end)
+  bar:Hide()
+  return bar
 end
 
 -- ---------------------------------------------------------------------------

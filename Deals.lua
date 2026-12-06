@@ -692,7 +692,9 @@ local function reveal(d)
 end
 
 local function alert(raw)
-  if FI.settings.dealAlerts == false then return end
+  -- (two switches, each its own: rare finds still pop up with deal pop-ups off)
+  local dealsOn, rareOn = FI.settings.dealAlerts ~= false, FI.settings.rareAlerts ~= false
+  if not dealsOn and not rareOn then return end
   local threshold = FI.settings.dealAlertGold or 50000 -- 5g
   -- what was already shown is kept per market: a scan at Booty Bay and then one at home
   -- must not pop up the home deals again as "new"
@@ -703,7 +705,7 @@ local function alert(raw)
     local b = DL.alertedBy[mk]
     DL.alerted, DL.rareAlerted, DL.alertedFor = b and b[1], b and b[2], mk
   end
-  local deals = DL:Filter(raw, DL.alertMargin)
+  local deals = dealsOn and DL:Filter(raw, DL.alertMargin) or {}
   local seen = DL.alerted or {}
   local fresh, total = 0, 0
   local top ---@type GT.Deal?
@@ -717,7 +719,7 @@ local function alert(raw)
     end
   end
   -- Rare finds: one pop-up for the best new one, whatever the total
-  if FI.settings.rareAlerts ~= false then
+  if rareOn then
     local rareSeen = DL.rareAlerted or {}
     local bestRare
     local nowRare = {}
@@ -738,6 +740,7 @@ local function alert(raw)
       return
     end
   end
+  if not dealsOn then return end
   DL.alerted = now
   if top and fresh > 0 and total >= threshold then
     FI.Alerts:Toast(top.id,

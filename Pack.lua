@@ -92,6 +92,7 @@ local function anyInstalled()
   end
   return false
 end
+P.Installed = anyInstalled
 
 -- Loads a market's prices. Returns true when there are any.
 function P:Load(which)
