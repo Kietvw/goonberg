@@ -268,48 +268,21 @@ local function evaluate(id, it, now)
     return salesCap, not salesKnown
   end
 
-  -- Rare find?
-  local rarePct, rareMin, rareDays = DL:RareSettings()
-  if not variants and lt and lt.historical and lt.days >= rareDays and lt.historical >= rareMin
-    and isRare(it, lt, DL.realmDays or 0)
-    and cheapest <= lt.historical * (1 - rarePct) and cheapest < lt.typicalLow
-    -- seen on 2+ of the last 3 days, it's not rare right now: judged by that price
-    and not (recent and (recentDays or 0) >= 2 and cheapest > recent * (1 - rarePct)) then
-    local relist, rbasis, wall = lt.historical, "usual", nil
-    if recent and (recentDays or 0) >= 2 and recent < relist then relist, rbasis = recent, "recent" end
-    local base = relist
-    -- bought only under the cheapest it typically goes for (and a 5% margin)
-    local function cutoffOf(w) return math.min(lt.typicalLow, cutoffFor(w, DL.FLOOR)) end
-    local cap, unknown = sales()
-    if qtyKnown then relist, wall = settle(levels, relist, nil, cutoffOf, cap, 1 - CUT, cutShort) end
-    local worth = relist * (1 - CUT)
-    local cutoff = cutoffOf(worth)
-    local units, profit = judge(levels, worth, cutoff, cap)
-    if units > 0 and profit > 0 then
-      best = {
-        kind = "Rare", worth = worth, ref = lt.historical, units = units, profit = profit, relist = relist,
-        cap = cap, noSales = unknown or nil, keep = 1 - CUT,
-        basis = rbasis, base = base, wall = wall,
-        typicalLow = lt.typicalLow, days = lt.days, confidence = confidence(lt.days),
-        trendDown = lt.market and lt.market < lt.historical * 0.85 or false,
-        under = (lt.historical - cheapest) / lt.historical * 100,
-      }
-    end
-  end
-
   -- A flip needs buyers: an item whose history spans 3+ days with nothing sold in the
   -- last week has a "usual price" nobody pays. That's the price a seller can set by
   -- just keeping listings up, then list a few "cheaper" as bait: not a deal.
   -- (Sales are only measured between scans under 12 hours apart: it takes at least 6
   -- such gaps on 3 different days in the last week before "none sold" is believed, so
   -- someone who scans once a day still sees their deals.)
-  -- (only worked out when it decides something: newest first, back to a week ago,
-  -- and the history is in time order, so the point before each is the previous one)
+  -- (only worked out when it decides something, once: newest first, back to a week
+  -- ago, and the history is in time order, so the point before each is the previous one)
   -- Sales are History.SoldAt's (a scan that missed listings and the next one that saw
   -- them back is no sale), and only drops while some stayed listed count: the whole lot
   -- gone at once is more often a seller cancelling or letting them expire, and a seller
   -- posting and cancelling all week mustn't pass for buyers.
+  local buyers
   local function hasBuyers()
+    if buyers ~= nil then return buyers end
     local h, sold7, gaps, nDays, lastDay = it.h, 0, 0, 0, nil
     local S = STRIDE_OF_HISTORY
     for i = #h - S + 1, 1, -S do
@@ -324,7 +297,42 @@ local function evaluate(id, it, now)
         if d ~= lastDay then nDays, lastDay = nDays + 1, d end
       end
     end
-    return not (sold7 <= 0 and gaps >= 6 and nDays >= 3)
+    buyers = not (sold7 <= 0 and gaps >= 6 and nDays >= 3)
+    return buyers
+  end
+
+  -- Rare find?
+  -- (an item listed on most of the days the AH was scanned, or on 2 of the last 3, with
+  -- usually only a few up, is "rare" too: but then one seller keeping a few up all week
+  -- sets its usual price, so it needs buyers like a flip does)
+  local rarePct, rareMin, rareDays = DL:RareSettings()
+  local realmDays = DL.realmDays or 0
+  if not variants and lt and lt.historical and lt.days >= rareDays and lt.historical >= rareMin
+    and isRare(it, lt, realmDays)
+    and cheapest <= lt.historical * (1 - rarePct) and cheapest < lt.typicalLow
+    -- seen on 2+ of the last 3 days, it's not rare right now: judged by that price
+    and not (recent and (recentDays or 0) >= 2 and cheapest > recent * (1 - rarePct))
+    and ((realmDays > 0 and lt.days / realmDays <= 0.5 and (recentDays or 0) < 2) or hasBuyers()) then
+    local relist, rbasis, wall = lt.historical, "usual", nil
+    if recent and (recentDays or 0) >= 2 and recent < relist then relist, rbasis = recent, "recent" end
+    local base = relist
+    -- bought only under the cheapest it typically goes for (and a 5% margin)
+    local function cutoffOf(w) return math.min(lt.typicalLow, cutoffFor(w, DL.FLOOR)) end
+    local cap, unknown = sales()
+    if qtyKnown then relist, wall = settle(levels, relist, nil, cutoffOf, cap, 1 - CUT, cutShort) end
+    local worth = relist * (1 - CUT)
+    local cutoff = cutoffOf(worth)
+    local units, profit = judge(levels, worth, cutoff, cap)
+    if units > 0 and profit >= MIN_PROFIT then
+      best = {
+        kind = "Rare", worth = worth, ref = lt.historical, units = units, profit = profit, relist = relist,
+        cap = cap, noSales = unknown or nil, keep = 1 - CUT,
+        basis = rbasis, base = base, wall = wall,
+        typicalLow = lt.typicalLow, days = lt.days, confidence = confidence(lt.days),
+        trendDown = lt.market and lt.market < lt.historical * 0.85 or false,
+        under = (lt.historical - cheapest) / lt.historical * 100,
+      }
+    end
   end
 
   if fair and not best and not variants and hasBuyers() then
@@ -366,10 +374,11 @@ local function evaluate(id, it, now)
       end
     end
   end
-  local vendor = not (best and best.kind == "Rare") and vendorPrice(id)
+  -- (a vendor or disenchanting can pay more than a rare find's relist: the most wins)
+  local vendor = vendorPrice(id)
   if vendor then consider("Vendor", vendor, vendor) end             -- NPC pays in full
   local DE = FI.Disenchant
-  if not (best and best.kind == "Rare") and DE:Results(id) then
+  if DE:Results(id) then
     -- mats sold on the AH, priced in the last day; count only as many units as the
     -- mats' sales cover in DE_SELL_DAYS (buying more would flood their market)
     local de, complete, parts = DE:Value(id, DL.DE_PRICE_AGE)
@@ -590,17 +599,16 @@ function DL:Risks(it, now, o)
         math.floor(typical + 0.5), FI.Coins(math.floor(lo + 0.5)), FI.Coins(math.floor(hi + 0.5)), R.WINDOW))
     end
   end
-  -- low volume (a rare find is seldom sold by nature: not flagged for it)
-  if not o.rare then
-    local slow = {}
-    local spd = o.soldPerDay
-    if spd and spd <= 0 then slow[#slow + 1] = "none seen selling in the last 7 days"
-    elseif spd and spd < R.SLOW then slow[#slow + 1] = ("it sells about %.1f a day"):format(spd) end
-    if o.listed and o.listed < R.FEW_LISTED then
-      slow[#slow + 1] = ("only %d listed in all, so one seller can set the price"):format(o.listed)
-    end
-    if slow[1] then flag("slow", "Low volume", table.concat(slow, ", and ") .. ". It may take a while to sell.") end
+  -- low volume (a rare find is seldom sold and seldom listed by nature: for it, only
+  -- none sold at all is flagged)
+  local slow = {}
+  local spd = o.soldPerDay
+  if spd and spd <= 0 then slow[#slow + 1] = "none seen selling in the last 7 days"
+  elseif spd and spd < R.SLOW and not o.rare then slow[#slow + 1] = ("it sells about %.1f a day"):format(spd) end
+  if o.listed and o.listed < R.FEW_LISTED and not o.rare then
+    slow[#slow + 1] = ("only %d listed in all, so one seller can set the price"):format(o.listed)
   end
+  if slow[1] then flag("slow", "Low volume", table.concat(slow, ", and ") .. ". It may take a while to sell.") end
   local days = o.days or nDays
   if days < R.FEW_DAYS then
     flag("new", "Thin history", ("only %d day%s of prices in the last 60: its usual price may be off."):format(days, days == 1 and "" or "s"))
@@ -757,11 +765,14 @@ local function alert(raw)
   local top ---@type GT.Deal?
   local now = {}
   for _, d in ipairs(deals) do
-    now[d.id] = true
-    if not seen[d.id] then
-      fresh = fresh + 1
-      total = total + d.profit
-      if not top or d.profit > top.profit then top = d end
+    -- (rare finds have their own pop-up: counted here too, one popped up twice)
+    if not (rareOn and d.kind == "Rare") then
+      now[d.id] = true
+      if not seen[d.id] then
+        fresh = fresh + 1
+        total = total + d.profit
+        if not top or d.profit > top.profit then top = d end
+      end
     end
   end
   -- Rare finds: one pop-up for the best new one, whatever the total
@@ -779,7 +790,10 @@ local function alert(raw)
     if bestRare then
       FI.Alerts:Toast(bestRare.id,
         ("Rare find: %s"):format(bestRare.name),
-        ("%s, %d%% under its usual %s (seen %d days). Click to view."):format(FI.Coins(bestRare.price), math.floor(bestRare.under), FI.Coins(bestRare.ref), bestRare.days),
+        -- what it makes first; how far under its usual price is not the margin
+        ("%s, relist at %s: +%s each (%d%% margin). Usually %s (seen %d days). Click to view."):format(
+          FI.Coins(bestRare.price), FI.Coins(bestRare.relist), FI.Coins(bestRare.perItem), math.floor(bestRare.margin),
+          FI.Coins(bestRare.ref), bestRare.days),
         function() FI.DealsTab.kind = "Rare"; reveal(bestRare); FI.UI:Show("deals") end)
       -- One pop-up at a time: the other new deals aren't marked as shown, so they
       -- still get their pop-up after the next scan instead of being lost.
