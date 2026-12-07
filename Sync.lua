@@ -466,6 +466,19 @@ local function liveScan(realm)
   return hasListings(realm, t) and t or 0
 end
 
+-- Received scans waiting to be saved, oldest first (see the committer below)
+local commits = {}
+-- The newest of them for a market: a scan that arrives while an earlier one is still
+-- being saved is judged against it, as it would be once that one is saved.
+-- (`listings`: only those that will count as the scan we hold listings for)
+local function pendingNewest(market, listings)
+  local t = 0
+  for _, c in ipairs(commits) do
+    if c.market == market and c.t > t and not (listings and c.partial) then t = c.t end
+  end
+  return t
+end
+
 -- A scan arrives as S (start), B (batches), E (end). `key` tells sessions apart;
 -- `reply` marks the scan we asked for at login (whispered, see below).
 local function onStart(key, rest, reply, market)
@@ -477,10 +490,11 @@ local function onStart(key, rest, reply, market)
   -- brought this scan's prices (but not its listings), so the reply is judged by
   -- the listings we hold.
   local have = reply and liveScan(realm) or (realm.lastScan or 0)
+  have = math.max(have, pendingNewest(market or "home", reply))
   if not t or t <= have or t > time() + 300 then return end
   -- prev: each received item's price in our previous scan (for the Goonberg Index),
-  -- noted as its entry arrives rather than by walking every item up front
-  Y.sessions[key] = { t = t, prev = {}, prevScan = realm.lastScan, items = 0, reply = reply, market = market or "home",
+  -- noted as its entry is saved rather than by walking every item up front
+  Y.sessions[key] = { t = t, prev = {}, items = 0, reply = reply, market = market or "home",
     expect = n36(n) } -- (how many items the sender said it sends: fewer arriving means some were lost)
 end
 
@@ -544,29 +558,228 @@ function Y.LooksOdd(old, t, mkt, qty)
   return qty > old.qty * Y.ODD_QTY and qty - old.qty > 50
 end
 
-local function save(s)
-  local realm = FI:Market(s.market)
-  for _, e in ipairs(s.buf or {}) do
-    local id, mkt, mn, qty, cnt = e[1], e[2], e[3], e[4], e[5]
-    local old = realm.items[id]
-    if old and old.mkt and old.seen == s.prevScan and s.prev[id] == nil then s.prev[id] = old.mkt end
-    if Y.LooksOdd(old, s.t, mkt, qty) then
-      Y.odd = (Y.odd or 0) + 1
-    else
-      local ok = H.RecordShared(realm, id, s.t, mkt, mn, qty, cnt)
-      local it = realm.items[id]
-      if not ok and s.reply and it and (it.seen or 0) <= s.t then
-        -- the catch-up got here first with this point: add the listings it lacked
-        it.mkt, it.min, it.qty, it.cnt, it.seen, it.shared, it.src = mkt, mn, qty, cnt, s.t, true, nil
-        ok = true
-      end
-      if ok then s.items = s.items + 1 end
-    end
+-- The line's lowest price, checked too: it becomes the item's "lowest now", which Deals
+-- buys at, watchlist alerts fire on and crafting prices sell at. A lowest price of 1
+-- copper on an item worth a gold made a 949,900% flip. Odd when over 3x the line's own
+-- market price, or under a tenth of it, or of the price we have from the last 2 days.
+-- (Over the market price is possible: a rise waits for a second scan before the market
+-- price follows, while the lowest listing is as seen.) Skipped like the lines above.
+Y.ODD_LOW = 10
+function Y.OddLowest(old, t, mkt, mn)
+  if mn > mkt * Y.ODD_PRICE or mn * Y.ODD_LOW < mkt then return true end
+  if old and old.seen and t - old.seen <= 2 * 86400 and (old.qty or 0) > 0 and old.mkt and old.mkt > 0 then
+    return mn * Y.ODD_LOW < old.mkt
   end
-  for _, id in ipairs(s.goneBuf or {}) do
-    if H.RecordGone(realm, id, s.t) then s.gone = (s.gone or 0) + 1 end
+  return false
+end
+
+-- Points from a guildmate's history or catch-up are held against our own points within
+-- 2 days of each: priced over 3x (or under a third of) the middle of ours, or over 5x as
+-- many listed (and 50 more), the point is dropped. With none of ours that near, it's
+-- kept: there's nothing to tell it by. Returns the points kept and how many were dropped.
+local NEAR = 2 * 86400
+local function middle(list)
+  table.sort(list)
+  local n = #list
+  if n % 2 == 1 then return list[(n + 1) / 2] end
+  return (list[n / 2] + list[n / 2 + 1]) / 2
+end
+function Y.SanePoints(it, points)
+  local h = it and it.h
+  if not h or #h == 0 then return points, 0 end
+  local kept, dropped = {}, 0
+  for _, p in ipairs(points) do
+    local prices, qtys = {}, {}
+    for i = 1, #h, 4 do
+      local d = h[i] - p[1]
+      if d >= -NEAR and d <= NEAR and h[i + 1] > 0 then
+        prices[#prices + 1] = h[i + 1]
+        qtys[#qtys + 1] = h[i + 2]
+      end
+    end
+    local odd = false
+    if #prices > 0 then
+      local mp, mq = middle(prices), middle(qtys)
+      odd = p[2] > mp * Y.ODD_PRICE or p[2] < mp / Y.ODD_PRICE
+        or ((p[3] or 0) > mq * Y.ODD_QTY and (p[3] or 0) - mq > 50)
+    end
+    if odd then dropped = dropped + 1 else kept[#kept + 1] = p end
+  end
+  return kept, dropped
+end
+
+-- An item counts as unchanged in a guildmate's scan (for the Goonberg Index) when it's
+-- listed and we've seen it at our previous scan or since, at our last full scan or since,
+-- or in the last 2 hours: a guildmate's scan only brings what changed (or wasn't sent for
+-- 2 hours), so the rest is where it was.
+local function freshSince(realm, s)
+  local since = s.t - RESEND_AFTER
+  if s.prevScan and s.prevScan < since then since = s.prevScan end
+  if realm.lastFull and realm.lastFull < since then since = realm.lastFull end
+  return since
+end
+
+-- One line of a received scan into the history
+local function saveOne(realm, s, e)
+  local id, mkt, mn, qty, cnt = e[1], e[2], e[3], e[4], e[5]
+  local old = realm.items[id]
+  s.inScan[id] = true
+  if old and old.mkt and (old.seen == s.prevScan or (old.seen and old.seen >= s.since)) and s.prev[id] == nil then
+    s.prev[id] = old.mkt
+  end
+  if Y.LooksOdd(old, s.t, mkt, qty) or Y.OddLowest(old, s.t, mkt, mn) then
+    Y.odd = (Y.odd or 0) + 1
+    return
+  end
+  local ok = H.RecordShared(realm, id, s.t, mkt, mn, qty, cnt)
+  local it = realm.items[id]
+  if not ok and s.reply and it and (it.seen or 0) <= s.t then
+    -- the catch-up got here first with this point: add the listings it lacked
+    it.mkt, it.min, it.qty, it.cnt, it.seen, it.shared, it.src = mkt, mn, qty, cnt, s.t, true, nil
+    ok = true
+  end
+  if ok then s.items = s.items + 1 end
+end
+
+-- Once saved: the scan counts as ours, the index moves, and everyone hears of it
+local function finishCommit(s)
+  local realm = FI:Market(s.market)
+  -- Some of its messages were lost on the way (the server drops what's over its limit):
+  -- what arrived is kept, but it doesn't count as the scan we hold listings for, so the
+  -- next login still asks for it whole.
+  if s.partial then
+    Y.partial = Y.partial or {}
+    Y.partial[s.t] = true
+  end
+  if s.items == 0 and not s.gone then return end
+  local newer = s.t > (realm.lastScan or 0)
+  if newer then
+    realm.lastScan = s.t
+    realm.scans = (realm.scans or 0) + 1
+    realm.scanDays = realm.scanDays or {}
+    realm.scanDays[math.floor(s.t / 86400)] = true
+    H.SaveIndex(realm, s.cands or {}, s.t)
+  end
+  if newer or s.reply then
+    realm.lastShared = { from = s.from, t = s.t, items = s.items }
+    H.cache = nil
+    if s.reply and not (Y.partial and Y.partial[s.t]) then Y.wantScan = false end
+    FI:Fire("FI_SCAN_DONE", s.t, s.from, s.market)
   end
 end
+
+-- Saving a received scan, a slice at a time (until stopAt). True once it's all saved.
+-- Up to 600 items and 400 gone ones in the frame its last message came in was a hitch
+-- for whoever received it, wherever they were (it unpacks each item's history too).
+local function commitStep(s, stopAt)
+  local realm = FI:Market(s.market)
+  if not s.phase then
+    -- (its previous scan is the one saved last: a scan saved just before this one,
+    -- while this one waited, is it)
+    s.prevScan = realm.lastScan
+    s.since = freshSince(realm, s)
+    s.inScan = {}
+    s.phase, s.i = "save", 0
+  end
+  if s.phase == "save" then
+    local buf = s.buf or {}
+    while s.i < #buf do
+      s.i = s.i + 1
+      saveOne(realm, s, buf[s.i])
+      if debugprofilestop() >= stopAt then return false end
+    end
+    s.phase, s.i = "gone", 0
+  end
+  if s.phase == "gone" then
+    local list = s.goneBuf or {}
+    while s.i < #list do
+      s.i = s.i + 1
+      s.inScan[list[s.i]] = true
+      if H.RecordGone(realm, list[s.i], s.t) then s.gone = (s.gone or 0) + 1 end
+      if debugprofilestop() >= stopAt then return false end
+    end
+    local moves = (s.items > 0 or s.gone) and s.t > (realm.lastScan or 0)
+    s.phase = moves and "unchanged" or "finish"
+    if moves and debugprofilestop() >= stopAt then return false end
+  end
+  if s.phase == "unchanged" then
+    -- The Goonberg Index: the items this scan moved, and the listed items it didn't bring
+    -- because they didn't change (as moving 0%). With the movers alone, two items up 20%
+    -- in a market of 25 steady ones moved the index 20%, not 1.5%. (One pass over the
+    -- items, reading no history; grouped by when each was last seen, as the index reads
+    -- an item's sales up to then.)
+    local groups, byTime = { { t = s.t, prev = s.prev } }, {}
+    for id, it in pairs(realm.items) do
+      local seen = it.seen
+      if seen and seen < s.t and seen >= s.since and not s.inScan[id] and it.mkt and it.mkt > 0 and (it.qty or 0) > 0 then
+        local g = byTime[seen]
+        if not g then
+          g = {}
+          byTime[seen] = g
+          groups[#groups + 1] = { t = seen, prev = g }
+        end
+        g[id] = it.mkt
+      end
+    end
+    s.groups, s.g, s.cands, s.cursor = groups, 1, {}, nil
+    s.inScan = nil
+    s.phase = "index"
+    if debugprofilestop() >= stopAt then return false end
+  end
+  if s.phase == "index" then
+    while s.g <= #s.groups do
+      local g = s.groups[s.g]
+      s.cursor = H.IndexCandidates(realm, g.prev, g.t, s.cands, s.cursor, stopAt)
+      if s.cursor then return false end
+      s.g = s.g + 1
+    end
+    s.groups = nil
+    s.phase = "finish"
+  end
+  finishCommit(s)
+  return true
+end
+
+-- Saves waiting scans in slices of the frame's share, oldest first; `all` saves them
+-- all now (leaving the world: nothing received may be lost to a logout or /reload).
+local function runCommits(stopAt)
+  while commits[1] do
+    local s = commits[1]
+    local ok, done = pcall(commitStep, s, stopAt)
+    if not ok then
+      table.remove(commits, 1) -- a broken one must not hold up the rest
+      local handler = geterrorhandler and geterrorhandler()
+      if handler then handler(done) end
+    elseif done then
+      table.remove(commits, 1)
+    else
+      return false
+    end
+    if debugprofilestop() >= stopAt then return not commits[1] end
+  end
+  return true
+end
+local committer = CreateFrame("Frame")
+committer:Hide()
+committer:SetScript("OnUpdate", function(self)
+  if runCommits(FI:WorkUntil(BUDGET_MS)) then self:Hide() end
+end)
+function Y:FlushCommits()
+  runCommits(math.huge)
+  committer:Hide()
+end
+function Y:PendingCommits() return #commits end
+-- (on a loading screen, where a long frame costs nothing, and before the histories are
+-- packed for saving at logout)
+FI:On("PLAYER_LEAVING_WORLD", function() Y:FlushCommits() end)
+FI:On("PLAYER_LOGOUT", function()
+  if not commits[1] then return end
+  -- (only if leaving the world didn't: the histories were packed for saving already, so
+  -- they're unpacked to take these and packed again)
+  if H and H.WatchPacked then H.WatchPacked() end
+  Y:FlushCommits()
+  if H and H.PackAll then H.PackAll() end
+end)
 
 local function onEnd(key, from, rest)
   local s = Y.sessions[key]
@@ -581,29 +794,10 @@ local function onEnd(key, from, rest)
     end
     return
   end
-  save(s)
-  -- Some of its messages were lost on the way (the server drops what's over its limit):
-  -- what arrived is kept, but it doesn't count as the scan we hold listings for, so the
-  -- next login still asks for it whole.
-  if s.expect and s.expect > 0 and #(s.buf or {}) < s.expect then
-    Y.partial = Y.partial or {}
-    Y.partial[s.t] = true
-  end
-  if s.items == 0 and not s.gone then return end
-  local newer = s.t > (realm.lastScan or 0)
-  if newer then
-    realm.lastScan = s.t
-    realm.scans = (realm.scans or 0) + 1
-    realm.scanDays = realm.scanDays or {}
-    realm.scanDays[math.floor(s.t / 86400)] = true
-    H.UpdateIndex(realm, s.prev, s.t)
-  end
-  if newer or s.reply then
-    realm.lastShared = { from = from, t = s.t, items = s.items }
-    H.cache = nil
-    if s.reply and not (Y.partial and Y.partial[s.t]) then Y.wantScan = false end
-    FI:Fire("FI_SCAN_DONE", s.t, from, s.market)
-  end
+  s.from = from
+  s.partial = s.expect and s.expect > 0 and #(s.buf or {}) < s.expect or nil
+  commits[#commits + 1] = s
+  committer:Show()
 end
 
 -- ---------------------------------------------------------------------------
@@ -824,6 +1018,11 @@ local function onCatchup(from, rest)
   end
   table.sort(points, function(a, b) return a[1] < b[1] end)
   local realm = home()
+  -- (a point far off our own of the same days is dropped: the newest becomes the price)
+  local dropped
+  points, dropped = Y.SanePoints(realm.items[id], points)
+  Y.odd = (Y.odd or 0) + dropped
+  if not points[1] then return end
   local added = H.Merge(realm, id, points, { fine = true })
   if added > 0 then
     Y.catchItems = (Y.catchItems or 0) + 1
@@ -864,6 +1063,9 @@ local function onHistory(from, rest)
     if whole(d, 1, today) and validPrice(p) and validCount(q) then points[#points + 1] = { d * 86400 + 43200, p, q } end
   end
   table.sort(points, function(a, b) return a[1] < b[1] end)
+  local dropped
+  points, dropped = Y.SanePoints(home().items[id], points)
+  Y.odd = (Y.odd or 0) + dropped
   local added = H.Merge(home(), id, points, { source = "guild history" })
   Y.histItems = (Y.histItems or 0) + (added > 0 and 1 or 0)
   Y.histPoints = (Y.histPoints or 0) + added
