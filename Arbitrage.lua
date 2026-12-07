@@ -90,17 +90,21 @@ end
 function ARB.Buyers(it, now)
   local h = it and it.h
   if not h then return nil end
-  local sold, gone, points, first, prevQ, prevT = 0, 0, 0, nil, nil, nil
-  for i = 1, #h, 4 do
-    local t, q = h[i], h[i + 2]
-    if now - t <= 3 * DAY and t <= now then
-      points, first = points + 1, first or t
+  -- newest first, stopping at the window: a 90-day history is mostly older points
+  local sold, gone, points, first = 0, 0, 0, nil
+  for i = #h - 3, 1, -4 do
+    local t = h[i]
+    if now - t > 3 * DAY then break end
+    if t <= now then
+      points, first = points + 1, t -- (ends on the oldest point in the window)
       sold = sold + H.SoldAt(h, i, now)
-      if prevQ and t - prevT <= 12 * 3600 and q < prevQ and h[i + 1] > 0 and not rebounds(h, i, prevQ, now) then
-        gone = gone + (prevQ - q)
+      if i > 4 then
+        local q, prevQ, prevT = h[i + 2], h[i - 2], h[i - 4]
+        if t - prevT <= 12 * 3600 and q < prevQ and h[i + 1] > 0 and not rebounds(h, i, prevQ, now) then
+          gone = gone + (prevQ - q)
+        end
       end
     end
-    prevQ, prevT = q, t
   end
   local days = first and math.max(0.5, (now - first) / DAY) or nil
   if sold > 0 or gone > 0 then return true, (sold > 0 and sold or gone) / days end
@@ -114,9 +118,10 @@ function ARB.Before(it, now)
   local h = it and it.h
   if not h then return nil end
   local v = {}
-  for i = 1, #h, 4 do
+  for i = #h - 3, 1, -4 do
     local t, m = h[i], h[i + 1]
-    if m > 0 and now - t <= 14 * DAY and now - t >= 36 * 3600 and not H.Spike(h, i) then v[#v + 1] = m end
+    if now - t > 14 * DAY then break end
+    if m > 0 and now - t >= 36 * 3600 and not H.Spike(h, i) then v[#v + 1] = m end
   end
   if #v < 3 then return nil end
   table.sort(v)
@@ -128,9 +133,10 @@ function ARB.RecentLow(it, now, days)
   local h = it and it.h
   if not h then return nil end
   local low
-  for i = 1, #h, 4 do
+  for i = #h - 3, 1, -4 do
     local t, m = h[i], h[i + 1]
-    if m > 0 and now - t <= days * DAY and t <= now and not H.Spike(h, i) then
+    if now - t > days * DAY then break end
+    if m > 0 and t <= now and not H.Spike(h, i) then
       if not low or m < low then low = m end
     end
   end
@@ -143,7 +149,7 @@ local function side(id, which, realm, now)
   local own = realm.items[id]
   local view = FI:Item(id, realm)
   if not view then return nil end
-  local price = FI:Price(id, realm)
+  local price = view.mkt -- (what FI:Price gives, without looking the item up again)
   if not price or price <= 0 then return nil end
   local t = own and own.seen or nil
   local packT = view.packT
@@ -219,7 +225,11 @@ end
 function ARB:Step(job, stopAt)
   local now, maxAge, markets, other, rows = job.now, job.maxAge, job.markets, job.other, job.rows
   local function fresh(x) return x and (not maxAge or now - x.t <= maxAge) and x or nil end
+  local did = false
   while job.i < #job.ids do
+    -- the clock before each item (one item can take a few ms), at least one a frame
+    if stopAt and did and debugprofilestop() > stopAt then return false end
+    did = true
     job.i = job.i + 1
     local id = job.ids[job.i]
     -- prices of items with random suffixes mix every suffix: not comparable
@@ -241,7 +251,6 @@ function ARB:Step(job, stopAt)
         if r4 then rows[#rows + 1] = r4 end
       end
     end
-    if stopAt and job.i % 4 == 0 and debugprofilestop() > stopAt then return false end
   end
   return true
 end
