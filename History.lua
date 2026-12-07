@@ -710,14 +710,21 @@ function H.IndexLevel(realm)
   return idx[#idx]
 end
 
+-- The index's change over `window`, back from its latest level (as H.Stats measures
+-- an item's): from the last level at or before then, but no older than twice the
+-- window. nil when there's none: a 2-day-old index has no 7-day change, and a scan
+-- after 10 days away has no 15-minute one (both used to show the move since the
+-- oldest level they could find).
 function H.IndexChange(realm, now, window)
   local idx = realm.index
-  if #idx < 2 then return nil end
+  if #idx < 4 then return nil end
+  local last = idx[#idx - 1]
   local ref
-  for i = 1, #idx, 2 do
-    if idx[i] <= now - window then ref = idx[i + 1] else break end
+  for i = 1, #idx - 2, 2 do
+    if idx[i] <= last - window then
+      ref = idx[i] >= last - 2 * window and idx[i + 1] or nil
+    else break end
   end
-  ref = ref or idx[2]
   return change(ref, idx[#idx])
 end
 
