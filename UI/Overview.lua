@@ -254,6 +254,7 @@ function O:Build(parent)
   search:SetPoint("RIGHT", minBox, "LEFT", -14, 0)
   search:HookScript("OnTextChanged", function(self)
     O.search = self:GetText():lower()
+    O.searchGen = (O.searchGen or 0) + 1
     FI:Debounce("ovsearch", 0.2, function() O:Refresh() end)
   end)
   search:SetScript("OnEnterPressed", search.ClearFocus)
@@ -360,6 +361,83 @@ local function setCard(c, value, extra, extraValue, sub)
   c.sub:SetText(FI.Tr(sub or ""))
 end
 
+-- Sorts `rows` in place by val(row), biggest first when dir < 0; equal values in item
+-- order, rows with no value last (in item order).
+-- Plain numbers sort many times faster than rows with a comparison function (7,000+
+-- rows took ~10 ms), so each row gets one whole number to sort by: the place of its
+-- value among all the values (those sorted on their own, also as plain numbers) times
+-- a step above every item number, plus its item number. Whole numbers this size are
+-- exact, so two values can never swap or share a key and lose a row (value * 1e6 + item
+-- number did both, for values less than a millionth apart per item number).
+function O.SortRows(rows, val, dir)
+  local n = #rows
+  local signed, place, vals, maxId, plain = {}, {}, {}, 0, true
+  for i = 1, n do
+    local r = rows[i]
+    local v = val(r)
+    if v == nil or v ~= v then
+      v = false
+    else
+      if dir < 0 then v = -v end
+      if v == 0 then v = 0 end -- (-0 is 0)
+      if not place[v] then place[v] = true; vals[#vals + 1] = v end
+    end
+    signed[i] = v
+    local id = r.id
+    if type(id) ~= "number" or id < 0 or id % 1 ~= 0 then plain = false elseif id > maxId then maxId = id end
+  end
+  local step, last = maxId + 1, #vals + 1
+  if not plain or (last + 1) * step >= 2 ^ 52 then
+    -- (item numbers that aren't whole numbers: never, but not worth a wrong order)
+    local order = {}
+    for i = 1, n do order[i] = i end
+    table.sort(order, function(a, b)
+      local va, vb = signed[a], signed[b]
+      if va ~= vb then
+        if va == false then return false elseif vb == false then return true end
+        return va < vb
+      end
+      local ia, ib = rows[a].id, rows[b].id
+      if ia ~= ib then
+        if type(ia) == "number" and type(ib) == "number" then return ia < ib end
+        return tostring(ia) < tostring(ib)
+      end
+      return a < b
+    end)
+    local copy = {}
+    for i = 1, n do copy[i] = rows[order[i]] end
+    for i = 1, n do rows[i] = copy[i] end
+    return rows
+  end
+  table.sort(vals)
+  for i = 1, #vals do place[vals[i]] = i end
+  local keys, byKey, more = {}, {}, nil
+  for i = 1, n do
+    local r, v = rows[i], signed[i]
+    local k = (v and place[v] or last) * step + r.id
+    if byKey[k] == nil then
+      keys[#keys + 1] = k
+      byKey[k] = r
+    else
+      -- (the same item twice with the same value: both kept)
+      more = more or {}
+      local m = more[k]
+      if not m then m = {}; more[k] = m end
+      m[#m + 1] = r
+    end
+  end
+  table.sort(keys)
+  local j = 0
+  for i = 1, #keys do
+    local k = keys[i]
+    j = j + 1
+    rows[j] = byKey[k]
+    local m = more and more[k]
+    if m then for x = 1, #m do j = j + 1; rows[j] = m[x] end end
+  end
+  return rows
+end
+
 function O:Hidden()
   FI.settings.ovHide = FI.settings.ovHide or {}
   return FI.settings.ovHide
@@ -426,6 +504,14 @@ function O:Refresh()
   local filterSame = not same and self.filterMemo == filterKey2 and self.filtered
   local rows = {}
   if filterSame then for i, r in ipairs(self.filtered) do rows[i] = r end end
+  -- Names to search are looked up a few ms a frame: the first letter typed used to look
+  -- up every name at once. Until they're all in, the list stays as it was (so it doesn't
+  -- fill in bit by bit), then shows the same rows it would have.
+  local stopAt, pending, looked = nil, nil, 0
+  if self.search ~= "" and not same and not filterSame then
+    if self.lookedFor ~= filterKey2 then self.lookedFor, self.looked = filterKey2, {} end
+    stopAt = FI:WorkUntil(4)
+  end
   for _, s in ipairs((same or filterSame) and {} or data.rows) do
     -- picking a category by name shows it even if it's also hidden
     local ok = (self.cat == "All" and not hidden[s.cat]) or s.cat == self.cat
@@ -442,13 +528,37 @@ function O:Refresh()
       -- (a name is looked up only to search it, or when its row is shown: looking up
       -- all ten thousand at once was most of a 40 ms frame. Once per scan, and again
       -- if the game was still loading it.)
-      if not s.name or s.loading then s.name, s.loading = FI:ItemName(s.id); s.lname = nil end
-      do
+      if (not s.name or s.loading) and not self.looked[s] then
+        -- (at least a few a frame, however busy the frame)
+        if pending or (looked >= 50 and debugprofilestop() > stopAt) then
+          pending = true -- (the rest next frame)
+        else
+          looked = looked + 1
+          s.name, s.loading = FI:ItemName(s.id); s.lname = nil
+          self.looked[s] = true -- (still loading: not asked again for this search)
+        end
+      end
+      if pending then
+        ok = false
+      else
         s.lname = s.lname or s.name:lower()
         if not s.lname:find(self.search, 1, true) then ok = false end
       end
     end
     if ok then rows[#rows + 1] = s end
+  end
+  if pending then
+    self.memo = nil -- (not done: worked out again next time)
+    local gen = self.searchGen or 0
+    if self.searchingGen ~= gen then -- (one next frame per search)
+      self.searchingGen = gen
+      C_Timer.After(0, function()
+        if self.searchingGen == gen then self.searchingGen = nil end
+        -- (a new letter typed starts over, after its own short wait)
+        if (self.searchGen or 0) == gen and self.frame:IsVisible() then self:Refresh() end
+      end)
+    end
+    return
   end
   if not same and not filterSame then
     self.filterMemo = filterKey2
@@ -467,30 +577,7 @@ function O:Refresh()
   end
   -- work out each row's sort value once, not on every comparison
   if same then rows = self.rows end
-  -- (one number per row, missing values as the far end so they always sort last, and
-  -- the sign flipped for "biggest first": the comparison is then a single test)
-  -- Plain numbers sort many times faster than rows with a comparison function (7,000+
-  -- rows took ~10 ms): each row's key is its value and its item number together, so equal
-  -- values come in item order; rows with no value go last.
-  if not same then
-    local keys, byKey, missing = {}, {}, {}
-    for i = 1, #rows do
-      local r = rows[i]
-      local v = val(r)
-      if v == nil or v ~= v then
-        missing[#missing + 1] = r
-      else
-        local k = (dir < 0 and -v or v) * 1000000 + (r.id % 1000000)
-        if byKey[k] then k = k + 0.5 end -- (values a millionth apart: kept apart)
-        keys[#keys + 1] = k
-        byKey[k] = r
-      end
-    end
-    table.sort(keys)
-    table.sort(missing, function(a, b) return a.id < b.id end)
-    for i = 1, #keys do rows[i] = byKey[keys[i]] end
-    for i = 1, #missing do rows[#keys + i] = missing[i] end
-  end
+  if not same then O.SortRows(rows, val, dir) end
   self.rows = rows
   local heat = self.mode == "Heat map"
   self.modeChoice:Select(self.mode)
@@ -543,6 +630,7 @@ end)
 
 FI:On("FI_ITEM_LOADED", function()
   FI:Debounce("overview", 0.5, function()
-    if O.frame and O.frame:IsShown() then O.list:Refresh() end
+    -- (IsVisible: the tab stays "shown" inside the closed window; opening it refreshes)
+    if O.frame and O.frame:IsVisible() then O.list:Refresh() end
   end)
 end)
