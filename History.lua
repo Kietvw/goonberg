@@ -1296,4 +1296,14 @@ function H.PackAll()
 end
 
 -- (H.WatchPacked runs from Core's ADDON_LOADED, before anything reads a history)
-FI:On("PLAYER_LOGOUT", function() H.PackAll() end)
+-- Packing must be the last thing at logout: handlers run in the order they were added,
+-- and Portfolio's (loaded after this file) values what you hold from these histories.
+-- Run before it, the histories it read were unpacked again and saved that way, and those
+-- of items new this session were gone when it valued them. Added at login, it comes
+-- after every handler added while the files loaded (none adds one later).
+local packAtLogout
+FI:On("PLAYER_LOGIN", function()
+  if packAtLogout then return end
+  packAtLogout = true
+  FI:On("PLAYER_LOGOUT", function() H.PackAll() end)
+end)
