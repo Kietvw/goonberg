@@ -24,6 +24,7 @@ local RESEND_AFTER = 2 * 3600  -- unchanged items are re-sent at most every 2 ho
 local HISTORY_ITEMS = 250      -- items sent to a newcomer
 local HISTORY_DAYS = 21
 local MSG_MAX = 250
+local BUDGET_MS = 4            -- most of a frame spent saving a received scan or writing out an answer
 local H
 
 local CI = C_ChatInfo
@@ -304,25 +305,64 @@ local function changed(id, it, t, sent)
   return math.abs((it.qty or 0) - last.qty) >= math.max(2, last.qty * 0.10)
 end
 
--- busiest first: lists of { id, item, gold listed }, the weight worked out once each
-local function byWeight(a, b) return a[3] > b[3] end
-local function busiest(realm, keep)
-  local list = {}
-  for id, it in pairs(realm.items) do
-    if keep(id, it) then list[#list + 1] = { id, it, it.mkt * (it.qty or 0) } end
+-- busiest first: lists of { id, item, gold listed }, the weight worked out once each.
+-- Equal weights go in item ID order.
+local function idLess(a, b)
+  if type(a) == "number" and type(b) == "number" then return a < b end
+  return tostring(a) < tostring(b)
+end
+local function heavier(a, b) return a[3] > b[3] or (a[3] == b[3] and idLess(a[1], b[1])) end
+-- The k heaviest of a market's items, heaviest first. weigh(id, item) gives an item's
+-- weight, or nil to leave it out. Only the k best are kept while walking the market (a
+-- small heap with the lightest on top), instead of a table for every item and a sort of
+-- thousands to use the first few hundred: the same list a full sort gives.
+local function heaviest(items, k, weigh)
+  local heap, n = {}, 0
+  if k < 1 then return heap end
+  for id, it in pairs(items) do
+    local w = weigh(id, it)
+    if w then
+      if n < k then
+        n = n + 1
+        local e, i = { id, it, w }, n
+        while i > 1 do
+          local p = math.floor(i / 2)
+          if heavier(heap[p], e) then heap[i] = heap[p]; i = p else break end
+        end
+        heap[i] = e
+      else
+        local top = heap[1]
+        if w > top[3] or (w == top[3] and idLess(id, top[1])) then
+          -- it replaces the lightest kept (its table reused), then sinks to its place
+          top[1], top[2], top[3] = id, it, w
+          local i = 1
+          while true do
+            local c = i * 2
+            if c > n then break end
+            if c < n and heavier(heap[c], heap[c + 1]) then c = c + 1 end
+            if heavier(top, heap[c]) then heap[i] = heap[c]; i = c else break end
+          end
+          heap[i] = top
+        end
+      end
+    end
   end
-  table.sort(list, byWeight)
-  return list
+  table.sort(heap, heavier)
+  return heap
+end
+-- the k busiest items that `keep` allows
+local function busiest(realm, keep, k)
+  return heaviest(realm.items, k, function(id, it)
+    if keep(id, it) then return it.mkt * (it.qty or 0) end
+  end)
 end
 
 -- The items of scan t worth sending, busiest first. Each comes back as the entry
 -- to send and the item ID. `keep` filters further (nil = all of them).
 local function scanEntries(t, keep, realm)
-  local list = {}
-  for id, it in pairs((realm or home()).items) do
-    if it.seen == t and it.mkt and (it.qty or 0) > 0 and (not keep or keep(id, it)) then list[#list + 1] = { id, it, it.mkt * it.qty } end
-  end
-  table.sort(list, byWeight)
+  local list = heaviest((realm or home()).items, MAX_ITEMS, function(id, it)
+    if it.seen == t and it.mkt and (it.qty or 0) > 0 and (not keep or keep(id, it)) then return it.mkt * it.qty end
+  end)
   local entries, ids = {}, {}
   for i = 1, math.min(MAX_ITEMS, #list) do
     local id, it = list[i][1], list[i][2]
@@ -345,22 +385,30 @@ Y.RefreshRoster = refreshRoster
 
 -- The items scan t found gone from the AH, most gold first: their IDs. Only what was
 -- listed within the day, as nobody counts anything older as listed now.
+-- Its history is only read for an item that can have been: one found gone at t (goneAt),
+-- or, saved before goneAt existed (0.57.1), one with none listed that was last seen or
+-- imported within a few days of t. Reading every item's history unpacked all of them
+-- (histories are saved packed and unpack when first read): a long frame and some 24 MB
+-- kept, 3 s after each of your scans and when a guildmate logging in asked for it.
 local function goneEntries(t, realm)
-  local list = {}
-  for id, it in pairs(realm.items) do
+  local list = heaviest(realm.items, MAX_GONE, function(_, it)
+    if it.goneAt ~= t and not (it.goneAt == nil and it.qty == 0
+      and t - math.max(it.seen or 0, it.imported or 0) < 3 * 86400) then return nil end
     local h = it.h
     local n = h and #h or 0
     if n >= 8 and h[n - 3] == t and h[n - 1] == 0 and h[n - 5] > 0 and t - h[n - 7] < 86400 then
-      list[#list + 1] = { id, it, (it.mkt or 0) * h[n - 5] }
+      return (it.mkt or 0) * h[n - 5]
     end
-  end
-  table.sort(list, byWeight)
+  end)
   local entries, ids = {}, {}
   for i = 1, math.min(MAX_GONE, #list) do
     entries[i], ids[i] = b36(list[i][1]), list[i][1]
   end
   return entries, ids
 end
+
+-- (for the tests in tools/tests)
+Y.ScanEntries, Y.GoneEntries = scanEntries, goneEntries
 
 local function sendScan(t, entries, channel, target, tag, prefix, goneItems)
   if channel == "WHISPER" then refreshRoster() end
@@ -597,13 +645,51 @@ function Y:RequestHistory(manual)
   if manual then FI:Print("Asked your guild for price history...") end
 end
 
+-- A long whispered answer (history, catch-up) is written out over several frames, a
+-- few items each: all at once it unpacked and encoded 250 histories in one frame, a
+-- hitch for whoever answered, wherever they were. The messages are the same, in the
+-- same order; the closing one ("F", "G") goes last, once every item is queued.
+local answerJobs = {}
+local answerer = CreateFrame("Frame")
+answerer:Hide()
+answerer:SetScript("OnUpdate", function(self)
+  local stopAt = FI:WorkUntil(BUDGET_MS)
+  while answerJobs[1] do
+    local job = answerJobs[1]
+    -- they logged off: nothing more would reach them
+    local done = gone[baseName(job.target)] ~= nil
+    if not done then
+      local ok, err = pcall(function()
+        while job.i < #job.list do
+          job.i = job.i + 1
+          if job.each(job.list[job.i]) then job.sent = job.sent + 1 end
+          if debugprofilestop() >= stopAt then return end
+        end
+        job.finish(job.sent)
+        done = true
+      end)
+      if not ok then
+        done = true
+        local handler = geterrorhandler and geterrorhandler()
+        if handler then handler(err) end
+      end
+    end
+    if done then table.remove(answerJobs, 1) end
+    if debugprofilestop() >= stopAt then return end
+  end
+  self:Hide()
+end)
+local function answerLater(target, list, each, finish)
+  answerJobs[#answerJobs + 1] = { target = target, list = list, each = each, finish = finish, i = 0, sent = 0 }
+  answerer:Show()
+end
+
 -- Daily closes of our busiest items, one message per item
 local function sendHistory(target)
   local now = time()
-  local list = busiest(home(), function(_, it) return it.mkt and H.HasHistory(it) end)
-  local sent = 0
-  for i = 1, math.min(HISTORY_ITEMS, #list) do
-    local id, it = list[i][1], list[i][2]
+  local list = busiest(home(), function(_, it) return it.mkt and H.HasHistory(it) end, HISTORY_ITEMS)
+  answerLater(target, list, function(e)
+    local id, it = e[1], e[2]
     local days, h = {}, it.h
     for k = 1, #h, 4 do
       if h[k + 1] > 0 and now - h[k] <= HISTORY_DAYS * 86400 then
@@ -615,10 +701,9 @@ local function sendHistory(target)
     if #entries > 0 then
       table.sort(entries)
       packed("H" .. b36(id) .. ":", entries, "WHISPER", target, "bulk")
-      sent = sent + 1
+      return true
     end
-  end
-  send("F" .. b36(sent), "WHISPER", target, "bulk")
+  end, function(sent) send("F" .. b36(sent), "WHISPER", target, "bulk") end)
 end
 
 -- One guildmate answers each request: everyone who could waits a moment, the one
@@ -691,10 +776,9 @@ end
 
 -- Points newer than `since` for our busiest items, at most 24 per item
 local function sendCatchup(target, since)
-  local list = busiest(home(), function(_, it) return it.mkt and it.seen and it.seen > since end)
-  local sent = 0
-  for i = 1, math.min(CATCHUP_ITEMS, #list) do
-    local id, h = list[i][1], list[i][2].h
+  local list = busiest(home(), function(_, it) return it.mkt and it.seen and it.seen > since end, CATCHUP_ITEMS)
+  answerLater(target, list, function(e)
+    local id, h = e[1], e[2].h
     local pts = {}
     for k = 1, #h, 4 do
       if h[k] > since and h[k + 1] > 0 and h[k + 3] >= 0 then pts[#pts + 1] = { h[k], h[k + 1], h[k + 2] } end
@@ -712,10 +796,9 @@ local function sendCatchup(target, since)
       local entries = {}
       for _, p in ipairs(keep) do entries[#entries + 1] = b36(p[1]) .. "," .. b36(p[2]) .. "," .. b36(p[3]) end
       packed("K" .. b36(id) .. ":", entries, "WHISPER", target, "bulk")
-      sent = sent + 1
+      return true
     end
-  end
-  send("G" .. b36(sent), "WHISPER", target, "bulk")
+  end, function(sent) send("G" .. b36(sent), "WHISPER", target, "bulk") end)
 end
 
 local function onCatchupRequest(from, rest)
