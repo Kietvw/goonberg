@@ -81,4 +81,15 @@ do
   assert(not route(ARB:Find(86400, now), "home", "neutral"), "A: a route with nothing listed to buy")
 end
 
+-- --- C: no evidence of buyers where you'd sell: no route ------------------------------
+-- neutral: 4 points over 20 hours, 3 listed, no sales (too little to tell)
+do
+  reset()
+  markets.neutral.items[3] = { h = hist({ { 20, 200000, 3, 0 }, { 14, 200000, 3, 0 }, { 8, 200000, 3, 0 }, { 1, 200000, 3, 0 } }),
+    mkt = 200000, min = 200000, qty = 3, seen = now - 3600 }
+  homeDeep(3)
+  assert(ARB.Buyers(markets.neutral.items[3], now) == nil)
+  assert(not route(ARB:Find(86400, now), "home", "neutral"), "C: a route with no buyers seen")
+end
+
 print("ok")

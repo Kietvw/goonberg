@@ -289,9 +289,11 @@ function ARB:Route(id, from, to, now, via)
   -- two auction houses; counting it made 12s items "sell" for 49g
   local fromUsual = H.FairValue(from.view, now)
   if fromUsual and fromUsual > 0 and buy < fromUsual * ARB.SNIPE then return nil end
-  -- nobody's buying there: the price is just someone's asking price
+  -- nobody's buying there, or too little watched to tell: the price is just someone's
+  -- asking price (unknown used to pass with 3+ listed, and the walk then priced the
+  -- whole book as Capital with no Net)
   local buyers, pace = ARB.Buyers(to.view, now)
-  if buyers == false or (buyers == nil and (to.listed or 0) <= ARB.THIN) then return nil end
+  if buyers ~= true then return nil end
   local sell, usual, recent = sellPrice(to, now, buy)
   if not sell or sell <= buy then return nil end
   -- 5x the price in the other market, where only a few are listed: someone's copy of a
