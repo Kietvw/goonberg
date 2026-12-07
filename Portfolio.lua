@@ -275,11 +275,22 @@ function P:Gains(whos, held, which)
     end
   end
   table.sort(out.positions, function(a, b) return math.abs(a.gain) > math.abs(b.gain) end)
-  -- what you hold beyond the ledger's open units: no cost known
+  -- what you hold beyond the ledger's open units: no cost known. (Held things are
+  -- known by item, the ledger's by name: gear with a random suffix, "X of the Owl",
+  -- is item X. Its open units count as X's.)
+  local openOf = {}
+  for name, n in pairs(openByName) do
+    openOf[name] = (openOf[name] or 0) + n
+    local plain = name:match("^(.*) of .+$")
+    while plain do
+      if plain ~= name then openOf[plain] = (openOf[plain] or 0) + n end
+      plain = plain:match("^(.*) of .+$")
+    end
+  end
   for id, h in pairs(held or {}) do
     local units = h.bags + h.bank + h.ah + h.mail
     local name = FI:ItemName(id)
-    local covered = math.min(units, openByName[name] or 0)
+    local covered = math.min(units, openOf[name] or 0)
     local free = units - covered
     if free > 0 then
       local v = worth(id, free, which)

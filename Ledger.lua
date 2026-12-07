@@ -343,12 +343,28 @@ local function knownName(id, link)
   end
 end
 
+-- The name of a thing you hold, as its AH mail names it: the one in its link. Gear
+-- with a random suffix is "Ivycloth Gloves of the Owl" in its link and on the invoice,
+-- but plain "Ivycloth Gloves" to the game's item info, so counting it by the latter,
+-- the P&L never saw it held and wrote it off while it was in your bags.
+-- Returns the name, and the plain one when that's different.
+local function heldName(id, link)
+  local fromLink = type(link) == "string" and link:match("%[(.-)%]")
+  local plain = knownName(id)
+  if fromLink and fromLink ~= "" then
+    return fromLink, (plain and plain ~= fromLink) and plain or nil
+  end
+  return plain or knownName(id, link)
+end
+
 -- One "You create" message is one craft, however many it made (1-3 for some recipes).
 -- tries: how many times it waited for the game to load a material's name
 function L:RecordCraft(itemID, qty, t, linkName, tries)
   local rec = self:RecipeFor(itemID)
   if not rec or not rec.r then return false end
-  local name = knownName(itemID) or linkName
+  -- (named as its link names it: a crafted piece with a random suffix sells, and
+  -- sits in your bags, under that name)
+  local name = linkName or knownName(itemID)
   if not name then return false end
   t = t or time()
   qty = math.max(1, qty or 1)
@@ -403,14 +419,14 @@ local CLOSES = { MERCHANT_CLOSED = "vendor", BANKFRAME_CLOSED = "bank", MAIL_CLO
 local USE_DELAY = 2 -- seconds: lets a craft's "You create" message arrive first
 
 
--- what you're carrying and wearing, by item name
+-- what you're carrying and wearing, by item name (as its link and AH mail name it)
 function L:Carried()
   local c = { bag = {}, worn = {}, ids = {} }
   if C_Container and C_Container.GetContainerNumSlots then
     for bag = 0, FI.LastBag() do
       for slot = 1, C_Container.GetContainerNumSlots(bag) do
         local info = C_Container.GetContainerItemInfo(bag, slot)
-        local name = info and knownName(info.itemID, info.hyperlink)
+        local name = info and heldName(info.itemID, info.hyperlink)
         if name then
           c.bag[name] = (c.bag[name] or 0) + (info.stackCount or 1)
           c.ids[name] = info.itemID
@@ -421,7 +437,7 @@ function L:Carried()
   if GetInventoryItemID then
     for slot = 1, 19 do
       local id = GetInventoryItemID("player", slot)
-      local name = id and knownName(id, GetInventoryItemLink and GetInventoryItemLink("player", slot))
+      local name = id and heldName(id, GetInventoryItemLink and GetInventoryItemLink("player", slot))
       if name then c.worn[name] = (c.worn[name] or 0) + 1 end
     end
   end
@@ -466,7 +482,7 @@ local function lockedItem()
       local info = C_Container.GetContainerItemInfo(bag, slot)
       if info and info.isLocked then
         if found then return nil end
-        found = knownName(info.itemID, info.hyperlink) or false
+        found = heldName(info.itemID, info.hyperlink) or false
       end
     end
   end
@@ -857,17 +873,32 @@ local function onHand(who)
     local name, loading = FI:ItemName(id)
     return not loading and add(name, n)
   end
+  -- (by the name in its link, as the AH mail names it, and by its plain name too where
+  -- that's different: gear with a random suffix, and crafts of it saved by the plain one)
+  local function held(id, link, n)
+    local name, plain = heldName(id, link)
+    if plain then add(plain, n) end
+    return add(name, n)
+  end
   for bag = 0, FI.LastBag() do
     for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
       local info = C_Container.GetContainerItemInfo(bag, slot)
-      if info and info.itemID and not add(knownName(info.itemID, info.hyperlink), info.stackCount or 1) then return nil, "an item in your bags hasn't loaded yet: try again in a moment" end
+      if info and info.itemID and not held(info.itemID, info.hyperlink, info.stackCount or 1) then return nil, "an item in your bags hasn't loaded yet: try again in a moment" end
     end
   end
   for slot = 1, 19 do
     local id = GetInventoryItemID and GetInventoryItemID("player", slot)
-    if id and not add(knownName(id, GetInventoryItemLink and GetInventoryItemLink("player", slot))) then return nil, "your gear hasn't loaded yet: try again in a moment" end
+    if id and not held(id, GetInventoryItemLink and GetInventoryItemLink("player", slot), 1) then return nil, "your gear hasn't loaded yet: try again in a moment" end
   end
-  for id, n in pairs(bank.items or {}) do if not byID(id, n) then return nil, "an item in your bank hasn't loaded yet: try again in a moment" end end
+  -- the bank by the names in its links (kept since 0.69), and by plain name what
+  -- those don't already cover; an older copy, by plain name only
+  local names = bank.names or {}
+  for name, n in pairs(names) do add(name, n) end
+  for id, n in pairs(bank.items or {}) do
+    local name, loading = FI:ItemName(id)
+    if loading then return nil, "an item in your bank hasn't loaded yet: try again in a moment" end
+    if not names[name] then add(name, n) end
+  end
   for name, n in pairs(mail.items) do add(name, n) end
   local a = home.auctions and home.auctions[who]
   if type(a) == "table" then
@@ -1413,7 +1444,9 @@ L.bankOpen = false
 
 function L:SnapshotBank()
   if not self.bankOpen or not C_Container or not C_Container.GetContainerNumSlots then return end
-  local items, bound, slots = {}, 0, 0
+  -- names: everything in it by the name in its link (what the P&L counts by: gear
+  -- with a random suffix has its own), soulbound too
+  local items, names, bound, slots = {}, {}, 0, 0
   for _, bag in ipairs(bankBags()) do
     for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
       slots = slots + 1
@@ -1421,13 +1454,15 @@ function L:SnapshotBank()
       if info and info.itemID then
         if info.isBound then bound = bound + 1
         else items[info.itemID] = (items[info.itemID] or 0) + (info.stackCount or 1) end
+        local name = type(info.hyperlink) == "string" and info.hyperlink:match("%[(.-)%]")
+        if name and name ~= "" then names[name] = (names[name] or 0) + (info.stackCount or 1) end
       end
     end
   end
   if slots == 0 then return end -- not loaded: keep the last copy
   local realm = FI:Market("home")
   realm.bank = realm.bank or {}
-  realm.bank[FI:Me()] = { t = time(), items = items, bound = bound }
+  realm.bank[FI:Me()] = { t = time(), items = items, names = names, bound = bound }
   FI:Fire("FI_BANK_CHANGED")
 end
 

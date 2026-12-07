@@ -142,6 +142,10 @@ local function readModern()
     local id = a.itemKey and a.itemKey.itemID
     if id then
       local name, loading = FI:ItemName(id)
+      -- (gear with a random suffix: the auction's own link has its whole name, which
+      -- the game's sale notice and the AH mail use; the item's is the plain one)
+      local fromLink = type(a.itemLink) == "string" and a.itemLink:match("%[(.-)%]")
+      if fromLink and fromLink ~= "" then name, loading = fromLink, false end
       if loading or not name then complete = false end
       local q = a.quantity or 1
       local sold = a.status == 1
@@ -463,9 +467,11 @@ end
 -- An auction you just posted goes into our copy straight away, so a sale minutes
 -- later is known (quantity, price) even before we next read your list. The next
 -- read matches it and keeps what we noted (when posted, deposit).
-function A:AddPosted(id, q, buy, minBid, dep, stacks)
+-- fullName: the item's name as the posting window has it (gear with a random suffix
+-- has one of its own, which the sale notice and the AH mail use)
+function A:AddPosted(id, q, buy, minBid, dep, stacks, fullName)
   if not id or not q then return end
-  local name = FI:ItemName(id)
+  local name = (type(fullName) == "string" and fullName ~= "") and fullName or FI:ItemName(id)
   if not name then name = FI.GetItemInfo(id) end
   if not name then return end
   local market = FI.ahMarket or "home"
@@ -500,13 +506,14 @@ if hooksecurefunc and PostAuction then
         dep = (ok1 and one) or math.floor(dep / numStacks)
       end
     end
-    local id
+    local id, name
     if GetAuctionSellItemInfo then
-      local ok, _, _, _, _, _, _, _, itemID = pcall(GetAuctionSellItemInfo)
+      local ok, sellName, _, _, _, _, _, _, itemID = pcall(GetAuctionSellItemInfo)
       id = ok and itemID or nil
+      name = ok and sellName or nil
     end
     if id then
-      A:AddPosted(id, stackSize or 1, buyout, minBid, dep, numStacks)
+      A:AddPosted(id, stackSize or 1, buyout, minBid, dep, numStacks, name)
     else
       A:NotePost(stackSize or 1, buyout, dep, numStacks)
     end
@@ -543,7 +550,12 @@ if hooksecurefunc and CA and CA.PostItem then
       local ok, v = pcall(CA.CalculateItemDeposit, loc, duration, quantity)
       dep = ok and v or nil
     end
-    A:AddPosted(id, quantity or 1, buyout or 0, bid or 0, dep, 1)
+    local link
+    if C_Item and C_Item.GetItemLink then
+      local ok, l = pcall(C_Item.GetItemLink, loc)
+      link = ok and type(l) == "string" and l or nil
+    end
+    A:AddPosted(id, quantity or 1, buyout or 0, bid or 0, dep, 1, link and link:match("%[(.-)%]"))
   end)
 end
 local tries, retry = 0, nil
