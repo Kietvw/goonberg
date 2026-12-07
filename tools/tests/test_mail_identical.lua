@@ -63,9 +63,12 @@ local function sweep(k, gap, mode, kind)
     while #box > 0 do table.remove(box); read(copy(box)) end
   elseif mode == "arrive-read-each" then
     local box = {}
-    for j = 1, k do t = mails[j] + 2; table.insert(box, 1, mails[j]); read(copy(box)) end
+    -- (Each mail is first read 2 to 4 s after it came, not always the same: a box whose
+    -- every mail shows exactly the days left an earlier read saw is taken for the same
+    -- mails with a days left that doesn't count down, see test_mail_days_left_frozen.)
+    for j = 1, k do t = mails[j] + 2 + j % 3; table.insert(box, 1, mails[j]); read(copy(box)) end
   elseif mode == "arrive-take-each" then
-    for j = 1, k do t = mails[j] + 2; read({ mails[j] }); read({}) end
+    for j = 1, k do t = mails[j] + 2 + j % 3; read({ mails[j] }); read({}) end
   end
   return count(S, kind == "buyer" and "buy" or "sale")
 end

@@ -274,6 +274,30 @@ local function reconcileInvoices(d, g)
   return changed
 end
 
+-- A mail's days left may be a number the game took when it last loaded the mailbox,
+-- not one that counts down while the mailbox stays open. Worked out from the time of
+-- each read, a mail's send time would then move later by as long as the mailbox has
+-- been open, and past SAME_SEND the mail reads as another one and is booked again.
+-- The sign of it: every mail in the box shows exactly the days left an earlier read
+-- saw (nothing was loaded since; mails only left). Then the send times count from that
+-- earlier read. If days left does count down, every read sees new numbers and this
+-- changes nothing.
+local loadedAt, loadedDays
+local function inboxAsOf(n, now)
+  local days, all = {}, loadedDays ~= nil
+  for i = 1, n do
+    local _, _, _, _, _, _, daysLeft = GetInboxHeaderInfo(i)
+    if daysLeft then
+      days[daysLeft] = true
+      if all and not loadedDays[daysLeft] then all = false end
+    end
+  end
+  if not next(days) then return now end
+  if all and loadedAt <= now then return loadedAt end
+  loadedAt, loadedDays = now, days
+  return now
+end
+
 function L:ReadInbox()
   if not GetInboxNumItems or not GetInboxInvoiceInfo then return end
   local n = GetInboxNumItems() or 0
@@ -282,12 +306,13 @@ function L:ReadInbox()
     return
   end
   local d, now, box, found = self:Data(), time(), {}, {}
+  local asOf = inboxAsOf(n, now)
   -- the AH mails in the box, by kind, item, price and cut
   for i = 1, n do
     local kind, item, _, bid, _, _, cut, _, _, _, count = GetInboxInvoiceInfo(i)
     if (kind == "seller" or kind == "buyer") and item then
       local _, _, _, _, _, _, daysLeft = GetInboxHeaderInfo(i)
-      local sent = now - math.max(0, MAIL_DAYS - (daysLeft or MAIL_DAYS)) * DAY
+      local sent = asOf - math.max(0, MAIL_DAYS - (daysLeft or MAIL_DAYS)) * DAY
       local key = mailKey(kind, item, bid or 0, cut or 0)
       local b = box[key]
       if not b then
