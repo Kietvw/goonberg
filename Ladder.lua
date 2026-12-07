@@ -541,7 +541,12 @@ function L:Post(id, i)
   local price = L.PostPrice(levels, i)
   if not price then return end
   local preset = FI.Sell:Presets()[id]
-  local n = FI.Sell:PostNow(id, price, preset and preset.qty, preset and preset.dur or 2, true)
+  -- Gear's live levels are one suffix's ("of the Owl"): post only that one. The last
+  -- scan's depth mixes them all, so then the bags must hold just one kind.
+  local live = self:Live(id)
+  local key = live and live.itemKey
+  local suffix = key and key.itemSuffix and key.itemSuffix ~= 0 and key.itemSuffix or nil
+  local n = FI.Sell:PostNow(id, price, preset and preset.qty, preset and preset.dur or 2, true, suffix)
   if n then C_Timer.After(1, function() L:Load(id) end) end
 end
 
