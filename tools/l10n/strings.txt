@@ -2981,3 +2981,21 @@ your bank changed as it closed: open it once more
 |cff9e998fNot seen on the AH for over two weeks: left out of the dungeon's worth per run.|r
 |cff9e998fPriced by this suffix's own prices, not the other suffixes'. Sold a day is every suffix together.|r
 |cff9e998fPriced by this suffix's own prices, not the other suffixes'. Sold a day is every suffix together: %d suffixes were listed lately, so this one is counted for 1/%d of those sales.|r
+%d %s  from %s @ %s each
+%d %s  to %s
+%s  from %s
+%s  to %s
+%s sent
+Mailed to another of your characters: not a loss, and no gold changed hands. What they cost goes with them, so selling them there is a flip.
+Mailed to you by another of your characters: no gold changed hands. Selling them is a flip against what they cost there.
+Received
+Sent
+Sent to
+Sent to your characters
+Sent to your characters |cffaab4c0%s|r
+a mail you sent hasn't gone through yet
+mailed to another of your characters
+mailed to you by another of your characters
+sent to
+sent to %s
+sent to your characters |cffaab4c0%s|r

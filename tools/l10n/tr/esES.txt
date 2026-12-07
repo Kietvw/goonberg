@@ -2436,3 +2436,21 @@
 2981	|cff9e998fNo visto en la CS desde hace más de dos semanas: fuera del valor de la mazmorra por vuelta.|r
 2982	|cff9e998fValorado con los precios de este sufijo, no los de los demás. Las ventas al día son de todos los sufijos juntos.|r
 2983	|cff9e998fValorado con los precios de este sufijo, no los de los demás. Las ventas al día son de todos los sufijos juntos: últimamente había %d sufijos en venta, así que este cuenta por 1/%d de esas ventas.|r
+2984	%d %s  de %s a %s c/u
+2985	%d %s  a %s
+2986	%s  de %s
+2987	%s  a %s
+2988	%s enviado
+2989	Enviado por correo a otro de tus personajes: no es una pérdida y no cambió oro de manos. Su coste va con ellos, así que venderlos allí es una reventa.
+2990	Enviado por correo por otro de tus personajes: no cambió oro de manos. Venderlos es una reventa frente a lo que costaron allí.
+2991	Recibido
+2992	Enviado
+2993	Enviado a
+2994	Enviado a tus personajes
+2995	Enviado a tus personajes |cffaab4c0%s|r
+2996	un correo que enviaste aún no ha salido
+2997	enviado por correo a otro de tus personajes
+2998	enviado por correo por otro de tus personajes
+2999	enviado a
+3000	enviado a %s
+3001	enviado a tus personajes |cffaab4c0%s|r

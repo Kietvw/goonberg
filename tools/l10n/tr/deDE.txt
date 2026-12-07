@@ -2436,3 +2436,21 @@
 2981	|cff9e998fSeit über zwei Wochen nicht im AH gesehen: zählt nicht zum Wert des Dungeons pro Run.|r
 2982	|cff9e998fBepreist nach den eigenen Preisen dieses Suffixes, nicht denen der anderen. Verkäufe pro Tag gelten für alle Suffixe zusammen.|r
 2983	|cff9e998fBepreist nach den eigenen Preisen dieses Suffixes, nicht denen der anderen. Verkäufe pro Tag gelten für alle Suffixe zusammen: zuletzt waren %d Suffixe gelistet, daher zählt dieses mit 1/%d dieser Verkäufe.|r
+2984	%d %s  von %s zu je %s
+2985	%d %s  an %s
+2986	%s  von %s
+2987	%s  an %s
+2988	%s gesendet
+2989	An einen anderen deiner Charaktere geschickt: kein Verlust, und es floss kein Gold. Ihre Kosten gehen mit, ein Verkauf dort ist also ein Flip.
+2990	Von einem anderen deiner Charaktere geschickt: es floss kein Gold. Ein Verkauf ist ein Flip gegen das, was sie dort gekostet haben.
+2991	Erhalten
+2992	Gesendet
+2993	Gesendet an
+2994	An deine Charaktere gesendet
+2995	An deine Charaktere gesendet |cffaab4c0%s|r
+2996	eine von dir gesendete Post ist noch nicht durch
+2997	an einen anderen deiner Charaktere geschickt
+2998	von einem anderen deiner Charaktere geschickt
+2999	gesendet an
+3000	gesendet an %s
+3001	an deine Charaktere gesendet |cffaab4c0%s|r
