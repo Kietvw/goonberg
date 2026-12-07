@@ -368,11 +368,16 @@ function A:Update(market, list, fresh)
   -- mailbox is opened they count as on their way back by mail, as at login (A:Login).
   -- (Dropped, the P&L wrote off their whole cost at the next check before the mailbox,
   -- and a sale read from the mail afterwards counted as farming.)
+  -- One not yet at its end, up since before this login and gone with no sale notice, sold
+  -- while you were away: the same. (Only those: your list read a moment after you post
+  -- can be one asked for before, without the new auction, which is still up.)
   for _, same in pairs(pool) do
     for _, p in ipairs(same) do
       local ended = p.expLo or p.expHi
+      ended = ended and ended <= now
+      local before = A.loginAt and p.posted and p.posted < A.loginAt
       local partly = p.guessSold and (p.q or 1) > 1
-      if (not p.sold or partly) and ended and ended <= now and not cancelled[p]
+      if (not p.sold or partly) and (ended or before) and not cancelled[p]
         and not (p.aid and (requested[p.aid] or canceledIDs[p.aid])) then
         local m = self:AddIncoming(p, nil, true)
         m.due, m.away = math.min(now, p.expHi or now), true
@@ -1250,6 +1255,7 @@ local MAIL_LASTS = 30 * 86400
 function A:Login(now)
   local d = self:Data()
   now = now or time()
+  A.loginAt = now -- (auctions up since before this are the ones that can have sold unseen)
   for i = #d.incoming, 1, -1 do
     if now - d.incoming[i].due > MAIL_LASTS then table.remove(d.incoming, i) end
   end
