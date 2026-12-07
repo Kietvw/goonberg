@@ -1788,11 +1788,11 @@ FI:On("BANKFRAME_OPENED", function()
   C_Timer.After(0.3, function() L:SnapshotBank() end) -- (its slots fill in a moment after)
 end)
 -- Something moved in or out less than half a second before you closed it, so the copy
--- waiting to be taken was never taken: take it now, while the slots can still be read.
--- If they can't, the copy is marked out of date (and nothing is written off by it)
--- until your next visit.
+-- waiting to be taken was never taken: the copy is marked out of date (and nothing is
+-- written off by it) until your next visit. It isn't taken here: once the bank is
+-- closed the game can still say how many slots it has while every slot reads empty,
+-- and an empty copy saved then would write off everything you keep in the bank.
 FI:On("BANKFRAME_CLOSED", function()
-  if L.bankOpen and L.bankDirty then L:SnapshotBank() end
   L.bankOpen = false
   if L.bankDirty then
     local banks = FI:Market("home").bank

@@ -71,8 +71,17 @@ end
 -- the ore in your bags, then put in the bank just before closing it
 bag = ore
 visit(true, true)
-assert(realm.bank.Tester.names[ORE] == 20, "the last copy wasn't taken as the bank closed")
-assert(L:Reconcile() == 0, "ore put in the bank as it closed was written off")
+-- (no copy is taken as it closes, even if the slots still read: a closed bank can say
+-- how many slots it has while each reads empty. The old copy is marked out of date.)
+assert(realm.bank.Tester.names[ORE] == nil and realm.bank.Tester.changed, "a copy was taken as the bank closed")
+do
+  local added, why = L:Reconcile()
+  assert(added == nil and why == "your bank changed as it closed: open it once more", tostring(why))
+end
+assert(L:Summary(0).written == 0, "ore put in the bank as it closed was written off")
+visit(false, true)
+assert(realm.bank.Tester.names[ORE] == 20 and not realm.bank.Tester.changed)
+assert(L:Reconcile() == 0)
 assert(L:Summary(0).written == 0)
 
 -- the same, but the bank's slots can no longer be read when it closes: the copy (from
