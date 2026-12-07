@@ -454,9 +454,13 @@ function L:Buy(id, i)
   if GetMoney and GetMoney() < cost then
     return false, ("That's %s for %s, more than you have (%s)."):format(FI.Money(cost), FI.Number(qty), FI.Money(GetMoney()))
   end
-  -- (quick buy's own purchase waiting for its price: the game prices one at a time, and
-  -- its answer couldn't be told from ours)
-  if FI.QuickBuy and FI.QuickBuy.activeBuy then return false, "Quick buy is buying: click again in a moment." end
+  -- (quick buy's own purchase waiting for its price, or one on its way, or a Buy window
+  -- open: the game prices one purchase at a time, and its answer couldn't be told from
+  -- ours. Busy only counts a pending quick buy while it can still be priced: a stale one
+  -- doesn't block the ladder until the next key press.)
+  if FI.QuickBuy and FI.QuickBuy.Busy and FI.QuickBuy:Busy() then
+    return false, "Quick buy is buying, or a Buy window is open: click again in a moment."
+  end
   if self.order then self:Cancel() end
   local ok = pcall(ca.StartCommoditiesPurchase, id, qty)
   if not ok then return false, "The game wouldn't price that purchase. Try again." end

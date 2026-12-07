@@ -65,6 +65,9 @@ main:SetScript("OnClick", function()
       FI:Print("Let go of Shift for the quick-buy key: with it held, the game won't pick the row and buys just 1.")
     elseif row and btn then
       arm(row, btn)
+      -- (only now is the popup the key's own: after Shift or no button, a Buy window
+      -- you open yourself must never be taken for it)
+      Q:ArmedPopup()
     else
       Q.last.step = "nobutton"
       FI:Fire("FI_QUICKBUY", "nobutton")
@@ -141,12 +144,15 @@ local function statusText()
     return "buy ready: waiting for quote (" .. capText .. ")"
   end
 
-  if Q.activeBuy and Q.activeBuy.id == id then
+  -- (only while it can still be priced: an older one is never confirmed, see QuickBuy.lua)
+  local ab = Q.activeBuy
+  if ab and ab.id == id and GetTime() - ab.t < Q.PENDING_TIMEOUT then
     return ("quoting x%s for instant confirm (%s)..."):format(FI.Number(Q.activeBuy.qty), capText)
   end
 
   if Q.quietUntil and GetTime() < Q.quietUntil then return "the last quote never came: a moment before the next buy..." end
   if FI.Ladder and FI.Ladder.order then return "the Ladder is buying: wait for it to finish (" .. capText .. ")" end
+  if step == "blocked" and kind == "item" then return "the game blocked the gear buyout: buy gear at the AH itself (" .. capText .. ")" end
   if step == "blocked" then return "the game blocked the direct buy: use /goon quickbuy mode popup (" .. capText .. ")" end
   if step == "stalled" then return "the AH never priced that buy, so the popup was closed (nothing bought): press again (" .. capText .. ")" end
   if step == "failed" then return "someone bought it before you (the game's \"Internal auction error\"): nothing was bought, press for the next one (" .. capText .. ")" end

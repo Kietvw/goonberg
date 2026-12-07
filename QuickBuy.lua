@@ -87,7 +87,7 @@ function Q:SetMode(mode)
     return
   end
   FI.settings.quickBuyMode = m
-  self.activeBuy, self.confirming = nil, nil
+  self.activeBuy, self.confirming, self.popupBuy = nil, nil, nil
   FI:Print("Quick buy mode set to |cffffd100%s|r.%s", m,
     m == "direct" and " Macro only needs: /click GoonBuy" or " Uses Blizzard's BuyDialog popup.")
   if FI.Log then FI:Log("QB", "SET_MODE %s", m) end
@@ -560,7 +560,11 @@ end
 -- Called directly from GoonBuy's OnClick (a hardware event).
 function Q:Press()
   local now = GetTime()
+  -- with no Buy window open, an earlier press's popup never opened (or closed): a Buy
+  -- window that opens later isn't the key's to confirm
+  if not popupOpen() then self.popupBuy = nil end
   local step, id, price, cap, kind, itemKey = self:Decide(now)
+  local popupQty
   local freshMs = (id and self.freshAt[id]) and math.floor((now - self.freshAt[id]) * 1000) or -1
   if FI.Log then
     FI:Log("QB", "PRESS step=%s kind=%s id=%s cap=%s freshMs=%d ready=%s rows=[%s]",
@@ -636,7 +640,7 @@ function Q:Press()
         self.bidding = { id = id, aid = auctionID, buyout = buyout, cap = cap, key = itemKey, t = now }
         self.buying = now
         FI:Print("Buying %s for %s (cap %s)...",
-          FI:ItemLink(id) or tostring(id), FI.Money(buyout), FI.Money(cap))
+          FI:ItemLink(id) or tostring(id), FI.Money(buyout, true), FI.Money(cap, true))
       else
         step = "buy_failed"
       end
@@ -646,16 +650,25 @@ function Q:Press()
 
   elseif step == "buy" then
     -- Legacy popup mode
+    -- (the popup becomes the key's own, Q.popupBuy, only once UI/QuickBuy.lua has armed
+    -- the row and Buy buttons that open it: see Q:ArmedPopup)
     self.quote = nil
     local _, qty = self:Cheapest(id, "commodity")
-    self.popupBuy = { id = id, qty = qty }
+    popupQty = qty
     FI:Print("Buy ready: %s x%s at %s each (your cap %s). Confirm in the popup.",
-      FI:ItemLink(id) or tostring(id), qty and FI.Number(qty) or "?", FI.Money(price), FI.Money(cap))
+      FI:ItemLink(id) or tostring(id), qty and FI.Number(qty) or "?", FI.Money(price, true), FI.Money(cap, true))
   end
 
-  self.last = { step = step, id = id, price = price, cap = cap, t = now }
+  self.last = { step = step, id = id, price = price, cap = cap, t = now, qty = popupQty }
   FI:Fire("FI_QUICKBUY", step)
   return step, id, price, cap
+end
+
+-- The key armed the buttons that open the Buy popup for its "buy" step: that popup, for
+-- that quantity, is the one a later press may confirm.
+function Q:ArmedPopup()
+  local l = self.last
+  if l and l.step == "buy" and l.id then self.popupBuy = { id = l.id, qty = l.qty } end
 end
 
 -- The listing a row on screen shows, read from the row itself, never by its place:
@@ -734,7 +747,7 @@ FI:On("FI_AH_CLOSED", function()
     pcall(_G.C_AuctionHouse.CancelCommoditiesPurchase)
   end
   Q.pending, Q.queued, Q.quote, Q.activeBuy, Q.confirming, Q.buying = nil, nil, nil, nil, nil, nil
-  Q.bidding = nil
+  Q.bidding, Q.popupBuy = nil, nil
 end)
 
 -- The game refused a direct buy as a protected action (this client wants a real
@@ -747,7 +760,12 @@ local function blocked(_, addon, func)
   if CA and CA.CancelCommoditiesPurchase then pcall(CA.CancelCommoditiesPurchase) end
   Q.activeBuy, Q.confirming, Q.buying, Q.bidding = nil, nil, nil, nil
   if Q.last then Q.last.step = "blocked" end
-  FI:Print("The game blocked a direct buy (%s): nothing was bought. Use popup mode: /goon quickbuy mode popup (it needs the 4-line macro, see /goon quickbuy).", fn)
+  if fn:find("PlaceBid", 1, true) then
+    -- gear is bought outright on the press in both modes: popup mode doesn't help here
+    FI:Print("The game blocked a direct gear buyout (%s): nothing was bought. Buy gear at the Auction House itself.", fn)
+  else
+    FI:Print("The game blocked a direct buy (%s): nothing was bought. Use popup mode: /goon quickbuy mode popup (it needs the 4-line macro, see /goon quickbuy).", fn)
+  end
   FI:Fire("FI_QUICKBUY", "blocked")
 end
 FI:On("ADDON_ACTION_BLOCKED", blocked)
@@ -781,6 +799,15 @@ FI:On("COMMODITY_PRICE_UPDATED", function(_, unit, total)
     FI:Fire("FI_QUICKBUY", "moved")
     return
   end
+  -- Ours only while it can still be: a quote after PENDING_TIMEOUT, or with a Buy window
+  -- open, is most likely for a Buy window you opened yourself. Ours is dropped (not
+  -- cancelled: that would cancel yours) and never confirmed; the quote is the popup's.
+  if b and (GetTime() - b.t >= Q.PENDING_TIMEOUT or popupOpen()) then
+    Q.activeBuy = nil
+    Q.quietUntil = GetTime() + Q.QUIET
+    if FI.Log then FI:Log("QB", "QUOTE_LATE id=%d qty=%d: dropped, not confirmed", b.id, b.qty) end
+    b = nil
+  end
   if b and not quoteFits(b, unit, total) then
     if FI.Log then
       FI:Log("QB", "QUOTE_IGNORED id=%d qty=%d unit=%s total=%s: not this purchase's", b.id, b.qty,
@@ -794,11 +821,13 @@ FI:On("COMMODITY_PRICE_UPDATED", function(_, unit, total)
     local quoteMs = math.floor((now - b.t) * 1000)
     local CA = _G.C_AuctionHouse
     local money = (GetMoney and GetMoney()) or 0
-    local maxTotal = b.cap * b.qty
+    -- the cap as it is now: lowered or cleared since the press, the lower one counts
+    local cap = math.min(b.cap, Q:Caps()[b.id] or 0)
+    local maxTotal = cap * b.qty
     -- unit is the max unit price of the quote; verify unit <= cap, and that the total
     -- is there, no more than the total you were shown, under cap*qty and affordable
     local shown = b.expectedTotal or maxTotal
-    if type(unit) == "number" and unit <= b.cap and type(total) == "number" and total <= maxTotal
+    if type(unit) == "number" and unit <= cap and type(total) == "number" and total <= maxTotal
       and total <= shown and total <= money then
       Q.confirming = { id = b.id, qty = b.qty, unit = unit, total = total, t = now, startT = b.t }
       if Q.last then Q.last.step = "confirming" end
@@ -812,7 +841,7 @@ FI:On("COMMODITY_PRICE_UPDATED", function(_, unit, total)
       end
       if FI.Log then
         FI:Log("QB", "QUOTE_CONFIRM id=%d qty=%d unit=%s total=%s cap=%s quoteMs=%d ok=%s%s",
-          b.id, b.qty, FI.Money(unit), total and FI.Money(total) or "-", FI.Money(b.cap),
+          b.id, b.qty, FI.Money(unit), total and FI.Money(total) or "-", FI.Money(cap),
           quoteMs, tostring(ok), not ok and (" err=" .. tostring(err)) or "")
       end
       FI:Fire("FI_QUICKBUY", "confirming")
@@ -820,7 +849,7 @@ FI:On("COMMODITY_PRICE_UPDATED", function(_, unit, total)
       if CA and CA.CancelCommoditiesPurchase then pcall(CA.CancelCommoditiesPurchase) end
       if Q.last then Q.last.step = "moved" end
       local reason = (type(unit) ~= "number" and "badUnit")
-        or (unit > b.cap and "unitOverCap")
+        or (unit > cap and "unitOverCap")
         or (type(total) ~= "number" and "noTotal")
         or (total > money and "noMoney")
         or (total > shown and "totalOverShown")
@@ -828,15 +857,15 @@ FI:On("COMMODITY_PRICE_UPDATED", function(_, unit, total)
       if FI.Log then
         FI:Log("QB", "QUOTE_CANCEL reason=%s id=%d qty=%d unit=%s total=%s cap=%s money=%s quoteMs=%d",
           reason, b.id, b.qty, type(unit) == "number" and FI.Money(unit) or "?",
-          total and FI.Money(total) or "-", FI.Money(b.cap), FI.Money(money), quoteMs)
+          total and FI.Money(total) or "-", FI.Money(cap), FI.Money(money), quoteMs)
       end
-      if type(unit) == "number" and unit <= b.cap and type(total) == "number" and total > shown and total <= money then
+      if type(unit) == "number" and unit <= cap and type(total) == "number" and total > shown and total <= money then
         FI:Print("Skipped %s x%s: it came to %s, more than the %s shown.",
-          FI:ItemLink(b.id) or tostring(b.id), FI.Number(b.qty), FI.Money(total), FI.Money(shown))
+          FI:ItemLink(b.id) or tostring(b.id), FI.Number(b.qty), FI.Money(total, true), FI.Money(shown, true))
       else
         FI:Print("Skipped %s x%s: price moved to %s each (over cap %s).",
           FI:ItemLink(b.id) or tostring(b.id), FI.Number(b.qty),
-          type(unit) == "number" and FI.Money(unit) or "?", FI.Money(b.cap))
+          type(unit) == "number" and FI.Money(unit, true) or "?", FI.Money(cap, true))
       end
       Q:QueueRefresh(b.id, "commodity", nil, now)
       FI:Fire("FI_QUICKBUY", "moved")
@@ -883,8 +912,8 @@ local function afterPurchase(event)
   if c and event == "COMMODITY_PURCHASE_SUCCEEDED" then
     local avg = c.total and c.qty > 0 and math.floor(c.total / c.qty + 0.5) or c.unit
     FI:Print("Bought %s x%s at %s each%s.",
-      FI:ItemLink(c.id) or tostring(c.id), FI.Number(c.qty), FI.Money(avg),
-      c.total and (" (" .. FI.Money(c.total) .. " total)") or "")
+      FI:ItemLink(c.id) or tostring(c.id), FI.Number(c.qty), FI.Money(avg, true),
+      c.total and (" (" .. FI.Money(c.total, true) .. " total)") or "")
   end
   local id, kind, key = Q:CurrentView()
   if id and Q:Caps()[id] then
@@ -910,7 +939,7 @@ local function afterBid(ok, auctionID)
   end
   if ok then
     FI:Print("Bought %s for %s (cap %s).",
-      FI:ItemLink(bid.id) or tostring(bid.id), FI.Money(bid.buyout), FI.Money(bid.cap))
+      FI:ItemLink(bid.id) or tostring(bid.id), FI.Money(bid.buyout, true), FI.Money(bid.cap, true))
   else
     FI:Print("Couldn't buy %s: the game refused the buyout (sold already, or not enough gold).",
       FI:ItemLink(bid.id) or tostring(bid.id))
@@ -1036,13 +1065,35 @@ function Q:SetMinQty(text)
   FI:Fire("FI_QUICKBUY", "cap")
 end
 
+-- a word that is only gold, silver or copper amounts: "1g", "50s", "1g50s"
+local function moneyWord(w)
+  local l = w:lower()
+  if not l:find("[gsc]$") then return false end
+  return (l:gsub("[%d%.]+[gsc]", "")) == ""
+end
+
 -- "/goon buycap 1g50s": the cap for the item open at the AH (buy or sell view).
 -- "/goon buycap Mageweave Cloth 2s50c" names the item, so it works from anywhere.
 function Q:SetCap(text)
   text = (text or ""):gsub("^%s+", ""):gsub("%s+$", "")
   local id
   local itemText, last = text:match("^(.-)%s+(%S+)$")
+  -- "[Dreamfoil] 1g 50s": a price with spaces is every amount word at the end (only the
+  -- last one was read: a 50s cap)
+  if itemText and moneyWord(last) then
+    while moneyWord(itemText:match("(%S+)$") or "") do
+      local word = itemText:match("(%S+)$")
+      last = word .. last
+      itemText = itemText:sub(1, #itemText - #word):gsub("%s+$", "")
+    end
+  end
   if itemText and itemText ~= "" then
+    -- a link with other words next to it: one of them may be part of the price
+    local extra = FI.Sell and FI.Sell.AroundLink and FI.Sell.AroundLink(itemText)
+    if extra and extra ~= "" then
+      FI:Print("Couldn't read \"%s\" next to the item, so the cap wasn't changed. Write it like 1g 50s, 1g50s or 75s.", extra)
+      return
+    end
     local named = FI:FindItem(itemText)
     if named then id, text = named, last end
   end
@@ -1058,7 +1109,7 @@ function Q:SetCap(text)
     FI:Print("No buy cap for %s now: the quick-buy key won't buy it.", FI:ItemLink(id) or id)
   elseif arg == "" then
     FI:Print("%s: buy cap %s. /goon buycap 1g50s sets it, /goon buycap off clears it.",
-      FI:ItemLink(id) or id, caps[id] and FI.Money(caps[id]) or "not set")
+      FI:ItemLink(id) or id, caps[id] and FI.Money(caps[id], true) or "not set")
   else
     -- A bare number could mean gold, silver or copper, and a wrong guess is a cap
     -- 100 times too high: you have to say which.
@@ -1074,7 +1125,15 @@ function Q:SetCap(text)
       return
     end
     caps[id] = copper
-    FI:Print("%s: quick buy (%s) buys at %s each or less.", FI:ItemLink(id) or id, self:Mode(), FI.Money(copper))
+    FI:Print("%s: quick buy (%s) buys at %s each or less.", FI:ItemLink(id) or id, self:Mode(), FI.Money(copper, true))
+  end
+  -- a purchase the key started under the old cap is never confirmed under the new one:
+  -- it's dropped (not cancelled: a Buy window may be yours), and the key waits a moment
+  -- so its late quote can't confirm a new one
+  local b = self.activeBuy
+  if b and b.id == id and arg ~= "" then
+    self.activeBuy = nil
+    self.quietUntil = GetTime() + self.QUIET
   end
   FI:Fire("FI_QUICKBUY", "cap")
 end
