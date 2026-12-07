@@ -946,8 +946,10 @@ local function readTrade()
 end
 FI:On("TRADE_SHOW", function()
   local link = P:Link()
-  local who = UnitName("NPC")
-  trade = (link and link.state == "linked" and same(who, link.name)) and { give = 0, take = 0 } or nil
+  -- (with the surname: a first name alone took any namesake for your partner)
+  local B = FI.Books
+  local who = (B and B.UnitFullName and B.UnitFullName("NPC")) or UnitName("NPC")
+  trade =(link and link.state == "linked" and same(who, link.name)) and { give = 0, take = 0 } or nil
 end)
 FI:On("TRADE_MONEY_CHANGED", readTrade)
 FI:On("TRADE_PLAYER_ITEM_CHANGED", readTrade)
@@ -994,6 +996,8 @@ FI:On("MAIL_SEND_SUCCESS", function()
   end
 end)
 FI:On("MAIL_FAILED", function() sending = nil end)
+-- (gold set on a mail that was never sent isn't the next mail's)
+FI:On("MAIL_CLOSED", function() lastSetMoney = nil end)
 
 -- the inbox as last seen: this runs after the take call, when the mail may already
 -- show no gold
@@ -1014,11 +1018,20 @@ local function taking(index)
   if h.money <= 0 and inbox[index] then h = inbox[index] end
   local sender, subject, money, cod, daysLeft = h.sender, h.subject, h.money, h.cod, h.daysLeft
   if not money or money <= 0 or (cod or 0) > 0 or not same(short(sender), link.name) then return end
-  -- the same mail clicked twice before the game empties it is one payment
-  local key = table.concat({ tostring(sender), tostring(subject), money, ("%.3f"):format(daysLeft or 0) }, "|")
+  -- The same mail clicked twice before the game empties it is one payment. A mail is
+  -- told by when it runs out (now plus its days left: the same for one mail on every
+  -- read, to a second or two). Its days left to 3 decimals, as before, was 86 seconds
+  -- wide: a second mail like it sent within that was taken for the first and dropped.
+  local key = table.concat({ tostring(sender), tostring(subject), money }, "|")
+  local ends = time() + (daysLeft or 0) * 86400
   local now = GetTime()
-  if taken[key] and now - taken[key] < 30 then return end
-  taken[key] = now
+  for i = #taken, 1, -1 do
+    if now - taken[i].at >= 30 then table.remove(taken, i) end
+  end
+  for _, x in ipairs(taken) do
+    if x.key == key and math.abs(x.ends - ends) <= 2 then return end
+  end
+  taken[#taken + 1] = { key = key, ends = ends, at = now }
   if P:AddPayment("in", money, "mail") then
     FI:Print("Noted for Settling Up: %s mailed you %s.", link.name, FI.Coins(money))
   end

@@ -2022,7 +2022,10 @@ local function readTrade()
   tw.goldIn = GetTargetTradeMoney and GetTargetTradeMoney() or 0
 end
 FI:On("TRADE_SHOW", function()
-  tw = { who = (UnitName and UnitName("NPC")) or "?", give = {}, get = {}, goldIn = 0, goldOut = 0 }
+  -- (with the surname: a first name alone took a namesake for your partner)
+  local B = FI.Books
+  local who = (B and B.UnitFullName and B.UnitFullName("NPC")) or (UnitName and UnitName("NPC")) or "?"
+  tw = { who = who, give = {}, get = {}, goldIn = 0, goldOut = 0 }
   readTrade()
 end)
 FI:On("TRADE_MONEY_CHANGED", readTrade)
