@@ -39,6 +39,11 @@ local DAILY = -1
 H.DAILY = DAILY
 local DAY = 86400
 H.DAY = DAY
+-- Histories unpacked from their saved string this session, with that string (see
+-- "Saved compactly" below). A history changed in place no longer is that string: it's
+-- forgotten at once, so the old string isn't kept in memory until logout for nothing.
+local unpacked = setmetatable({}, { __mode = "k" })
+local function changed(h) unpacked[h] = nil end
 
 -- Units that left the AH at point i of a history (i: the index of its time): the drop
 -- recorded there, unless the next scan, within 3 hours, has (nearly) all of them back.
@@ -287,6 +292,7 @@ local function replaceDaily(it, t)
      (last > t and last % 900 == 0 and h[n] == 0))
   if h[n] == DAILY or oldImport then
     for i = n, n - 3, -1 do h[i] = nil end
+    changed(h)
     if it.imported and (it.imported == last or math.floor(it.imported / DAY) == math.floor(t / DAY)) then it.imported = nil end
   end
 end
@@ -394,6 +400,7 @@ function H.Record(realm, itemID, now, mkt, minPrice, qty, listings, depth, soon)
   h[n + 2] = mkt
   h[n + 3] = qty
   h[n + 4] = sold
+  changed(h)
 
   if qty > 0 then
     it.mkt = mkt
@@ -960,6 +967,7 @@ function H.RecordShared(realm, itemID, t, mkt, minPrice, qty, listings)
   if qty > 0 then mkt = confirmRise(it, mkt, t, h[n - 3]) end
   local sold = scanSales(t, qty, it.seen, it.qty or 0)
   h[n + 1], h[n + 2], h[n + 3], h[n + 4] = t, mkt, qty, sold
+  changed(h)
   it.mkt, it.min, it.qty, it.cnt, it.seen = mkt, minPrice, qty, listings, t
   it.shared = true
   it.src = nil
@@ -1241,8 +1249,8 @@ end
 
 -- A history unpacked but not changed this session is saved as the very string it came
 -- from (packing every item again made logging out slow): a weighted sum of its numbers
--- tells whether it changed. (Weak keys: a replaced history is simply forgotten.)
-local unpacked = setmetatable({}, { __mode = "k" })
+-- tells whether it changed. (`unpacked`, at the top: weak keys, so a replaced history
+-- is simply forgotten, and one changed in place is forgotten when it changes.)
 local function sum(h)
   local n = 0
   for i = 1, #h do n = (n + h[i] * (i % 97 + 1)) % 4503599627370496 end
