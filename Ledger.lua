@@ -1458,11 +1458,13 @@ function L:SummaryNow(since, who)
       if lot[4] then r.craftGot, r.craftCost = r.craftGot + n, r.craftCost + c end
       r.roots[#r.roots + 1] = lot[5]
       if parts then
+        -- (one part per run at the same cost each: lots at different costs merged into
+        -- one averaged the recipient's per-sale profit)
         local own, last = n * (lot[6] or 0), parts[#parts]
-        if last and last.deal == lot[3] and last.made == lot[4] then
+        if last and last.deal == lot[3] and last.made == lot[4] and last.u == lot[2] and last.ou == (lot[6] or 0) then
           last.n, last.c, last.own = last.n + n, last.c + c, (last.own or 0) + own
         else
-          parts[#parts + 1] = { n = n, c = c, deal = lot[3], made = lot[4], own = own }
+          parts[#parts + 1] = { n = n, c = c, deal = lot[3], made = lot[4], own = own, u = lot[2], ou = lot[6] or 0 }
         end
       end
       lot[1] = lot[1] - n
