@@ -70,8 +70,23 @@ ARB.SNIPE = 0.2         -- a buying price under this share of its own market's u
 ARB.CROSS_MARGIN = 40   -- cross-faction: at least this margin (%), whatever the screen asks: after the
                         -- leakage, slimmer ones held only half to three quarters of the time
 
+-- A drop in the listings at point i (from `before`) that the next scan, within 3 hours,
+-- sees (nearly) all back: a scan that missed listings, not buyers. The same rule as
+-- H.SoldAt's, for the listings-going count.
+local REBOUND_WITHIN, REBOUND_SHARE = 3 * 3600, 0.9
+local function rebounds(h, i, before, now)
+  local j = i + 4
+  while h[j] and h[j] - h[i] <= REBOUND_WITHIN and h[j] <= now do
+    if h[j + 2] >= before * REBOUND_SHARE then return true end
+    j = j + 4
+  end
+  return false
+end
+
 -- Does anyone buy it there? true: sales (or listings going) in the last 3 days; false:
--- watched long enough and nothing went; nil: too little to tell
+-- watched long enough and nothing went; nil: too little to tell. Sales are counted
+-- as everywhere else (H.SoldAt): a dip the next scan sees come back isn't a sale, and
+-- a price pack's point (no sales measured) adds nothing.
 function ARB.Buyers(it, now)
   local h = it and it.h
   if not h then return nil end
@@ -80,8 +95,10 @@ function ARB.Buyers(it, now)
     local t, q = h[i], h[i + 2]
     if now - t <= 3 * DAY and t <= now then
       points, first = points + 1, first or t
-      sold = sold + math.max(0, h[i + 3] or 0)
-      if prevQ and t - prevT <= 12 * 3600 and q < prevQ and h[i + 1] > 0 then gone = gone + (prevQ - q) end
+      sold = sold + H.SoldAt(h, i, now)
+      if prevQ and t - prevT <= 12 * 3600 and q < prevQ and h[i + 1] > 0 and not rebounds(h, i, prevQ, now) then
+        gone = gone + (prevQ - q)
+      end
     end
     prevQ, prevT = q, t
   end
