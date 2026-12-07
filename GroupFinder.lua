@@ -9,7 +9,8 @@
 --   Both ticked: a listing has to fit both.
 -- (The game doesn't say which spec anyone plays, so there's no spec filter: a
 -- player's roles are as close as it gets.)
--- Settings: lfgFilters (on unless turned off); the picks in settings.lfg.
+-- Settings: lfgFilters (on unless turned off); the picks in settings.lfg; lfgClosed
+-- when the panel was closed with its X (a small Filters button brings it back).
 ---@type string, GoonbergTerminal
 local _, FI = ...
 
@@ -20,6 +21,7 @@ FI.GroupFinder = GF
 GF.ROLES = { { "tank", "Tank", "TANK_REMAINING" }, { "healer", "Healer", "HEALER_REMAINING" }, { "dps", "DPS", "DAMAGER_REMAINING" } }
 
 local function enabled() return not FI.settings or FI.settings.lfgFilters ~= false end
+local function open() return not (FI.settings and FI.settings.lfgClosed) end
 
 -- The saved picks: { roles = { tank = true, ... }, classes = { PRIEST = true, ... },
 -- players = true, groups = true }
@@ -195,6 +197,36 @@ function GF:Place()
   f:SetPoint("TOPLEFT", host, "TOPRIGHT", x, -insetT)
   f:SetPoint("BOTTOMLEFT", host, "BOTTOMRIGHT", x, insetB)
   f:SetWidth(GF.WIDTH)
+  if self.reopen then
+    self.reopen:ClearAllPoints()
+    self.reopen:SetPoint("TOPLEFT", host, "TOPRIGHT", x, -insetT - 4)
+  end
+end
+
+-- The panel, or (closed with its X) the small button that brings it back
+function GF:ShowPanel()
+  local frame = _G.LFGBrowseFrame
+  if not enabled() or not (frame and frame:IsVisible()) then
+    if self.panel then self.panel:Hide() end
+    if self.reopen then self.reopen:Hide() end
+    return
+  end
+  self:Build(self.host or _G.LFGParentFrame or frame)
+  self:Place()
+  self:SyncChecks()
+  if open() then self.panel:Show(); self.reopen:Hide()
+  else self.panel:Hide(); self.reopen:Show() end
+  self:UpdateCount()
+end
+
+-- Closing the panel (its X) or opening it again (the Filters button). Closed, the
+-- picks still narrow the list: the button says so.
+function GF:SetOpen(on)
+  if FI.settings then FI.settings.lfgClosed = (not on) or nil end
+  if PlaySound and SOUNDKIT then
+    PlaySound(on and SOUNDKIT.IG_CHARACTER_INFO_OPEN or SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
+  end
+  self:ShowPanel()
 end
 
 function GF:Build(host)
@@ -214,10 +246,34 @@ function GF:Build(host)
   else
     if ButtonFrameTemplate_HidePortrait then pcall(ButtonFrameTemplate_HidePortrait, f) end
     if ButtonFrameTemplate_HideButtonBar then pcall(ButtonFrameTemplate_HideButtonBar, f) end
-    local close = f.CloseButton or _G["GoonbergLFGFiltersCloseButton"]
-    if close then close:Hide() end
     f.templated = true
   end
+  -- the X closes it (the template's own, else one of ours)
+  local close = f.CloseButton or _G["GoonbergLFGFiltersCloseButton"]
+  if type(close) ~= "table" then
+    close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", -2, -2)
+  end
+  close:Show()
+  close:SetScript("OnClick", function() GF:SetOpen(false) end)
+  f.close = close
+  -- closed: a small button against the window's right edge brings it back
+  local reopen = CreateFrame("Button", "GoonbergLFGFiltersOpen", host, "UIPanelButtonTemplate")
+  reopen:SetSize(96, 22)
+  reopen:SetText(FI.Tr("Filters"))
+  reopen:SetScript("OnClick", function() GF:SetOpen(true) end)
+  reopen:SetScript("OnEnter", function(b)
+    GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(FI.Tr("Filters"), 1, 1, 1)
+    GameTooltip:AddLine(FI.Tr("Opens the role and class filters again."), nil, nil, nil, true)
+    if GF:Active() then
+      GameTooltip:AddLine(FI.Tr("Your filters still apply while they're closed: Clear them to see every listing."), 1, 0.82, 0, true)
+    end
+    GameTooltip:Show()
+  end)
+  reopen:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  reopen:Hide()
+  self.reopen = reopen
   self.panel = f
   f:SetFrameStrata(host:GetFrameStrata())
   self:Place()
@@ -327,6 +383,10 @@ function GF:SyncChecks()
 end
 
 function GF:UpdateCount()
+  if self.reopen then
+    -- (closed with filters in use: the button says they're on)
+    self.reopen:SetText(FI.Tr(self:Active() and "Filters (on)" or "Filters"))
+  end
   local f = self.panel
   if not f or not f.count then return end
   if self:Active() and (self.total or 0) > 0 then
@@ -348,24 +408,22 @@ function GF:Hook()
   -- after the game fills its list (every search and update), narrow it
   hooksecurefunc(frame, "UpdateResultList", function(self) GF:Apply(self) end)
   local host = _G.LFGParentFrame or frame
-  frame:HookScript("OnShow", function()
-    if not enabled() then if GF.panel then GF.panel:Hide() end return end
-    GF:Build(host)
-    GF:Place()
-    GF:SyncChecks()
-    GF.panel:Show()
+  GF.host = host
+  frame:HookScript("OnShow", function() GF:ShowPanel() end)
+  frame:HookScript("OnHide", function()
+    if GF.panel then GF.panel:Hide() end
+    if GF.reopen then GF.reopen:Hide() end
   end)
-  frame:HookScript("OnHide", function() if GF.panel then GF.panel:Hide() end end)
-  if frame:IsVisible() and enabled() then GF:Build(host); GF.panel:Show() end
+  if frame:IsVisible() then GF:ShowPanel() end
 end
 
 -- Turned on or off in Settings
 function GF:SetEnabled(on)
   FI.settings.lfgFilters = on and true or false
-  if not on and self.panel then self.panel:Hide() end
+  if on then self:Hook() end
+  self:ShowPanel()
   local frame = _G.LFGBrowseFrame
   if frame and frame:IsVisible() then
-    if on then self:Hook(); self:Build(_G.LFGParentFrame or frame); self.panel:Show() end
     if frame.UpdateResultList then frame:UpdateResultList() end
   end
 end

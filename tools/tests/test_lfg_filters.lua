@@ -169,6 +169,22 @@ assert(not gf.panel.shown)
 gf:SetEnabled(true)
 assert(drawn == "2,4,5,6" and gf.panel.shown, drawn)
 
+-- Closed with its X: the panel goes, a Filters button takes its place, the picks still
+-- narrow the list (the button says so), and it stays closed next time the window opens.
+gf.panel.close.scripts.OnClick()
+assert(not gf.panel.shown and gf.reopen.shown, "the X didn't close the panel")
+assert(fi.settings.lfgClosed == true)
+assert(gf.reopen.text == "Filters (on)", tostring(gf.reopen.text))
+browse:UpdateResultList()
+assert(drawn == "2,4,5,6", drawn)
+browse.shown = false; browse.scripts.OnHide(browse)
+assert(not gf.reopen.shown, "the button outlived the window")
+browse.shown = true; browse.scripts.OnShow(browse)
+assert(not gf.panel.shown and gf.reopen.shown, "closed didn't stay closed")
+-- the button opens it again
+gf.reopen.scripts.OnClick()
+assert(gf.panel.shown and not gf.reopen.shown and fi.settings.lfgClosed == nil)
+
 -- Nothing listed at all: no "0 of 0 shown"
 listed = {}
 browse:UpdateResultList()

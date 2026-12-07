@@ -1,5 +1,9 @@
 # Goonberg Terminal
 
+## Unreleased
+
+- **The Looking for Group filters can be closed.** The filters window beside Looking for Group has an X now. Closed, it leaves a small Filters button against the window's edge that opens it again, and it stays closed the next time you open Looking for Group until you do. Filters you ticked still narrow the list while it's closed: the button says "Filters (on)" then.
+
 ## 0.69.0 - P&L and money math fixes, mail between your characters
 
 Fixes from a full audit of the money math and of what the addon costs your frame rate.
