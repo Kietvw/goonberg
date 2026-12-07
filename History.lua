@@ -976,10 +976,17 @@ end
 -- is left out, so a cheap listing being judged can't drag its own yardstick down (and
 -- so is the price pack's latest point when that's the price: it's the same thing).
 -- ---------------------------------------------------------------------------
+-- The tables are reused from call to call (the deals search asks for thousands of
+-- items in a row, and new ones made most of its garbage): the list returned is only
+-- good until the next call, so every caller is done with it before calling again.
+local dvPool, dvByDay, dvOrder, dvVals, dvKept = {}, {}, {}, {}, {}
+local function clear(list) for i = #list, 1, -1 do list[i] = nil end end
 local function dailyValues(it, now, days)
   local h = it.h
   if not h then return {} end
-  local byDay, order = {}, {}
+  local byDay, order, used = dvByDay, dvOrder, 0
+  for d in pairs(byDay) do byDay[d] = nil end
+  clear(order)
   -- newest first, stopping at the window's start: the history is in time order, so
   -- the 90 days before it needn't be read (the days come out newest first; no caller
   -- depends on their order)
@@ -991,7 +998,10 @@ local function dailyValues(it, now, days)
       local d = math.floor(t / DAY)
       local e = byDay[d]
       if not e then
-        e = { day = d, sum = 0, n = 0, low = m }
+        used = used + 1
+        e = dvPool[used]
+        if not e then e = {}; dvPool[used] = e end
+        e.day, e.sum, e.n, e.low, e.value = d, 0, 0, m, nil
         byDay[d] = e
         order[#order + 1] = e
       end
@@ -1003,11 +1013,13 @@ local function dailyValues(it, now, days)
   -- a day 4x above (or a quarter of) the item's median day is left out: a run of troll
   -- listings (a new item listed only at 400,000g for its first days) isn't its price
   if #order >= 3 then
-    local vals = {}
+    local vals = dvVals
+    clear(vals)
     for i, e in ipairs(order) do vals[i] = e.value end
     table.sort(vals)
     local med = vals[math.floor((#vals + 1) / 2)]
-    local kept = {}
+    local kept = dvKept
+    clear(kept)
     for _, e in ipairs(order) do
       if e.value <= med * 4 and e.value * 4 >= med then kept[#kept + 1] = e end
     end
@@ -1083,10 +1095,11 @@ function H.LongTerm(it, now)
   end
   table.sort(lows)
   local idx = math.max(1, math.floor(#lows * 0.10 + 0.5))
+  local n = #days -- (counted before FairValue reuses the list)
   return {
     historical = median(values),
     typicalLow = lows[idx],
-    days = #days,
+    days = n,
     market = H.FairValue(it, now),
   }
 end
