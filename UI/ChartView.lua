@@ -753,11 +753,11 @@ function V:Hook()
       return
     end
     if button == "RightButton" then
-      -- set an alert at this price: below the current price = "below", else "above"
+      -- set an alert at this price: under the current price = "below", else "above".
+      -- (the price at your faction's AH, whose scans set alerts off, even with the
+      -- neutral AH on screen: against the neutral price one went off at the next scan)
       local price = math.floor(view:PriceAtY(py) + 0.5)
-      local it = view:Item()
-      local dir = (it and it.mkt and price < it.mkt) and "below" or "above"
-      FI.Alerts:SetAlert(view.itemID, dir, price)
+      FI.Alerts:SetAlert(view.itemID, FI.Alerts:Direction(view.itemID, price), price)
       view:Draw()
       return
     end
