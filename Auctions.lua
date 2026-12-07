@@ -1063,10 +1063,14 @@ FI:On("MAIL_SHOW", function()
   end
   -- sold auctions whose money has arrived are done (the AH drops them then too).
   -- Not before: the AH still lists them, and the next read would count them again.
+  -- A stack only a sale notice marked sold stays until your list is read again: the
+  -- notice doesn't say how many went, and a stack often sells in part. Dropped here,
+  -- the rest of it, still up, counted nowhere, and the P&L wrote it off as gone.
   for _, list in pairs(d.lists) do
     for i = #list, 1, -1 do
       local e = list[i]
-      if e.sold and (e.due or ((e.soldAt or 0) + A.MAIL_DELAY)) <= now then table.remove(list, i); changed = true end
+      local partly = e.guessSold and (e.q or 1) > 1
+      if e.sold and not partly and (e.due or ((e.soldAt or 0) + A.MAIL_DELAY)) <= now then table.remove(list, i); changed = true end
     end
   end
   if changed then FI:Fire("FI_AUCTIONS_CHANGED") end
