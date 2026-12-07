@@ -128,6 +128,21 @@ function H.VolumeTrend(it, now)
   return (soldA / watchA) / (soldB / watchB)
 end
 
+-- Est. sold over the last `days` (7 by default) at scans that still saw some listed.
+-- A drop to none listed can be one seller cancelling, or letting everything run out:
+-- the AH can't tell that from a buy-out. Sales seen while others stayed listed can't be
+-- faked that way, so this says whether anyone really buys (Deals' "has buyers").
+function H.SoldListed(it, now, days)
+  local h = it and it.h
+  if not h then return 0 end
+  local from, total = now - (days or 7) * DAY, 0
+  for i = #h - STRIDE + 1, 1, -STRIDE do
+    if h[i] < from then break end
+    if h[i] <= now and h[i + 2] > 0 then total = total + H.SoldAt(h, i) end
+  end
+  return total
+end
+
 -- Market price: average unit price of the cheapest 15% of units listed (at least 1).
 -- Steadier than the single lowest listing, which one troll posting can swing.
 -- `pairs` is a sorted flat array: unitPrice, count, unitPrice, count...
@@ -320,9 +335,14 @@ end
 -- were cancelled or expired. Counting those as sales let a seller fake volume by
 -- posting and cancelling stock above the market, so they no longer count.
 -- nil when the books can't say (no depth from both scans).
+-- When all of it is gone, no cheaper listing stayed to say otherwise. A whole book gone
+-- at once is more often listings cancelled or run out than bought, so only the
+-- cheapest price level counts as bought: buyers would have taken that first. (It used
+-- to be all of it, and a seller posting and pulling a few price levels made sales out
+-- of nothing. One price level gone is still counted as bought; see H.SoldListed.)
 function H.BoughtFromDepth(prevD, prevQ, newD, qty)
   if type(prevD) ~= "table" or not prevD[1] then return nil end
-  if qty == 0 then return prevQ end -- all gone: no cheaper listing stayed to say otherwise
+  if qty == 0 then return math.min(prevQ, prevD[2] or prevQ) end
   if type(newD) ~= "table" or not newD[1] then return nil end
   local floor = newD[1]
   local now = {}
