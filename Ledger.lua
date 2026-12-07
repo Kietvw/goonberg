@@ -76,6 +76,11 @@ end
 -- Identical mails sent together (someone buying three of your identical stacks) are
 -- counted by how many there are.
 local SAME_MAIL = 180 -- seconds: the same mail's send time, worked out on two reads, can drift a little
+-- Each mail booked since 0.69 also keeps its own send time (rec.ts). A saved mail
+-- whose time no mail in the box has any more was collected: it no longer stands for
+-- one in the box. (Without that, a second identical sale or purchase within three
+-- minutes of one already collected was taken for it and never booked.)
+local SAME_SEND = 30 -- seconds: one mail's send time, worked out on two reads
 local function near(groups, sent)
   for _, group in ipairs(groups or {}) do
     if math.abs(group.t - sent) <= SAME_MAIL then return group end
@@ -93,17 +98,73 @@ local function bucket(d, group, qty)
     local key = group.key .. "|" .. qty
     local seen = d.seen[key] or {}
     d.seen[key] = seen
-    rec = {t = group.t, n = 0}
+    rec = {t = group.t, n = 0, ts = {}}
     seen[#seen + 1] = rec
     group.saved[qty] = rec
   end
   return rec
 end
 
+-- Does a saved record know each of its mails' send times? (Older ones only know the
+-- group's: they're matched as before, by count.)
+local function timed(rec) return rec.ts ~= nil and #rec.ts == rec.n end
+
+-- The mails in the box that saved records already stand for: each saved send time
+-- claims the nearest mail of the same quantity (else of an unread quantity; for the
+-- singles, which hold the guesses, else any). eff[qty]: how many of a record's mails
+-- are still in the box.
+local function present(g)
+  g.eff = {}
+  local order = {}
+  for qty in pairs(g.saved) do if qty ~= 1 then order[#order + 1] = qty end end
+  table.sort(order)
+  if g.saved[1] then order[#order + 1] = 1 end -- (last: its guesses can be any quantity)
+  for _, qty in ipairs(order) do
+    local rec = g.saved[qty]
+    local eff = rec.n
+    if timed(rec) then
+      for _, t in ipairs(rec.ts) do
+        local best
+        for pass = 1, 3 do
+          for _, m in ipairs(g.mails) do
+            local fits = (pass == 1 and m.qty == qty) or (pass == 2 and m.qty == nil) or (pass == 3 and qty == 1)
+            if fits and not m.claimed and math.abs(m.sent - t) <= SAME_SEND
+              and (not best or math.abs(m.sent - t) < math.abs(best.sent - t)) then best = m end
+          end
+          if best then break end
+        end
+        if best then best.claimed, best.ts, best.from = true, t, qty else eff = eff - 1 end
+      end
+    end
+    g.eff[qty] = eff
+  end
+end
+
+-- a mail in the box no saved record stands for, of this quantity if there is one
+local function newSent(g, qty)
+  local pick
+  for pass = 1, 2 do
+    for _, m in ipairs(g.mails) do
+      if not m.claimed and (pass == 2 or m.qty == qty) then pick = m break end
+    end
+    if pick then break end
+  end
+  if pick then pick.claimed, pick.ts = true, pick.sent end
+  return pick
+end
+
 local function book(d, group, qty, count, guessed)
   if count <= 0 then return end
   local rec = bucket(d, group, qty)
+  if timed(rec) then
+    for _ = 1, count do
+      local m = newSent(group, (not guessed) and qty or nil)
+      if m then m.from = qty end
+      rec.ts[#rec.ts + 1] = m and m.sent or group.t
+    end
+  end
   rec.n = rec.n + count
+  group.eff[qty] = (group.eff[qty] or 0) + count
   -- Pre-0.25 mail was counted under a different key and often lacked the quantity.
   for key, oldCount in pairs(d.inbox or {}) do
     local kind, item, _, gross, _, fee = key:match("^([^|]*)|(.-)|([^|]*)|([^|]*)|([^|]*)|([^|]*)$")
@@ -126,7 +187,7 @@ local function reconcileInvoices(d, g)
   -- saved singleton bucket but can still be upgraded to any confirmed quantity.
   local function confirm(qty, count)
     local rec = bucket(d, g, qty)
-    local known = rec.n
+    local known = g.eff[qty] or rec.n
     if qty == 1 then known = known - #g.guesses end
     local missing = count - known
     while missing > 0 and #g.guesses > 0 do
@@ -134,8 +195,20 @@ local function reconcileInvoices(d, g)
       e.q, e.qGuess = qty, nil
       if e.sn then d.pairEpoch = nil end -- resend corrected entries to a linked partner
       if qty ~= 1 then
-        g.saved[1].n = g.saved[1].n - 1
-        rec.n = rec.n + 1
+        local from = g.saved[1]
+        -- its send time moves with it (when we can tell which it was; if not, both
+        -- records go back to being matched by count, as before 0.69)
+        local wasTimed, toTimed = timed(from), timed(rec)
+        from.n, rec.n = from.n - 1, rec.n + 1
+        g.eff[1], g.eff[qty] = (g.eff[1] or 0) - 1, (g.eff[qty] or 0) + 1
+        for _, m in ipairs(g.mails) do
+          if wasTimed and toTimed and m.from == 1 and m.qty == qty then
+            for i, t in ipairs(from.ts) do
+              if t == m.ts then table.remove(from.ts, i); rec.ts[#rec.ts + 1] = t; m.from = qty; break end
+            end
+            break
+          end
+        end
       end
       missing, changed = missing - 1, true
     end
@@ -147,7 +220,7 @@ local function reconcileInvoices(d, g)
   end
   -- An unreadable attachment can be any previously counted mail in this group.
   local booked = 0
-  for _, rec in pairs(g.saved) do booked = booked + rec.n end
+  for qty, rec in pairs(g.saved) do booked = booked + (g.eff[qty] or rec.n) end
   if g.total > booked then book(d, g, 1, g.total - booked, true); changed = true end
   return changed
 end
@@ -171,12 +244,13 @@ function L:ReadInbox()
       local g = near(groups, sent)
       if not g then
         g = {key=key, kind=kind, item=item, gross=bid or 0, fee=cut or 0, t=sent,
-          known={}, saved={}, guesses={}, total=0}
+          known={}, saved={}, guesses={}, total=0, mails={}}
         groups[#groups + 1] = g
       end
       local qty, known = invoiceCount(i, kind, count)
       if known then g.known[qty] = (g.known[qty] or 0) + 1 end
       g.total = g.total + 1
+      g.mails[#g.mails + 1] = { sent = sent, qty = known and qty or nil }
     end
   end
   d.seen = d.seen or {}
@@ -189,12 +263,15 @@ function L:ReadInbox()
       end
     end
   end
+  for _, groups in pairs(found) do
+    for _, g in ipairs(groups) do present(g) end
+  end
   -- Resolve guesses from saved entries too, even after a reload or market merge.
   for _, e in ipairs(d.entries) do
     if e.qGuess then
       local kind = e.k == "sale" and "seller" or "buyer"
       local g = near(found[mailKey(kind, e.i, e.g, e.f)], e.t)
-      if g and g.saved[1] and #g.guesses < g.saved[1].n then g.guesses[#g.guesses + 1] = e end
+      if g and g.saved[1] and #g.guesses < (g.eff[1] or g.saved[1].n) then g.guesses[#g.guesses + 1] = e end
     end
   end
   local changed = false
