@@ -860,7 +860,9 @@ function A:OnSold(name, now)
   return text
 end
 
--- "Your auction of X has expired." The one that was due to end first goes.
+-- "Your auction of X has expired." The one that was due to end first goes, and its
+-- deposit with it: the AH keeps the deposit of an auction that runs out, as it does
+-- one you cancel.
 function A:OnExpired(name)
   local best, bestList, bestIdx
   for _, list in pairs(self:Data().lists) do
@@ -870,7 +872,10 @@ function A:OnExpired(name)
       end
     end
   end
-  if best then table.remove(bestList, bestIdx) end
+  if best then
+    table.remove(bestList, bestIdx)
+    if FI.Ledger then FI.Ledger:RecordLostDeposit(best) end
+  end
   self:AddIncoming(best or { n = name }, nil, true)
   FI:Fire("FI_AUCTIONS_CHANGED")
 end

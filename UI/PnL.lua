@@ -286,7 +286,7 @@ local function buildSide(tab)
       { "Crafted", "a sale of what you crafted" }, { "Farmed", "a sale of what you didn't buy" },
       { "Vendor", "sold to a vendor" }, { "Bought", "a buy on the AH" }, { "Deal", "a buy from the Deals tab" },
       { "Made", "a craft" }, { "Used", "used it yourself" }, { "DE'd", "disenchanted" },
-      { "Deposit", "the listing deposit lost when you cancelled an auction" },
+      { "Deposit", "the listing deposit lost when you cancelled an auction or it ran out" },
     }) do
       GameTooltip:AddDoubleLine(FI.Tr(l[1]), FI.Tr(l[2]), 1, 1, 1, soft[1], soft[2], soft[3])
     end
