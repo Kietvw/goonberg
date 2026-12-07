@@ -852,11 +852,25 @@ FI:On("PLAYER_REGEN_ENABLED", function()
 end)
 FI:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(3, function() L.carried = L:Carried() end) end)
 
+-- The first update with mail in it is read at once: an invoice collected straight away
+-- (Open All, a mail addon) would be gone by a read half a second later, and never
+-- counted. Later updates share one read, a moment later.
 FI:On("MAIL_INBOX_UPDATE", function()
+  if L.mailFresh and GetInboxNumItems and (GetInboxNumItems() or 0) > 0 then
+    L.mailFresh = nil
+    L:ReadInbox()
+    return
+  end
   FI:Debounce("ledger", 0.5, function() L:ReadInbox() end)
 end)
+-- Taking a mail's money or items: read the box at once, while that mail is still in
+-- it (only reads; the take itself is the player's or their mail addon's).
+for _, take in ipairs({ "TakeInboxMoney", "AutoLootMailItem", "TakeInboxItem" }) do
+  if hooksecurefunc and _G[take] then hooksecurefunc(take, function() L:ReadInbox() end) end
+end
 FI:On("MAIL_SHOW", function()
   L.mailShownAt = time()
+  L.mailFresh = true
   -- Returned-auction mails counted on a partly loaded mailbox are a floor only while
   -- that visit lasts (a mail can scroll out of what the game shows). Carried into the
   -- next visit, a return collected since would hide the next identical one for good.
