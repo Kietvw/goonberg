@@ -1707,6 +1707,25 @@ function L:PriceByName(name, own)
     end
   end
   local id = self.nameIndex[name]
+  -- gear with a random suffix ("... of the Owl"): priced by its own suffix, what full
+  -- scans keep for it (not the item's, which mixes every suffix). It used to have no price.
+  if not id then
+    if not self.sfxIndex or self.sfxIndexAt ~= realm then
+      self.sfxIndex, self.sfxIndexAt = {}, realm
+      for sid, variants in pairs(realm.sfx or {}) do
+        for _, v in pairs(type(variants) == "table" and variants or {}) do
+          if type(v) == "table" and v.n and not self.sfxIndex[v.n] then self.sfxIndex[v.n] = { id = sid, v = v } end
+        end
+      end
+    end
+    local x = self.sfxIndex[name]
+    if x then
+      if own then return x.v.mkt, x.id end
+      -- (its usual price over the last days, never above what it's listed at now)
+      local usual = FI.Suffix and FI.Suffix.Value and FI.Suffix:Value(x.v, time())
+      return usual and ((x.v.mkt or 0) > 0 and math.min(x.v.mkt, usual) or usual) or nil, x.id
+    end
+  end
   if id == nil then
     -- not indexed: the game knows it by name if it's loaded (in your bags, just
     -- looted). Remember a miss until the next scan.
@@ -1728,6 +1747,7 @@ function L:NoteName(name, id)
   if self.nameIndex and self.nameIndexAt == FI:Realm() then self.nameIndex[name] = id end
 end
 local function forgetMisses()
+  L.sfxIndex = nil -- (a scan can bring new suffixes)
   local idx = L.nameIndex
   if not idx then return end
   for name, id in pairs(idx) do if id == false then idx[name] = nil end end
