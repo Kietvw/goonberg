@@ -27,8 +27,9 @@ function I:Run(manual)
   local A = _G.Auctionator
   local keys = {}
   for key in pairs(A.Database.db) do
-    -- plain item IDs only (gear with suffixes and battle pets use other keys)
-    if type(key) == "string" and key:match("^%d+$") then keys[#keys + 1] = key end
+    -- plain item IDs only (gear with suffixes and battle pets use other keys): digits
+    -- and nothing else (a search for anything else makes no string per key)
+    if type(key) == "string" and key ~= "" and not key:find("%D") then keys[#keys + 1] = key end
   end
   self.keys, self.i, self.items, self.points = keys, 0, 0, 0
   -- what's been imported is noted per market: Auctionator's prices are the AH you were
@@ -55,7 +56,9 @@ worker:SetScript("OnUpdate", function(self)
   local stopAt = FI:WorkUntil(BUDGET_MS)
   local last = math.min(#I.keys, I.i + PER_FRAME)
   for n = I.i + 1, last do
-    if n > I.i + 10 and clock() > stopAt then last = n - 1; break end
+    -- (the clock before each item but the first: one item a frame at least, and none
+    -- past the frame's share, which other jobs may have used up already)
+    if n > I.i + 1 and clock() >= stopAt then last = n - 1; break end
     local key = I.keys[n]
     local seen = realm.importSeen
     local skip = false
@@ -106,7 +109,8 @@ worker:SetScript("OnUpdate", function(self)
   I.i = last
   if I.i >= #I.keys then
     self:Hide()
-    I.running, I.realm = false, nil
+    -- (the list of Auctionator's keys, tens of thousands of them, isn't needed any more)
+    I.running, I.realm, I.keys = false, nil, nil
     FI.db.lastImport = time()
     if I.points > 0 or I.manual then
       FI:Print("Imported %s days of price history for %s items from Auctionator.", FI.Number(I.points), FI.Number(I.items))
