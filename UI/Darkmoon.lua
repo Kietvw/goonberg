@@ -258,8 +258,5 @@ function D:Refresh()
     best and ("cheapest tickets: %s at %s each"):format(best.name, FI.Coins(math.floor(best.perTicket + 0.5))) or "scan the AH to price the turn-ins")))
 end
 
--- new prices: show them if the tab's up
-local function again() if D.frame and D.frame:IsVisible() then D:Refresh() end end
-FI:On("FI_SCAN_DONE", again)
-FI:On("FI_DATA_MERGED", again)
-FI:On("FI_MARKET_CHANGED", again)
+-- (new prices and a market switch redraw the open tab from the main window, once: a
+-- listener here as well drew it twice)
