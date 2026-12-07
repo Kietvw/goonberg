@@ -111,7 +111,28 @@ CR.NAMES = {
   [18631] = "Truesilver Transformer", [16000] = "Thorium Tube",
 }
 
-local function price(id) return FI:Price(id) end
+-- An AH price is only used while it's recent, and only while some are listed: the
+-- last price of something nobody has listed for weeks isn't what it costs today
+-- (FI:Price keeps it however old).
+CR.MAX_PRICE_AGE = 7 * 86400 -- (as Crafting's)
+
+---What buying one on the AH costs now: price, when it's from. With none listed in the
+---latest scan or a price older than MAX_PRICE_AGE: nil, when, the last price, why
+---("unlisted" or "old").
+function CR.PriceNow(id)
+  local p = FI:Price(id)
+  if not p or p <= 0 then return nil end
+  local it = FI.Item and FI:Item(id)
+  if not it then return p end
+  local t = math.max(it.seen or 0, it.imported or 0)
+  -- (an import newer than the scan that found none says it was listed that day)
+  if (it.qty or 1) == 0 and (it.packT or not (it.imported and it.imported > FI.History.StockTime(it))) then
+    return nil, t, p, "unlisted"
+  end
+  if t > 0 and time() - t > CR.MAX_PRICE_AGE then return nil, t, p, "old" end
+  return p, t
+end
+local price = CR.PriceNow
 
 function CR.ItemName(id) return FI:ItemName(id) or CR.NAMES[id] or ("item " .. id) end
 
@@ -125,11 +146,12 @@ function CR.Favor(c) return CR.FAVOR[c.tier] * (c.crafted and CR.CRAFTED_MULT or
 function CR:Rows()
   local rows = {}
   for _, c in ipairs(self.CRATES) do
+    local p, pt, last, why = price(c.id)
     local x = setmetatable({ name = FI:ItemName(c.id) or c.name, level = CR.LEVEL[c.tier], favor = CR.Favor(c),
-      price = price(c.id), bundles = {} }, { __index = c })
+      price = p, priceT = pt, priceLast = last, priceWhy = why, bundles = {} }, { __index = c })
     for i, b in ipairs(c.fills) do
-      local each = price(b[1])
-      local bundle = { id = b[1], qty = b[2], each = each, cost = each and each * b[2] }
+      local each, t, lastEach, whyEach = price(b[1])
+      local bundle = { id = b[1], qty = b[2], each = each, cost = each and each * b[2], t = t, last = lastEach, why = whyEach }
       x.bundles[i] = bundle
       if bundle.cost and (not x.best or bundle.cost < x.best.cost) then x.best = bundle end
     end

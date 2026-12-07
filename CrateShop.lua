@@ -381,8 +381,10 @@ function CR:ShopRows(prof, best)
   for _, e in ipairs(self.SHOP[prof] or {}) do
     -- the game's name once it has loaded the item (until then ItemName says "Item 123")
     local name, pending = FI:ItemName(e[1])
+    -- (an AH price only while some are listed and it's under a week old: CR.PriceNow)
+    local ah, ahT, ahLast, ahWhy = CR.PriceNow(e[1])
     local x = { id = e[1], name = (not pending and name) or e[2], prof = prof, favor = e[3], skill = e[4], q = e[5],
-      ah = FI:Price(e[1]) }
+      ah = ah, ahT = ahT, ahLast = ahLast, ahWhy = ahWhy }
     if best then
       x.viaFavor = math.floor(e[3] * best.perFavor + 0.5)
       x.crates = math.ceil(e[3] / best.favor)

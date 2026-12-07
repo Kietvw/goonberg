@@ -33,6 +33,12 @@ local TURN_MONEY = { price = W.MoneyColumn(), cost = W.MoneyColumn(), perTicket 
 local SORT_GET = { name = function(x) return x.name end }
 
 local function setColor(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
+-- what a price that isn't counted says: none listed now, or too old (with the last one)
+local function noPrice(why, last, t)
+  if why == "unlisted" then return ("none listed now (last %s)"):format(FI.Coins(last)) end
+  if why == "old" then return ("%s from %s: too old to count"):format(FI.Coins(last), FI.Ago(t)) end
+  return "none listed"
+end
 local function grey(text) GameTooltip:AddLine(FI.Tr("|cff9e998f" .. text .. "|r"), 1, 1, 1, true) end
 local function line2(a, b, col)
   local m = C.soft
@@ -94,10 +100,10 @@ local function makeDeckRow(parent)
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(FI.Tr("Buy the eight cards, complete the deck, sell it"), 1, 0.82, 0)
     for _, card in ipairs(x.cards) do
-      line2("   " .. (FI:ItemName(card.id) or card.rank), card.price and FI.Coins(card.price) or "none listed", not card.price and C.muted or nil)
+      line2("   " .. (FI:ItemName(card.id) or card.rank), card.price and FI.Coins(card.price) or noPrice(card.why, card.last, card.t), not card.price and C.muted or nil)
     end
     line2("The cards cost", FI.Coins(x.cost) .. (x.missing > 0 and ("  (%d not priced)"):format(x.missing) or ""))
-    line2("The deck sells for", x.sell and FI.Coins(x.sell) or "none listed", not x.sell and C.muted or nil)
+    line2("The deck sells for", x.sell and FI.Coins(x.sell) or noPrice(x.sellWhy, x.sellLast, x.sellT), not x.sell and C.muted or nil)
     if x.sell then line2(("   less the AH's %s cut"):format(FI:CutText()), "-" .. FI.Coins(x.sell - x.after), C.down) end
     if x.profit then
       line2("Profit", (x.profit >= 0 and "+" or "-") .. FI.Coins(math.abs(x.profit)) .. ("  (%d%%)"):format(math.floor((x.margin or 0) + 0.5)), x.profit >= 0 and C.up or C.down)
@@ -156,7 +162,7 @@ local function makeTurnRow(parent)
       line2(("%d at the AH price"):format(x.qty), FI.Coins(x.cost))
       line2("Per ticket", FI.Coins(math.floor(x.perTicket + 0.5)), C.up)
     else
-      line2("AH price", "none listed", C.muted)
+      line2("AH price", noPrice(x.why, x.last, x.t), C.muted)
     end
     grey(x.repeatable and "Repeatable: turn in as many as you bring while the Faire is in town."
       or "Once per Faire visit. The level 40 turn-ins are the ones you can repeat.")
@@ -245,9 +251,10 @@ function D:Refresh()
   for _, x in ipairs(self.turnRows) do
     if x.perTicket and (not best or x.perTicket < best.perTicket) then best = x end
   end
-  local home = FI:Market("home")
-  self.footer:SetText(FI.Tr(("Prices: %s scanned %s  ·  Profit is after the AH's %s cut  ·  %s"):format(
-    FI:MarketName("home"), (home.lastScan or 0) > 0 and FI.Ago(home.lastScan) or "never", FI:CutText(),
+  -- (the market on screen: its prices and its cut are the ones used)
+  local shown = FI:Market(FI.market)
+  self.footer:SetText(FI.Tr(("Prices: %s scanned %s, none over a week old  ·  Profit is after the AH's %s cut  ·  %s"):format(
+    FI:MarketName(FI.market), (shown.lastScan or 0) > 0 and FI.Ago(shown.lastScan) or "never", FI:CutText(),
     best and ("cheapest tickets: %s at %s each"):format(best.name, FI.Coins(math.floor(best.perTicket + 0.5))) or "scan the AH to price the turn-ins")))
 end
 

@@ -56,22 +56,41 @@ DM.TURNINS = {
   { id = 15994, name = "Thorium Widget",         qty = 6,  tickets = 20, level = 40, quest = "Thorium Widget",         kind = "Engineering", repeatable = true },
 }
 
-local function price(id) return FI:Price(id) end
+-- An AH price is only used while it's recent: the last price of a card nobody has
+-- listed for weeks isn't what it costs today (FI:Price keeps it however old).
+DM.MAX_PRICE_AGE = 7 * 86400 -- (as Crafting's)
 
----The decks as rows: { deck, name, cards = { { id, rank, price } }, cost (the cards with a
----price), missing (cards with none), sell (the deck's price), after (less the AH cut),
----profit, margin (% of cost) }. Profit is nil while any card or the deck has no price.
+-- An item's AH price, when it can be used: price, when it's from. With none listed in
+-- the latest scan (toBuy: there's nothing to buy) or a price older than MAX_PRICE_AGE,
+-- the price is nil and the last one comes back as `last`, with why ("unlisted", "old").
+local function price(id, toBuy)
+  local p = FI:Price(id)
+  if not p or p <= 0 then return nil end
+  local it = FI.Item and FI:Item(id)
+  if not it then return p end
+  local t = math.max(it.seen or 0, it.imported or 0)
+  if toBuy and (it.qty or 1) == 0 and (it.packT or not (it.imported and it.imported > FI.History.StockTime(it))) then
+    return nil, t, p, "unlisted"
+  end
+  if t > 0 and time() - t > DM.MAX_PRICE_AGE then return nil, t, p, "old" end
+  return p, t
+end
+
+---The decks as rows: { deck, name, cards = { { id, rank, price, t, last, why } }, cost (the
+---cards with a price), missing (cards with none), sell (the deck's price), after (less the
+---AH cut), profit, margin (% of cost) }. Profit is nil while any card or the deck has no
+---price. A card none are listed of, or priced over a week ago, has none (last: its old one).
 function DM:Decks()
   local cut = FI:CutRate()
   local rows = {}
   for _, d in ipairs(self.DECKS) do
     local x = { deck = d, id = d.id, name = FI:ItemName(d.id) or d.name, cards = {}, cost = 0, missing = 0 }
     for i, cid in ipairs(d.cards) do
-      local p = price(cid)
-      x.cards[i] = { id = cid, rank = self.CARD_RANKS[i], price = p }
+      local p, t, last, why = price(cid, true)
+      x.cards[i] = { id = cid, rank = self.CARD_RANKS[i], price = p, t = t, last = last, why = why }
       if p then x.cost = x.cost + p else x.missing = x.missing + 1 end
     end
-    x.sell = price(d.id)
+    x.sell, x.sellT, x.sellLast, x.sellWhy = price(d.id)
     x.after = x.sell and math.floor(x.sell * (1 - cut) + 0.5)
     if x.after and x.missing == 0 then
       x.profit = x.after - x.cost
@@ -83,12 +102,13 @@ function DM:Decks()
 end
 
 ---The ticket turn-ins as rows: the turn-in's fields plus cost (all it takes, at AH
----prices) and perTicket. Both nil when the item has no price.
+---prices) and perTicket. Both nil when the item has no price, none are listed, or its
+---price is over a week old (last, t, why: as for a card).
 function DM:TurnIns()
   local rows = {}
   for _, t in ipairs(self.TURNINS) do
-    local p = price(t.id)
-    local x = setmetatable({ name = FI:ItemName(t.id) or t.name, price = p }, { __index = t })
+    local p, pt, last, why = price(t.id, true)
+    local x = setmetatable({ name = FI:ItemName(t.id) or t.name, price = p, t = pt, last = last, why = why }, { __index = t })
     if p then
       x.cost = p * t.qty
       x.perTicket = x.cost / t.tickets

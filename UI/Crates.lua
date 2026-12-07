@@ -47,6 +47,12 @@ local function line2(a, b, col)
   GameTooltip:AddDoubleLine(FI.Tr(a), FI.Tr(b), m[1], m[2], m[3], col[1], col[2], col[3])
 end
 local function coins(n) return FI.Coins(math.floor(n + 0.5)) end
+-- what a price that isn't counted says: none listed now, or too old (with the last one)
+local function noPrice(why, last, t)
+  if why == "unlisted" then return ("none listed now (last %s)"):format(coins(last)) end
+  if why == "old" then return ("%s from %s: too old to count"):format(coins(last), FI.Ago(t)) end
+  return "none listed"
+end
 
 -- Merchant's Favor's own icon (the gold coin in the currency tab), inline after a number
 local FAVOR_CURRENCY = 3402
@@ -72,10 +78,10 @@ local function crateTip(x)
   for _, b in ipairs(x.bundles) do
     local best = b == x.best
     line2(("   %s%d x %s"):format(best and "|cff66c761>|r " or "", b.qty, FI.Crates.ItemName(b.id)),
-      b.cost and coins(b.cost) or "none listed", not b.cost and C.muted or best and C.up or nil)
+      b.cost and coins(b.cost) or noPrice(b.why, b.last and b.last * b.qty, b.t), not b.cost and C.muted or best and C.up or nil)
   end
   GameTooltip:AddLine(" ")
-  line2("The crate", x.price and coins(x.price) or "none listed", not x.price and C.muted or nil)
+  line2("The crate", x.price and coins(x.price) or noPrice(x.priceWhy, x.priceLast, x.priceT), not x.price and C.muted or nil)
   line2("The cheapest fill", x.fill and coins(x.fill) or "no bundle priced", not x.fill and C.muted or nil)
   if x.total then
     line2("Together", coins(x.total))
@@ -95,7 +101,7 @@ local function bundleTip(row)
   GameTooltip:AddLine(" ")
   GameTooltip:AddLine(FI.Tr(("To fill %s"):format(x.name)), 1, 0.82, 0)
   line2("Need", ("%d x %s"):format(b.qty, FI.Crates.ItemName(b.id)))
-  line2("Each", b.each and coins(b.each) or "none listed", not b.each and C.muted or nil)
+  line2("Each", b.each and coins(b.each) or noPrice(b.why, b.last, b.t), not b.each and C.muted or nil)
   line2("All of them", b.cost and coins(b.cost) or "-", not b.cost and C.muted or nil)
   if row.total then
     line2("With the crate", coins(row.total))
@@ -304,7 +310,7 @@ local function makeShopRow(parent)
     else
       line2("Via Favor", "scan the AH to price the crates", C.muted)
     end
-    line2("On the AH", x.ah and coins(x.ah) or "none listed", not x.ah and C.muted or nil)
+    line2("On the AH", x.ah and coins(x.ah) or noPrice(x.ahWhy, x.ahLast, x.ahT), not x.ah and C.muted or nil)
     if x.cost then
       line2("Cheapest way", (x.how == "ah" and "buy it on the AH: " or "earn the Favor: ") .. coins(x.cost), C.up)
     end
@@ -432,9 +438,10 @@ function T:Refresh()
   for _, x in ipairs(crates) do
     if x.perFavor and (not best or x.perFavor < best.perFavor) then best = x end
   end
-  local home = FI:Market("home")
-  self.footer:SetText(FI.Tr(("Prices: %s scanned %s  ·  %s"):format(
-    FI:MarketName("home"), (home.lastScan or 0) > 0 and FI.Ago(home.lastScan) or "never",
+  -- (the market on screen: its prices are the ones used)
+  local shown = FI:Market(FI.market)
+  self.footer:SetText(FI.Tr(("Prices: %s scanned %s, none over a week old  ·  %s"):format(
+    FI:MarketName(FI.market), (shown.lastScan or 0) > 0 and FI.Ago(shown.lastScan) or "never",
     best and ("cheapest Favor: %s at %s each"):format(best.name:gsub("^Waylaid Crate: ", ""), coins(best.perFavor))
       or "scan the AH to price the crates and their fills")))
 end
