@@ -179,6 +179,26 @@ end
 -- Buy below this to make at least `margin` on each item you resell at `worth`
 local function cutoffFor(worth, margin) return worth / (1 + margin) end
 
+-- A flip or rare find's relist price, under every listing you'd leave unbought. You buy
+-- the levels under cutoffOf(what you keep at that price), at most `cap` units; anything
+-- cheaper than the relist price that's left would sell before yours, so the relist goes
+-- just under it. That lowers what you keep and so the cutoff, which can leave more
+-- behind: again, until it stops falling (it only ever falls, so this ends). keep: the
+-- share of a sale you keep after the AH cut. Returns the relist price and that listing.
+local function settle(levels, relist, wall, cutoffOf, cap, keep)
+  while true do
+    local cutoff, units, left = cutoffOf(relist * keep), 0, nil
+    for i = 1, #levels, 2 do
+      local p, q = levels[i], levels[i + 1]
+      -- (a level the cap stops in has units left at that price too)
+      if p >= cutoff or (cap and units + q > cap) then left = p; break end
+      units = units + q
+    end
+    if not left or left - 1 >= relist then return relist, wall end
+    relist, wall = left - 1, left
+  end
+end
+
 -- One item: its best deal at the loosest margin (DL.FLOOR), or nil
 ---@param id integer
 ---@param it GT.Item
@@ -243,22 +263,17 @@ local function evaluate(id, it, now)
     local relist, rbasis, wall = lt.historical, "usual", nil
     if recent and (recentDays or 0) >= 2 and recent < relist then relist, rbasis = recent, "recent" end
     local base = relist
-    if qtyKnown then
-      for i = 1, #levels, 2 do
-        if levels[i] >= lt.typicalLow then
-          if levels[i] - 1 < relist then relist, wall = levels[i] - 1, levels[i] end
-          break
-        end
-      end
-    end
-    local worth = relist * (1 - CUT)
-    local cutoff = math.min(lt.typicalLow, cutoffFor(worth, DL.FLOOR))
+    -- bought only under the cheapest it typically goes for (and a 5% margin)
+    local function cutoffOf(w) return math.min(lt.typicalLow, cutoffFor(w, DL.FLOOR)) end
     local cap, unknown = sales()
+    if qtyKnown then relist, wall = settle(levels, relist, nil, cutoffOf, cap, 1 - CUT) end
+    local worth = relist * (1 - CUT)
+    local cutoff = cutoffOf(worth)
     local units, profit = judge(levels, worth, cutoff, cap)
     if units > 0 and profit > 0 then
       best = {
         kind = "Rare", worth = worth, ref = lt.historical, units = units, profit = profit, relist = relist,
-        cap = cap, noSales = unknown or nil, listedAll = cap and judge(levels, worth, cutoff) or units,
+        cap = cap, noSales = unknown or nil, keep = 1 - CUT,
         basis = rbasis, base = base, wall = wall,
         typicalLow = lt.typicalLow, days = lt.days, confidence = confidence(lt.days),
         trendDown = lt.market and lt.market < lt.historical * 0.85 or false,
@@ -296,19 +311,13 @@ local function evaluate(id, it, now)
     -- Realistic relist price: fair value, unless other sellers are already listed
     -- below it (after the cheap ones you'd buy out). Then you'd have to undercut them.
     local relist, wall = fair, nil
-    if qtyKnown then
-      local dealLine = fair * (1 - CUT) / (1 + DL.FLOOR)
-      for i = 1, #levels, 2 do
-        if levels[i] >= dealLine then
-          if levels[i] - 1 < fair then relist, wall = levels[i] - 1, levels[i] end
-          break
-        end
-      end
-    end
     local cap, unknown = sales()
+    if qtyKnown then
+      relist, wall = settle(levels, fair, nil, function(w) return cutoffFor(w, DL.FLOOR) end, cap, 1 - CUT)
+    end
     consider("Flip", relist * (1 - CUT), fair, cap)                -- relist: the AH takes its cut
     if best and best.kind == "Flip" then
-      best.relist, best.noSales = relist, unknown or nil
+      best.relist, best.noSales, best.keep = relist, unknown or nil, 1 - CUT
       best.basis, best.fair14, best.base, best.prevT, best.wall = basis, fair14, fair, prevScanT, wall
       best.histDays, best.usual60 = lt and lt.days, lt and lt.historical
     end
@@ -319,23 +328,16 @@ local function evaluate(id, it, now)
       local vl = v.d
       local vfair = vl and vl[1] and v.seen and now - v.seen <= DL.maxAge and FI.Suffix:Value(v, now)
       if vfair then
-        local relist, wall = vfair, nil
-        local dealLine = vfair * (1 - CUT) / (1 + DL.FLOOR)
-        for i = 1, #vl, 2 do
-          if vl[i] >= dealLine then
-            if vl[i] - 1 < vfair then relist, wall = vl[i] - 1, vl[i] end
-            break
-          end
-        end
+        -- (the sales are every suffix's together: one suffix sells no faster than that)
+        local cap, unknown = sales()
+        local relist, wall = settle(vl, vfair, nil, function(w) return cutoffFor(w, DL.FLOOR) end, cap, 1 - CUT)
         local worth = relist * (1 - CUT)
         local cutoff = cutoffFor(worth, DL.FLOOR)
         if vl[1] < cutoff then
-          -- (the sales are every suffix's together: one suffix sells no faster than that)
-          local cap, unknown = sales()
           local units, profit = judge(vl, worth, cutoff, cap)
           if profit >= MIN_PROFIT and (not best or profit > best.profit) then
             best = { kind = "Flip", worth = worth, ref = vfair, units = units, profit = profit, relist = relist,
-              cap = cap, noSales = unknown or nil, basis = "suffix", base = vfair, wall = wall,
+              cap = cap, noSales = unknown or nil, basis = "suffix", base = vfair, wall = wall, keep = 1 - CUT,
               suffix = suffix, suffixName = v.n, vPrice = vl[1], vLevels = vl, vSeen = v.seen }
           end
         end
@@ -380,20 +382,35 @@ local function evaluate(id, it, now)
 end
 
 -- Units and profit of a deal at a stricter margin (e.g. 0.20); nil if it no longer
--- qualifies. Third value: units listed under that price before any cap.
+-- qualifies. Third value: units listed under that price before any cap. A flip or rare
+-- find buys fewer at a stricter margin, and what it leaves can undercut its relist
+-- price: then the fourth value is { relist, wall, worth } at that margin.
 ---@param d GT.Deal
 ---@param minMargin number
 ---@return integer? units
 ---@return number? profit
 ---@return integer? listed
+---@return table? relisted
 function DL:At(d, minMargin)
-  if d.kind == "Rare" then return d.units, d.profit, d.listedAll or d.units end -- judged by its own rule
   if d.kind == "Disenchant" then minMargin = math.max(minMargin, DL.DE_MIN_MARGIN) end
-  local cutoff = cutoffFor(d.worth, minMargin)
+  local worth, relist, wall = d.worth, d.relist, d.wall
+  local cutoffOf
+  if relist and d.keep then
+    -- (a rare find also buys only under the cheapest it typically goes for)
+    local low = d.kind == "Rare" and d.typicalLow or nil
+    cutoffOf = function(w)
+      local c = cutoffFor(w, minMargin)
+      return low and math.min(low, c) or c
+    end
+    if d.qtyKnown then relist, wall = settle(d.levels, relist, wall, cutoffOf, d.cap, d.keep) end
+    if relist ~= d.relist then worth = relist * d.keep end
+  end
+  local cutoff = cutoffOf and cutoffOf(worth) or cutoffFor(worth, minMargin)
   if d.price >= cutoff then return nil end
-  local units, profit = judge(d.levels, d.worth, cutoff, d.cap)
+  local units, profit = judge(d.levels, worth, cutoff, d.cap)
   if profit < MIN_PROFIT then return nil end
-  local listed = d.cap and judge(d.levels, d.worth, cutoff) or units
+  local listed = d.cap and judge(d.levels, worth, cutoff) or units
+  if relist ~= d.relist then return units, profit, listed, { relist, wall, worth } end
   return units, profit, listed
 end
 
@@ -605,9 +622,15 @@ end
 function DL:Filter(list, minMargin)
   local out = {}
   for _, d in ipairs(list) do
-    local units, profit, listed = self:At(d, minMargin)
+    local units, profit, listed, re = self:At(d, minMargin)
     if units then
       local c = setmetatable({ units = units, profit = profit, listed = listed }, { __index = d })
+      if re then
+        -- relisted lower at this margin: what you keep and the margin follow
+        c.relist, c.wall, c.worth = re[1], re[2], re[3]
+        c.perItem = re[3] - d.price
+        c.margin = c.perItem / d.price * 100
+      end
       out[#out + 1] = c
     end
   end
