@@ -463,12 +463,14 @@ local function lastAtOrBefore(h, t)
   return (lo - 1) * STRIDE + 1
 end
 
--- the last price (> 0) at or before t, and not older than `oldest` if given
+-- the last price (> 0) at or before t, and not older than `oldest` if given. A troll
+-- price (H.Spike) is skipped, as every other history reader does: one 20g listing of a
+-- 1g herb made a recipe a week ago look 19g worse than it was.
 local function priceAt(h, t, oldest)
   local i = lastAtOrBefore(h, t)
   while i and i >= 1 do
     if oldest and h[i] < oldest then return nil end
-    if h[i + 1] > 0 then return h[i + 1] end
+    if h[i + 1] > 0 and not H.Spike(h, i) then return h[i + 1] end
     i = i - STRIDE
   end
   return nil

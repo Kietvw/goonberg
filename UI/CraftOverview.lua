@@ -57,6 +57,22 @@ local function moverRows(box, count)
       K.selected = self.recipeID
       K:Refresh()
     end)
+    r:SetScript("OnEnter", function(self)
+      local m = self.mover
+      if not m then return end
+      local soft = C.soft
+      local function money(v) return (v >= 0 and "+" or "-") .. FI.Coins(math.abs(v)) end
+      GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
+      GameTooltip:AddLine(FI.Tr(m.row.name))
+      GameTooltip:AddDoubleLine(FI.Tr("7 days ago, at market prices"), FI.Tr(money(m.before)), soft[1], soft[2], soft[3], 1, 1, 1)
+      GameTooltip:AddDoubleLine(FI.Tr("Now, at market prices"), FI.Tr(money(m.before + m.delta)), soft[1], soft[2], soft[3], 1, 1, 1)
+      if m.row.profit then
+        GameTooltip:AddDoubleLine(FI.Tr("Now, at the cheapest listings"), FI.Tr(money(m.row.profit)), soft[1], soft[2], soft[3], 1, 1, 1)
+      end
+      GameTooltip:AddLine(FI.Tr("|cff9e998fProfit Now and Change compare market prices now and 7 days ago. The recipe list's profit is what the cheapest listings give now.|r"), 1, 1, 1, true)
+      GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", GameTooltip_Hide)
     box.rows[i] = r
   end
   box.empty = W.Text(box, 11, C.muted)
@@ -88,8 +104,13 @@ local function fillMovers(box, list)
       r.icon:SetTexture(FI:ItemIcon(m.row.rec.o))
       r.name:SetText(FI.Tr(m.row.name))
       r.name:SetTextColor(FI:ItemQualityColor(m.row.rec.o))
-      local cNow = FI.ChangeColor(m.row.profit)
-      r.now:SetText(FI.Tr((m.row.profit >= 0 and "+" or "") .. FI.Coins(m.row.profit)))
+      -- Profit Now is the change's own "now" (market prices, as 7 days ago): next to it,
+      -- the recipe list's profit (the cheapest listings now) showed a profit that had
+      -- fallen as "Getting More Profitable". That one is in the tooltip.
+      local nowP = m.before + m.delta
+      r.mover = m
+      local cNow = FI.ChangeColor(nowP)
+      r.now:SetText(FI.Tr((nowP >= 0 and "+" or "") .. FI.Coins(nowP)))
       r.now:SetTextColor(cNow[1], cNow[2], cNow[3])
       local c = FI.ChangeColor(m.delta)
       r.delta:SetText(FI.Tr((m.delta >= 0 and "+" or "") .. FI.Coins(m.delta)))
@@ -342,7 +363,7 @@ function K:RefreshOverview()
   local ups, downs = {}, {}
   for _, m in ipairs(o.movers) do if m.delta > 0 then ups[#ups + 1] = m end end
   for i = #o.movers, 1, -1 do if o.movers[i].delta < 0 then downs[#downs + 1] = o.movers[i] end end
-  local nowOf = function(m) return m.row and m.row.profit end
+  local nowOf = function(m) return m.before + m.delta end -- (the Profit Now shown)
   W.SortRows(ups, self.upSort.sort, self.upSort.dir, self.upSort.sort == "now" and nowOf or nil)
   W.SortRows(downs, self.downSort.sort, self.downSort.dir, self.downSort.sort == "now" and nowOf or nil)
   fillMovers(f.up, ups)
