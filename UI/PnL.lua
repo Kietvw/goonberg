@@ -183,6 +183,11 @@ local function buildCard(tab)
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
       GameTooltip:AddLine(FI.Tr(title))
       for _, l in ipairs(lines) do GameTooltip:AddLine(FI.Tr(l), 0.82, 0.82, 0.82, true) end
+      -- (all of what didn't sell, which the panel's line may not have room for)
+      if self.kept and #self.kept > 0 then
+        GameTooltip:AddLine(" ")
+        for _, k in ipairs(self.kept) do GameTooltip:AddDoubleLine(FI.Tr(k[1]), FI.Tr(k[2]), 0.82, 0.82, 0.82, 1, 1, 1) end
+      end
       GameTooltip:Show()
     end)
     f:SetScript("OnLeave", GameTooltip_Hide)
@@ -506,6 +511,33 @@ function P:Kind(e)
   return got < q and "part" or "flip"
 end
 
+-- The Flipping panel's line on what didn't sell: written off first (a loss), then what
+-- you used yourself, then what you still hold. `fits(text)` says whether a line fits;
+-- the parts at the end are left off until it does (written off always stays). Also
+-- returns all of them, for the panel's tooltip.
+function P.KeptLine(s, fits)
+  local parts, all = {}, {}
+  if s.written > 0 then
+    parts[#parts + 1] = ("Written off |cffff7366%s|r"):format(FI.Coins(s.written))
+    all[#all + 1] = { "Written off", FI.Coins(s.written) }
+  end
+  if s.uses > 0 then
+    parts[#parts + 1] = (#parts > 0 and "used yourself |cffaab4c0%s|r" or "Used yourself |cffaab4c0%s|r"):format(FI.Coins(s.used))
+    all[#all + 1] = { "Used yourself", FI.Coins(s.used) }
+  end
+  if s.holdingUnits > 0 then
+    parts[#parts + 1] = (#parts > 0 and "holding |cffe6e0d1%s|r unsold" or "Holding |cffe6e0d1%s|r unsold"):format(FI.Coins(s.holding))
+    all[#all + 1] = { "Holding unsold", FI.Coins(s.holding) }
+  end
+  if #parts == 0 then return nil, all end
+  local text = table.concat(parts, "  ·  ")
+  while #parts > 1 and fits and not fits(text) do
+    table.remove(parts)
+    text = table.concat(parts, "  ·  ")
+  end
+  return text, all
+end
+
 local function signed(v) return (v >= 0 and "+" or "-") .. FI.Coins(math.abs(v)) end
 local function colorOf(v) return v >= 0 and C.up or C.down end
 
@@ -576,11 +608,16 @@ function P:Refresh()
       or ("Deals tab: %d flip%s "):format(s.dealSales, s.dealSales == 1 and "" or "s") .. res(s.dealNet, s.dealRoi)
   end
   if #results > 0 then lines[#lines + 1] = table.concat(results, "  ·  ") end
-  local parts = {}
-  if s.uses > 0 then parts[#parts + 1] = ("Used yourself |cffaab4c0%s|r"):format(FI.Coins(s.used)) end
-  if s.written > 0 then parts[#parts + 1] = ("written off |cffff7366%s|r"):format(FI.Coins(s.written)) end
-  if s.holdingUnits > 0 then parts[#parts + 1] = ("holding |cffe6e0d1%s|r unsold"):format(FI.Coins(s.holding)) end
-  if #parts > 0 then lines[#lines + 1] = table.concat(parts, "  ·  ") end
+  -- (measured on the line it goes on: what doesn't fit is left off, and is in the tooltip)
+  local on = lines[1] and f.line3 or f.line2
+  local kept, all = P.KeptLine(s, function(text)
+    local w = on:GetWidth() or 0
+    if w <= 0 then return true end -- (not laid out yet)
+    on:SetText(FI.Tr(text))
+    return on:GetStringWidth() <= w
+  end)
+  f.kept = all
+  if kept then lines[#lines + 1] = kept end
   if #lines == 0 then lines[1] = "Profit = what you sold for, minus the AH cut and what those units cost." end
   f.line2:SetText(FI.Tr(lines[1]))
   f.line3:SetText(FI.Tr(lines[2] or ""))
