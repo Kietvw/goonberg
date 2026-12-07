@@ -296,7 +296,8 @@ function T:DrawProfile(id)
     local all = FI.GetItemCount(id, true) or bags
     y:Set(1, "In your bags", FI.Number(bags))
     y:Set(2, "In your bank", FI.Number(all - bags))
-    -- at its usual price, as Net Worth counts it: one odd listing isn't what yours are worth
+    -- at its usual price (one odd listing isn't what yours are worth). Not Net Worth's
+    -- figure: this is before the AH cut and counts soulbound copies too.
     local value = it and it.mkt and all > 0 and FI:ValuePrice(id)
     y:Set(3, "Worth (usual price)", value and FI.Coins(value * all) or "-")
     local wv = FI:Realm().watch[id]

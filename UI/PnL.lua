@@ -196,9 +196,10 @@ local function buildCard(tab)
     "Things you bought on the AH and sold again (or crafted / disenchanted first).",
     "Profit = what you got after the AH cut, minus what those exact units cost you. Units are matched oldest purchase first.",
     "Things you bought and haven't sold yet aren't a loss: they show as \"holding\".",
+    "\"Crafted\" and \"Deals tab\" are what those sales made: write-offs and lost deposits count only in the total.",
   })
   explain(card.farm, "Farming", {
-    "AH sales of things you didn't buy on the AH: farmed, looted, gathered, or bought by another character.",
+    "AH sales of things you didn't buy on the AH: farmed, looted or gathered. Things another of your characters bought and mailed here carry what they cost, so they're flips.",
     "When \"your own mats\" count at market price, what they earned inside crafts you sold is added here too, so Flipping + Farming is exactly the gold you made.",
   })
   card.farm:SetPoint("TOPLEFT", card, "TOP", 6, -196)
@@ -449,6 +450,10 @@ function P:TradeTooltip(owner, e)
     local got, cost = s.flipOf[e] or 0, (s.saleCostOf or {})[e] or 0
     if e.k == "vendor" then
       tip("Sold to a vendor for", money(e.g), C.up)
+    elseif e.via == "trade" then
+      -- (in a trade window: no AH, no cut)
+      tip("Sold by trade for", money(e.g), C.up)
+      if e.to then tip("To", e.to) end
     else
       tip("Sold on the AH for", money(e.g))
       tip("AH cut", "-" .. money(e.f), C.down)
@@ -467,7 +472,7 @@ function P:TradeTooltip(owner, e)
       end
       if kind == "crafted" then GameTooltip:AddLine(FI.Tr("You crafted these: the cost is what their materials cost."), 0.55, 0.58, 0.64, true) end
     else
-      GameTooltip:AddLine(FI.Tr("Not bought on the AH (farmed, looted, or bought by another character): counts as farming."), 0.55, 0.58, 0.64, true)
+      GameTooltip:AddLine(FI.Tr("Not bought on the AH (farmed or looted, or no cost known for it): counts as farming."), 0.55, 0.58, 0.64, true)
     end
   elseif e.k == "deposit" then
     tip("Lost listing deposit", money(e.f), C.down)
@@ -486,7 +491,7 @@ function P:TradeTooltip(owner, e)
     elseif e.wasUse then
       GameTooltip:AddLine(FI.Tr("Logged as \"used\" before 0.55. You're an enchanter and it's gear: it was disenchanted, so what it cost is a loss."), 0.55, 0.58, 0.64, true)
     else
-      GameTooltip:AddLine(FI.Tr("Bought, but no longer in your bags, bank, mailbox or auctions, and never seen sold: most likely disenchanted, used up, deleted or mailed to another character. What it cost is a loss."), 0.55, 0.58, 0.64, true)
+      GameTooltip:AddLine(FI.Tr("Bought, but no longer in your bags, bank, mailbox or auctions, and never seen sold: most likely disenchanted, used up, deleted, traded or mailed to someone else. What it cost is a loss."), 0.55, 0.58, 0.64, true)
     end
   elseif e.k == "use" then
     tip("Used yourself", ("%d (drank, ate, equipped...)"):format(s.usedOf[e] or q))
@@ -702,13 +707,19 @@ function P:Refresh()
       if e.k == "got" then return -(P.summary.gotCostOf[e] or 0) end
       return -(e.g or 0)
     end,
-    k = function(e) return P:Kind(e) end,
+    -- (by the type as it reads in the list, not its inner name)
+    k = function(e) return FI.Tr(KINDS[P:Kind(e)] or "") end,
   })[st.sort]
   W.SortRows(recent, st.sort, st.dir, get)
   self.recent = recent
+  -- (each row's amount as the row shows it, so the widest one fits)
   P.amountColumn:Fit(recent, function(e)
     if e.k == "sent" then return s.sentCostOf[e] end
     if e.k == "got" then return s.gotCostOf[e] end
+    if s.goneCostOf[e] then return s.goneCostOf[e] end
+    if e.k == "craft" then return s.craftCostOf[e] end
+    if e.k == "de" then return s.deCostOf[e] end
+    if e.k == "use" then return s.usedCostOf[e] end
     return e.k == "deposit" and e.f or e.g
   end)
   -- back to the top only when what's listed changes, not when new mail arrives

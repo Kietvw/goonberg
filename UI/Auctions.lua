@@ -55,7 +55,9 @@ end
 
 local function showItem(r, id, name, tag)
   r.icon:SetTexture(id and FI:ItemIcon(id) or 134400)
-  local n = (id and FI:ItemName(id)) or name or "?"
+  -- (the auction's own name first: gear with a random suffix, "... of the Owl", has one
+  -- the plain item doesn't)
+  local n = name or (id and FI:ItemName(id)) or "?"
   r.name:SetText(FI.Tr(n .. (tag or "")))
   if id then r.name:SetTextColor(FI:ItemQualityColor(id)) else setColor(r.name, C.text) end
 end
@@ -160,6 +162,9 @@ local function makeMailRow(parent)
     GameTooltip:AddLine(" ")
     if m.canceled then
       GameTooltip:AddLine(FI.Tr("You cancelled this auction. The stack comes back by mail."), soft[1], soft[2], soft[3], true)
+    elseif m.away then
+      -- (we didn't see how it ended: it may have sold)
+      GameTooltip:AddLine(FI.Tr("Ended while you were away: the stack, or its money if it sold, is in your mailbox."), soft[1], soft[2], soft[3], true)
     elseif m.expired then
       GameTooltip:AddLine(FI.Tr("Ran out without selling: the item comes back by mail."), soft[1], soft[2], soft[3], true)
     else
@@ -296,7 +301,7 @@ function T:Refresh()
       local buy = (e.buy and e.buy > 0) and e.buy or nil
       local bid = (e.bid and e.bid > 0) and e.bid or nil
       rows[#rows + 1] = {
-        e = e, name = (e.id and FI:ItemName(e.id)) or e.n or "", q = e.q or 1,
+        e = e, name = e.n or (e.id and FI:ItemName(e.id)) or "", q = e.q or 1,
         each = (buy or bid) and A.UnitPrice(e) or nil, buy = buy, bid = bid,
         fee = A.Fee(e), dep = e.dep,
         ends = sortEnds, endsText = text,
