@@ -121,12 +121,18 @@ function D.PriceSteps(d)
     c = c or m
     GameTooltip:AddDoubleLine(FI.Tr(label), FI.Tr(value), c[1], c[2], c[3], 1, 1, 1)
   end
-  if d.basis == "recent" then
+  if d.suffix then
+    -- a suffix flip: that suffix's own prices
+    step("This suffix's price (14-day)", FI.Coins(d.fair14 or d.base))
+    if d.basis == "recent" then
+      step("This suffix's last 3 days' price (falling: used instead)", FI.Coins(d.base), a)
+    elseif d.basis == "prev" then
+      step("This suffix's price yesterday (falling: used instead)", FI.Coins(d.base), a)
+    end
+  elseif d.basis == "recent" then
     step(d.kind == "Rare" and "Last 3 days' price (lower: used instead)" or "Last 3 days' price (falling: used instead)", FI.Coins(d.base), a)
   elseif d.basis == "prev" then
     step(("Price at the scan %s (falling: used instead)"):format(FI.Ago(d.prevT)), FI.Coins(d.base), a)
-  elseif d.basis == "suffix" then
-    step("This suffix's price (14-day)", FI.Coins(d.base))
   end
   if d.wall then step("Cheapest listing left once you've bought", FI.Coins(d.wall), a) end
   step(d.wall and "Relist at (just under it)" or "Relist at", FI.Coins(d.relist))
@@ -272,7 +278,7 @@ local function makeRow(parent)
       D.PriceSteps(d)
       if d.trendDown then GameTooltip:AddLine(FI.Tr("|cffff7366Trending down: its 14-day price is well under its 60-day one.|r")) end
     elseif d.kind == "Flip" then
-      if d.basis ~= "suffix" then
+      if not d.suffix then
         GameTooltip:AddDoubleLine(FI.Tr("Market value (14-day)"), FI.Tr(FI.Coins(d.fair14 or d.ref)), muted[1], muted[2], muted[3], 1, 1, 1)
       end
       if d.usual60 then
@@ -328,7 +334,9 @@ local function makeRow(parent)
         :format(FI.Deals.DE_MIN_MARGIN * 100)), 1, 1, 1, true)
     end
     if d.suffixName then
-      GameTooltip:AddLine(FI.Tr("|cff9e998fPriced by this suffix's own 14-day price, not the other suffixes'. Sold a day is every suffix together.|r"), 1, 1, 1, true)
+      GameTooltip:AddLine(FI.Tr(d.shareOf
+        and ("|cff9e998fPriced by this suffix's own prices, not the other suffixes'. Sold a day is every suffix together: %d suffixes were listed lately, so this one is counted for 1/%d of those sales.|r"):format(d.shareOf, d.shareOf)
+        or "|cff9e998fPriced by this suffix's own prices, not the other suffixes'. Sold a day is every suffix together.|r"), 1, 1, 1, true)
     end
     if d.kind == "Flip" or d.kind == "Rare" then
       local dep = FI.Auctions:DepositEach(d.id)

@@ -66,7 +66,8 @@ DL.RISK = {
 ---@field under number?      Rare: percent under the usual price
 ---@field cap integer?       most units counted: Disenchant, what its materials' sales cover in DE_SELL_DAYS; Flip and Rare, what the AH buys in SELL_DAYS
 ---@field noSales boolean?   Flip and Rare: no sales measured yet, so nothing limits the units
----@field basis "fair"|"recent"|"prev"|"suffix"|"usual"|nil Flip and Rare: the price the relist price starts from: its 14-day market value, its last 3 days' price (lower), the scan before this one (lower), a suffix's own 14-day price, a rare find's 60-day price
+---@field basis "fair"|"recent"|"prev"|"suffix"|"usual"|nil Flip and Rare: the price the relist price starts from: its 14-day market value, its last 3 days' price (lower), the scan before this one (lower), a suffix's own 14-day price, a rare find's 60-day price (a suffix flip, `suffix` set: "suffix", or that suffix's last 3 days' price or yesterday's, "recent" or "prev", when lower)
+---@field shareOf integer?   suffix flip: the suffixes listed lately; its units are capped at this share of the item's sales
 ---@field fair14 number?     Flip: its 14-day market value before anything lowered it
 ---@field base number?       Flip and Rare: the price `basis` gives
 ---@field prevT integer?     basis "prev": when that scan was
@@ -350,25 +351,51 @@ local function evaluate(id, it, now)
       best.histDays, best.usual60 = lt and lt.days, lt and lt.historical
     end
   end
-  if variants then
-    -- each suffix listed in this scan, against its own usual price (14-day median)
+  if variants and hasBuyers() then
+    -- each suffix listed in this scan, against its own usual price (14-day median), with
+    -- the same guards as a flip: the item needs buyers (every suffix's sales together:
+    -- one suffix's alone are seldom measured), and a suffix whose price fell lately is
+    -- worth that, not its 14-day price
+    local today = math.floor(now / 86400)
+    -- the sales are every suffix's together: each suffix listed lately gets its share
+    local active = 0
+    for _, v in pairs(variants) do
+      local vh = v.h
+      if vh and vh[#vh - 1] and vh[#vh - 1] >= today - FI.Suffix.VALUE_DAYS then active = active + 1 end
+    end
     for suffix, v in pairs(variants) do
       local vl = v.d
       local vfair = vl and vl[1] and v.seen and now - v.seen <= DL.maxAge and FI.Suffix:Value(v, now)
       if vfair then
-        -- (the sales are every suffix's together: one suffix sells no faster than that)
+        local fair, vbasis, prices = vfair, "suffix", {}
+        -- its last 3 days' price (the median of them), and yesterday's, not counting today's
+        local vh, yesterday = v.h, nil
+        for i = 1, #vh, 2 do
+          local day, p = vh[i], vh[i + 1]
+          if day < today and day >= today - 3 and p > 0 then
+            prices[#prices + 1] = p
+            if day == today - 1 then yesterday = p end
+          end
+        end
+        if prices[1] then
+          table.sort(prices)
+          local r = prices[math.floor((#prices + 1) / 2)]
+          if r < fair then fair, vbasis = r, "recent" end
+        end
+        if yesterday and yesterday < fair then fair, vbasis = yesterday, "prev" end
         local cap, unknown = sales()
+        if cap and active > 1 then cap = math.max(1, math.floor(cap / active)) end
         local vShort = stored(vl) < (v.qty or 0)
-        local relist, wall = settle(vl, vfair, nil, function(w) return cutoffFor(w, DL.FLOOR) end, cap, 1 - CUT, vShort)
+        local relist, wall = settle(vl, fair, nil, function(w) return cutoffFor(w, DL.FLOOR) end, cap, 1 - CUT, vShort)
         local worth = relist * (1 - CUT)
         local cutoff = cutoffFor(worth, DL.FLOOR)
         if vl[1] < cutoff then
           local units, profit = judge(vl, worth, cutoff, cap)
           if profit >= MIN_PROFIT and (not best or profit > best.profit) then
-            best = { kind = "Flip", worth = worth, ref = vfair, units = units, profit = profit, relist = relist,
-              cap = cap, noSales = unknown or nil, basis = "suffix", base = vfair, wall = wall, keep = 1 - CUT,
+            best = { kind = "Flip", worth = worth, ref = fair, units = units, profit = profit, relist = relist,
+              cap = cap, noSales = unknown or nil, basis = vbasis, base = fair, fair14 = vfair, wall = wall, keep = 1 - CUT,
               suffix = suffix, suffixName = v.n, vPrice = vl[1], vLevels = vl, vSeen = v.seen,
-              vShort = vShort, vQty = v.qty }
+              vShort = vShort, vQty = v.qty, shareOf = active > 1 and active or nil }
           end
         end
       end
@@ -619,6 +646,10 @@ function DL:Risks(it, now, o)
   return out
 end
 
+-- (a suffix's daily prices carry no quantity: given one over History.Spike's "3 or
+-- fewer listed", so none of them is taken for a lone odd price)
+local SUFFIX_QTY = 99
+
 local function finish(d, now, realm)
   d.cat = DL:Category(d.id)
   if d.kind == "Disenchant" then
@@ -634,7 +665,24 @@ local function finish(d, now, realm)
     d.c7 = FI.History.Stats(it, now).c7
     d.volTrend = FI.History.VolumeTrend(it, now)
   end
-  if it and (d.kind == "Flip" or d.kind == "Rare") then
+  local v = d.suffix and FI.Suffix:Variants(realm or FI:Realm(), d.id)
+  v = v and v[d.suffix]
+  if v and v.h then
+    -- a suffix flip is priced by that suffix: its flags and 7-day change are read from
+    -- that suffix's own days, not every suffix's prices mixed together
+    local today, h, back = math.floor(now / 86400), {}, nil
+    for i = 1, #v.h, 2 do
+      local day, p = v.h[i], v.h[i + 1]
+      if day < today then
+        h[#h + 1], h[#h + 2], h[#h + 3], h[#h + 4] = day * 86400 + 43200, p, SUFFIX_QTY, 0
+        if p > 0 and day <= today - 7 and day >= today - 14 then back = p end
+      end
+    end
+    d.c7 = back and v.mkt and v.mkt > 0 and (v.mkt - back) / back * 100 or nil
+    d.histDays = nil
+    d.risks = DL:Risks({ h = h }, now, { soldPerDay = d.soldPerDay, c7 = d.c7, listed = d.totalListed })
+    for i = 1, #h, 4 do if h[i + 1] > 0 and now - h[i] <= 60 * 86400 then d.histDays = (d.histDays or 0) + 1 end end
+  elseif it and (d.kind == "Flip" or d.kind == "Rare") then
     d.risks = DL:Risks(it, now, { soldPerDay = d.soldPerDay, c7 = d.c7, days = d.histDays or d.days, listed = d.totalListed, rare = d.kind == "Rare",
       fair14 = d.fair14, usual60 = d.usual60 })
   end
@@ -767,8 +815,10 @@ local function alert(raw)
   for _, d in ipairs(deals) do
     -- (rare finds have their own pop-up: counted here too, one popped up twice)
     if not (rareOn and d.kind == "Rare") then
-      now[d.id] = true
-      if not seen[d.id] then
+      -- (each suffix of an item is its own deal)
+      local key = d.suffix and (d.id .. ":" .. d.suffix) or d.id
+      now[key] = true
+      if not seen[key] then
         fresh = fresh + 1
         total = total + d.profit
         if not top or d.profit > top.profit then top = d end
