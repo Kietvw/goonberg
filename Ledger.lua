@@ -617,7 +617,9 @@ FI:On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
   if not (cast and de.t - cast.t <= 15 and FI.db) then return end
   -- only something with units from the AH in it: a farmed copy's dust is farmed too
   local open = L:OpenCounts()
-  if (open[cast.item] or 0) <= 0 then return end
+  -- (and that copy is known: nothing for the bag watcher to pin it on. Left set, the
+  -- next bought item to leave your bags within seconds was logged as disenchanted.)
+  if (open[cast.item] or 0) <= 0 then L.de = nil; return end
   local d = L:Data()
   local e = { t = de.t, k = "de", i = cast.item, q = 1, out = de.out, v = 3 }
   d.entries[#d.entries + 1] = e
