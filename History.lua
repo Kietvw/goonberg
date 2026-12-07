@@ -833,22 +833,38 @@ function H.Merge(realm, itemID, points, opts)
 
   -- The merged history, in time order
   local out, n, i, a = {}, 0, 1, 1
-  local prevT, prevQ
+  -- (the previous scan in the merged history, whether it's one being added, and the
+  -- previous scan the history already had)
+  local prevT, prevQ, prevNew, oldT
   while i <= nh or a <= #accept do
     local p = accept[a] and points[accept[a]]
-    local t, m, q, s
+    local t, m, q, s, new
     if p and (i > nh or p[1] < h[i]) then
       -- (scan: a guildmate's scan slotted in by day is still a scan, not a daily import)
       t, m, q, s = p[1], p[2], p[3] or 0, (fine or (opts and opts.scan)) and 0 or DAILY
-      a = a + 1
+      a, new = a + 1, true
     else
       t, m, q, s = h[i], h[i + 1], h[i + 2], h[i + 3]
       i = i + STRIDE
     end
     if fine and s ~= DAILY then
       -- Estimate drops between scans only, even when a daily price sits between them.
-      if prevT then s = scanSales(t, q, prevT, prevQ) end
-      prevT, prevQ = t, q
+      -- Only for the points added and the scan right after one: the others' sales were
+      -- worked out when they were recorded, from the order books and the listings about
+      -- to expire, or added up when old history was thinned; worked out again from the
+      -- bare quantities, listings pulled or expired came back as sales and a thinned
+      -- bucket's sales were lost.
+      if new then
+        s = prevT and scanSales(t, q, prevT, prevQ) or 0
+      elseif prevNew then
+        local fresh = scanSales(t, q, prevT, prevQ)
+        -- what sold since the scan added can't be more than what sold since the scan
+        -- before it, when that was measured
+        if oldT and t - oldT <= 12 * 3600 then fresh = math.min(fresh, math.max(0, s)) end
+        s = fresh
+      end
+      prevT, prevQ, prevNew = t, q, new
+      if not new then oldT = t end
     end
     out[n + 1], out[n + 2], out[n + 3], out[n + 4] = t, m, q, s
     n = n + STRIDE
