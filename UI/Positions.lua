@@ -34,17 +34,27 @@ local function key(g) return g.opened .. "|" .. g.name end
 local function usedOnly(g)
   return g.status == "closed" and (g.usedCost or 0) > 0 and (g.proceeds or 0) == 0 and (g.soldCost or 0) == 0
 end
+-- closed by mailing it all to another of your characters (it goes on there)
+local function sentOnly(g)
+  return g.status == "closed" and (g.sentCost or 0) > 0 and (g.usedCost or 0) == 0 and (g.proceeds or 0) == 0 and (g.soldCost or 0) == 0
+end
+local function closedLabel(g) return usedOnly(g) and "Used" or (sentOnly(g) and "Sent" or "Closed") end
 
 -- what one step says (plain labels: the money columns carry the green and red)
 local ACTIONS = {
   buy = { "Bought", C.soft }, craft = { "Crafted", C.soft }, de = { "Disenchanted", C.soft },
   use = { "Used", C.soft }, sale = { "Sold", C.soft }, vendor = { "Vendored", C.soft }, gone = { "Written off", C.soft },
-  trade = { "Sold by trade", C.soft },
+  trade = { "Sold by trade", C.soft }, sent = { "Sent", C.soft }, got = { "Received", C.soft },
 }
+local UNKNOWN = { "?", C.muted } -- (a step this version doesn't know)
 local function describe(st)
   local e = st.e
   if st.kind == "buy" then
     return ("%d %s  @ %s each"):format(st.q, e.i, each(st.cost, st.q))
+  elseif st.kind == "got" then
+    return ("%d %s  from %s @ %s each"):format(st.q, e.i, e.from or "?", each(st.cost, st.q))
+  elseif st.kind == "sent" then
+    return ("%d %s  to %s"):format(st.q, e.i, e.to or "?")
   elseif st.kind == "craft" then
     local mats = {}
     for _, m in ipairs(st.mats or {}) do
@@ -63,6 +73,8 @@ local function describe(st)
   elseif st.kind == "use" then
     if e.manual then return ("%d %s  kept for yourself  |cff9e998f(right-click to undo)|r"):format(st.q, e.i) end
     return ("%d %s  yourself"):format(st.q, e.i)
+  elseif st.kind ~= "sale" then
+    return ("%d %s"):format(st.q or 1, e.i or "?") -- (a step this version doesn't know)
   else
     local farmed = (st.of or st.q) - st.q
     if st.vendor then return ("%d %s  to a vendor @ %s each"):format(st.q, e.i, each(st.gross, st.q)) end
@@ -169,7 +181,7 @@ local function makeRow(parent)
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
     GameTooltip:AddLine(FI.Tr(g.name))
     local function line(l, v, c) c = c or C.text; GameTooltip:AddDoubleLine(FI.Tr(l), FI.Tr(v), soft[1], soft[2], soft[3], c[1], c[2], c[3]) end
-    line("Status", g.status == "open" and "Open" or (usedOnly(g) and "Used" or "Closed"), g.status == "open" and C.text or C.soft)
+    line("Status", g.status == "open" and "Open" or closedLabel(g), g.status == "open" and C.text or C.soft)
     line("Opened", date("%b %d %H:%M", g.opened))
     if g.closed then line("Closed", date("%b %d %H:%M", g.closed)) end
     line("Cost", FI.Coins(g.cost))
@@ -178,6 +190,8 @@ local function makeRow(parent)
     line("Realized P&L", (g.realized >= 0 and "+" or "-") .. FI.Coins(math.abs(g.realized)), g.realized >= 0 and C.up or C.down)
     if g.roi then line("ROI on what you sold", FI.Percent(g.roi), g.roi >= 0 and C.up or C.down) end
     if g.usedCost > 0 then line("Used yourself", FI.Coins(g.usedCost)) end
+    if (g.sentCost or 0) > 0 then line("Sent to your characters", FI.Coins(g.sentCost)) end
+    if g.from then line("From", g.from) end
     if g.openUnits > 0 then
       line("Still held", ("%d unit%s, cost %s"):format(g.openUnits, g.openUnits == 1 and "" or "s", FI.Coins(g.openCost)))
       line("Worth now (after the AH cut)", FI.Coins(g.openValue))
@@ -215,13 +229,15 @@ local function updateRow(r, i)
     if g.crafted then tags[#tags + 1] = "crafted" end
     if g.disenchanted then tags[#tags + 1] = "DE'd" end
     if g.deal then tags[#tags + 1] = "Deals tab" end
+    if g.from then tags[#tags + 1] = "from " .. g.from end
+    if g.sentTo then tags[#tags + 1] = "sent to " .. g.sentTo end
     if g.legacy then tags[#tags + 1] = "|cffff7366old data, quantity may be off|r" end
     r.name:SetText(FI.Tr(g.name .. (#tags > 0 and ("  |cff9e998f" .. table.concat(tags, " · ") .. "|r") or "")))
     r.date:SetText(FI.Tr(date("%b %d", g.last)))
     if g.status == "open" then
       r.status:SetText(FI.Tr("Open")); setColor(r.status, C.text)
     else
-      r.status:SetText(FI.Tr(usedOnly(g) and "Used" or "Closed")); setColor(r.status, C.muted)
+      r.status:SetText(FI.Tr(closedLabel(g))); setColor(r.status, C.muted)
     end
     r.cells.cost:SetMoney(g.cost); setColor(r.cells.cost, C.text)
     if g.proceeds > 0 then r.cells.proceeds:SetMoney(g.proceeds) else r.cells.proceeds:SetText(FI.Tr("|cff9e998f-|r")) end
@@ -242,17 +258,23 @@ local function updateRow(r, i)
     end
   elseif row.kind == "step" then
     local st, a = row.st, ACTIONS[(row.st.gone and "gone") or (row.st.vendor and "vendor") or (row.st.e.via == "trade" and row.st.kind == "sale" and "trade") or row.st.kind]
+    a = a or UNKNOWN
     r.sDate:SetText(FI.Tr(date("%b %d %H:%M", st.e.t)))
     r.sAction:SetText(FI.Tr(a[1])); setColor(r.sAction, a[2])
     r.sText:SetText(FI.Tr(describe(st)))
-    r.sText:SetPoint("RIGHT", r, "RIGHT", (st.kind == "buy" or st.kind == "sale" or (st.kind == "craft" and st.own > 0)) and -500 or -340, 0)
+    r.sText:SetPoint("RIGHT", r, "RIGHT", (st.kind == "buy" or st.kind == "got" or st.kind == "sale" or (st.kind == "craft" and st.own > 0)) and -500 or -340, 0)
     -- money lines up under the position's columns
     if st.kind == "buy" then
       r.cells.cost:SetMoney(-st.cost); setColor(r.cells.cost, C.down)
     elseif st.kind == "craft" and st.own > 0 then
       r.cells.cost:SetMoney(-st.own); setColor(r.cells.cost, C.muted)
+    elseif st.kind == "got" then
+      -- (the cost it came with: no gold was spent here)
+      r.cells.cost:SetMoney(-st.cost); setColor(r.cells.cost, C.muted)
     elseif st.kind == "use" then
       r.cells.held:SetText(FI.Tr(FI.Coins(st.cost) .. " used")); setColor(r.cells.held, C.muted)
+    elseif st.kind == "sent" then
+      r.cells.held:SetText(FI.Tr(FI.Coins(st.cost) .. " sent")); setColor(r.cells.held, C.muted)
     elseif st.kind == "sale" then
       r.cells.proceeds:SetMoney(st.net, true); setColor(r.cells.proceeds, C.up)
       r.cells.realized:SetMoney(st.net - st.cost, true); setColor(r.cells.realized, st.net >= st.cost and C.up or C.down)

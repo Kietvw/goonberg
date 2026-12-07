@@ -219,6 +219,7 @@ end
 local KINDS = {
   flip = "Flip", farmed = "Farmed", part = "Flip+", crafted = "Crafted", buy = "Bought", deal = "Deal",
   made = "Made", used = "Used", de = "DE'd", vendor = "Vendor", gone = "Gone", deposit = "Deposit",
+  sent = "Sent", got = "Got",
 }
 P.amountColumn = W.MoneyColumn()
 
@@ -291,6 +292,7 @@ local function buildSide(tab)
       { "Crafted", "a sale of what you crafted" }, { "Farmed", "a sale of what you didn't buy" },
       { "Vendor", "sold to a vendor" }, { "Bought", "a buy on the AH" }, { "Deal", "a buy from the Deals tab" },
       { "Made", "a craft" }, { "Used", "used it yourself" }, { "DE'd", "disenchanted" },
+      { "Sent", "mailed to another of your characters" }, { "Got", "mailed to you by another of your characters" },
       { "Deposit", "the listing deposit lost when you cancelled an auction or it ran out" },
     }) do
       GameTooltip:AddDoubleLine(FI.Tr(l[1]), FI.Tr(l[2]), 1, 1, 1, soft[1], soft[2], soft[3])
@@ -324,7 +326,16 @@ local function buildSide(tab)
     r.kind:SetText(FI.Tr(KINDS[kind]))
     r.item:SetText(FI.Tr((e.q and e.q > 1) and (e.i .. " x" .. e.q) or e.i))
     r.item:SetTextColor(C.text[1], C.text[2], C.text[3])
-    if kind == "gone" then
+    if kind == "sent" or kind == "got" then
+      -- mailed between your characters: no gold moved; the cost that went with it (muted)
+      local s = P.summary
+      local q = kind == "sent" and (s and s.sentOf[e] or 0) or math.max(1, e.q or 1)
+      local text = (q > 1) and (e.i .. " x" .. q) or e.i
+      r.item:SetText(FI.Tr(kind == "sent" and ("%s  to %s"):format(text, e.to or "?") or ("%s  from %s"):format(text, e.from or "?")))
+      local cost = s and ((kind == "sent" and s.sentCostOf[e]) or (kind == "got" and s.gotCostOf[e]))
+      if cost then r.amt:SetMoney(cost) else r.amt:SetText("") end
+      r.amt:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+    elseif kind == "gone" then
       -- written off: what it cost is a loss
       local s = P.summary
       r.amt:SetMoney(-((s and s.goneCostOf[e]) or 0), true)
@@ -481,6 +492,15 @@ function P:TradeTooltip(owner, e)
     tip("Used yourself", ("%d (drank, ate, equipped...)"):format(s.usedOf[e] or q))
     tip("They had cost", money(s.usedCostOf[e]))
     GameTooltip:AddLine(FI.Tr("Not a loss on a flip: it's no longer counted as held."), 0.55, 0.58, 0.64, true)
+  elseif e.k == "sent" then
+    tip("Sent to", e.to or "?")
+    tip("They had cost", money(s.sentCostOf[e]))
+    GameTooltip:AddLine(FI.Tr("Mailed to another of your characters: not a loss, and no gold changed hands. What they cost goes with them, so selling them there is a flip."), 0.55, 0.58, 0.64, true)
+  elseif e.k == "got" then
+    tip("From", e.from or "?")
+    tip("They had cost", money(s.gotCostOf[e]))
+    if q > 1 then tip("Each", money((s.gotCostOf[e] or 0) / q)) end
+    GameTooltip:AddLine(FI.Tr("Mailed to you by another of your characters: no gold changed hands. Selling them is a flip against what they cost there."), 0.55, 0.58, 0.64, true)
   elseif e.k == "de" then
     local outs = {}
     for _, o in ipairs(e.out or {}) do outs[#outs + 1] = o[2] .. "x " .. o[1] end
@@ -502,6 +522,8 @@ function P:Kind(e)
   if e.k == "use" then return "used" end
   if e.k == "de" then return "de" end
   if e.k == "vendor" then return "vendor" end
+  if e.k == "sent" then return "sent" end
+  if e.k == "got" then return "got" end
   if e.k ~= "sale" then return e.deal and "deal" or "buy" end
   local s = self.summary
   local got = s and s.flipOf[e] or 0
@@ -512,7 +534,7 @@ function P:Kind(e)
 end
 
 -- The Flipping panel's line on what didn't sell: written off first (a loss), then what
--- you used yourself, then what you still hold. `fits(text)` says whether a line fits;
+-- you used yourself, then what you still hold, then what you mailed to your characters. `fits(text)` says whether a line fits;
 -- the parts at the end are left off until it does (written off always stays). Also
 -- returns all of them, for the panel's tooltip.
 function P.KeptLine(s, fits)
@@ -528,6 +550,11 @@ function P.KeptLine(s, fits)
   if s.holdingUnits > 0 then
     parts[#parts + 1] = (#parts > 0 and "holding |cffe6e0d1%s|r unsold" or "Holding |cffe6e0d1%s|r unsold"):format(FI.Coins(s.holding))
     all[#all + 1] = { "Holding unsold", FI.Coins(s.holding) }
+  end
+  -- (last: it's the first left off)
+  if (s.sends or 0) > 0 then
+    parts[#parts + 1] = (#parts > 0 and "sent to your characters |cffaab4c0%s|r" or "Sent to your characters |cffaab4c0%s|r"):format(FI.Coins(s.sent))
+    all[#all + 1] = { "Sent to your characters", FI.Coins(s.sent) }
   end
   if #parts == 0 then return nil, all end
   local text = table.concat(parts, "  ·  ")
@@ -648,11 +675,13 @@ function P:Refresh()
   card.stamp:SetText(FI.Tr(date("%B %d, %Y")))
 
   local recent = {}
-  local want = ({ Flips = { flip = true, part = true, crafted = true, made = true, de = true, vendor = true, gone = true, deposit = true }, Farmed = { farmed = true, part = true },
+  local want = ({ Flips = { flip = true, part = true, crafted = true, made = true, de = true, vendor = true, gone = true, deposit = true,
+    sent = true, got = true }, Farmed = { farmed = true, part = true },
     Bought = { buy = true, deal = true }, Used = { used = true } })[self.show]
   for _, e in ipairs(FI.Ledger:Data().entries) do
     local shown = (e.k ~= "use" or (s.usedOf[e] or 0) > 0) and (e.k ~= "de" or s.deCostOf[e] or s.goneCostOf[e])
       and (e.k ~= "gone" or s.goneCostOf[e]) -- uses of farmed copies aren't listed
+      and (e.k ~= "sent" or (s.sentOf[e] or 0) > 0)
     if shown and e.t >= from and (not want or want[self:Kind(e)]) then recent[#recent + 1] = e end
   end
   -- in the order picked by the headers (amount: what it added or cost you)
@@ -665,6 +694,8 @@ function P:Refresh()
       if e.k == "use" then return -(P.summary.usedCostOf[e] or 0) end
       if e.k == "craft" then return -(P.summary.craftCostOf[e] or 0) end
       if e.k == "de" then return -(P.summary.deCostOf[e] or 0) end
+      if e.k == "sent" then return -(P.summary.sentCostOf[e] or 0) end
+      if e.k == "got" then return -(P.summary.gotCostOf[e] or 0) end
       return -(e.g or 0)
     end,
     k = function(e) return P:Kind(e) end,

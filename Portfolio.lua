@@ -249,7 +249,8 @@ end
 -- ---------------------------------------------------------------------------
 -- For the characters in `whos`: what's still held from purchases and crafts, worth
 -- today against what it cost (each character's own ledger: an item bought on one
--- and mailed to another isn't tracked across). Also what you hold that the ledger
+-- and mailed to another moves to the other's with its cost; one mailed before Goonberg
+-- watched the mail wasn't moved). Also what you hold that the ledger
 -- has no cost for (looted, farmed, or from before Goonberg): its "farmed" value.
 -- held: itemID -> {bags, bank, ah, mail} for the same characters (from P:Character).
 -- Returns { gain, cost, value, positions = { {name, units, cost, value, gain} },
