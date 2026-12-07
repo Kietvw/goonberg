@@ -82,6 +82,13 @@ local SAME_MAIL = 180 -- seconds: the same mail's send time, worked out on two r
 -- whose time no mail in the box has any more was collected: it no longer stands for
 -- one in the box. (Without that, a second identical sale or purchase within three
 -- minutes of one already collected was taken for it and never booked.)
+-- Those saved times aren't tied to a group of mails: every saved time of the same
+-- kind, item, price, cut and quantity is pooled, and each mail in the box takes the
+-- nearest free one. Only a mail that takes none is new. (Tied to the group their first
+-- mail was in, identical mails sent minutes apart and collected newest first split
+-- that group on a later read, and part of it was booked again.)
+-- Whether daysLeft is precise enough for a smaller margin isn't known yet: until it is,
+-- an identical mail sent within this long of one already collected is still taken for it.
 local SAME_SEND = 30 -- seconds: one mail's send time, worked out on two reads
 local function near(groups, sent)
   for _, group in ipairs(groups or {}) do
@@ -111,35 +118,75 @@ end
 -- group's: they're matched as before, by count.)
 local function timed(rec) return rec.ts ~= nil and #rec.ts == rec.n end
 
--- The mails in the box that saved records already stand for: each saved send time
--- claims the nearest mail of the same quantity (else of an unread quantity; for the
--- singles, which hold the guesses, else any). eff[qty]: how many of a record's mails
--- are still in the box.
+-- Older records linked to a group stand for as many of its mails as they counted.
+-- eff[qty]: how many of a record's mails are still in the box.
 local function present(g)
   g.eff = {}
-  local order = {}
-  for qty in pairs(g.saved) do if qty ~= 1 then order[#order + 1] = qty end end
-  table.sort(order)
-  if g.saved[1] then order[#order + 1] = 1 end -- (last: its guesses can be any quantity)
-  for _, qty in ipairs(order) do
-    local rec = g.saved[qty]
-    local eff = rec.n
-    if timed(rec) then
-      for _, t in ipairs(rec.ts) do
-        local best
-        for pass = 1, 3 do
-          for _, m in ipairs(g.mails) do
-            local fits = (pass == 1 and m.qty == qty) or (pass == 2 and m.qty == nil) or (pass == 3 and qty == 1)
-            if fits and not m.claimed and math.abs(m.sent - t) <= SAME_SEND
-              and (not best or math.abs(m.sent - t) < math.abs(best.sent - t)) then best = m end
-          end
-          if best then break end
-        end
-        if best then best.claimed, best.ts, best.from = true, t, qty else eff = eff - 1 end
+  for qty, rec in pairs(g.saved) do g.eff[qty] = rec.n end
+end
+
+-- Mails in the box take saved send times (slots): each takes the nearest free one it
+-- fits within SAME_SEND, the nearest pairs first, so a mail never takes another mail's
+-- time while its own is free. Returns the pairs made.
+local function claimNearest(mails, slots, fits)
+  local cand = {}
+  for mi, m in ipairs(mails) do
+    if not m.claimed then
+      for si, s in ipairs(slots) do
+        local gap = math.abs(m.sent - s.t)
+        if not s.used and gap <= SAME_SEND and fits(m, s) then cand[#cand + 1] = { gap = gap, mi = mi, si = si } end
       end
     end
-    g.eff[qty] = eff
   end
+  table.sort(cand, function(a, b)
+    if a.gap ~= b.gap then return a.gap < b.gap end
+    if a.mi ~= b.mi then return a.mi < b.mi end
+    return a.si < b.si
+  end)
+  local made = {}
+  for _, c in ipairs(cand) do
+    local m, s = mails[c.mi], slots[c.si]
+    if not m.claimed and not s.used then
+      m.claimed, s.used = true, true
+      made[#made + 1] = { m = m, s = s }
+    end
+  end
+  return made
+end
+
+-- The mails of one kind, item, price and cut that records with their own send times
+-- already stand for. First a mail of a known quantity takes a time saved under that
+-- quantity. Then one whose quantity was only guessed before (saved as a single) but
+-- shows now has its entry corrected and its time moved. Last a mail whose quantity
+-- doesn't show takes a time under any quantity. Returns true when an entry changed.
+local function claimSaved(d, key, b)
+  claimNearest(b.mails, b.slots, function(m, s) return m.qty == s.qty end)
+  local changed = false
+  local made = claimNearest(b.mails, b.slots, function(m, s) return s.qty == 1 and m.qty and m.qty ~= 1 end)
+  for _, c in ipairs(made) do
+    local e, best
+    for _, g in ipairs(b.guesses) do
+      local gap = math.abs(g.t - c.s.t)
+      if g.qGuess and gap <= SAME_MAIL and (not best or gap < best) then e, best = g, gap end
+    end
+    if e then
+      e.q, e.qGuess = c.m.qty, nil
+      if e.sn then d.pairEpoch = nil end -- resend corrected entries to a linked partner
+      local from = c.s.rec
+      for i, t in ipairs(from.ts) do
+        if t == c.s.t then table.remove(from.ts, i); break end
+      end
+      from.n = from.n - 1
+      local to = key .. "|" .. c.m.qty
+      d.seen[to] = d.seen[to] or {}
+      table.insert(d.seen[to], { t = c.s.t, n = 1, ts = { c.s.t } })
+      changed = true
+    else
+      c.m.claimed, c.s.used = nil, nil -- (a real single: this mail is another one)
+    end
+  end
+  claimNearest(b.mails, b.slots, function(m) return m.qty == nil end)
+  return changed
 end
 
 -- a mail in the box no saved record stands for, of this quantity if there is one
@@ -234,58 +281,92 @@ function L:ReadInbox()
     self:SnapshotMail(time() - (self.mailShownAt or time()) >= 2)
     return
   end
-  local d, now, found = self:Data(), time(), {}
+  local d, now, box, found = self:Data(), time(), {}, {}
+  -- the AH mails in the box, by kind, item, price and cut
   for i = 1, n do
     local kind, item, _, bid, _, _, cut, _, _, _, count = GetInboxInvoiceInfo(i)
     if (kind == "seller" or kind == "buyer") and item then
       local _, _, _, _, _, _, daysLeft = GetInboxHeaderInfo(i)
       local sent = now - math.max(0, MAIL_DAYS - (daysLeft or MAIL_DAYS)) * DAY
       local key = mailKey(kind, item, bid or 0, cut or 0)
-      local groups = found[key] or {}
-      found[key] = groups
-      local g = near(groups, sent)
-      if not g then
-        g = {key=key, kind=kind, item=item, gross=bid or 0, fee=cut or 0, t=sent,
-          known={}, saved={}, guesses={}, total=0, mails={}}
-        groups[#groups + 1] = g
+      local b = box[key]
+      if not b then
+        b = {kind=kind, item=item, gross=bid or 0, fee=cut or 0, mails={}, slots={}, older={}, guesses={}}
+        box[key] = b
       end
       local qty, known = invoiceCount(i, kind, count)
-      if known then g.known[qty] = (g.known[qty] or 0) + 1 end
-      g.total = g.total + 1
-      g.mails[#g.mails + 1] = { sent = sent, qty = known and qty or nil }
+      b.mails[#b.mails + 1] = { sent = sent, qty = known and qty or nil }
     end
   end
   d.seen = d.seen or {}
   for key, recs in pairs(d.seen) do
     local base, qty = key:match("^(.*)|(%d+)$")
-    if found[base] then
+    local b = base and box[base]
+    if b then
+      qty = tonumber(qty)
       for _, rec in ipairs(recs) do
-        local g = near(found[base], rec.t)
-        if g then g.saved[tonumber(qty)] = rec end
+        if timed(rec) then
+          for _, t in ipairs(rec.ts) do b.slots[#b.slots + 1] = { t = t, rec = rec, qty = qty } end
+        else
+          b.older[#b.older + 1] = { qty = qty, rec = rec }
+        end
       end
     end
   end
-  for _, groups in pairs(found) do
+  local guesses = {}
+  for _, e in ipairs(d.entries) do
+    if e.qGuess then
+      local b = box[mailKey(e.k == "sale" and "seller" or "buyer", e.i, e.g, e.f)]
+      if b then b.guesses[#b.guesses + 1] = e; guesses[#guesses + 1] = e end
+    end
+  end
+  local changed = false
+  for key, b in pairs(box) do
+    if claimSaved(d, key, b) then changed = true end
+    -- What's left is new, or stood for by an older record (counted, as before 0.69):
+    -- grouped as mails sent together.
+    local groups = {}
+    for _, m in ipairs(b.mails) do
+      if not m.claimed then
+        local g = near(groups, m.sent)
+        if not g then
+          g = {key=key, kind=b.kind, item=b.item, gross=b.gross, fee=b.fee, t=m.sent,
+            known={}, saved={}, guesses={}, total=0, mails={}}
+          groups[#groups + 1] = g
+        end
+        if m.qty then g.known[m.qty] = (g.known[m.qty] or 0) + 1 end
+        g.total = g.total + 1
+        g.mails[#g.mails + 1] = { sent = m.sent, qty = m.qty }
+      end
+    end
+    for _, o in ipairs(b.older) do
+      local g = near(groups, o.rec.t)
+      if g then g.saved[o.qty] = o.rec end
+    end
     for _, g in ipairs(groups) do present(g) end
+    if groups[1] then found[key] = groups end
   end
   -- Resolve guesses from saved entries too, even after a reload or market merge.
-  for _, e in ipairs(d.entries) do
+  for _, e in ipairs(guesses) do
     if e.qGuess then
       local kind = e.k == "sale" and "seller" or "buyer"
       local g = near(found[mailKey(kind, e.i, e.g, e.f)], e.t)
       if g and g.saved[1] and #g.guesses < (g.eff[1] or g.saved[1].n) then g.guesses[#g.guesses + 1] = e end
     end
   end
-  local changed = false
   for _, groups in pairs(found) do
     for _, g in ipairs(groups) do
       if reconcileInvoices(d, g) then changed = true end
     end
   end
-  if next(found) then d.inbox = nil end
-  -- forget mail long gone (AH mail lasts 30 days)
+  if next(box) then d.inbox = nil end
+  -- forget mail long gone (AH mail lasts 30 days; a record is as old as its newest mail)
   for key, seen in pairs(d.seen) do
-    for i = #seen, 1, -1 do if now - seen[i].t > (MAIL_DAYS + 2) * DAY then table.remove(seen, i) end end
+    for i = #seen, 1, -1 do
+      local last = seen[i].t
+      if seen[i].ts then for _, t in ipairs(seen[i].ts) do if t > last then last = t end end end
+      if now - last > (MAIL_DAYS + 2) * DAY then table.remove(seen, i) end
+    end
     if #seen == 0 then d.seen[key] = nil end
   end
   d.lastInbox = now
