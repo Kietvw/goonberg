@@ -120,7 +120,7 @@ local function pages()
       } },
     }, {
       { "Quick Buy", {
-        { "Quick buy without the popup", "On: /click GoonBuy buys outright, no Buy popup. Off: it opens the game's Buy popup and a second press confirms (needs the 4-line macro, see /goon quickbuy).\n\n/goon quickbuy mode direct|popup",
+        { "Quick buy without the popup", "On: /click GoonBuy buys outright, no Buy popup. Off: for stackable goods it opens the game's Buy popup and a second press confirms (needs the 4-line macro, see /goon quickbuy). Gear is bought outright on the press either way.\n\n/goon quickbuy mode direct|popup",
           function() return FI.QuickBuy:Mode() == "direct" end,
           function(on) FI.QuickBuy:SetMode(on and "direct" or "popup") end },
         { "Quick buy everything under the cap", "On: one press buys every listing at or under your cap (as much as your gold covers). Off: only the cheapest listing.\n\n/goon quickbuy sweep on|off",

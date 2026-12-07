@@ -482,7 +482,9 @@ function T:DrawOrder()
   elseif o.state == "ready" then
     local q = o.quote
     local moved = FI.Ladder.Moved(o) and ("\n|cffffb34dUp %s since the ladder: listings moved.|r"):format(FI.Money(q.total - o.est)) or ""
-    ob.text:SetText(FI.Tr(("%s x%s\nfor |cffffffff%s|r (%s each).%s"):format(name, FI.Number(o.qty), FI.Money(q.total), FI.Coins(q.unit), moved)))
+    -- (each: the average. The quote's unit price is its dearest tier's, not what each costs.)
+    local each = o.qty > 0 and math.floor(q.total / o.qty + 0.5) or q.unit
+    ob.text:SetText(FI.Tr(("%s x%s\nfor |cffffffff%s|r (%s each).%s"):format(name, FI.Number(o.qty), FI.Money(q.total), FI.Coins(each), moved)))
   else
     ob.text:SetText(FI.Tr(("%s x%s\n|cff9e998fBuying...|r"):format(name, FI.Number(o.qty))))
   end
