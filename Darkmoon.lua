@@ -127,6 +127,10 @@ function DM:Decks()
       if p then x.cost = x.cost + p else x.missing = x.missing + 1 end
     end
     x.sell, x.sellT, x.sellLast, x.sellWhy = price(d.id)
+    -- never over what a deck usually goes for (FI:ValuePrice, as Net Worth and the
+    -- tooltip use): one deck listed at ten times that isn't what yours would sell for
+    local usual = x.sell and FI.ValuePrice and FI:ValuePrice(d.id)
+    if usual and usual > 0 and usual < x.sell then x.sellListed, x.sell, x.sellCapped = x.sell, usual, true end
     x.after = x.sell and math.floor(x.sell * (1 - cut) + 0.5)
     if x.after and x.missing == 0 then
       x.profit = x.after - x.cost

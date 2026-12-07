@@ -112,6 +112,9 @@ local function makeDeckRow(parent)
     end
     line2("The cards cost", FI.Coins(x.cost) .. (x.missing > 0 and ("  (%d not priced)"):format(x.missing) or ""))
     line2("The deck sells for", x.sell and FI.Coins(x.sell) or noPrice(x.sellWhy, x.sellLast, x.sellT), not x.sell and C.muted or nil)
+    if x.sellCapped then
+      line2("   its usual price; listed now at", FI.Coins(x.sellListed), C.muted)
+    end
     if x.sell then line2(("   less the AH's %s cut"):format(FI:CutText()), "-" .. FI.Coins(x.sell - x.after), C.down) end
     if x.profit then
       line2("Profit", (x.profit >= 0 and "+" or "-") .. FI.Coins(math.abs(x.profit)) .. ("  (%d%%)"):format(math.floor((x.margin or 0) + 0.5)), x.profit >= 0 and C.up or C.down)
