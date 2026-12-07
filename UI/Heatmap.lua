@@ -74,8 +74,14 @@ function HM.Move(itemID, win, now)
     local t, m, q = h[i], h[i + 1], h[i + 2]
     if t < tNow - win - around then break end
     if m > 0 and q >= HM.MIN_LISTED and not H.Spike(h, i) then
-      if tNow - t <= span then cur[#cur + 1] = m end
-      if math.abs((tNow - win) - t) <= around then ref[#ref + 1] = m end
+      if tNow - t <= span then
+        cur[#cur + 1] = m
+      elseif math.abs((tNow - win) - t) <= around then
+        -- (never a scan from "now": on short frames `around` reaches past the present,
+        -- and the scan just made in the baseline halved every move and coloured
+        -- items with no earlier scan as 0%)
+        ref[#ref + 1] = m
+      end
     end
   end
   local a, b = median(cur), median(ref)
@@ -119,18 +125,81 @@ function HM.Squarify(items, x, y, w, h)
   return items
 end
 
----The tiles for these overview rows: { groups = { { cat, value, x, y, w, h, items } }, tiles }
----key: the overview's change field (shown greyed when it isn't trusted); win: the time
----frame in seconds, for HM.Move. Sizes are 7-day gold traded at the usual price.
-function HM.Layout(rows, key, w, h, scale, win, now)
-  local picked = {}
-  for _, s in ipairs(rows) do
-    local each = s.sold7 and s.sold7 > 0 and (FI:ValuePrice(s.id) or s.price)
-    if each and each > 0 then
-      picked[#picked + 1] = { row = s, value = s.sold7 * each, raw = s[key] }
+-- biggest first; equal values in item order (so the same rows always give the same map)
+local function byValue(a, b)
+  if a.value ~= b.value then return a.value > b.value end
+  return a.row.id < b.row.id
+end
+
+-- The HM.MAX_TILES biggest values seen so far, smallest on top (a binary min-heap).
+local function heapAdd(hp, v)
+  local n = #hp
+  if n < HM.MAX_TILES then
+    n = n + 1
+    hp[n] = v
+    while n > 1 do
+      local up = math.floor(n / 2)
+      if hp[up] <= hp[n] then break end
+      hp[up], hp[n] = hp[n], hp[up]
+      n = up
+    end
+  elseif v > hp[1] then
+    hp[1] = v
+    local i = 1
+    while true do
+      local l, r, m = 2 * i, 2 * i + 1, i
+      if l <= n and hp[l] < hp[m] then m = l end
+      if r <= n and hp[r] < hp[m] then m = r end
+      if m == i then break end
+      hp[m], hp[i] = hp[i], hp[m]
+      i = m
     end
   end
-  table.sort(picked, function(a, b) return a.value > b.value end)
+end
+
+---Which items get a tile, and their moves (the slow part, worked out once per data and
+---filters; HM.Arrange then lays them out for any size). key: the overview's change field
+---(shown greyed when it isn't trusted); win: the time frame in seconds, for HM.Move.
+---Sizes are 7-day gold traded at the usual price.
+function HM.Pick(rows, key, win, now)
+  -- A tile's value is 7-day sales at the usual price, and the usual price is never above
+  -- the price now (FI:ValuePrice). So 7-day sales at the price now caps each value: rows
+  -- are valued biggest cap first, and once HM.MAX_TILES values beat every cap still to
+  -- go, none of the rest can make the cut. (Valuing every row was a long frame: it reads
+  -- each item's whole history. Now it's a few hundred.)
+  local picked, hp = {}, {}
+  local caps, byCap = {}, {}
+  for _, s in ipairs(rows) do
+    local sold = s.sold7
+    if sold and sold > 0 then
+      local now = FI:Price(s.id)
+      if now and now > 0 then
+        local cap = sold * now
+        local list = byCap[cap]
+        if not list then list = {}; byCap[cap] = list; caps[#caps + 1] = -cap end
+        list[#list + 1] = s
+      elseif s.price and s.price > 0 then
+        -- (no price now: FI:ValuePrice has none either, the row's own price it is)
+        local v = sold * s.price
+        picked[#picked + 1] = { row = s, value = v, raw = s[key] }
+        heapAdd(hp, v)
+      end
+    end
+  end
+  table.sort(caps) -- (plain numbers, biggest cap first)
+  for _, c in ipairs(caps) do
+    local cap = -c
+    if #hp >= HM.MAX_TILES and hp[1] > cap then break end
+    for _, s in ipairs(byCap[cap]) do
+      local each = FI:ValuePrice(s.id) or s.price
+      if each and each > 0 then
+        local v = s.sold7 * each
+        picked[#picked + 1] = { row = s, value = v, raw = s[key] }
+        heapAdd(hp, v)
+      end
+    end
+  end
+  table.sort(picked, byValue)
   for i = #picked, HM.MAX_TILES + 1, -1 do picked[i] = nil end
   -- (only the tiles shown get the careful look)
   for _, t in ipairs(picked) do
@@ -146,8 +215,18 @@ function HM.Layout(rows, key, w, h, scale, win, now)
     g.items[#g.items + 1] = t
     total = total + t.value
   end
+  table.sort(groups, function(a, b)
+    if a.value ~= b.value then return a.value > b.value end
+    return a.cat < b.cat
+  end)
+  return { groups = groups, total = total, shown = #picked }
+end
+
+---The tiles for HM.Pick's choice in a w x h panel:
+---{ groups = { { cat, value, x, y, w, h, items } }, tiles }
+function HM.Arrange(pick, w, h, scale)
+  local groups, total = pick.groups, pick.total
   if total <= 0 then return { groups = {}, tiles = {} } end
-  table.sort(groups, function(a, b) return a.value > b.value end)
   for _, g in ipairs(groups) do g.area = g.value / total * w * h end
   HM.Squarify(groups, 0, 0, w, h)
   local tiles = {}
@@ -163,7 +242,19 @@ function HM.Layout(rows, key, w, h, scale, win, now)
       end
     end
   end
-  return { groups = groups, tiles = tiles, total = total, shown = #picked }
+  return { groups = groups, tiles = tiles, total = total, shown = pick.shown }
+end
+
+---Both at once: the tiles for these overview rows (see HM.Pick and HM.Arrange)
+function HM.Layout(rows, key, w, h, scale, win, now)
+  return HM.Arrange(HM.Pick(rows, key, win, now), w, h, scale)
+end
+
+-- What could change the pick: new prices or history (a scan, guild or imported data,
+-- the other market). Counted, and the pick kept until it moves.
+local dataGen = 0
+for _, e in ipairs({ "FI_SCAN_DONE", "FI_DATA_MERGED", "FI_MARKET_CHANGED" }) do
+  FI:On(e, function() dataGen = dataGen + 1 end)
 end
 
 -- ---------------------------------------------------------------------------
@@ -240,7 +331,13 @@ function HM:Build(holder)
   panel:SetPoint("BOTTOMRIGHT", -8, 30)
   self.panel = panel
   self.tiles, self.labels = {}, {}
-  panel:SetScript("OnSizeChanged", function() if holder:IsShown() then HM:Draw() end end)
+  -- (a size change comes every frame while the window's edge is dragged: redrawn a few
+  -- times a second then, and at once if the map is still waiting for its first size)
+  panel:SetScript("OnSizeChanged", function()
+    if not holder:IsVisible() then return end
+    if HM.waiting then return HM:Draw() end
+    FI:Debounce("heatmapSize", 0.1, function() if holder:IsVisible() then HM:Draw() end end)
+  end)
   -- the colour scale, bottom right
   local legend = CreateFrame("Frame", nil, holder)
   legend:SetSize(210, 12)
@@ -277,10 +374,23 @@ function HM:Draw()
   local panel = self.panel
   if not panel or not self.rows then return end
   local w, h = panel:GetWidth() or 0, panel:GetHeight() or 0
-  if w < 50 or h < 50 then return end
+  HM.waiting = w < 50 or h < 50 or nil
+  if HM.waiting then return end
   local scale = HM.SCALE[self.tf] or 10
   local tf = O.TF and O.TF[self.tf]
-  local map = HM.Layout(self.rows, self.key, w, h, scale, tf and tf.win or 86400, time())
+  local win, now = tf and tf.win or 86400, time()
+  -- the tiles are picked again only when something they come from changed (the rows,
+  -- the change field, the time frame, the data, the market, the hour the usual
+  -- prices move on); a new size only lays them out again
+  local realm = FI:Realm()
+  local k = self.pickKey
+  if not (k and k.rows == self.rows and k.key == self.key and k.win == win and k.gen == dataGen
+      and k.realm == realm and k.scan == (realm and realm.lastScan) and k.hour == math.floor(now / 3600)) then
+    self.pick = HM.Pick(self.rows, self.key, win, now)
+    self.pickKey = { rows = self.rows, key = self.key, win = win, gen = dataGen, realm = realm,
+      scan = realm and realm.lastScan, hour = math.floor(now / 3600) }
+  end
+  local map = HM.Arrange(self.pick, w, h, scale)
   self.map = map
   for i, t in ipairs(map.tiles) do
     local b = self.tiles[i] or tile(panel)
