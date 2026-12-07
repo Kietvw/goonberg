@@ -2454,3 +2454,36 @@
 2999	enviado a
 3000	enviado a %s
 3001	enviado a tus personajes |cffaab4c0%s|r
+3002	"Fabricado" y "Pestaña Ofertas" son lo que dieron esas ventas: lo dado por perdido y los depósitos perdidos solo cuentan en el total.
+3003	%d %s  publicado, cancelado o caducado: la CS se quedó el depósito
+3004	%s, no hay suficientes a la venta
+3005	Hace 7 días, a precios de mercado
+3006	Ventas en la CS de cosas que no compraste en la CS: recolectadas, saqueadas o reunidas. Lo que otro de tus personajes compró y envió aquí trae su coste, así que son reventas.
+3007	=
+3008	Comprado, pero ya no está en tus bolsas, banco, buzón ni subastas, y nunca visto vendido: lo más probable es que se desencantara, se usara, se borrara, se comerciara o se enviara a otra persona. Lo que costó es una pérdida.
+3009	No se pudo leer "%s" junto al objeto, así que no se hizo nada. Escribe el precio tras el enlace así: 12g 50s, 12g50s o 75s.
+3010	No se pudo leer "%s" junto al objeto, así que el límite no cambió. Escríbelo así: 1g 50s, 1g50s o 75s.
+3011	Depósito perdido
+3012	Depósitos perdidos
+3013	Las PyG de cada personaje son propias: algo comprado en uno y enviado a otro pasa allí con lo que costó (lo enviado antes de que Goonberg vigilara el correo cuenta como recolectado en el segundo).
+3014	Terminó mientras estabas fuera: el montón, o su dinero si se vendió, está en tu buzón.
+3015	No comprado en la CS (recolectado o saqueado, o sin coste conocido): cuenta como recolección.
+3018	No hay suficientes a la venta: ahora hay menos de %d en la CS.
+3019	Ahora, a precios de mercado
+3020	Ahora, con las ofertas más baratas
+3021	Activado: /click GoonBuy compra directamente, sin ventana de compra. Desactivado: para objetos apilables abre la ventana de compra del juego y una segunda pulsación confirma (necesita la macro de 4 líneas, ver /goon quickbuy). El equipo se compra directamente al pulsar en ambos casos.
+3022	=
+3023	La compra rápida está comprando, o hay una ventana de compra abierta: haz clic de nuevo en un momento.
+3024	Vendido por comercio por
+3025	El juego bloqueó una compra directa de equipo (%s): no se compró nada. Compra el equipo en la propia casa de subastas.
+3026	En tus bolsas hay más de un tipo de %s (%s), y cada uno vale su propio precio: no se publicó nada. Enlaza el que quieras publicar: /goon sell [objeto] 12g 50s.
+3027	incl. |cff66c761+%s|r de tus propios materiales en fabricaciones vendidas o perdidas
+3028	su precio habitual; a la venta ahora por
+3029	aún no hay ninguna posición con beneficio
+3030	el juego bloqueó la compra del equipo: compra el equipo en la propia CS (
+3031	el juego bloqueó la compra del equipo: compra el equipo en la propia CS (%s)
+3032	x0 no publica nada: indica cuántos (x20), u omítelo para publicarlo todo. No se publicó ni se guardó nada.
+3033	|cff9e998fLos objetos se muestran al precio de hoy; la valoración usó su precio cuando comerciaste. Una valoración es una estimación privada, no una prueba de nada.|r
+3034	|cff9e998f"Beneficio ahora" y "Cambio" comparan precios de mercado de ahora y de hace 7 días. El beneficio de la lista de recetas es lo que dan ahora las ofertas más baratas.|r
+3035	|cff9e998fLo que está en la CS cuenta al precio de su propia casa de subastas (o a su compra directa, donde no lo hay).|r
+3036	·  no hay suficientes a la venta

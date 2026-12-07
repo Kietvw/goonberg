@@ -2454,3 +2454,36 @@
 2999	gesendet an
 3000	gesendet an %s
 3001	an deine Charaktere gesendet |cffaab4c0%s|r
+3002	„Hergestellt“ und „Deals-Tab“ sind, was diese Verkäufe eingebracht haben: Abschreibungen und verlorenes Pfand zählen nur in der Gesamtsumme.
+3003	%d %s  eingestellt, abgebrochen oder abgelaufen: das AH hat das Pfand behalten
+3004	%s, nicht genug angeboten
+3005	Vor 7 Tagen, zu Marktpreisen
+3006	AH-Verkäufe von Dingen, die du nicht im AH gekauft hast: gefarmt, geplündert oder gesammelt. Was ein anderer deiner Charaktere gekauft und hierher geschickt hat, bringt seine Kosten mit, also sind das Flips.
+3007	=
+3008	Gekauft, aber nicht mehr in Taschen, Bank, Briefkasten oder Auktionen und nie als verkauft gesehen: höchstwahrscheinlich entzaubert, verbraucht, gelöscht, gehandelt oder an jemand anderen geschickt. Die Kosten sind ein Verlust.
+3009	„%s“ neben dem Gegenstand war nicht lesbar, also wurde nichts getan. Schreib den Preis nach dem Link so: 12g 50s, 12g50s oder 75s.
+3010	„%s“ neben dem Gegenstand war nicht lesbar, also wurde das Limit nicht geändert. Schreib es so: 1g 50s, 1g50s oder 75s.
+3011	Pfand verloren
+3012	Verlorenes Pfand
+3013	Jeder Charakter hat sein eigenes G&V: was auf einem gekauft und an einen anderen geschickt wird, zieht mit seinen Kosten dorthin um (was verschickt wurde, bevor Goonberg die Post beobachtete, zählt auf dem zweiten als gefarmt).
+3014	Endete, während du weg warst: der Stapel, oder sein Geld, falls er verkauft wurde, liegt in deinem Briefkasten.
+3015	Nicht im AH gekauft (gefarmt oder geplündert, oder Kosten unbekannt): zählt als Farmen.
+3018	Nicht genug angeboten: jetzt weniger als %d im AH.
+3019	Jetzt, zu Marktpreisen
+3020	Jetzt, zu den günstigsten Angeboten
+3021	An: /click GoonBuy kauft direkt, ohne Kauf-Pop-up. Aus: bei stapelbaren Waren öffnet es das Kauf-Pop-up des Spiels und ein zweiter Druck bestätigt (braucht das 4-Zeilen-Makro, siehe /goon quickbuy). Ausrüstung wird in beiden Fällen direkt beim Druck gekauft.
+3022	=
+3023	Schnellkauf kauft gerade, oder ein Kauffenster ist offen: klicke gleich noch einmal.
+3024	Per Handel verkauft für
+3025	Das Spiel hat einen direkten Sofortkauf von Ausrüstung blockiert (%s): nichts wurde gekauft. Kaufe Ausrüstung im Auktionshaus selbst.
+3026	In deinen Taschen ist mehr als eine Art %s (%s), und jede hat ihren eigenen Preis: nichts wurde eingestellt. Verlinke die, die du einstellen willst: /goon sell [Gegenstand] 12g 50s.
+3027	inkl. |cff66c761+%s|r aus deinen eigenen Mats in verkauften oder verlorenen Herstellungen
+3028	sein üblicher Preis; jetzt angeboten für
+3029	noch keine Position im Gewinn
+3030	das Spiel hat den Sofortkauf der Ausrüstung blockiert: kaufe Ausrüstung im AH selbst (
+3031	das Spiel hat den Sofortkauf der Ausrüstung blockiert: kaufe Ausrüstung im AH selbst (%s)
+3032	x0 stellt nichts ein: gib an, wie viele (x20), oder lass es weg für alles. Nichts wurde eingestellt oder gespeichert.
+3033	|cff9e998fGegenstände werden zum heutigen Preis gezeigt; die Bewertung nutzte ihren Preis beim Handel. Eine Bewertung ist eine private Schätzung, kein Beweis für irgendetwas.|r
+3034	|cff9e998f„Gewinn jetzt“ und „Änderung“ vergleichen Marktpreise von jetzt und vor 7 Tagen. Der Gewinn in der Rezeptliste ist, was die günstigsten Angebote jetzt ergeben.|r
+3035	|cff9e998fWas im AH liegt, zählt zum Preis seines eigenen Auktionshauses (oder zu seinem Sofortkauf, wo es dort keinen gibt).|r
+3036	·  nicht genug angeboten

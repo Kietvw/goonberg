@@ -2999,3 +2999,38 @@ mailed to you by another of your characters
 sent to
 sent to %s
 sent to your characters |cffaab4c0%s|r
+"Crafted" and "Deals tab" are what those sales made: write-offs and lost deposits count only in the total.
+%d %s  listed, cancelled or ran out: the AH kept the deposit
+%s, not enough listed
+7 days ago, at market prices
+AH sales of things you didn't buy on the AH: farmed, looted or gathered. Things another of your characters bought and mailed here carry what they cost, so they're flips.
+Auction expired: %s
+Bought, but no longer in your bags, bank, mailbox or auctions, and never seen sold: most likely disenchanted, used up, deleted, traded or mailed to someone else. What it cost is a loss.
+Couldn't read "%s" next to the item, so nothing was done. Write the price after the link like 12g 50s, 12g50s or 75s.
+Couldn't read "%s" next to the item, so the cap wasn't changed. Write it like 1g 50s, 1g50s or 75s.
+Deposit lost
+Deposits lost
+Each character's P&L is its own: something bought on one and mailed to another moves there with what it cost (one mailed before Goonberg watched the mail counts as farmed on the second).
+Ended while you were away: the stack, or its money if it sold, is in your mailbox.
+Not bought on the AH (farmed or looted, or no cost known for it): counts as farming.
+Not enough listed of any of its %d fills  ·  +/- to see them
+Not enough listed: fewer than %d on the AH now, so it isn't counted as the crate's fill.
+Not enough listed: fewer than %d on the AH now.
+Now, at market prices
+Now, at the cheapest listings
+On: /click GoonBuy buys outright, no Buy popup. Off: for stackable goods it opens the game's Buy popup and a second press confirms (needs the 4-line macro, see /goon quickbuy). Gear is bought outright on the press either way.
+QUOTE_LATE id=%d qty=%d: dropped, not confirmed
+Quick buy is buying, or a Buy window is open: click again in a moment.
+Sold by trade for
+The game blocked a direct gear buyout (%s): nothing was bought. Buy gear at the Auction House itself.
+Your bags hold more than one kind of %s (%s), and each is worth its own price: nothing was posted. Link the one to post: /goon sell [item] 12g 50s.
+incl. |cff66c761+%s|r from your own mats in crafts you sold or lost
+its usual price; listed now at
+no position in profit yet
+the game blocked the gear buyout: buy gear at the AH itself (
+the game blocked the gear buyout: buy gear at the AH itself (%s)
+x0 posts nothing: give how many (x20), or leave it out for all of it. Nothing was posted or saved.
+|cff9e998fItems are shown at today's price; the rating used their price when you traded. A rating is a private estimate, not proof of anything.|r
+|cff9e998fProfit Now and Change compare market prices now and 7 days ago. The recipe list's profit is what the cheapest listings give now.|r
+|cff9e998fWhat's on the AH counts at its own auction house's price (or its buyout, where that has none).|r
+·  not enough listed
