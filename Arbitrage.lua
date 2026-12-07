@@ -279,6 +279,9 @@ end)
 ---the neutral AH's side of the item (false: no price there), to price the handoff.
 function ARB:Route(id, from, to, now, via)
   local buy = from.min
+  -- nothing listed there now (the latest scan, or Goonberg Data's latest count): there's
+  -- nothing to buy, whatever it last sold for
+  if from.listed == 0 then return nil end
   -- quick look first: most items cost about the same in both
   if not buy or buy <= 0 or (to.price * 1.02 <= buy and to.min <= buy) then return nil end
   -- a lone listing far under what the item usually costs where you'd buy it: a mistake

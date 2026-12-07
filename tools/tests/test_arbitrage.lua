@@ -60,4 +60,25 @@ do
   assert(ARB.Buyers({ h = hist(pts) }, now) ~= true, "a price pack's -1 counted as sales")
 end
 
+-- a healthy neutral market at about 20g, 30 listed, 2 sold every 2 hours
+local function neutralHealthy(id)
+  local pts = {}
+  for k = 72, 2, -2 do pts[#pts + 1] = { k, 200000, 30, 2 } end
+  markets.neutral.items[id] = { h = hist(pts), mkt = 200000, min = 195000, qty = 30, seen = now - 2 * 3600 }
+end
+
+-- --- A: nothing listed on the buying side: no route ---------------------------------
+-- home had 5 at 10g two hours ago; the scan an hour ago found none
+do
+  reset()
+  neutralHealthy(1)
+  local pts = {}
+  for k = 72, 2, -2 do pts[#pts + 1] = { k, 100000, 5, 0 } end
+  markets.home.items[1] = { h = hist(pts), mkt = 100000, min = 100000, qty = 5, seen = now - 2 * 3600,
+    d = { 100000, 5 }, dt = now - 2 * 3600 }
+  assert(route(ARB:Find(86400, now), "home", "neutral"), "A: the route before the sell-out")
+  H.Record(markets.home, 1, now - 3600, 0, nil, 0, 0, nil)
+  assert(not route(ARB:Find(86400, now), "home", "neutral"), "A: a route with nothing listed to buy")
+end
+
 print("ok")
