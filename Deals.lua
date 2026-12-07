@@ -305,15 +305,20 @@ local function evaluate(id, it, now)
   -- someone who scans once a day still sees their deals.)
   -- (only worked out when it decides something: newest first, back to a week ago,
   -- and the history is in time order, so the point before each is the previous one)
+  -- Sales are History.SoldAt's (a scan that missed listings and the next one that saw
+  -- them back is no sale), and only drops while some stayed listed count: the whole lot
+  -- gone at once is more often a seller cancelling or letting them expire, and a seller
+  -- posting and cancelling all week mustn't pass for buyers.
   local function hasBuyers()
     local h, sold7, gaps, nDays, lastDay = it.h, 0, 0, 0, nil
     local S = STRIDE_OF_HISTORY
     for i = #h - S + 1, 1, -S do
       local t = h[i]
       if now - t > 7 * 86400 then break end
-      sold7 = sold7 + math.max(0, h[i + 3] or 0)
+      if (h[i + 2] or 0) > 0 then sold7 = sold7 + FI.History.SoldAt(h, i) end
       local prevT = h[i - S]
-      if prevT and t - prevT <= 12 * 3600 then
+      -- (an imported or price pack point, sold < 0, measured no sales: no watched gap)
+      if prevT and t - prevT <= 12 * 3600 and (h[i + 3] or 0) >= 0 and (h[i - S + 3] or 0) >= 0 then
         gaps = gaps + 1
         local d = math.floor(t / 86400)
         if d ~= lastDay then nDays, lastDay = nDays + 1, d end
