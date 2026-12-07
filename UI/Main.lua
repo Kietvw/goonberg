@@ -391,7 +391,12 @@ function UI:Build()
   f:SetScript("OnSizeChanged", function() FI:Debounce("relayout", 0.1, function() UI:Relayout() end) end)
 
   restorePosition(f)
-  self:Show("overview", true)
+  -- The Overview is the tab until another is picked. Not drawn here: every way in
+  -- (/goon, the minimap button, an item's chart, the AH) goes on to UI:Show, which draws
+  -- the tab it shows (the Overview was drawn twice on the first open).
+  self.current = "overview"
+  self:Tab("overview"):Show()
+  self.sidebar:Select("overview")
   return f
 end
 

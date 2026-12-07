@@ -236,6 +236,9 @@ function tr(s, inner)
   local v = dict[s]
   if v then return v end
   if not s:find("%a%a") then return s end -- (numbers and prices)
+  -- (prices with coin icons too: the icon's file name has letters but no words. Each
+  -- price missed this and was looked for as a template, then kept in the memo.)
+  if s:find("|T", 1, true) and not s:gsub("|T.-|t", ""):find("%a%a") then return s end
   v = memo[s]
   if v then return v end
   v = one(s, inner)

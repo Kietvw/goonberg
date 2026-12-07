@@ -1275,7 +1275,8 @@ function W.MoneyCell(r, right, column, size)
     else
       out = cv .. FI.COIN.c
     end
-    self:SetText(FI.Tr(pre .. out))
+    -- (digits and coin icons: nothing to translate)
+    self:SetText(pre .. out)
   end
   return fs
 end
@@ -1304,8 +1305,12 @@ function W.List(parent, rowCount, rowHeight, makeRow, update, onDemand)
     r:SetPoint("RIGHT", l, "RIGHT")
     l.rows[i] = r
   end
+  -- Rows are made when there's something to show in them: a list of 40 in a window that
+  -- shows 13 made 27 rows nobody saw, each a dozen pieces, on the tab's first frame.
+  -- (Those that already fit are made now. onDemand also spreads the making over frames.)
   if not onDemand then
-    for i = 1, rowCount do createRow(i) end
+    local h = l:GetHeight() or 0
+    for i = 1, math.min(rowCount, math.floor(h / rowHeight)) do createRow(i) end
   end
   function l:Fit()
     local h = self:GetHeight()
@@ -1333,7 +1338,12 @@ function W.List(parent, rowCount, rowHeight, makeRow, update, onDemand)
     self:SetScript("OnUpdate", nil)
   end
   function l:Refresh()
-    if onDemand and #self.rows < math.min(self.count, self.visible) then self:SetScript("OnUpdate", growVisible) end
+    local want = math.min(self.count, self.visible)
+    if onDemand then
+      if #self.rows < want then self:SetScript("OnUpdate", growVisible) end
+    else
+      for i = #self.rows + 1, want do createRow(i) end
+    end
     for i, r in ipairs(self.rows) do
       local idx = self.offset + i
       if i <= self.visible and idx <= self.count then
