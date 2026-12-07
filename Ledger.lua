@@ -1071,7 +1071,7 @@ function L:SummaryNow(since, who)
     parent[r] = parent[r] or r
     return r
   end
-  s.steps, s.find, s.lots = {}, find, lots
+  s.steps, s.find, s.lots, s.depositRoots = {}, find, lots, {}
   local function step(t) s.steps[#s.steps + 1] = t; return t end
   local farmItems = {}
   s.farmGross, s.farmFees, s.dealSales, s.dealNet, s.dealCost = 0, 0, 0, 0, 0
@@ -1169,11 +1169,18 @@ function L:SummaryNow(since, who)
         s.deCostOf[e] = r.cost
         step({ e = e, root = root, kind = "de", q = r.got, cost = r.cost, outs = outs })
       end
-    elseif e.k == "deposit" and e.t >= since then
-      s.fees = s.fees + e.f
-      local per = s.items[e.i] or { net = 0 }
-      s.items[e.i] = per
-      per.net = per.net - e.f
+    elseif e.k == "deposit" then
+      -- a lost deposit belongs to the position of the units it was posting (those
+      -- still held), so Positions count it as the Summary does
+      local queue = lots[e.i]
+      local lot = queue and queue[heads[e.i] or 1]
+      if lot and lot[5] then s.depositRoots[#s.depositRoots + 1] = { e = e, root = lot[5] } end
+      if e.t >= since then
+        s.fees = s.fees + e.f
+        local per = s.items[e.i] or { net = 0 }
+        s.items[e.i] = per
+        per.net = per.net - e.f
+      end
     elseif e.k == "gone" then
       writeOff(e, take(e.i, q), e.i)
     elseif e.k == "use" then
@@ -1314,7 +1321,7 @@ FI:On("FI_DATA_MERGED", forgetMisses)
 -- Bought 20 Light Leather -> crafted 4 gloves -> sold 2, sold 2 = one position.
 -- Units from different purchases that end up in the same craft or sale join into
 -- one position; a position is closed once none of its units are left.
--- Returns a list of { steps, cost, proceeds, soldCost, usedCost, realized, roi,
+-- Returns a list of { steps, cost, proceeds, soldCost, usedCost, deposits, realized, roi,
 -- openUnits, openCost, openValue, opened, closed, last, status, name, deal }
 -- unrealized: worth now less cost, of the units that have a price. Units with none
 -- (unpriced, their cost unpricedCost) are left out of both sides: counted as worth
@@ -1343,7 +1350,7 @@ function L:PositionsNow(since, who)
     local g = groups[r]
     if not g then
       g = { steps = {}, cost = 0, own = 0, realizedIn = 0, salesIn = 0, proceeds = 0, gross = 0, fees = 0, soldCost = 0, usedCost = 0,
-        openUnits = 0, openCost = 0, openValue = 0, unpriced = 0, unpricedCost = 0, openCostPriced = 0, opened = st.e.t, last = st.e.t, ins = {}, outs = {} }
+        openUnits = 0, openCost = 0, openValue = 0, unpriced = 0, unpricedCost = 0, openCostPriced = 0, deposits = 0, opened = st.e.t, last = st.e.t, ins = {}, outs = {} }
       groups[r] = g
       order[#order + 1] = g
     end
@@ -1375,6 +1382,15 @@ function L:PositionsNow(since, who)
       g.closed = st.e.t
     end
   end
+  -- deposits lost listing a position's units: part of what it made or lost
+  for _, x in ipairs(s.depositRoots or {}) do
+    local g = groups[find(x.root)]
+    if g then
+      g.deposits = g.deposits + x.e.f
+      g.last = math.max(g.last, x.e.t)
+      if x.e.t >= since then g.realizedIn = g.realizedIn - x.e.f end
+    end
+  end
   -- what's still held, and what it's worth now (after the AH cut)
   for name, queue in pairs(s.lots) do
     for _, lot in ipairs(queue) do
@@ -1403,7 +1419,7 @@ function L:PositionsNow(since, who)
   end
   for _, g in ipairs(order) do
     table.sort(g.steps, byTime)
-    g.realized = g.proceeds - g.soldCost
+    g.realized = g.proceeds - g.soldCost - g.deposits
     if g.soldCost > 0 then g.roi = g.realized / g.soldCost * 100 end
     g.status = g.openUnits > 0 and "open" or "closed"
     if g.status == "open" then
