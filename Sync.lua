@@ -773,12 +773,9 @@ function Y:PendingCommits() return #commits end
 -- packed for saving at logout)
 FI:On("PLAYER_LEAVING_WORLD", function() Y:FlushCommits() end)
 FI:On("PLAYER_LOGOUT", function()
-  if not commits[1] then return end
-  -- (only if leaving the world didn't: the histories were packed for saving already, so
-  -- they're unpacked to take these and packed again)
-  if H and H.WatchPacked then H.WatchPacked() end
-  Y:FlushCommits()
-  if H and H.PackAll then H.PackAll() end
+  -- (only if leaving the world didn't. Histories are packed for saving after every other
+  -- logout handler, History.lua, so what's saved here is packed with the rest)
+  if commits[1] then Y:FlushCommits() end
 end)
 
 local function onEnd(key, from, rest)
