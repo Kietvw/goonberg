@@ -121,7 +121,7 @@ local function makeRow(parent)
     if x.paceFromListings then
       GameTooltip:AddLine(FI.Tr("|cff9e998f(No sales measured there yet: estimated from listings going, and never more than are listed there now.)|r"), 1, 1, 1, true)
     end
-    line2("Capital", FI.Coins(math.floor(x.capital + 0.5)))
+    line2("Capital", FI.Coins(math.floor(x.capital + 0.5)) .. (x.deposit and not x.cross and "  (with the deposit)" or ""))
     if x.soldPerDay then line2(("Sold a day at the %s (est.)"):format(marketName(x.to)), (("%.1f"):format(x.soldPerDay):gsub("%.0$", ""))) end
     if not x.cross then
       if x.deposit then

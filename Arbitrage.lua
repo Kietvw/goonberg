@@ -365,7 +365,8 @@ function ARB:Route(id, from, to, now, via)
     cut = cut, deposit = dep, cross = cross or nil, handoff = handoff, leak = leak,
     capitalEach = buy + (handoff or 0), viaPrice = via and via.price or nil,
     units = units, cost = cost, top = top, net = cap and net or nil, best = net,
-    capital = cost + (handoff or 0) * units,
+    -- the gold you need: the deposit is paid up front too (it comes back when they sell)
+    capital = cost + (handoff or 0) * units + (dep or 0) * units,
     qtyKnown = qtyKnown, listedFrom = from.listed, listedTo = to.listed,
     soldPerDay = spd, cap = cap, paceFromListings = fromGone or nil,
     tFrom = from.t, tTo = to.t, age = now - math.min(from.t, to.t),

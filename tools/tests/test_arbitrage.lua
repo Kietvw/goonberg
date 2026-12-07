@@ -92,4 +92,28 @@ do
   assert(not route(ARB:Find(86400, now), "home", "neutral"), "C: a route with no buyers seen")
 end
 
+-- --- a market selling at about 15g, buying side 5 at 10g and 50 at 12g -----------------
+-- (opus-math-arb, Modelling C): neutral sells 10 every 5 hours (no rebounds)
+local function marginCase()
+  reset()
+  local pts = {}
+  for k = 60, 1, -5 do pts[#pts + 1] = { k, 150000, 40, 10 } end
+  local h = hist(pts)
+  markets.neutral.items[5] = { h = h, mkt = 150000, min = 155000, qty = 40, seen = h[#h - 3] }
+  local hp = {}
+  for k = 60, 1, -5 do hp[#hp + 1] = { k, 120000, 55, 0 } end
+  local hh = hist(hp)
+  markets.home.items[5] = { h = hh, mkt = 120000, min = 100000, qty = 55, seen = hh[#hh - 3],
+    d = { 100000, 5, 120000, 50 }, dt = hh[#hh - 3] }
+  return route(ARB:Find(86400, now), "home", "neutral")
+end
+
+-- --- Capital counts the deposit you pay up front ----------------------------------------
+do
+  deposit = 50
+  local r = marginCase()
+  assert(r and r.units > 0 and r.deposit == 50)
+  assert(r.capital == r.cost + 50 * r.units, ("capital %s, cost %s, units %s"):format(r.capital, r.cost, r.units))
+end
+
 print("ok")
