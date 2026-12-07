@@ -1,6 +1,6 @@
 # Goonberg Terminal
 
-## Unreleased
+## 0.69.0 - P&L and money math fixes, mail between your characters
 
 Fixes from a full audit of the money math and of what the addon costs your frame rate.
 
