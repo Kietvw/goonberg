@@ -665,7 +665,8 @@ function P:Refresh()
   -- what's in your bags at market (your bank's worth is shown on the bank itself)
   local worth = ("Bags worth |cffe6e0d1%s|r at market right now"):format(FI.Coins(FI.Ledger:BagValue()))
   if (s.ownMatsSold or 0) > 0 then
-    m.line2:SetText(FI.Tr(("incl. |cff66c761+%s|r from your own mats in crafts you sold"):format(FI.Coins(s.ownMatsSold))))
+    m.line2:SetText(FI.Tr(((s.ownLost or 0) > 0 and "incl. |cff66c761+%s|r from your own mats in crafts you sold or lost"
+      or "incl. |cff66c761+%s|r from your own mats in crafts you sold"):format(FI.Coins(s.ownMatsSold))))
     m.line3:SetText(FI.Tr(worth))
     m.worthLine = "line3"
   else

@@ -1493,12 +1493,15 @@ function L:SummaryNow(since, who)
     if e.t >= since then
       s.written, s.writtenUnits = s.written + r.cost, s.writtenUnits + r.got
       s.spent = s.spent + r.cost
+      -- your own materials in it (at market) were never gold you spent: they go back to
+      -- Farming, as when such a craft sells, so the total is the gold really lost
+      s.ownLost = s.ownLost + r.own
       local per = s.items[item] or { net = 0 }
       s.items[item] = per
       per.net = per.net - r.cost
     end
   end
-  s.ownSold = 0
+  s.ownSold, s.ownLost = 0, 0
   for _, e in ipairs(list) do
     local q = math.max(1, e.q or 1)
     if e.k == "buy" then
@@ -1669,8 +1672,9 @@ function L:SummaryNow(since, who)
   -- Your own materials at market price were counted as a cost of the crafts that
   -- sold, but you never spent that gold: it's what your farmed mats earned, so it
   -- goes to Farming. Flipping + Farming = the gold you really made.
-  s.farmed = s.farmed + s.ownSold
-  s.ownMatsSold = s.ownSold
+  -- (and the same for such crafts written off)
+  s.farmed = s.farmed + s.ownSold + s.ownLost
+  s.ownMatsSold = s.ownSold + s.ownLost
   s.total = s.net + s.farmed
   for name, per in pairs(s.items) do
     if not s.best or per.net > s.best.net then s.best = { name = name, net = per.net } end
