@@ -11,11 +11,12 @@ fi.load("Arbitrage")
 local ARB = fi.Arbitrage
 local DAY = 86400
 
--- --- the forward walks, as they were ---------------------------------------------------
-local function rebounds(h, i, before, now)
+-- --- the forward walks, as they were (Buyers with today's rules: sales only where some
+-- stayed listed, listings going only at daily / price pack points, H.SoldAt's rebound) ---
+local function rebounds(h, i, drop, now)
   local j = i + 4
   while h[j] and h[j] - h[i] <= 3 * 3600 and h[j] <= now do
-    if h[j + 2] >= before * 0.9 then return true end
+    if h[j + 3] ~= -1 and h[j + 2] >= h[i + 2] + drop * 0.9 then return true end
     j = j + 4
   end
   return false
@@ -28,8 +29,8 @@ local function oldBuyers(it, now)
     local t, q = h[i], h[i + 2]
     if now - t <= 3 * DAY and t <= now then
       points, first = points + 1, first or t
-      sold = sold + H.SoldAt(h, i, now)
-      if prevQ and t - prevT <= 12 * 3600 and q < prevQ and h[i + 1] > 0 and not rebounds(h, i, prevQ, now) then
+      if q > 0 then sold = sold + H.SoldAt(h, i, now) end
+      if prevQ and h[i + 3] == -1 and t - prevT <= 12 * 3600 and q < prevQ and h[i + 1] > 0 and not rebounds(h, i, prevQ - q, now) then
         gone = gone + (prevQ - q)
       end
     end

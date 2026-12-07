@@ -70,14 +70,16 @@ ARB.SNIPE = 0.2         -- a buying price under this share of its own market's u
 ARB.CROSS_MARGIN = 40   -- cross-faction: at least this margin (%), whatever the screen asks: after the
                         -- leakage, slimmer ones held only half to three quarters of the time
 
--- A drop in the listings at point i (from `before`) that the next scan, within 3 hours,
--- sees (nearly) all back: a scan that missed listings, not buyers. The same rule as
--- H.SoldAt's, for the listings-going count.
+-- A drop of `drop` listings at point i that a later scan, within 3 hours, sees (nearly)
+-- all back: a scan that missed listings, not buyers. The same rule as H.SoldAt's: back
+-- means 90% of the drop on top of what point i saw, and only a scan can say so (a daily
+-- or price pack point's quantity is from another time of day, or another source).
 local REBOUND_WITHIN, REBOUND_SHARE = 3 * 3600, 0.9
-local function rebounds(h, i, before, now)
+local function rebounds(h, i, drop, now)
+  local back = h[i + 2] + drop * REBOUND_SHARE
   local j = i + 4
   while h[j] and h[j] - h[i] <= REBOUND_WITHIN and h[j] <= now do
-    if h[j + 2] >= before * REBOUND_SHARE then return true end
+    if h[j + 3] ~= H.DAILY and h[j + 2] >= back then return true end
     j = j + 4
   end
   return false
@@ -85,8 +87,11 @@ end
 
 -- Does anyone buy it there? true: sales (or listings going) in the last 3 days; false:
 -- watched long enough and nothing went; nil: too little to tell. Sales are counted
--- as everywhere else (H.SoldAt): a dip the next scan sees come back isn't a sale, and
--- a price pack's point (no sales measured) adds nothing.
+-- as Deals counts them (H.SoldListed): a dip the next scan sees come back isn't a sale,
+-- and neither is a sell-out (one seller pulling or letting run out all they had looks
+-- the same). Listings going count only at points where sales can't be measured (daily
+-- and price pack points): at a scan, what left and wasn't sold was taken down or ran
+-- out, and counting it made a seller posting and pulling stock a market of buyers.
 function ARB.Buyers(it, now)
   local h = it and it.h
   if not h then return nil end
@@ -97,10 +102,10 @@ function ARB.Buyers(it, now)
     if now - t > 3 * DAY then break end
     if t <= now then
       points, first = points + 1, t -- (ends on the oldest point in the window)
-      sold = sold + H.SoldAt(h, i, now)
-      if i > 4 then
+      if h[i + 2] > 0 then sold = sold + H.SoldAt(h, i, now) end
+      if i > 4 and h[i + 3] == H.DAILY then
         local q, prevQ, prevT = h[i + 2], h[i - 2], h[i - 4]
-        if t - prevT <= 12 * 3600 and q < prevQ and h[i + 1] > 0 and not rebounds(h, i, prevQ, now) then
+        if t - prevT <= 12 * 3600 and q < prevQ and h[i + 1] > 0 and not rebounds(h, i, prevQ - q, now) then
           gone = gone + (prevQ - q)
         end
       end
@@ -158,6 +163,9 @@ local function side(id, which, realm, now)
   if not t then return nil end
   local listed
   if fromPack then listed = view.qty else listed = own and own.seen == t and own.qty or nil end
+  -- Goonberg Data's later count says none listed, though its last price is older than
+  -- your scan (the view then keeps your scan's price but says 0 listed)
+  if view.qty == 0 then listed = 0 end
   local depth = own and not fromPack and own.d and own.dt == own.seen and own.d or nil
   return {
     which = which, realm = realm, view = view, price = price, t = t,
@@ -331,8 +339,10 @@ function ARB:Route(id, from, to, now, via)
   -- how many the other market takes in HORIZON days (est. sold, or listings going there)
   local st = H.Stats(to.view, now)
   local spd = st and st.soldPerDay
+  -- sales measured there and none sold: listings going are someone taking theirs down
+  if spd and spd <= 0 then return nil end
   local fromGone = false
-  if (not spd or spd <= 0) and pace then spd, fromGone = pace, true end
+  if not spd and pace then spd, fromGone = pace, true end
   local cap = spd and spd > 0 and math.max(1, math.floor(spd * ARB.HORIZON)) or nil
   -- listings going there aren't all sales (some expire, some are taken down): without
   -- measured sales, no more than what's listed there now (a market that holds 30 isn't
