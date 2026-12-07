@@ -18,7 +18,8 @@ local DM, CR = fi.Darkmoon, fi.Crates
 local DAY = 86400
 
 local beasts = DM.DECKS[1]
-local function fresh(mkt) return { mkt = mkt, qty = 5, seen = now - 3600 } end
+-- (50 listed: enough for any crate's fill, which needs that many listed to be picked)
+local function fresh(mkt) return { mkt = mkt, qty = 50, seen = now - 3600 } end
 local function deck()
   for _, x in ipairs(DM:Decks()) do if x.id == beasts.id then return x end end
 end

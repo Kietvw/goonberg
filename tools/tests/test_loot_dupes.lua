@@ -64,7 +64,8 @@ local old = r["Arugal/Shadowfang Keep/10"]
 assert(old.priceOld and old.price == 500 * G)
 assert(old.twink == false and old.rare == false, "an old price set a tag")
 assert(r["Arugal/Shadowfang Keep/11"].twink, "the fresh 20g ones are the bracket's own")
-local dg = L:Dungeons(L:Rows())[1]
+local dg
+for _, g in ipairs(L:Dungeons(L:Rows())) do if g.name == "Shadowfang Keep" then dg = g end end
 assert(dg.best and dg.best.id ~= 10 and dg.best.price == 20 * G, "an old price as the most valuable drop")
 -- an epic at an old price isn't a rare drop either
 quality[10] = 4
