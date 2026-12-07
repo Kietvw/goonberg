@@ -52,6 +52,8 @@ local KEEP_MAIL = 3 * 86400 -- forget mail we expected this long ago
 ---@field expired boolean? item return mail (expired or cancelled)
 ---@field canceled boolean? the item is on its way back after cancellation
 ---@field away boolean?   an auction that ended while you were away: the stack, or its money
+---@field lo integer?     (away) when that auction ended, at the earliest
+---@field hi integer?     (away) and at the latest
 ---@field guess boolean?  from a sale notice: the whole stack is assumed until the list says
 ---@field m string?
 
@@ -347,16 +349,35 @@ function A:Update(market, list, fresh)
     end
     if e.aid and requested[e.aid] and not e.sold then requested[e.aid] = e end
   end
+  local cancelled = {}
   for k, request in pairs(legacyRequests) do
     local count = now <= request.untilTime and request.count or 0
     for _, e in ipairs(pool[k] or {}) do
       if count > 0 and not e.sold and not e.aid then
         recordCancel(e)
+        cancelled[e] = true
         count = count - 1
       end
     end
     request.count = count
     if count == 0 then legacyRequests[k] = nil end
+  end
+  -- Auctions no longer listed, past their end, that you didn't cancel: they ran out or
+  -- sold while you were away, and the stack or its money is in your mailbox now. Until a
+  -- mailbox is opened they count as on their way back by mail, as at login (A:Login).
+  -- (Dropped, the P&L wrote off their whole cost at the next check before the mailbox,
+  -- and a sale read from the mail afterwards counted as farming.)
+  for _, same in pairs(pool) do
+    for _, p in ipairs(same) do
+      local ended = p.expLo or p.expHi
+      local partly = p.guessSold and (p.q or 1) > 1
+      if (not p.sold or partly) and ended and ended <= now and not cancelled[p]
+        and not (p.aid and (requested[p.aid] or canceledIDs[p.aid])) then
+        local m = self:AddIncoming(p, nil, true)
+        m.due, m.away = math.min(now, p.expHi or now), true
+        m.lo, m.hi = p.expLo, p.expHi -- (when it ended: its expiry mail was sent then)
+      end
+    end
   end
   d.lists[market] = list
   d.seen[market] = now
@@ -926,6 +947,17 @@ function A:OnSold(name, now)
   return text
 end
 
+-- Expiry mails already accounted for (see A:ReadExpired), so one is never taken twice
+local SENT_SLACK = 300 -- seconds: when a mail was sent, worked out from its days left
+local DEP_LASTS = 30 * 86400 -- AH mail lasts 30 days
+local function sentMails(d, now)
+  d.depMails = d.depMails or {}
+  for i = #d.depMails, 1, -1 do
+    if now - (d.depMails[i].sent or 0) > DEP_LASTS then table.remove(d.depMails, i) end
+  end
+  return d.depMails
+end
+
 -- "Your auction of X has expired." The one that was due to end first goes, and its
 -- deposit with it: the AH keeps the deposit of an auction that runs out, as it does
 -- one you cancel.
@@ -941,6 +973,11 @@ function A:OnExpired(name)
   if best then
     table.remove(bestList, bestIdx)
     if FI.Ledger then FI.Ledger:RecordLostDeposit(best) end
+    -- (its expiry mail, sent now, already had its deposit counted)
+    if (best.dep or 0) > 0 then
+      local now = time()
+      table.insert(sentMails(self:Data(), now), { n = name, sent = now })
+    end
   end
   self:AddIncoming(best or { n = name }, nil, true)
   FI:Fire("FI_AUCTIONS_CHANGED")
@@ -1113,8 +1150,18 @@ FI:On("MAIL_SHOW", function()
   local d = A:Data()
   local now, changed = time(), false
   for i = #d.incoming, 1, -1 do
-    if not d.incoming[i].canceled and d.incoming[i].due <= now then table.remove(d.incoming, i); changed = true end
+    local m = d.incoming[i]
+    if not m.canceled and m.due <= now then
+      table.remove(d.incoming, i); changed = true
+      -- one that ended while you were away keeps its deposit until we know: an "Auction
+      -- expired" mail for it in this mailbox means the AH kept it (see A:ReadExpired)
+      if m.away and (m.dep or 0) > 0 then
+        d.awayDeps = d.awayDeps or {}
+        table.insert(d.awayDeps, { n = m.n, q = m.q, dep = m.dep, lo = m.lo, hi = m.hi, t = now })
+      end
+    end
   end
+  A.expiredReadWhole = nil
   -- sold auctions whose money has arrived are done (the AH drops them then too).
   -- Not before: the AH still lists them, and the next read would count them again.
   -- A stack only a sale notice marked sold stays until your list is read again: the
@@ -1128,6 +1175,71 @@ FI:On("MAIL_SHOW", function()
     end
   end
   if changed then FI:Fire("FI_AUCTIONS_CHANGED") end
+  A:ReadExpired()
+end)
+
+-- The deposits of auctions that ended while you were away. The AH keeps the deposit of
+-- one that runs out (online, OnExpired records it from the game's notice) and pays it
+-- back with the money of one that sold. So each one's deposit is recorded lost once, when
+-- an "Auction expired" mail for it is in the mailbox: the same item and size, sent when
+-- that auction ended. A mail taken for one deposit (or whose expiry was seen online) is
+-- never taken for another.
+function A:ReadExpired()
+  local d = self:Data()
+  local pending = d.awayDeps
+  if not (pending and #pending > 0) or not (GetInboxNumItems and GetInboxHeaderInfo and GetInboxItem) then return end
+  local shown, total = GetInboxNumItems()
+  shown = shown or 0
+  local now = time()
+  local taken = sentMails(d, now)
+  local fmt = _G.AUCTION_EXPIRED_MAIL_SUBJECT or "Auction expired: %s"
+  local changed, whole, absorbed = false, shown > 0 and (total or shown) <= shown, {}
+  for i = 1, shown do
+    local _, _, _, subject, _, _, daysLeft, items = GetInboxHeaderInfo(i)
+    local name, _, _, count = GetInboxItem(i, 1)
+    local q = tonumber(count) or 1
+    if (tonumber(items) or 0) > 0 and not name then whole = false end -- (not loaded yet)
+    if type(name) == "string" and name ~= "" and type(subject) == "string" and type(daysLeft) == "number"
+      and (subject == fmt:format(name) or subject == fmt:format(name) .. " (" .. q .. ")") then
+      local sent = now - math.max(0, 30 - daysLeft) * 86400
+      -- (each mail already accounted for stands for one mail here: two identical
+      -- stacks posted together run out together and send two such mails)
+      local used = false
+      for _, s in ipairs(taken) do
+        if not absorbed[s] and s.n == name and math.abs(s.sent - sent) <= SENT_SLACK then absorbed[s], used = true, true break end
+      end
+      if not used then
+        for j, p in ipairs(pending) do
+          local hi = p.hi
+          local lo = p.lo or (hi and hi - 2 * 86400)
+          if p.n == name and (p.q or q) == q and hi and sent >= lo - SENT_SLACK and sent <= hi + SENT_SLACK then
+            table.remove(pending, j)
+            local mail = { n = name, sent = sent }
+            taken[#taken + 1], absorbed[mail] = mail, true
+            if FI.Ledger then FI.Ledger:RecordLostDeposit(p, math.min(now, math.floor(sent))) end
+            changed = true
+            break
+          end
+        end
+      end
+    end
+  end
+  -- a whole mailbox read: what has no expiry mail sold (its deposit came back with the money)
+  if whole then A.expiredReadWhole = true end
+  if #pending == 0 then d.awayDeps = nil end
+  return changed
+end
+FI:On("MAIL_INBOX_UPDATE", function() A:ReadExpired() end)
+FI:On("MAIL_CLOSED", function()
+  local d = A:Data()
+  local pending = d.awayDeps
+  if not pending then return end
+  local now = time()
+  for i = #pending, 1, -1 do
+    if A.expiredReadWhole or now - (pending[i].t or 0) > DEP_LASTS then table.remove(pending, i) end
+  end
+  if #pending == 0 then d.awayDeps = nil end
+  A.expiredReadWhole = nil
 end)
 -- Mail still expected at login hasn't been seen: no mailbox was opened since it was due
 -- (opening one takes it off, above). It's in the mailbox waiting, so it's kept as long
@@ -1153,6 +1265,7 @@ function A:Login(now)
           -- (a sold one's money is on its way already)
           local m = self:AddIncoming(e, nil, true)
           m.due, m.away = math.min(now, e.expHi), true
+          m.lo, m.hi = e.expLo, e.expHi
         end
       end
     end

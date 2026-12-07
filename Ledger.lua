@@ -39,9 +39,10 @@ local function add(d, t, kind, item, qty, gross, fee)
   d.entries[#d.entries + 1] = e
 end
 
-function L:RecordLostDeposit(e)
+-- t: when it was lost, if not now (an auction that ran out while you were away)
+function L:RecordLostDeposit(e, t)
   if not e.dep or e.dep <= 0 then return end
-  add(self:Data(), time(), "deposit", e.n, e.q, 0, e.dep)
+  add(self:Data(), t or time(), "deposit", e.n, e.q, 0, e.dep)
   FI:Fire("FI_LEDGER_CHANGED")
 end
 
