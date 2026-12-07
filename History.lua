@@ -42,6 +42,10 @@ H.DAY = DAY
 -- recorded there, unless the next scan, within 3 hours, has (nearly) all of them back.
 -- Such a dip is a scan that missed listings (cut short, or a guildmate's that didn't
 -- see everything), not sales: counted, they made "sold" two to four times too high.
+-- "Back" means 90% of the units that left, on top of what the dip saw: 100 -> 50 -> 100
+-- is a dip, but 100 -> 95 -> 95 is 5 sold. (It used to be 90% of the stock before the
+-- drop, which took every sale under a tenth of the stock for a dip when another scan
+-- followed within 3 hours: deep, steady markets showed next to nothing sold.)
 -- Listings that were about to run out at the previous scan are taken as expired, not
 -- sold (H.Record). What's left still counts cancelled listings, and expiries a scan
 -- couldn't see coming, as sold: it's still an upper bound.
@@ -49,12 +53,12 @@ local REBOUND_WITHIN, REBOUND_SHARE = 3 * 3600, 0.9
 function H.SoldAt(h, i, asOf)
   local s = h[i + 3]
   if not s or s <= 0 then return 0 end
-  -- the quantity before the dip, from the drop itself (points merged in later, like
-  -- the shared history's daily ones, may sit between the two scans)
-  local before = h[i + 2] + s
+  -- the quantity before the dip is the one at the dip plus the drop itself (points
+  -- merged in later, like the shared history's daily ones, may sit between the two scans)
+  local back = h[i + 2] + s * REBOUND_SHARE
   local j = i + STRIDE
   while h[j] and h[j] - h[i] <= REBOUND_WITHIN and (not asOf or h[j] <= asOf) do
-    if h[j + 2] >= before * REBOUND_SHARE then return 0 end
+    if h[j + 2] >= back then return 0 end
     j = j + STRIDE
   end
   return s
