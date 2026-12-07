@@ -128,6 +128,8 @@ function SP:Update()
   end
   local f = self:Build()
   local list = S:Sorted()
+  -- (one look through the bags for every row, not one per row: this runs on each bag change)
+  local have = #list > 0 and S.Counts() or {}
   for i, item in ipairs(list) do
     local r = f.rows[i]
     if not r then
@@ -137,7 +139,7 @@ function SP:Update()
       f.rows[i] = r
     end
     local p = item.p
-    local _, total = S.Find(item.id)
+    local total = have[item.id] or 0
     r.id = item.id
     r.icon:SetTexture(FI:ItemIcon(item.id))
     r.icon:SetDesaturated(total == 0)

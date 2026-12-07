@@ -91,6 +91,19 @@ function S.Find(id)
   return out, total
 end
 
+-- How many of each item your bags hold (as S.Find's total: locked slots left out), in
+-- one pass over the bags for any number of items
+function S.Counts()
+  local counts = {}
+  for bag = 0, FI.LastBag() do
+    for slot = 1, bagSlots(bag) do
+      local itemID, count, locked = slotInfo(bag, slot)
+      if itemID and not locked then counts[itemID] = (counts[itemID] or 0) + count end
+    end
+  end
+  return counts
+end
+
 -- an item in your bags by link, ID or name (whole name first, then the start of one)
 function S.Resolve(text)
   local id = FI:ItemIDFromLink(text) or tonumber(text)
