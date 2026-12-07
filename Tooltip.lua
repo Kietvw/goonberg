@@ -2,6 +2,18 @@
 ---@type string, GoonbergTerminal
 local _, FI = ...
 
+---The lowest listing of an item now (FI:Item's): its price; false when none are listed
+---(the latest count, a scan's or Goonberg Data's, is 0); nil when some are listed but
+---the lowest isn't known (a guildmate's scan or Goonberg Data carry no lowest price).
+---(The tooltip and the item's Profile.)
+function FI.LowestNow(it)
+  if not it then return nil end
+  -- (an Auctionator price from after the scan that found none says it was listed then)
+  if it.qty == 0 and (it.packT or not (it.imported and it.imported > FI.History.StockTime(it))) then return false end
+  if (it.qty or 0) > 0 and it.min then return it.min end
+  return nil
+end
+
 local function vendorPrice(itemID)
   local sell = select(11, FI.GetItemInfo(itemID))
   return sell and sell > 0 and sell or nil
@@ -122,9 +134,9 @@ local function addLines(tooltip, itemID, link, resize)
   if stack and market then add("marketEach", "Market (ea)", "market", market, nil, true) end
   -- the market right now far above what it usually goes for (one odd listing on a thin
   -- market): what it's really worth, the value Net Worth and the bag total use
-  if market and not variant then
-    local usual = FI:ValuePrice(itemID, realm)
-    if usual and usual < market * 0.67 then
+  local usual = market and not variant and FI:ValuePrice(itemID, realm) or nil
+  if usual then
+    if usual < market * 0.67 then
       add("usual", "Worth |cff9e998f(usual price)|r", "market", usual)
     end
   end
@@ -148,8 +160,11 @@ local function addLines(tooltip, itemID, link, resize)
   if not any then return end
 
   -- what each way actually pays you: the vendor pays in full, the AH pays what
-  -- you'd sell for (cheapest listing or market, whichever is lower) minus its 5% cut
+  -- you'd sell for (cheapest listing or market, whichever is lower) minus its 5% cut,
+  -- and never more than its usual price (the Worth line): one troll listing made the
+  -- AH look like it paid more than disenchanting or the vendor
   local sell = market and (variant and market or FI.Crafting:SellPrice(itemID) or market)
+  if sell and usual and usual < sell then sell = usual end
   local net = {
     vendor = vendor,
     market = sell and sell * (1 - FI:CutRate()),
@@ -167,7 +182,9 @@ local function addLines(tooltip, itemID, link, resize)
   elseif it and FI.Pack.Is(it) then
     age = "Blizzard, " .. FI.Ago(it.packT)
   elseif it and it.imported and (not it.seen or it.imported > it.seen) then
-    age = "Auctionator, " .. FI.Ago(it.imported)
+    -- where the import came from (Auctionator, a guildmate's history...)
+    local src = it.src == "import" and "imported" or it.src or "Auctionator"
+    age = src .. ", " .. FI.Ago(it.imported)
   elseif it and it.seen then
     age = "scanned " .. FI.Ago(it.seen)
   elseif not market then
@@ -197,10 +214,16 @@ local function addLines(tooltip, itemID, link, resize)
       detail("Priced by this suffix only", "")
     elseif it and market and (on.market ~= false or on.marketEach ~= false) then
       local st = FI.History.Stats(it, time())
-      if st.min then detail("Lowest now", FI.Coins(st.min))
-      elseif it.seen and it.seen == realm.lastScan and not FI.Pack.Is(it) then detail("Lowest now", "none listed") end
+      -- none listed: the latest count says so (a sell-out keeps its older scan time, so
+      -- "seen at the last scan" missed it). Listed with no lowest price known (a
+      -- guildmate's scan, Goonberg Data): no line, rather than "none listed".
+      local low = FI.LowestNow(it)
+      if low == false then detail("Lowest now", "none listed")
+      elseif low then detail("Lowest now", FI.Coins(low)) end
       if st.c7 then detail("7 day change", FI.ColoredPercent(st.c7)) end
-      if st.soldPerDay then detail("Est. sold / day", FI.Number(st.soldPerDay)) end
+      -- (under 10 a day with one decimal, as everywhere else: 0.4 isn't "0")
+      local spd = st.soldPerDay
+      if spd then detail("Est. sold / day", spd < 10 and (("%.1f"):format(spd):gsub("%.0$", "")) or FI.Number(spd)) end
     end
     if de and deParts and on.de ~= false then
       for _, p in ipairs(deParts) do
