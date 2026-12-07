@@ -553,7 +553,12 @@ end
 
 -- (scans and merged prices refresh the open tab from the main window)
 FI:On("FI_RECIPES_CHANGED", function() if K.frame and K.frame:IsVisible() then K:Refresh() end end)
-FI:On("FI_LEDGER_CHANGED", function() if K.frame and K.frame:IsVisible() and K.view == "Overview" then K:Refresh() end end)
+-- (a burst of sales from the mailbox redraws it once)
+FI:On("FI_LEDGER_CHANGED", function()
+  FI:Debounce("craftLedger", 0.5, function()
+    if K.frame and K.frame:IsVisible() and K.view == "Overview" then K:Refresh() end
+  end)
+end)
 -- recipe names the game hadn't loaded yet
 FI:On("FI_ITEM_LOADED", function()
   FI:Debounce("craftNames", 0.5, function() if K.frame and K.frame:IsVisible() then K:Refresh() end end)

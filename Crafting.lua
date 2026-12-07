@@ -332,17 +332,31 @@ end
 -- ---------------------------------------------------------------------------
 -- Performance over time: the same maths with prices as they were at time t
 -- ---------------------------------------------------------------------------
-function K:ProfitAt(rec, t)
+-- An item's market price at time t (none over 2 days old). memo: a table kept for one
+-- pass over many recipes, so a reagent they share is looked up once per time.
+local function priceAt(id, t, memo)
+  if not memo then return FI.History.PriceAt(FI:Item(id), t, 2 * 86400) end
+  local at = memo[t]
+  if not at then at = {}; memo[t] = at end
+  local p = at[id]
+  if p == nil then
+    p = FI.History.PriceAt(FI:Item(id), t, 2 * 86400) or false
+    at[id] = p
+  end
+  return p or nil
+end
+
+function K:ProfitAt(rec, t, memo)
   local cost = 0
   for i = 1, #rec.r, 2 do
     local id, qty = rec.r[i], rec.r[i + 1]
     local vendor = self:VendorPrice(id)
-    local ah = FI.History.PriceAt(FI:Item(id), t, 2 * 86400)
+    local ah = priceAt(id, t, memo)
     local p = vendor and ah and math.min(vendor, ah) or vendor or ah
     if not p then return nil end
     cost = cost + p * qty
   end
-  local out = FI.History.PriceAt(FI:Item(rec.o), t, 2 * 86400)
+  local out = priceAt(rec.o, t, memo)
   if not out then return nil end
   local profit = out * rec.n * (1 - self:Cut()) - cost
   return profit, cost > 0 and (profit / cost * 100) or nil
@@ -360,8 +374,25 @@ end
 -- The overview is cached until something it depends on changes (or 5 minutes pass:
 -- its "7 days ago" moves on), so switching tabs and sorting don't redo the work.
 local OVERVIEW_TTL = 300
-for _, e in ipairs({ "FI_SCAN_DONE", "FI_DATA_MERGED", "FI_RECIPES_CHANGED", "FI_LEDGER_CHANGED", "MERCHANT_SHOW" }) do
+for _, e in ipairs({ "FI_SCAN_DONE", "FI_DATA_MERGED", "FI_RECIPES_CHANGED", "MERCHANT_SHOW" }) do
   FI:On(e, function() K.ovCache = nil end)
+end
+-- a sale or a purchase changes only what crafted items earned you: that alone is redone
+FI:On("FI_LEDGER_CHANGED", function()
+  local c = K.ovCache
+  if c then c.data.sold7 = K:Sold7(c.data.craftable, time()) end
+end)
+
+-- What crafted items actually earned you in the last 7 days (AH sales of things you
+-- can craft). craftable: item names, as the ledger keeps them.
+function K:Sold7(craftable, now)
+  local sold = 0
+  for _, e in ipairs(FI.Ledger:Data().entries) do
+    if e.k == "sale" and e.t >= now - 7 * 86400 and craftable[e.i] then
+      sold = sold + e.g - e.f
+    end
+  end
+  return sold
 end
 
 function K:Overview()
@@ -378,6 +409,7 @@ function K:BuildOverview()
   local o = { known = #rows, priced = 0, profitable = 0, pool = 0, profs = {}, movers = {}, days = {} }
   local margins = {}
   local profList = {}
+  local memo = {} -- (prices at a time, shared by the recipes that use them)
   for _, r in ipairs(rows) do
     local p = o.profs[r.prof]
     if not p then
@@ -400,8 +432,8 @@ function K:BuildOverview()
         if not o.best or (r.margin or 0) > (o.best.margin or 0) then o.best = r end
       end
       -- compare like with like: both sides use market prices from the history
-      local then7 = self:ProfitAt(r.rec, now - 7 * 86400)
-      local nowP = self:ProfitAt(r.rec, now)
+      local then7 = self:ProfitAt(r.rec, now - 7 * 86400, memo)
+      local nowP = self:ProfitAt(r.rec, now, memo)
       if then7 and nowP then
         o.movers[#o.movers + 1] = { row = r, delta = nowP - then7, before = then7 }
       end
@@ -418,7 +450,7 @@ function K:BuildOverview()
     local t = now - d * 86400
     local ms = {}
     for _, r in ipairs(rows) do
-      local _, m = self:ProfitAt(r.rec, t)
+      local _, m = self:ProfitAt(r.rec, t, memo)
       if m then ms[#ms + 1] = m end
     end
     o.days[#o.days + 1] = { t = t, margin = median(ms), n = #ms }
@@ -427,11 +459,7 @@ function K:BuildOverview()
   -- what crafted items actually earned you (AH sales of things you can craft)
   local craftable = {}
   for _, r in ipairs(rows) do craftable[r.name] = true end
-  o.sold7 = 0
-  for _, e in ipairs(FI.Ledger:Data().entries) do
-    if e.k == "sale" and e.t >= now - 7 * 86400 and craftable[e.i] then
-      o.sold7 = o.sold7 + e.g - e.f
-    end
-  end
+  o.craftable = craftable
+  o.sold7 = self:Sold7(craftable, now)
   return o
 end
