@@ -85,8 +85,18 @@ function BG:Refresh()
   self.frame:Show()
 end
 
--- bag frames get their bag number as they open, so check a moment after
-local function soon() C_Timer.After(0, function() BG:Refresh() end) end
+-- bag frames get their bag number as they open, so check a moment after. Once for
+-- them all: opening every bag (B, or the Combined Backpack) shows five or more bag
+-- frames in one go, and each used to value the bags again.
+local soonPending = false
+local function soon()
+  if soonPending then return end
+  soonPending = true
+  C_Timer.After(0, function()
+    soonPending = false
+    BG:Refresh()
+  end)
+end
 local hooked = {}
 local function hookBags()
   local frames = { _G.ContainerFrameCombinedBags }
