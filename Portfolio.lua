@@ -146,7 +146,10 @@ end
 -- (nil: the market you're viewing). Auctions are always valued at their own
 -- auction house's price, since that's where they'll sell.
 -- Returns { who, gold, goldT, bags, bagsT, bank, bankT, ah, ahCount, ahAtBuyout,
---   mailGold, mailItems, mail, total, unpriced, held = { [itemID] = {bags, bank, ah, mail} } }
+--   mailGold, mailItems, mail, total, unpriced,
+--   held = { [itemID] = {bags, bank, ah, mail, value} } }
+-- (value: what those units are worth, counted as above, each auction at its own AH;
+-- nil when none of them has a price)
 function P:Character(who, which)
   which = which or FI.market
   local home = FI:Market("home")
@@ -158,17 +161,18 @@ function P:Character(who, which)
     local g = listed(who)
     if g then c.gold, c.goldT = g.money, g.t end
   end
-  local function hold(id, where, n)
+  local function hold(id, where, n, v)
     if not id then return end
     local h = c.held[id]
     if not h then h = { bags = 0, bank = 0, ah = 0, mail = 0 }; c.held[id] = h end
     h[where] = h[where] + n
+    if v then h.value = (h.value or 0) + v end
   end
 
   for id, n in pairs(w.bags or {}) do
     local v = worth(id, n, which)
     if v then c.bags = c.bags + v else c.unpriced = c.unpriced + 1 end
-    hold(id, "bags", n)
+    hold(id, "bags", n, v)
   end
 
   local b = (home.bank or {})[who]
@@ -177,7 +181,7 @@ function P:Character(who, which)
     for id, n in pairs(b.items or {}) do
       local v = worth(id, n, which)
       if v then c.bank = c.bank + v else c.unpriced = c.unpriced + 1 end
-      hold(id, "bank", n)
+      hold(id, "bank", n, v)
     end
   end
 
@@ -197,7 +201,7 @@ function P:Character(who, which)
           end
           if v then c.ah = c.ah + v else c.unpriced = c.unpriced + 1 end
           c.ahCount = c.ahCount + 1
-          hold(e.id, "ah", q)
+          hold(e.id, "ah", q, v)
         end
       end
     end
@@ -206,7 +210,7 @@ function P:Character(who, which)
       if m.expired then
         local v = worth(m.id, m.q or 1, which)
         if v then c.mailItems = c.mailItems + v else c.unpriced = c.unpriced + 1 end
-        hold(m.id, "mail", m.q or 1)
+        hold(m.id, "mail", m.q or 1, v)
       else
         c.mailGold = c.mailGold + (m.net or 0)
       end
@@ -233,7 +237,7 @@ function P:All(which)
     for id, h in pairs(c.held) do
       local s = t.held[id]
       if not s then s = { bags = 0, bank = 0, ah = 0, mail = 0 }; t.held[id] = s end
-      for k, n in pairs(h) do s[k] = s[k] + n end
+      for k, n in pairs(h) do s[k] = (s[k] or 0) + n end
     end
   end
   table.sort(list, function(a, b) return a.total > b.total end)

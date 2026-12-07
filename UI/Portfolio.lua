@@ -569,11 +569,11 @@ function T:Refresh()
   -- the headline, and its change against a week ago (the saved line is at your
   -- faction's prices, so the change is too)
   self.total:SetText(FI.Tr(FI.Coins(s.total)))
-  self.homeTotal = FI.market == "home" and all.total or Pf:All("home").total
+  -- (the line is at your faction's prices: so is its last point)
+  local homeAll, homeList = all, list
+  if FI.market ~= "home" then homeAll, homeList = Pf:All("home") end
+  self.homeTotal = homeAll.total
   if self.who ~= "*" then
-    -- (the line is at your faction's prices: so is its last point)
-    local homeList = list
-    if FI.market ~= "home" then homeList = select(2, Pf:All("home")) end
     self.homeTotal = nil
     for _, c in ipairs(homeList) do if c.who == self.who then self.homeTotal = c.total end end
   end
@@ -662,8 +662,9 @@ function T:Refresh()
     for id, h in pairs(s.held) do
       local units = h.bags + h.bank + h.ah + h.mail
       if units > 0 then
+        -- (valued as the Characters view values them: auctions at their own AH)
         rows[#rows + 1] = { id = id, name = FI:ItemName(id), bags = h.bags, bank = h.bank, ah = h.ah, mail = h.mail,
-          value = Pf.Worth(id, units, FI.market) }
+          value = h.value }
       end
     end
     W.SortRows(rows, self.itemSort.sort, self.itemSort.dir) -- (no price: last)
