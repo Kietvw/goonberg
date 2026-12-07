@@ -504,7 +504,9 @@ function H.Stats(it, now)
   -- item last seen yesterday shows how it moved up to then. The reference price for
   -- a window of length w is the last point at or before ref - w but no older than
   -- ref - 2w; too old a point would turn a "1h change" into a "3 days change".
-  local ref = it.packT or it.seen or it.imported or now
+  -- (an imported price newer than your last scan is the latest one: it's it.mkt then)
+  local ref = it.packT or math.max(it.seen or 0, it.imported or 0)
+  if ref == 0 then ref = now end
   s.age = now - ref
   s.stale = s.age > 6 * 3600
 
