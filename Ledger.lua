@@ -24,6 +24,8 @@ function L:Data(who)
 end
 
 -- entries: flat list of { t, kind ("sale"|"buy"|"craft"|"use"|"de"), item, qty, gross, fee, deal }
+-- (also "sent"/"got": bought units mailed to, or from, another of your characters;
+-- see "Mailed to your own characters" below)
 -- deal = true: a purchase of something you'd just opened from the Deals tab
 local DEAL_WINDOW = 3 * DAY
 function L:TagDeal(d, e)
@@ -444,13 +446,14 @@ function L:Carried()
   return c
 end
 
--- names that can have units from the AH in them: bought, crafted, or disenchanted into
+-- names that can have units from the AH in them: bought, crafted, disenchanted into,
+-- or mailed to you by another of your characters
 function L:Bought()
   local d = self:Data()
   if not self.boughtSet or self.boughtN ~= #d.entries then
     local set = {}
     for _, e in ipairs(d.entries) do
-      if e.k == "buy" or e.k == "craft" then set[e.i] = true end
+      if e.k == "buy" or e.k == "craft" or e.k == "got" then set[e.i] = true end
       if e.k == "de" then for _, o in ipairs(e.out or {}) do set[o[1]] = true end end
     end
     self.boughtSet, self.boughtN = set, #d.entries
@@ -782,6 +785,164 @@ FI:On("MAIL_SHOW", function()
 end)
 
 -- ---------------------------------------------------------------------------
+-- Mailed to your own characters. A bank alt buys, mails it all to your main, and the
+-- main sells it: the alt used to write the goods off as a loss (they'd left it) and the
+-- main's sale was all "farming" (it never bought them). Now bought units mailed to one
+-- of your characters move with their cost: they leave the sender's ledger ("sent": not
+-- a loss, no gold) and join the recipient's at what the sender paid ("got"), so a sale
+-- there is a flip against that cost. Units the sender never bought (farmed) aren't
+-- recorded. Only from now on: old write-offs stay as they were.
+-- We only look at a mail after SendMail (a hook that runs after it and changes nothing)
+-- and book the move when the game says it went (MAIL_SEND_SUCCESS).
+-- ---------------------------------------------------------------------------
+local MAIL_LATE = 60 -- seconds: a send the game never answered is forgotten
+L.TRANSIT = 3600 -- mail between accounts takes up to an hour
+L.sending = {} -- sends waiting for the game's answer, oldest first (mail addons send several in a row)
+
+-- a name as typed in the To: field, to compare: no "-Realm", no spaces around, any case
+local function plainName(name)
+  if type(name) ~= "string" then return nil end
+  name = name:gsub("%-.*$", ""):gsub("^%s+", ""):gsub("%s+$", "")
+  if name == "" then return nil end
+  return name:lower()
+end
+
+-- Your characters on this realm and side: the ones Goonberg keeps anything for
+function L:OwnCharacters()
+  local home = FI:Market("home") or {}
+  local seen, out = {}, {}
+  for _, key in ipairs({ "ledger", "wealth", "bank", "auctions" }) do
+    local t = home[key]
+    for who in pairs(type(t) == "table" and t or {}) do
+      if type(who) == "string" and who ~= "?" and not seen[who] then seen[who] = true; out[#out + 1] = who end
+    end
+  end
+  return out
+end
+
+-- Which of your other characters a mail to `to` goes to, or nil when it isn't surely
+-- one of them. WoW Forever characters have a first name and a surname (FI:Me), and the
+-- To: field may take either, so: the whole name, or a first name only one of your
+-- other characters has. Two of yours sharing it, or a name we don't know: nil.
+function L:OwnRecipient(to)
+  local want = plainName(to)
+  if not want then return nil end
+  local me = FI:Me()
+  local exact, byFirst = {}, {}
+  for _, who in ipairs(self:OwnCharacters()) do
+    if who ~= me then
+      local n = plainName(who)
+      if n == want then exact[#exact + 1] = who end
+      if n and n:match("^(%S+)") == want then byFirst[#byFirst + 1] = who end
+    end
+  end
+  if #byFirst == 1 then return byFirst[1] end
+  if #byFirst == 0 and #exact == 1 then return exact[1] end
+  return nil
+end
+
+-- What's in the Send Mail slots: { name, plain, q } each, named as the ledger names it
+-- (gear with a random suffix by the whole name in its link; `plain` is the game's
+-- name when that's different)
+local function sendSlots()
+  local list = {}
+  if not GetSendMailItem then return list end
+  for i = 1, (_G.ATTACHMENTS_MAX_SEND or 12) do
+    local ok, name, id, third, fourth = pcall(GetSendMailItem, i)
+    if ok and type(name) == "string" and name ~= "" then
+      local okL, link = false, nil
+      if GetSendMailItemLink then okL, link = pcall(GetSendMailItemLink, i) end
+      link = okL and type(link) == "string" and link or nil
+      local linkID = link and tonumber(link:match("item:(%d+)")) or nil
+      -- name, itemID, texture, count, quality; older clients: name, texture, count, quality
+      local count
+      if type(id) == "number" and (not linkID or linkID == id) then count = fourth
+      else id, count = linkID, third end
+      count = (type(count) == "number" and count > 0) and count or 1
+      local named, plain = heldName(id, link)
+      named = named or name
+      if not plain and name ~= named then plain = name end
+      list[#list + 1] = { name = named, plain = plain, q = count }
+    end
+  end
+  return list
+end
+
+-- After SendMail (every send waits for the game's answer, attachments or not, so each
+-- answer goes with its own send)
+function L:OnSendMail(to)
+  local okTo, who = false, nil
+  if FI.db then okTo, who = pcall(self.OwnRecipient, self, to) end
+  who = okTo and who or nil
+  local ok, items = false, nil
+  if who then ok, items = pcall(sendSlots) end
+  self.sending[#self.sending + 1] = { t = time(), to = who, items = ok and items or nil }
+end
+
+-- the oldest send still waiting (those the game never answered are forgotten)
+local function nextSend()
+  local now = time()
+  while L.sending[1] and now - L.sending[1].t > MAIL_LATE do table.remove(L.sending, 1) end
+  return table.remove(L.sending, 1)
+end
+function L:SendsPending()
+  local now = time()
+  for _, p in ipairs(self.sending) do if now - p.t <= MAIL_LATE then return true end end
+  return false
+end
+
+-- A mail that went: the bought units in it move to the recipient's ledger. Returns how
+-- many items moved.
+function L:RecordSent(p, now)
+  if not (p and p.to and p.items and #p.items > 0) then return 0 end
+  now = now or time()
+  local d = self:Data()
+  local open = self:OpenCounts()
+  local sent = {}
+  for _, it in ipairs(p.items) do
+    -- (a craft of suffix gear may be kept by its plain name)
+    local name = it.name
+    if (open[name] or 0) <= 0 and it.plain and (open[it.plain] or 0) > 0 then name = it.plain end
+    local q = math.min(it.q or 1, open[name] or 0)
+    if q > 0 then
+      open[name] = open[name] - q
+      local e = { t = now, k = "sent", i = name, q = q, to = p.to, g = 0, f = 0, v = 3 }
+      d.entries[#d.entries + 1] = e
+      sent[#sent + 1] = e
+    end
+  end
+  if #sent == 0 then return 0 end
+  -- what exactly those units cost (oldest first), worked out while still the sender:
+  -- they join the recipient's at that, with their Deals-tab, crafted and own-materials marks
+  local s = self:Summary(0)
+  local into = self:Data(p.to)
+  for _, e in ipairs(sent) do
+    local got = s.sentOf[e] or 0
+    if got > 0 then
+      local parts = {}
+      for _, x in ipairs(s.sentPartsOf[e] or {}) do
+        parts[#parts + 1] = { n = x.n, c = x.c, deal = x.deal, made = x.made, own = (x.own or 0) > 0 and x.own or nil }
+      end
+      -- (g and f are 0 on both: an older Goonberg, which doesn't know these kinds, lists
+      -- them as purchases of nothing and leaves them out of its sums)
+      into.entries[#into.entries + 1] = { t = now, k = "got", i = e.i, q = got, c = s.sentCostOf[e] or 0,
+        p = parts, from = FI:Me(), g = 0, f = 0, v = 3 }
+    end
+  end
+  FI:Fire("FI_LEDGER_CHANGED")
+  return #sent
+end
+
+if hooksecurefunc and SendMail then
+  hooksecurefunc("SendMail", function(to) L:OnSendMail(to) end)
+end
+FI:On("MAIL_SEND_SUCCESS", function()
+  local p = nextSend()
+  if p and p.to then L:RecordSent(p, time()) end
+end)
+FI:On("MAIL_FAILED", function() nextSend() end)
+
+-- ---------------------------------------------------------------------------
 -- Keeping "held" honest. The P&L holds what you bought until it sees it sold, used or
 -- disenchanted; anything it missed stayed "held" forever, a position that never
 -- closed and an unrealized gain on things you no longer have. So every so often we
@@ -912,6 +1073,13 @@ local function onHand(who)
     if not names[name] then add(name, n) end
   end
   for name, n in pairs(mail.items) do add(name, n) end
+  -- what your other characters mailed you: on its way until this mailbox is read an
+  -- hour or more after it was sent (mail between accounts takes up to an hour, and the
+  -- saved copy of the mailbox may be from before it came). Counted twice meanwhile, in
+  -- your bags and here, only puts off noticing a real loss.
+  for _, e in ipairs(d.entries) do
+    if e.k == "got" and e.i and (mail.t or 0) < (e.t or 0) + L.TRANSIT then add(e.i, e.q or 1) end
+  end
   local a = home.auctions and home.auctions[who]
   if type(a) == "table" then
     -- every listing (sold ones too, until their money mail is read) and every mail on its way
@@ -946,6 +1114,8 @@ local function reconcile(self)
   if open then return nil, "close the " .. open .. " first" end
   if CursorHasItem and CursorHasItem() then return nil, "put down the item on your cursor first" end
   if InCombatLockdown and InCombatLockdown() then return nil, "not in combat" end
+  -- (what it carried may be moving to another of your characters)
+  if self:SendsPending() then return nil, "a mail you sent hasn't gone through yet" end
   local d = self:Data()
   local mailFrame = _G.MailFrame
   if mailFrame and mailFrame.IsVisible and mailFrame:IsVisible() then
@@ -1042,7 +1212,7 @@ end
 
 -- every trade in time order (purchases first on the same timestamp), whatever
 -- the period: a sale this week can use stock bought last month
-local ORDER = { buy = 1, craft = 2, de = 2, use = 3, sale = 4, vendor = 4, gone = 5 }
+local ORDER = { buy = 1, got = 1, craft = 2, de = 2, use = 3, sent = 3, sale = 4, vendor = 4, gone = 5 }
 local function inOrder(d)
   local list = {}
   for _, e in ipairs(d.entries) do
@@ -1091,7 +1261,7 @@ function L:OpenCounts(who)
       for _, e in ipairs(inOrder(d)) do
         local q = math.max(1, e.q or 1)
         local k = e.k
-        if k == "buy" then
+        if k == "buy" or k == "got" then
           open[e.i] = (open[e.i] or 0) + q
         elseif k == "craft" then
           for _, m in ipairs(e.r or {}) do take(m[1], m[2]) end
@@ -1100,7 +1270,7 @@ function L:OpenCounts(who)
           if take(e.i, q) > 0 then
             for _, o in ipairs(e.out or {}) do open[o[1]] = (open[o[1]] or 0) + o[2] end
           end
-        elseif k == "gone" or k == "use" or k == "sale" or k == "vendor" then
+        elseif k == "gone" or k == "use" or k == "sale" or k == "vendor" or k == "sent" then
           take(e.i, q)
         end
       end
@@ -1149,8 +1319,11 @@ function L:SummaryNow(since, who)
   s.craftSales, s.craftNet, s.craftCost, s.crafts, s.craftCostOf, s.craftOf = 0, 0, 0, 0, {}, {}
   s.used, s.uses, s.usedUnits, s.usedOf, s.usedCostOf = 0, 0, 0, {}, {}
   s.deCostOf, s.goneCostOf, s.written, s.writtenUnits = {}, {}, 0, 0
+  -- mailed to (sent) or from (got) your other characters: moves no gold
+  s.sent, s.sends, s.sentUnits, s.sentOf, s.sentCostOf, s.sentPartsOf, s.gotCostOf = 0, 0, 0, {}, {}, {}, {}
   -- take `need` units of an item from the oldest lots
-  local function take(name, need)
+  -- parts (optional): each run of lots taken alike, { n, c (cost), deal, made, own }
+  local function take(name, need, parts)
     local r = { cost = 0, got = 0, own = 0, dealGot = 0, dealCost = 0, craftGot = 0, craftCost = 0, roots = {} }
     local queue = lots[name]
     local head = heads[name] or 1
@@ -1163,6 +1336,14 @@ function L:SummaryNow(since, who)
       if lot[3] then r.dealGot, r.dealCost = r.dealGot + n, r.dealCost + c end
       if lot[4] then r.craftGot, r.craftCost = r.craftGot + n, r.craftCost + c end
       r.roots[#r.roots + 1] = lot[5]
+      if parts then
+        local own, last = n * (lot[6] or 0), parts[#parts]
+        if last and last.deal == lot[3] and last.made == lot[4] then
+          last.n, last.c, last.own = last.n + n, last.c + c, (last.own or 0) + own
+        else
+          parts[#parts + 1] = { n = n, c = c, deal = lot[3], made = lot[4], own = own }
+        end
+      end
       lot[1] = lot[1] - n
       if lot[1] <= 0 then
         queue[head] = false -- release the lot while preserving the array length for appends
@@ -1203,6 +1384,24 @@ function L:SummaryNow(since, who)
       parent[e] = e
       put(e.i, q, e.g / q, e.deal, nil, e)
       step({ e = e, root = e, kind = "buy", q = q, cost = e.g })
+    elseif e.k == "got" then
+      -- mailed to you by another of your characters: their units, at what they cost
+      -- them (in the lots they came from, marks and all). No gold changed hands.
+      parent[e] = e
+      local parts, n, cost, deal = type(e.p) == "table" and e.p or {}, 0, 0, nil
+      for _, x in ipairs(parts) do n, cost = n + (tonumber(x.n) or 0), cost + (tonumber(x.c) or 0) end
+      if #parts > 0 and n == q then
+        for _, x in ipairs(parts) do
+          local xn = tonumber(x.n) or 0
+          if xn > 0 then put(e.i, xn, (tonumber(x.c) or 0) / xn, x.deal, x.made, e, (tonumber(x.own) or 0) / xn) end
+          if x.deal then deal = true end
+        end
+      else
+        cost = tonumber(e.c) or 0
+        put(e.i, q, cost / q, nil, nil, e)
+      end
+      s.gotCostOf[e] = cost
+      step({ e = e, root = e, kind = "got", q = q, cost = cost, deal = deal })
     elseif e.k == "craft" then
       -- bought materials at what they cost you; your own at market (or free);
       -- vendor materials always at the vendor price
@@ -1262,6 +1461,18 @@ function L:SummaryNow(since, who)
         step({ e = e, root = join(r.roots, e), kind = "use", q = r.got, cost = r.cost })
         if e.t >= since then
           s.used, s.uses, s.usedUnits = s.used + r.cost, s.uses + 1, s.usedUnits + r.got
+        end
+      end
+    elseif e.k == "sent" then
+      -- mailed to another of your characters: they leave "holding" here, and their
+      -- cost goes with them (it isn't a loss, and no gold changed hands)
+      local parts = {}
+      local r = take(e.i, q, parts)
+      s.sentOf[e], s.sentCostOf[e], s.sentPartsOf[e] = r.got, r.cost, parts
+      if r.got > 0 then
+        step({ e = e, root = join(r.roots, e), kind = "sent", q = r.got, cost = r.cost })
+        if e.t >= since then
+          s.sent, s.sends, s.sentUnits = s.sent + r.cost, s.sends + 1, s.sentUnits + r.got
         end
       end
     elseif e.k == "sale" or e.k == "vendor" then
@@ -1393,7 +1604,8 @@ FI:On("FI_DATA_MERGED", forgetMisses)
 -- Units from different purchases that end up in the same craft or sale join into
 -- one position; a position is closed once none of its units are left.
 -- Returns a list of { steps, cost, proceeds, soldCost, usedCost, deposits, realized, roi,
--- openUnits, openCost, openValue, opened, closed, last, status, name, deal }
+-- openUnits, openCost, openValue, opened, closed, last, status, name, deal,
+-- sentCost, sentTo (mailed to another of your characters), from (mailed by one) }
 -- unrealized: worth now less cost, of the units that have a price. Units with none
 -- (unpriced, their cost unpricedCost) are left out of both sides: counted as worth
 -- nothing, they showed their whole cost as a loss.
@@ -1420,7 +1632,7 @@ function L:PositionsNow(since, who)
     local r = find(st.root)
     local g = groups[r]
     if not g then
-      g = { steps = {}, cost = 0, own = 0, realizedIn = 0, salesIn = 0, proceeds = 0, gross = 0, fees = 0, soldCost = 0, usedCost = 0,
+      g = { steps = {}, cost = 0, own = 0, realizedIn = 0, salesIn = 0, proceeds = 0, gross = 0, fees = 0, soldCost = 0, usedCost = 0, sentCost = 0,
         openUnits = 0, openCost = 0, openValue = 0, unpriced = 0, unpricedCost = 0, openCostPriced = 0, deposits = 0, opened = st.e.t, last = st.e.t, ins = {}, outs = {} }
       groups[r] = g
       order[#order + 1] = g
@@ -1433,6 +1645,15 @@ function L:PositionsNow(since, who)
       g.cost = g.cost + st.cost
       g.ins[st.e.i] = true
       if st.e.deal then g.deal = true end
+    elseif st.kind == "got" then
+      -- mailed by another of your characters: what it cost them is this position's cost
+      g.cost = g.cost + st.cost
+      g.ins[st.e.i] = true
+      g.from = st.e.from
+      if st.deal then g.deal = true end
+    elseif st.kind == "sent" then
+      g.sentCost = g.sentCost + st.cost
+      g.sentTo = st.e.to
     elseif st.kind == "craft" then
       g.own = g.own + st.own
       g.cost = g.cost + st.own -- your own and vendor materials join the cost
@@ -1483,7 +1704,7 @@ function L:PositionsNow(since, who)
   end
   local out = {}
   -- (made once, not in every comparison: that was a new table per comparison)
-  local O = { buy = 1, craft = 2, de = 2, use = 3, sale = 4, gone = 5 }
+  local O = { buy = 1, got = 1, craft = 2, de = 2, use = 3, sent = 3, sale = 4, gone = 5 }
   local function byTime(a, b)
     if a.e.t ~= b.e.t then return a.e.t < b.e.t end
     return (O[a.kind] or 4) < (O[b.kind] or 4)
