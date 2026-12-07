@@ -1,5 +1,39 @@
 # Goonberg Terminal
 
+## Unreleased
+
+Fixes from a full audit of the money math and of what the addon costs your frame rate.
+
+- **Fixed: the P&L writing off things you still have.** Four ways a purchase became a loss while it was still yours: gear with a random suffix ("of the Owl") in your bags, bank or on the AH; the rest of a stack that sold in part while you were away from the AH; auctions that ended while you were offline more than 3 days; and anything put in the bank just as you closed it (if the bank can't be read as it closes, nothing is written off until you open it again). Write-offs already in your ledger stay as they are.
+- **P&L card: "Written off" comes first on the Flipping panel and is never cut off.** The panel's tooltip lists written off, used yourself and holding.
+- **Fixed in the P&L:** a second identical AH mail within 3 minutes of one already collected is booked; the deposit of an auction that runs out counts as lost, like a cancelled one's; Positions' realized P&L takes off lost deposits, so it matches the Summary's Flipping.
+- **Fixed in Net Worth:** a position with no price shows as unpriced, with its cost, instead of as a loss of all it cost; the chart keeps a point about every hour you play, not one per session; Holdings values auctions at their own auction house's price and cut, like Characters.
+- **Fixed: Est. sold missed small sales.** A small drop followed within 3 hours by another scan at the lower stock counted as a scan that missed listings, so deep, steady markets showed next to nothing sold. It counts as a sale now; a dip only doesn't count when the units that left came back. Expect higher Volume on herbs, ore and cloth.
+- **Fixed: Est. sold changing after the fact.** Thinning history older than 2 days turned dips that had come back into sales, and a guildmate's catch-up worked every scan's sales out again from bare quantities. Old points keep the sales they had. A sold-out moment or a troll listing no longer becomes that hour's or day's price.
+- **Fixed: with Goonberg Data, sold a day was up to 28 times too low** on the tooltip, Resets, Lab, Crafting and Disenchant (the pack's daily points counted as time you watched the market). Every screen agrees with Deals now.
+- **Changed: an item that sells out all at once counts only its cheapest price level as sold**, and a flip's buyers check ignores sell-outs, so posting and cancelling can't fake buyers.
+- **Fixed: the Goonberg Index.** A guildmate's scan only carries what changed, so two items up 20% moved the index 20%; the rest now count as unchanged. Its change over a timeframe shows "-" until it has a level from that long ago (a 2-day-old index showed its whole move as the 7-day change).
+- **Fixed: market value from troll listings.** Two troll prices around one real one made a market value out of that one. An Auctionator price newer than your last scan is now what changes and "stale" are measured from.
+- **Deals: a flip's or rare find's relist price goes under every cheaper listing you don't buy** (those left by Min margin or the sales cap too), and profit, margin and units come from that price. When a scan's 10 kept price levels don't hold everything listed, a flip no longer assumes nothing is listed above them, which removes some flips; "Listed in total" counts everything listed.
+- **Deals: rare finds** no longer hide a vendor or disenchant deal that pays more, follow Min margin, need 1s of profit, need buyers when the item is listed most days, and are flagged when none sold in a week. Their pop-up shows the relist price and margin, once.
+- **Deals: gear flips judged per suffix** need buyers, use that suffix's recent price when it's lower, take their risk flags from that suffix's own days, count only that suffix's share of sales, and pop up once per suffix.
+- **Resets:** buying stops before listings that lose money after the cut; a crash at the last scan or over the last day is no reset; Unusual price can flag a reset; measured zero sales reads "none sold in 7 days".
+- **Lab:** a strategy that lost gold on average isn't ranked, and switching market mid-test drops the test.
+- **Guild sync:** a guildmate's line whose lowest price is far off its market price is skipped (a 1-copper "lowest" made a 949,900% flip), and catch-up or history points far off your own prices for those days are dropped.
+- **Fixed: the 15-minute heat map** halved real moves and showed items with no recent scan as +0.0%.
+- **Fixed: the Overview's order.** Moves a hair apart could swap (10.0% above 10.1%), and three near-equal values could drop a row. Rows sort exactly by the column, then item number.
+- **Arbitrage:** no route where none are listed on the buying side or where buyers aren't confirmed on the selling side; buyers are counted like sales elsewhere; Units, Net and Capital count only units that earn your Min margin; Capital includes the deposit.
+- **Darkmoon and Crates:** an AH price counts for a week, and what you'd buy only while some are listed; the tooltip says why a price is missing.
+- **Loot:** a drop with no listed chance starts from 5% and needs 5 kills before it counts; rare spawns get their own line, out of the per-run worth; drops are valued at their usual price; prices over two weeks old are greyed and left out.
+- **Tooltip:** the green "pays the most" line can't be won by one troll listing; "Lowest now: none listed" shows only on a real sell-out; imported prices name their source; sold a day under 10 shows a decimal.
+- **Profile:** the crafting margin matches the Crafting tab, Worth is the usual price, and a losing weekly flip isn't shown as the best.
+- **Alerts** set while the neutral AH is on screen watch your faction's AH (and say so) instead of going off at the next scan. `/goon post` names a wall only from the latest scan.
+- **Crafting:** a reagent's cost walks listings only from the scan its price came from.
+- **Quick buy** never confirms a purchase that comes to more than the total it showed you, ignores a price quote that can't be for its purchase, shows READY only when the key would buy, and waits while the Ladder is buying (and the Ladder while quick buy is).
+- **Deposit estimates** are remembered per auction house and duration, and read "unknown" until the item's vendor price loads.
+- **Faster, with the same numbers.** The heat map values a few hundred items once per scan instead of every item on every draw and resize. Guild sync (answering a login, sending and saving scans) and the end of a scan run over several frames and no longer unpack every price history. Asking a price with Goonberg Data doesn't unpack the item's history. The first open of the window draws the Overview once and builds only the list rows it shows. Nothing redraws while the window is closed. Bags, Quick sell, the Ledger tab, Crafting's overview, Arbitrage, Resets, the Lab's coverage, gear ladders with many pages, the Auctionator import and the Adventure Guide read all do less at once, and less in combat. The AH popup watcher sleeps away from the AH.
+- **Fixed: logging out saved held items' price histories unpacked**, and valued items first seen that session without their history.
+
 ## 0.68.1 - Net Worth gold fixed, Volume filter
 
 - **New: a Volume filter on the Overview.** Sorted by % move, the top of the list used to fill with items nobody buys: one odd listing puts something up 4,000% with nothing sold. Pick 1+, 5+, 20+ or 50+ beside the price range and only items with at least that many estimated sales a day (over the last 7 days) stay, in the table, the heat map and the Top Gainer and Top Loser cards. Items whose sales haven't been measured yet are left out too. Your pick is kept between sessions. It's the filter the Deals tab had as Sold/day: that one is called Volume now too, and so is the Sold/Day column on Deals, Resets, Crafting and the Lab (still est. sales a day).

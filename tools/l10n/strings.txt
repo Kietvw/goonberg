@@ -2931,3 +2931,53 @@ Search settings
 Sharing
 Tooltips
 Volume
+%d reset%s from your full scan %s  ·  buys what's under 80%% of the usual price and pays  ·  est. profit: what sells in %d days, after the %s cut and lost deposits
+%s (%s: old)
+%s from %s: too old to count
+%s units have no price yet (cost %s): scan the AH.
+%s units have no price yet: they're left out, and what they cost (%s) with them, until a scan prices them.
+%s, relist at %s: +%s each (%d%% margin). Usually %s (seen %d days). Click to view.
+(still held: its last day's price)
+(with the deposit)
++ rare spawns, when they're up
+: old)
+? (none sold in 7 days)
+Alerts watch the %s's prices (its scans set them off), not the neutral AH's.
+Buy every listing up to %s
+Disenchant deals show how many of these the materials' sales a day would cover instead.
+Holding unsold
+Holding |cffe6e0d1%s|r unsold
+How many to buy: the listings under %d%% of the item's usual price, cheapest first, stopping where buying more would make less (a listing dearer than its relist brings after the AH cut loses money on each one).
+Last day's price (falling: used instead)
+Last day's price (lower: used instead)
+Prices: %s scanned %s, none over a week old  ·  %s
+Prices: %s scanned %s, none over a week old  ·  Profit is after the AH's %s cut  ·  %s
+QUOTE_IGNORED id=%d qty=%d unit=%s total=%s: not this purchase's
+QUOTE_LADDER id=%d qty=%d: dropped
+Quick buy is buying: click again in a moment.
+READY: x%s under %s (from %s, %s in all) — press /click GoonBuy
+Skipped %s x%s: it came to %s, more than the %s shown.
+The price to list each one at, before the AH cut: the item's usual price (its 14-day market value, or its last 3 days', last day's or last scan's price if lower), or just under the cheapest listing left when that's lower.
+The relist price starts at the item's 14-day market value. It's lowered to the last 3 days' price (or the last day's, lower still), or the scan before this one, when the item is falling, and to just under the cheapest listing you'd leave when that's lower. Hover a row to see which applied.
+This suffix's last 3 days' price (falling: used instead)
+This suffix's price yesterday (falling: used instead)
+Usual price (14-day, or a lower recent price)
+What you'd likely make in %d days, not if every unit sold: the units that sell in that time at its est. sales a day, after the %s cut, minus the deposits lost relisting the rest each day. Units still unsold count at what they cost. A dash: no sales measured yet, or none sold in 7 days.
+Worth (usual price)
+Written off |cffff7366%s|r
+cheapest %s is under %s, but not enough of it you can buy: press to refresh
+none listed now (last %s)
+the Ladder is buying: wait for it to finish (
+the Ladder is buying: wait for it to finish (%s)
+the last quote never came: a moment before the next buy...
+the listing deposit lost when you cancelled an auction or it ran out
+used yourself |cffaab4c0%s|r
+your bank changed as it closed: open it once more
+|cff9e998fLeft out: prices nobody pays (listings sitting for days with none going, or too few scans there to tell), anything none are listed of where you'd buy, and 5x spreads with under 5 listed. Where only 1 or 2 are listed, it's priced at the lowest listing there in 3 days.|r
+|cff9e998fNo listed chance and only %d kill%s seen: a guess, not counted in a run's worth until %d kills.|r
+|cff9e998fNo weekly flip that paid on average yet.|r
+|cff9e998fNominal: what it sells for there minus what it costs here. Actual: after that AH's cut (15% at the neutral AH, 5% at yours). Net: every unit that earns at least the Min margin, cheapest first, up to what the other AH buys in
+|cff9e998fNominal: what it sells for there minus what it costs here. Actual: after that AH's cut (15%% at the neutral AH, 5%% at yours). Net: every unit that earns at least the Min margin, cheapest first, up to what the other AH buys in %s days. Prices only last until the next scan: check both before you carry anything over.|r
+|cff9e998fNot seen on the AH for over two weeks: left out of the dungeon's worth per run.|r
+|cff9e998fPriced by this suffix's own prices, not the other suffixes'. Sold a day is every suffix together.|r
+|cff9e998fPriced by this suffix's own prices, not the other suffixes'. Sold a day is every suffix together: %d suffixes were listed lately, so this one is counted for 1/%d of those sales.|r

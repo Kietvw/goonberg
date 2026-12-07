@@ -2386,3 +2386,53 @@
 2931	Compartir
 2932	Descripciones
 2933	Volumen
+2934	Reventas de tu escaneo completo %3$s: %1$d  ·  compra lo que está por debajo del 80%% del precio habitual y compensa  ·  beneficio est.: lo que se vende en %4$d días, tras la comisión de %5$s y los depósitos perdidos
+2935	%s (%s: antiguo)
+2936	%s de %s: demasiado antiguo para contar
+2937	%s unidades aún sin precio (coste %s): escanea la CS.
+2938	%s unidades aún sin precio: se dejan fuera, junto con lo que costaron (%s), hasta que un escaneo les ponga precio.
+2939	%s, volver a publicar a %s: +%s c/u (margen del %d%%). Normalmente %s (visto %d días). Haz clic para ver.
+2940	(aún en cartera: precio de su último día)
+2941	(con el depósito)
+2942	+ apariciones raras, cuando están
+2943	: antiguo)
+2944	? (ninguna vendida en 7 días)
+2945	Las alertas vigilan los precios de %s (sus escaneos las activan), no los de la CS neutral.
+2946	Compra todas las ofertas hasta %s
+2947	Las ofertas de desencantar muestran, en cambio, cuántas de estas cubrirían las ventas diarias de los materiales.
+2948	Sin vender
+2949	Tienes |cffe6e0d1%s|r sin vender
+2950	Cuántas comprar: las ofertas por debajo del %d%% del precio habitual del objeto, de la más barata en adelante, hasta donde comprar más daría menos (una oferta más cara que lo que deja la reventa tras la comisión de la CS pierde dinero en cada una).
+2951	Precio del último día (en caída: se usa este)
+2952	Precio del último día (menor: se usa este)
+2953	Precios: %s escaneado %s, ninguno de más de una semana  ·  %s
+2954	Precios: %s escaneado %s, ninguno de más de una semana  ·  El beneficio es tras la comisión de la CS de %s  ·  %s
+2955	=
+2956	=
+2957	La compra rápida está comprando: haz clic de nuevo en un momento.
+2958	LISTO: x%s por debajo de %s (de %s, %s en total) — pulsa /click GoonBuy
+2959	Se omitió %s x%s: sumaba %s, más que los %s mostrados.
+2960	El precio al que publicar cada uno, antes de la comisión de la CS: el precio habitual del objeto (su valor de mercado de 14 días, o el de los últimos 3 días, el último día o el último escaneo si es menor), o justo por debajo de la oferta más barata restante si es menor.
+2961	El precio de reventa empieza en el valor de mercado de 14 días del objeto. Baja al precio de los últimos 3 días (o al del último día, aún menor), o al del escaneo anterior, cuando el objeto está cayendo, y a justo por debajo de la oferta más barata que dejarías si es menor. Pasa el ratón por una fila para ver cuál se aplicó.
+2962	Precio de este sufijo en los últimos 3 días (en caída: se usa este)
+2963	Precio de este sufijo ayer (en caída: se usa este)
+2964	Precio habitual (14 días, o un precio reciente menor)
+2965	Lo que probablemente ganarías en %d días, no si se vendiera todo: las unidades que se venden en ese tiempo según sus ventas est. al día, tras la comisión de %s, menos los depósitos perdidos al volver a publicar el resto cada día. Las unidades sin vender cuentan a lo que costaron. Un guion: aún sin ventas medidas, o ninguna vendida en 7 días.
+2966	Valor (precio habitual)
+2967	Dado por perdido |cffff7366%s|r
+2968	el %s más barato está por debajo de %s, pero no hay suficiente que puedas comprar: pulsa para actualizar
+2969	ninguna en venta ahora (última %s)
+2970	la escalera está comprando: espera a que termine (
+2971	la escalera está comprando: espera a que termine (%s)
+2972	la última cotización no llegó: un momento antes de la siguiente compra...
+2973	el depósito de oferta perdido al cancelar una subasta o al caducar
+2974	usado por ti |cffaab4c0%s|r
+2975	tu banco cambió al cerrarse: ábrelo una vez más
+2976	|cff9e998fFuera: precios que nadie paga (ofertas que pasan días sin que se vaya ninguna, o muy pocos escaneos allí para saberlo), todo lo que no esté en venta donde comprarías, y márgenes de 5x con menos de 5 en venta. Donde solo hay 1 o 2 en venta, se toma la oferta más baja allí en 3 días.|r
+2977	|cff9e998fSin probabilidad listada y solo %1$d muerte(s) vista(s): una estimación, no cuenta en el valor de una vuelta hasta %3$d muertes.|r
+2978	|cff9e998fAún ninguna reventa semanal que compense de media.|r
+2979	|cff9e998fNominal: lo que se vende allí menos lo que cuesta aquí. Real: tras la comisión de esa CS (15% en la neutral, 5% en la tuya). Neto: cada unidad que rinde al menos el margen mín., de la más barata en adelante, hasta lo que la otra CS compra en
+2980	|cff9e998fNominal: lo que se vende allí menos lo que cuesta aquí. Real: tras la comisión de esa CS (15%% en la neutral, 5%% en la tuya). Neto: cada unidad que rinde al menos el margen mín., de la más barata en adelante, hasta lo que la otra CS compra en %s días. Los precios solo duran hasta el próximo escaneo: comprueba ambos antes de llevar nada.|r
+2981	|cff9e998fNo visto en la CS desde hace más de dos semanas: fuera del valor de la mazmorra por vuelta.|r
+2982	|cff9e998fValorado con los precios de este sufijo, no los de los demás. Las ventas al día son de todos los sufijos juntos.|r
+2983	|cff9e998fValorado con los precios de este sufijo, no los de los demás. Las ventas al día son de todos los sufijos juntos: últimamente había %d sufijos en venta, así que este cuenta por 1/%d de esas ventas.|r

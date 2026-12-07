@@ -2386,3 +2386,53 @@
 2931	Teilen
 2932	=
 2933	Volumen
+2934	Resets aus deinem vollen Scan %3$s: %1$d  ·  kauft, was unter 80%% des üblichen Preises liegt und sich lohnt  ·  gesch. Gewinn: was in %4$d Tagen verkauft wird, nach %5$s Gebühr und verlorenen Pfändern
+2935	%s (%s: alt)
+2936	%s von %s: zu alt, zählt nicht
+2937	%s Einheiten haben noch keinen Preis (Kosten %s): scanne das AH.
+2938	%s Einheiten haben noch keinen Preis: sie und ihre Kosten (%s) bleiben außen vor, bis ein Scan sie bepreist.
+2939	%s, neu einstellen für %s: +%s pro Stück (%d%% Marge). Üblich %s (an %d Tagen gesehen). Klicken zum Ansehen.
+2940	(noch gehalten: Preis des letzten Tages)
+2941	(mit Pfand)
+2942	+ seltene Spawns, wenn sie da sind
+2943	: alt)
+2944	? (in 7 Tagen keine verkauft)
+2945	Alarme beobachten die Preise von %s (dessen Scans lösen sie aus), nicht die des Neutralen AH.
+2946	Jedes Angebot bis %s kaufen
+2947	Entzauberungs-Deals zeigen stattdessen, wie viele davon die Tagesverkäufe der Materialien decken würden.
+2948	Unverkauft gehalten
+2949	Hält |cffe6e0d1%s|r unverkauft
+2950	Wie viele kaufen: die Angebote unter %d%% des üblichen Preises, günstigste zuerst, bis mehr zu kaufen weniger einbrächte (ein Angebot, das teurer ist als das, was das Neueinstellen nach AH-Gebühr bringt, verliert mit jedem Stück Geld).
+2951	Preis des letzten Tages (fallend: stattdessen genutzt)
+2952	Preis des letzten Tages (niedriger: stattdessen genutzt)
+2953	Preise: %s gescannt %s, keiner älter als eine Woche  ·  %s
+2954	Preise: %s gescannt %s, keiner älter als eine Woche  ·  Gewinn nach %s AH-Gebühr  ·  %s
+2955	=
+2956	=
+2957	Schnellkauf kauft gerade: klicke gleich noch einmal.
+2958	BEREIT: x%s unter %s (von %s, insgesamt %s) — drücke /click GoonBuy
+2959	%s x%s übersprungen: es kam auf %s, mehr als die angezeigten %s.
+2960	Der Preis pro Stück zum Einstellen, vor AH-Gebühr: der übliche Preis des Artikels (sein 14-Tage-Marktwert oder der Preis der letzten 3 Tage, des letzten Tages oder des letzten Scans, falls niedriger), oder knapp unter dem günstigsten verbleibenden Angebot, wenn das niedriger ist.
+2961	Der Neueinstellpreis beginnt beim 14-Tage-Marktwert des Artikels. Er wird auf den Preis der letzten 3 Tage (oder des letzten Tages, noch niedriger) oder des vorigen Scans gesenkt, wenn der Artikel fällt, und auf knapp unter dem günstigsten Angebot, das du übrig lässt, wenn das niedriger ist. Fahre über eine Zeile, um zu sehen, was galt.
+2962	Preis dieses Suffixes der letzten 3 Tage (fallend: stattdessen genutzt)
+2963	Preis dieses Suffixes gestern (fallend: stattdessen genutzt)
+2964	Üblicher Preis (14 Tage oder ein niedrigerer jüngerer Preis)
+2965	Was du wahrscheinlich in %d Tagen verdienst, nicht wenn jede Einheit verkauft: die Einheiten, die in der Zeit zu den gesch. Tagesverkäufen verkaufen, nach %s Gebühr, minus der Pfänder, die beim täglichen Neueinstellen des Rests verloren gehen. Unverkaufte Einheiten zählen zu ihren Kosten. Ein Strich: noch keine Verkäufe gemessen oder in 7 Tagen keine verkauft.
+2966	Wert (üblicher Preis)
+2967	Abgeschrieben |cffff7366%s|r
+2968	günstigstes %s liegt unter %s, aber nicht genug davon kaufbar: drücken zum Aktualisieren
+2969	derzeit keine gelistet (zuletzt %s)
+2970	die Leiter kauft gerade: warte, bis sie fertig ist (
+2971	die Leiter kauft gerade: warte, bis sie fertig ist (%s)
+2972	das letzte Preisangebot kam nie: einen Moment bis zum nächsten Kauf...
+2973	das beim Abbrechen oder Auslaufen einer Auktion verlorene Angebotspfand
+2974	selbst verbraucht |cffaab4c0%s|r
+2975	deine Bank hat sich beim Schließen geändert: öffne sie noch einmal
+2976	|cff9e998fAusgelassen: Preise, die niemand zahlt (Angebote, die tagelang liegen, ohne dass etwas weggeht, oder zu wenige Scans dort, um es zu sagen), alles, wovon dort, wo du kaufen würdest, nichts gelistet ist, und 5x-Spannen mit unter 5 gelistet. Wo nur 1 oder 2 gelistet sind, gilt das niedrigste Angebot dort in 3 Tagen.|r
+2977	|cff9e998fKeine gelistete Chance und nur %1$d Kill(s) gesehen: eine Schätzung, zählt erst ab %3$d Kills zum Wert eines Runs.|r
+2978	|cff9e998fNoch kein Wochen-Flip, der sich im Schnitt gelohnt hat.|r
+2979	|cff9e998fNominal: was es dort verkauft minus was es hier kostet. Tatsächlich: nach der Gebühr dieses AH (15% im Neutralen AH, 5% in deinem). Netto: jede Einheit, die mindestens die Min. Marge bringt, günstigste zuerst, bis zu dem, was das andere AH in
+2980	|cff9e998fNominal: was es dort verkauft minus was es hier kostet. Tatsächlich: nach der Gebühr dieses AH (15%% im Neutralen AH, 5%% in deinem). Netto: jede Einheit, die mindestens die Min. Marge bringt, günstigste zuerst, bis zu dem, was das andere AH in %s Tagen kauft. Preise gelten nur bis zum nächsten Scan: prüfe beide, bevor du etwas hinüberbringst.|r
+2981	|cff9e998fSeit über zwei Wochen nicht im AH gesehen: zählt nicht zum Wert des Dungeons pro Run.|r
+2982	|cff9e998fBepreist nach den eigenen Preisen dieses Suffixes, nicht denen der anderen. Verkäufe pro Tag gelten für alle Suffixe zusammen.|r
+2983	|cff9e998fBepreist nach den eigenen Preisen dieses Suffixes, nicht denen der anderen. Verkäufe pro Tag gelten für alle Suffixe zusammen: zuletzt waren %d Suffixe gelistet, daher zählt dieses mit 1/%d dieser Verkäufe.|r
