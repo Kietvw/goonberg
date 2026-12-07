@@ -182,8 +182,12 @@ local function cursor()
   local x, y = GetCursorPosition()
   return x or 0, y or 0
 end
-watch:SetScript("OnUpdate", function()
-  if not moving and not ahShowing() then wasDown, P.restored, pressAt = false, false, nil; return end
+watch:SetScript("OnUpdate", function(self)
+  if not moving and not ahShowing() then
+    wasDown, P.restored, pressAt = false, false, nil
+    self:Hide() -- (asleep until an AH window shows again: it ran every frame all session)
+    return
+  end
   if not P.restored then P.restored = true; P:Restore() end
   local down = IsMouseButtonDown("LeftButton")
   if down and not wasDown then
@@ -202,6 +206,21 @@ watch:SetScript("OnUpdate", function()
   end
   wasDown = down
 end)
+-- Woken when an AH window shows: the AH-open event, and the window's own OnShow (that
+-- also covers a /reload at the AH, when the event has already passed). The window is
+-- the game's load-on-demand add-on, so it's looked for again as add-ons load.
+local hookedAH = {}
+local function wakeForAH()
+  local ah = _G.AuctionHouseFrame or _G.AuctionFrame
+  if ah and not hookedAH[ah] and ah.HookScript then
+    hookedAH[ah] = true
+    ah:HookScript("OnShow", function() watch:Show() end)
+  end
+  if ahShowing() then watch:Show() end
+end
+watch:Hide()
+wakeForAH()
+for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "FI_AH_OPEN" }) do FI:On(e, wakeForAH) end
 
 -- the game's shared popups: back to the saved spot each time one asks the same thing
 function P:SetupPopups()
