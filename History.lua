@@ -806,7 +806,9 @@ builder:SetScript("OnUpdate", function(self)
     local it = items[id]
     if it then addItem(b, id, it) end
     n = n + 1
-    if n % 25 == 0 and debugprofilestop() > stopAt then return end
+    -- (the clock every 5 items: a run of 25 big histories could overrun a slice by
+    -- 10-20 ms on a slow machine; reading the clock costs far less than an item)
+    if n % 5 == 0 and debugprofilestop() > stopAt then return end
   end
 end)
 
