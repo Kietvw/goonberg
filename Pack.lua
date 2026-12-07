@@ -236,8 +236,11 @@ end
 local VIEW = { __index = function(v, k)
   if k ~= "h" then return nil end
   local own = rawget(v, "own")
-  local h = fill({}, rawget(v, "pack"), rawget(v, "packed"), own and own.h or {})
+  local oh = own and own.h -- (unpacks a saved history: see current)
+  local h = fill({}, rawget(v, "pack"), rawget(v, "packed"), oh or {})
   v.h = h
+  -- built from the history as it is now, unpacked or not: still current
+  if own then v.ofH, v.ofHs, v.ofN = rawget(own, "h"), rawget(own, "hs"), oh and #oh or 0 end
   return h
 end }
 
@@ -260,11 +263,25 @@ local function build(realm, id, pk, s)
   return setmetatable(v, VIEW)
 end
 
+-- Is a view still the item's? Its history is looked at without reading `h`: a saved
+-- history is unpacked the first time `h` is read (History.lua), and most callers only
+-- want the price, so this used to unpack every history it was asked about. A history
+-- unpacked, replaced or added to since makes a new view.
 local function current(v, own)
   if v.own ~= own then return false end
   if not own then return true end
-  return v.ofH == own.h and v.ofN == #own.h and v.ofSeen == own.seen and v.ofImported == own.imported
+  local h = rawget(own, "h")
+  return v.ofH == h and v.ofHs == rawget(own, "hs") and v.ofN == (h and #h or 0)
+    and v.ofSeen == own.seen and v.ofImported == own.imported
     and v.ofMkt == own.mkt and v.ofQty == own.qty and v.ofGone == own.goneAt
+    and v.ofMin == own.min and v.ofCnt == own.cnt
+end
+
+local function remember(v, own)
+  local h = rawget(own, "h")
+  v.ofH, v.ofHs, v.ofN = h, rawget(own, "hs"), h and #h or 0
+  v.ofSeen, v.ofImported, v.ofMkt, v.ofQty = own.seen, own.imported, own.mkt, own.qty
+  v.ofGone, v.ofMin, v.ofCnt = own.goneAt, own.min, own.cnt
 end
 
 ---An item's price data: its own, or (with a price pack) a read-only view of it with the
@@ -281,10 +298,7 @@ function FI:Item(itemID, realm)
   if v and current(v, own) then return v end
   v = build(realm, itemID, pk, s)
   if not v then return own end
-  if own then
-    v.ofH, v.ofN, v.ofSeen, v.ofImported, v.ofMkt, v.ofQty = own.h, #own.h, own.seen, own.imported, own.mkt, own.qty
-    v.ofGone = own.goneAt
-  end
+  if own then remember(v, own) end
   pk.views[itemID] = v
   return v
 end
@@ -325,23 +339,40 @@ end
 ---@return number?
 -- (worked out once per item until its prices change: Net Worth, the P&L and the bag
 -- total ask for the same items over and over)
+-- The cache is looked at first, with what it needs to know about the item's history
+-- read without unpacking it or building its view: its own history (the saved string
+-- while it's packed, else its length and newest time) and the pack in use. Looked at
+-- after FI:Item and its history, a cached answer cost a pack view's fill every time.
 local valueCache = setmetatable({}, { __mode = "k" })
 function FI:ValuePrice(itemID, realm)
   realm = realm or self:Realm()
   local now = self:Price(itemID, realm)
   if not now or now <= 0 then return nil end
-  local it = self:Item(itemID, realm)
-  if not it then return now end
   local byRealm = valueCache[realm]
   if not byRealm then byRealm = {}; valueCache[realm] = byRealm end
-  local h = it.h
   local hour = math.floor(time() / 3600) -- (its 3-day window moves on slowly)
+  local own = realm.items[itemID]
+  local pk = entry(realm, itemID)
+  local oh = own and rawget(own, "h")
+  local hs = own and rawget(own, "hs")
+  local n = type(oh) == "table" and #oh or 0
+  local last = n > 0 and oh[n - 3] or nil
+  local seen = own and own.seen
   local c = byRealm[itemID]
-  if c and c.now == now and c.n == (h and #h or 0) and c.last == (h and h[#h - 3]) and c.hour == hour then return c.v end
+  if c and c.now == now and c.hour == hour and c.own == own and c.pk == pk and c.hs == hs
+    and c.n == n and c.last == last and c.seen == seen then return c.v end
+  local it = self:Item(itemID, realm)
+  if not it then return now end
   local t = time()
   local usual = FI.History.RecentValue(it, t, 3) or FI.History.FairValue(it, t)
   local v = (usual and usual > 0 and usual < now) and usual or now
-  byRealm[itemID] = { now = now, n = h and #h or 0, last = h and h[#h - 3], hour = hour, v = v }
+  -- (read again: building the view may have unpacked the history)
+  oh, hs = own and rawget(own, "h"), own and rawget(own, "hs")
+  n = type(oh) == "table" and #oh or 0
+  last = n > 0 and oh[n - 3] or nil
+  c = c or {}
+  c.now, c.hour, c.own, c.pk, c.hs, c.n, c.last, c.seen, c.v = now, hour, own, pk, hs, n, last, seen, v
+  byRealm[itemID] = c
   return v
 end
 
