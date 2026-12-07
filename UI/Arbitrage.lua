@@ -137,7 +137,7 @@ local function makeRow(parent)
     if not x.qtyKnown then
       GameTooltip:AddLine(FI.Tr("|cffe8b84aOnly the cheapest price here is known (not how many are listed), so Net counts one.|r"), 1, 1, 1, true)
     end
-    GameTooltip:AddLine(FI.Tr("|cff9e998fNominal: what it sells for there minus what it costs here. Actual: after that AH's cut (15% at the neutral AH, 5% at yours). Net: every unit that still pays, cheapest first, up to what the other AH buys in " .. FI.Arbitrage.HORIZON .. " days. Prices only last until the next scan: check both before you carry anything over.|r"), 1, 1, 1, true)
+    GameTooltip:AddLine(FI.Tr("|cff9e998fNominal: what it sells for there minus what it costs here. Actual: after that AH's cut (15% at the neutral AH, 5% at yours). Net: every unit that earns at least the Min margin, cheapest first, up to what the other AH buys in " .. FI.Arbitrage.HORIZON .. " days. Prices only last until the next scan: check both before you carry anything over.|r"), 1, 1, 1, true)
     GameTooltip:AddLine(FI.Tr("|cff9e998fLeft out: prices nobody pays (listings sitting for days with none going, or too few scans there to tell), anything none are listed of where you'd buy, and 5x spreads with under 5 listed. Where only 1 or 2 are listed, it's priced at the lowest listing there in 3 days.|r"), 1, 1, 1, true)
     GameTooltip:AddLine(FI.Tr("|cff9e998fClick: find it on the AH. Right-click: its profile.|r"))
     GameTooltip:Show()
@@ -274,8 +274,12 @@ function D:Refresh()
   local rows = {}
   for _, x in ipairs(all) do
     if x.margin >= minMargin and (self.arbWay == "All" or self.arbWay == x.from .. ">" .. x.to) then
-      x.name = x.name or FI:ItemName(x.id)
-      rows[#rows + 1] = x
+      -- Units, Net and Capital count only the units at this margin or better
+      x.units, x.cost, x.net, x.top, x.capital = FI.Arbitrage.AtMargin(x, minMargin)
+      if x.units > 0 then
+        x.name = x.name or FI:ItemName(x.id)
+        rows[#rows + 1] = x
+      end
     end
   end
   local st = self.arbSort

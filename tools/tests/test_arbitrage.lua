@@ -116,4 +116,19 @@ do
   assert(r.capital == r.cost + 50 * r.units, ("capital %s, cost %s, units %s"):format(r.capital, r.cost, r.units))
 end
 
+-- --- Net at the screen's Min margin: the 50 units at 12g (about 6%) aren't a 20% trade ----
+do
+  deposit = nil
+  local r = marginCase()
+  -- the row's margin is the cheapest unit's: about 27.5%, so it passes "Min margin 20%"
+  assert(r.margin > 20 and r.margin < 30, "margin " .. r.margin)
+  assert(r.units == 55, "the full walk: " .. r.units)
+  local units, cost, net, top, capital = ARB.AtMargin(r, 20)
+  assert(units == 5 and cost == 500000 and top == 100000 and capital == 500000, ("at 20%%: %s units, %s"):format(units, cost))
+  assert(math.abs(net - 5 * (r.keep - 100000)) < 1e-6 and net > 0)
+  -- at 5% every unit still counts, as before
+  units, cost, net = ARB.AtMargin(r, 5)
+  assert(units == 55 and cost == 6500000 and math.abs(net - r.net) < 1e-6)
+end
+
 print("ok")

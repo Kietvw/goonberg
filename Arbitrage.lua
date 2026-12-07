@@ -342,6 +342,7 @@ function ARB:Route(id, from, to, now, via)
   -- the units worth buying: the cheap end of the listings, while each still pays
   local units, cost, net, top = 0, 0, 0, buy
   local qtyKnown = from.depth ~= nil
+  local levels = qtyKnown and {} or nil -- price, units taken: for Net at the screen's margin (ARB.AtMargin)
   if from.depth then
     local d = from.depth
     for i = 1, #d, 2 do
@@ -351,6 +352,8 @@ function ARB:Route(id, from, to, now, via)
       if cap then take = math.min(take, cap - units) end
       if take <= 0 then break end
       units, cost, net, top = units + take, cost + p * take, net + (keep - p) * take, p
+      levels[#levels + 1] = p
+      levels[#levels + 1] = take
       if units >= ARB.MAX_DEPTH or (cap and units >= cap) then break end
     end
   else
@@ -369,7 +372,25 @@ function ARB:Route(id, from, to, now, via)
     capital = cost + (handoff or 0) * units + (dep or 0) * units,
     qtyKnown = qtyKnown, listedFrom = from.listed, listedTo = to.listed,
     soldPerDay = spd, cap = cap, paceFromListings = fromGone or nil,
+    levels = levels, keep = keep, extraEach = (handoff or 0) + (dep or 0),
     tFrom = from.t, tTo = to.t, age = now - math.min(from.t, to.t),
     sharedFrom = from.shared, sharedTo = to.shared, packFrom = from.pack, packTo = to.pack,
   }
+end
+
+---A route's units, cost, Net, dearest unit and Capital counting only the units that
+---earn at least `minMargin` % each (the screen's Min margin), cheapest first. The walk
+---above takes every unit that pays a silver: 50 units at 6% made a "20% margin" route's
+---Net. A route whose quantity isn't known keeps its one unit.
+function ARB.AtMargin(x, minMargin)
+  local lv = x.levels
+  if not lv then return x.units, x.cost, x.net, x.top, x.capital end
+  local units, cost, net, top = 0, 0, 0, x.buy
+  for i = 1, #lv, 2 do
+    local p, q = lv[i], lv[i + 1]
+    -- (the same sum as the row's margin, so the cheapest unit passes where the row does)
+    if minMargin and (x.keep - p) / p * 100 < minMargin then break end
+    units, cost, net, top = units + q, cost + p * q, net + (x.keep - p) * q, p
+  end
+  return units, cost, x.cap and net or nil, top, cost + x.extraEach * units
 end
