@@ -1333,7 +1333,9 @@ end
 
 -- every trade in time order (purchases first on the same timestamp), whatever
 -- the period: a sale this week can use stock bought last month
-local ORDER = { buy = 1, got = 1, craft = 2, de = 2, use = 3, sent = 3, sale = 4, vendor = 4, gone = 5 }
+-- (a lost deposit before a sale in the same second: it was paid listing the units
+-- that sale may close, and belongs to their position)
+local ORDER = { buy = 1, got = 1, craft = 2, de = 2, use = 3, sent = 3, deposit = 3, sale = 4, vendor = 4, gone = 5 }
 local function inOrder(d)
   local list = {}
   for _, e in ipairs(d.entries) do
@@ -1437,6 +1439,7 @@ function L:SummaryNow(since, who)
   local function step(t) s.steps[#s.steps + 1] = t; return t end
   local farmItems = {}
   s.farmGross, s.farmFees, s.dealSales, s.dealNet, s.dealCost = 0, 0, 0, 0, 0
+  s.farmDeposits = 0 -- deposits lost listing farmed things (Farming pays them)
   s.craftSales, s.craftNet, s.craftCost, s.crafts, s.craftCostOf, s.craftOf = 0, 0, 0, 0, {}, {}
   s.used, s.uses, s.usedUnits, s.usedOf, s.usedCostOf = 0, 0, 0, {}, {}
   s.deCostOf, s.goneCostOf, s.written, s.writtenUnits = {}, {}, 0, 0
@@ -1571,11 +1574,15 @@ function L:SummaryNow(since, who)
       local queue = lots[e.i]
       local lot = queue and queue[heads[e.i] or 1]
       if lot and lot[5] then s.depositRoots[#s.depositRoots + 1] = { e = e, root = lot[5] } end
-      if e.t >= since then
+      if e.t >= since and lot then
         s.fees = s.fees + e.f
         local per = s.items[e.i] or { net = 0 }
         s.items[e.i] = per
         per.net = per.net - e.f
+      elseif e.t >= since then
+        -- nothing bought of it held: it was farmed, and so is what its listing cost
+        -- (Flipping took it, though no position had it)
+        s.farmed, s.farmDeposits = s.farmed - e.f, s.farmDeposits + e.f
       end
     elseif e.k == "gone" then
       writeOff(e, take(e.i, q), e.i)
@@ -1796,7 +1803,10 @@ function L:PositionsNow(since, who)
       g.gross = g.gross + st.gross
       g.fees = g.fees + st.fee
       g.soldCost = g.soldCost + st.cost
-      if st.e.t >= since then g.realizedIn, g.salesIn = g.realizedIn + st.net - st.cost, g.salesIn + 1 end
+      if st.e.t >= since then
+        g.realizedIn = g.realizedIn + st.net - st.cost
+        if not st.gone then g.salesIn = g.salesIn + 1 end -- (a write-off isn't a sale)
+      end
       g.outs[st.e.i] = true
       g.closed = st.e.t
     end
@@ -1807,6 +1817,7 @@ function L:PositionsNow(since, who)
     if g then
       g.deposits = g.deposits + x.e.f
       g.last = math.max(g.last, x.e.t)
+      g.steps[#g.steps + 1] = { e = x.e, root = x.root, kind = "deposit", q = x.e.q or 1, cost = x.e.f }
       if x.e.t >= since then g.realizedIn = g.realizedIn - x.e.f end
     end
   end
@@ -1831,7 +1842,7 @@ function L:PositionsNow(since, who)
   end
   local out = {}
   -- (made once, not in every comparison: that was a new table per comparison)
-  local O = { buy = 1, got = 1, craft = 2, de = 2, use = 3, sent = 3, sale = 4, gone = 5 }
+  local O = { buy = 1, got = 1, craft = 2, de = 2, use = 3, sent = 3, deposit = 3, sale = 4, gone = 5 }
   local function byTime(a, b)
     if a.e.t ~= b.e.t then return a.e.t < b.e.t end
     return (O[a.kind] or 4) < (O[b.kind] or 4)

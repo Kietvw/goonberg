@@ -652,8 +652,10 @@ function P:Refresh()
 
   -- Farming
   local m = card.farm
-  m.value:SetText(FI.Tr("+" .. FI.Coins(s.farmed)))
-  m.value:SetTextColor(C.up[1], C.up[2], C.up[3])
+  -- (below zero when listing deposits lost on farmed things are all there is)
+  local fc = s.farmed >= 0 and C.up or C.down
+  m.value:SetText(FI.Tr((s.farmed >= 0 and "+" or "-") .. FI.Coins(math.abs(s.farmed))))
+  m.value:SetTextColor(fc[1], fc[2], fc[3])
   setBadge(m.badge, nil)
   labels = { "Sold for", "AH Cut", "Sales" }
   for i, st in ipairs(m.stats) do st.label:SetText(FI.Tr(labels[i])) end

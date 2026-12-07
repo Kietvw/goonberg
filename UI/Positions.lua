@@ -45,6 +45,7 @@ local ACTIONS = {
   buy = { "Bought", C.soft }, craft = { "Crafted", C.soft }, de = { "Disenchanted", C.soft },
   use = { "Used", C.soft }, sale = { "Sold", C.soft }, vendor = { "Vendored", C.soft }, gone = { "Written off", C.soft },
   trade = { "Sold by trade", C.soft }, sent = { "Sent", C.soft }, got = { "Received", C.soft },
+  deposit = { "Deposit lost", C.soft },
 }
 local UNKNOWN = { "?", C.muted } -- (a step this version doesn't know)
 local function describe(st)
@@ -70,6 +71,8 @@ local function describe(st)
     if e.k == "de" then return ("%s  disenchanted, no dust seen"):format(e.i) end
     if e.wasUse then return ("%d %s  disenchanted (logged as used before 0.55)"):format(st.q, e.i) end
     return ("%d %s  gone: not in your bags, bank, mail or auctions, never seen sold"):format(st.q, e.i)
+  elseif st.kind == "deposit" then
+    return ("%d %s  listed, cancelled or ran out: the AH kept the deposit"):format(st.q, e.i)
   elseif st.kind == "use" then
     if e.manual then return ("%d %s  kept for yourself  |cff9e998f(right-click to undo)|r"):format(st.q, e.i) end
     return ("%d %s  yourself"):format(st.q, e.i)
@@ -187,6 +190,7 @@ local function makeRow(parent)
     line("Cost", FI.Coins(g.cost))
     if g.own > 0 then line("  of which your own / vendor materials", FI.Coins(g.own)) end
     if g.proceeds > 0 then line("Sold for (after the AH cut)", FI.Coins(g.proceeds)); line("  AH cut paid", FI.Coins(g.fees)) end
+    if (g.deposits or 0) > 0 then line("Deposits lost", FI.Coins(g.deposits)) end
     line("Realized P&L", (g.realized >= 0 and "+" or "-") .. FI.Coins(math.abs(g.realized)), g.realized >= 0 and C.up or C.down)
     if g.roi then line("ROI on what you sold", FI.Percent(g.roi), g.roi >= 0 and C.up or C.down) end
     if g.usedCost > 0 then line("Used yourself", FI.Coins(g.usedCost)) end
@@ -194,8 +198,12 @@ local function makeRow(parent)
     if g.from then line("From", g.from) end
     if g.openUnits > 0 then
       line("Still held", ("%d unit%s, cost %s"):format(g.openUnits, g.openUnits == 1 and "" or "s", FI.Coins(g.openCost)))
-      line("Worth now (after the AH cut)", FI.Coins(g.openValue))
-      line("Unrealized", (g.unrealized >= 0 and "+" or "-") .. FI.Coins(math.abs(g.unrealized)), g.unrealized >= 0 and C.up or C.down)
+      if g.unpriced >= g.openUnits then
+        line("Worth now (after the AH cut)", "?")
+      else
+        line("Worth now (after the AH cut)", FI.Coins(g.openValue))
+        line("Unrealized", (g.unrealized >= 0 and "+" or "-") .. FI.Coins(math.abs(g.unrealized)), g.unrealized >= 0 and C.up or C.down)
+      end
       if g.unpriced > 0 then GameTooltip:AddLine(FI.Tr(("%d unit(s) have no market price yet: scan the AH."):format(g.unpriced)), 0.55, 0.58, 0.64) end
     end
     GameTooltip:AddLine(FI.Tr(V.expanded[key(g)] and "|cff9e998fClick to hide the steps.|r" or "|cff9e998fClick to see each step.|r"))
@@ -248,7 +256,7 @@ local function updateRow(r, i)
     else
       r.cells.held:SetText(FI.Tr("|cff9e998f-|r"))
     end
-    if g.soldCost > 0 or g.proceeds > 0 then
+    if g.soldCost > 0 or g.proceeds > 0 or (g.deposits or 0) > 0 then
       r.cells.realized:SetMoney(g.realized, true); setColor(r.cells.realized, g.realized >= 0 and C.up or C.down)
     else
       r.cells.realized:SetText(FI.Tr("|cff9e998f-|r"))
@@ -275,6 +283,8 @@ local function updateRow(r, i)
       r.cells.held:SetText(FI.Tr(FI.Coins(st.cost) .. " used")); setColor(r.cells.held, C.muted)
     elseif st.kind == "sent" then
       r.cells.held:SetText(FI.Tr(FI.Coins(st.cost) .. " sent")); setColor(r.cells.held, C.muted)
+    elseif st.kind == "deposit" then
+      r.cells.realized:SetMoney(-st.cost, true); setColor(r.cells.realized, C.down)
     elseif st.kind == "sale" then
       r.cells.proceeds:SetMoney(st.net, true); setColor(r.cells.proceeds, C.up)
       r.cells.realized:SetMoney(st.net - st.cost, true); setColor(r.cells.realized, st.net >= st.cost and C.up or C.down)
@@ -291,8 +301,14 @@ local function updateRow(r, i)
     r.sDate:SetText(FI.Tr("now"))
     r.sAction:SetText(FI.Tr("Holding")); setColor(r.sAction, C.soft)
     r.sText:SetText(FI.Tr(table.concat(held, " + ") .. ("  (cost %s)"):format(FI.Coins(g.openCost))))
-    r.cells.held:SetText(FI.Tr(FI.Coins(g.openValue))); setColor(r.cells.held, C.text)
-    r.cells.realized:SetText(FI.Tr("|cff9e998f" .. (g.unrealized >= 0 and "+" or "-") .. FI.Coins(math.abs(g.unrealized)) .. " open|r"))
+    -- (none of it has a price yet: unknown, not 0c)
+    if g.unpriced >= g.openUnits then
+      r.cells.held:SetText("?"); setColor(r.cells.held, C.text)
+      r.cells.realized:SetText(FI.Tr("|cff9e998f-|r"))
+    else
+      r.cells.held:SetText(FI.Tr(FI.Coins(g.openValue))); setColor(r.cells.held, C.text)
+      r.cells.realized:SetText(FI.Tr("|cff9e998f" .. (g.unrealized >= 0 and "+" or "-") .. FI.Coins(math.abs(g.unrealized)) .. " open|r"))
+    end
   end
 end
 
@@ -373,7 +389,7 @@ function V:Refresh()
   local list = self.cache.list
   -- the numbers up top: closed positions for wins, everything for realized
   local realized, wins, losses, soldCost, closedNet, openN, openCost, openValue, best = 0, 0, 0, 0, 0, 0, 0, 0, nil
-  local openPriced = 0
+  local openPriced, openUnits, unpricedUnits, anySold = 0, 0, 0, false
   for _, g in ipairs(list) do
     -- only sales in the period count (so this matches the Summary's Flipping number)
     realized = realized + g.realizedIn
@@ -389,9 +405,16 @@ function V:Refresh()
       -- (units with no price are left out of the gain, as on each row: counted as
       -- worth nothing they read as a loss of all they cost)
       openPriced = openPriced + (g.openCostPriced or g.openCost)
+      openUnits, unpricedUnits = openUnits + g.openUnits, unpricedUnits + (g.unpriced or 0)
     end
-    if g.proceeds > 0 and (not best or g.realized > best.realized) then best = g end
+    -- (the best is one that made something: a loss isn't a best position)
+    if g.proceeds > 0 then
+      anySold = true
+      if g.realized > 0 and (not best or g.realized > best.realized) then best = g end
+    end
   end
+  -- every unit held has no price yet: its worth is unknown, not 0c
+  local noPrices = openUnits > 0 and unpricedUnits >= openUnits
   local s = self.stats
   s[1].value:SetText(FI.Tr((realized >= 0 and "+" or "-") .. FI.Coins(math.abs(realized))))
   setColor(s[1].value, realized >= 0 and C.up or C.down)
@@ -409,11 +432,11 @@ function V:Refresh()
     s[3].value:SetText("-"); setColor(s[3].value, C.muted)
   end
   s[3].sub:SetText(FI.Tr("on closed positions"))
-  s[4].value:SetText(FI.Tr(openN > 0 and FI.Coins(openValue) or "-")); setColor(s[4].value, openN > 0 and C.text or C.muted)
-  s[4].sub:SetText(FI.Tr(openN > 0 and ("%d open · cost %s · %s"):format(openN, FI.Coins(openCost), signed(openValue - openPriced)) or "nothing held"))
+  s[4].value:SetText(FI.Tr(openN > 0 and (noPrices and "?" or FI.Coins(openValue)) or "-")); setColor(s[4].value, openN > 0 and C.text or C.muted)
+  s[4].sub:SetText(FI.Tr(openN > 0 and ("%d open · cost %s · %s"):format(openN, FI.Coins(openCost), noPrices and "?" or signed(openValue - openPriced)) or "nothing held"))
   s[5].value:SetText(FI.Tr(best and signed(best.realized) or "-"))
   if not best then setColor(s[5].value, C.muted) end
-  s[5].sub:SetText(FI.Tr(best and best.name or "no sales yet"))
+  s[5].sub:SetText(FI.Tr(best and best.name or (anySold and "no position in profit yet" or "no sales yet")))
 
   -- the table
   local shown = {}
