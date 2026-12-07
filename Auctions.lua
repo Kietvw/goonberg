@@ -50,6 +50,7 @@ local KEEP_MAIL = 3 * 86400 -- forget mail we expected this long ago
 ---@field approx boolean? sold while we weren't watching: due is the latest it can be
 ---@field expired boolean? item return mail (expired or cancelled)
 ---@field canceled boolean? the item is on its way back after cancellation
+---@field away boolean?   an auction that ended while you were away: the stack, or its money
 ---@field guess boolean?  from a sale notice: the whole stack is assumed until the list says
 ---@field m string?
 
@@ -1075,18 +1076,33 @@ FI:On("MAIL_SHOW", function()
   end
   if changed then FI:Fire("FI_AUCTIONS_CHANGED") end
 end)
-FI:On("PLAYER_LOGIN", function()
-  local d = A:Data()
-  local now = time()
+-- Mail still expected at login hasn't been seen: no mailbox was opened since it was due
+-- (opening one takes it off, above). It's in the mailbox waiting, so it's kept as long
+-- as AH mail lasts. (Dropped after 3 days, what it brought - a sale's money, a stack
+-- coming back - counted nowhere, and the P&L wrote off what was in it.)
+local MAIL_LASTS = 30 * 86400
+function A:Login(now)
+  local d = self:Data()
+  now = now or time()
   for i = #d.incoming, 1, -1 do
-    local keep = d.incoming[i].canceled and 30 * 86400 or KEEP_MAIL
-    if now - d.incoming[i].due > keep then table.remove(d.incoming, i) end
+    if now - d.incoming[i].due > MAIL_LASTS then table.remove(d.incoming, i) end
   end
-  -- auctions long past their end that never came back to us (sold or expired offline)
+  -- auctions long past their end that never came back to us (sold or expired while
+  -- you were away): what's in them is in your mailbox now, the stack or its money.
+  -- Until a mailbox is opened, it's counted as on its way back by mail.
   for _, list in pairs(d.lists) do
     for i = #list, 1, -1 do
       local e = list[i]
-      if e.expHi and now - e.expHi > KEEP_MAIL then table.remove(list, i) end
+      if e.expHi and now - e.expHi > KEEP_MAIL then
+        table.remove(list, i)
+        local partly = e.guessSold and (e.q or 1) > 1
+        if not e.sold or partly then
+          -- (a sold one's money is on its way already)
+          local m = self:AddIncoming(e, nil, true)
+          m.due, m.away = math.min(now, e.expHi), true
+        end
+      end
     end
   end
-end)
+end
+FI:On("PLAYER_LOGIN", function() A:Login() end)
