@@ -694,6 +694,7 @@ end
 
 for _, e in ipairs({ "FI_LEDGER_CHANGED" }) do
   FI:On(e, function()
-    if P.frame and P.frame:IsShown() then P:Refresh() end
+    -- (on screen: the tab shown with its window open, not only the tab picked)
+    if P.frame and P.frame:IsVisible() then P:Refresh() end
   end)
 end
