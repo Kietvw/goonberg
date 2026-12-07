@@ -1,8 +1,10 @@
 -- Goonberg Terminal: market resets. A thin market can be bought out and relisted
--- higher: buy every listing well under the item's usual price, relist at that price
--- (or just under the next listing left, if that's lower). Each full scan checks every
--- item against its full list of listings and keeps the ones that would pay; the Deals
--- tab's Resets view shows them with how long the units would take to sell back.
+-- higher: buy the listings well under the item's usual price, relist at that price
+-- (or just under the next listing left, if that's lower), stopping where buying more
+-- would make less (a listing dearer than its relist brings after the cut loses money
+-- on every unit). Each full scan checks every item against its full list of listings
+-- and keeps the ones that would pay; the Deals tab's Resets view shows them with how
+-- long the units would take to sell back.
 --
 -- Saved in realm.resets = { t = scan time, list = { { itemID, units, cost (copper),
 -- relist (each), top (dearest bought), wall (cheapest left, 0 if none), listed, usual price }, ... } }
@@ -52,17 +54,45 @@ function RS.Consider(job, itemID, flat)
   if recent and recent < fair then fair = recent end
   local line = fair * RS.BUY_UNDER
   if flat[1] >= line then return end
-  local units, cost, top, wall = 0, 0, 0, nil
-  for i = 1, #flat, 2 do
-    local p = flat[i]
-    if p >= line then wall = p; break end
-    units, cost, top = units + flat[i + 1], cost + p * flat[i + 1], p
+  -- nor above the last day's price, or the scan before this one, when lower: a crash at
+  -- the last scan is no reset (Deals' rule). This runs before this scan is recorded, so
+  -- the history's newest point (it.seen) is that scan before: its price is it.mkt.
+  -- (a lone odd price there, History.Spike, isn't the item's price)
+  local lowered = false
+  if it.h then
+    local d1 = FI.History.RecentValue(it, job.now, 1)
+    if d1 and d1 < fair then fair, lowered = d1, true end
+    local h = it.h
+    local n = #h - 3
+    if it.seen and job.now - it.seen <= 12 * 3600 and (it.mkt or 0) > 0 and it.mkt < fair
+      and not (n >= 1 and h[n] == it.seen and FI.History.Spike(h, n)) then
+      fair, lowered = it.mkt, true
+    end
   end
-  -- relisted at the usual price, or just under what's left if that's cheaper
-  local relist = wall and math.min(fair, wall - 1) or fair
-  local cut = FI:CutRate(job.market)
-  local profit = units * relist * (1 - cut) - cost
-  if profit < RS.MIN_PROFIT then return end
+  if lowered then
+    line = fair * RS.BUY_UNDER
+    if flat[1] >= line then return end
+  end
+  local keep = 1 - FI:CutRate(job.market)
+  -- Where to stop buying: after each listing under the line, the next one left is the
+  -- wall, and the relist goes at the usual price or just under it. A listing dearer
+  -- than what its relist brings after the cut loses money on every unit, so buying
+  -- stops before it; of the stopping points left, the one that makes the most wins.
+  local units, cost, best, pick = 0, 0, nil, nil
+  for i = 1, #flat, 2 do
+    local p, q = flat[i], flat[i + 1]
+    if p >= line then break end
+    units, cost = units + q, cost + p * q
+    local nextP = flat[i + 2]
+    local relist = nextP and math.min(fair, nextP - 1) or fair
+    if p < relist * keep then
+      local profit = units * relist * keep - cost
+      if not best or profit > best then best, pick = profit, { units, cost, p, nextP, relist } end
+    end
+  end
+  if not best or best < RS.MIN_PROFIT then return end
+  units, cost = pick[1], pick[2]
+  local top, wall, relist = pick[3], pick[4], pick[5]
   local listed = 0
   for i = 2, #flat, 2 do listed = listed + flat[i] end
   job.resets[#job.resets + 1] = { itemID, units, math.floor(cost + 0.5), math.floor(relist + 0.5), top, wall or 0, listed, math.floor(fair + 0.5) }
@@ -95,12 +125,15 @@ function RS:Rows()
       local st = FI.History.Stats(it, now)
       local spd = st and st.soldPerDay
       local dep = FI.Auctions:DepositEach(id)
+      -- (its 14-day and 60-day prices: a reset on a pumped price is an "Unusual price")
+      local lt = FI.History.LongTerm(it, now)
       rows[#rows + 1] = {
         id = id, units = units, cost = cost, relist = relist, top = e[5], wall = e[6] > 0 and e[6] or nil, listed = e[7], fair = e[8] or relist,
         best = units * relist * keep - cost, deposit = dep,
         profit = RS.Expected(units, cost, relist, keep, spd, dep),
         soldPerDay = spd, days = spd and spd > 0 and units / spd or nil,
-        risks = FI.Deals:Risks(it, now, { soldPerDay = spd, c7 = st and st.c7, listed = e[7], scanned = r.t }),
+        risks = FI.Deals:Risks(it, now, { soldPerDay = spd, c7 = st and st.c7, listed = e[7], scanned = r.t,
+          fair14 = lt and lt.market, usual60 = lt and lt.historical }),
       }
     end
   end

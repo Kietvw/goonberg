@@ -22,12 +22,12 @@ local NAME_RIGHT = -710
 -- What each column means, shown when you hover its header (D:HeaderTips)
 local TIPS = {
   name = "An amber ! after the name means the item has risk flags (red: an unusual price). Hover the row for each one and the numbers behind it. The Deals view's Item header lists what sets each flag off.",
-  units = function() return ("How many to buy: every listing under %d%% of the item's usual price."):format(FI.Resets.BUY_UNDER * 100) end,
+  units = function() return ("How many to buy: the listings under %d%% of the item's usual price, cheapest first, stopping where buying more would make less (a listing dearer than its relist brings after the AH cut loses money on each one)."):format(FI.Resets.BUY_UNDER * 100) end,
   top = "The dearest listing you'd buy. Stop there: the next one is the price you relist under.",
   cost = "What buying all of them costs.",
-  relist = "The price to list each one at, before the AH cut: the item's usual price (its 14-day market value, or its last 3 days' price if that's lower), or just under the cheapest listing left when that's lower.",
+  relist = "The price to list each one at, before the AH cut: the item's usual price (its 14-day market value, or its last 3 days', last day's or last scan's price if lower), or just under the cheapest listing left when that's lower.",
   profit = function()
-    return ("What you'd likely make in %d days, not if every unit sold: the units that sell in that time at its est. sales a day, after the %s cut, minus the deposits lost relisting the rest each day. Units still unsold count at what they cost. A dash: no sales measured yet."):format(FI.Resets.HORIZON, FI:CutText())
+    return ("What you'd likely make in %d days, not if every unit sold: the units that sell in that time at its est. sales a day, after the %s cut, minus the deposits lost relisting the rest each day. Units still unsold count at what they cost. A dash: no sales measured yet, or none sold in 7 days."):format(FI.Resets.HORIZON, FI:CutText())
   end,
   days = "How long the units take to sell back: units divided by est. sales a day. Orange over 3 days. A question mark: no sales measured yet.",
   sold = "Est. sales a day over the last 7 days, worked out from listings disappearing between scans. It can still count cancelled listings, so selling back can take longer.",
@@ -84,8 +84,8 @@ local function makeRow(parent)
     GameTooltip:SetItemByID(x.id)
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(FI.Tr("Reset: buy it out, relist higher"), 1, 0.82, 0)
-    GameTooltip:AddDoubleLine(FI.Tr("Usual price (14-day, or last 3 days' if lower)"), FI.Tr(FI.Coins(x.fair)), m[1], m[2], m[3], 1, 1, 1)
-    GameTooltip:AddDoubleLine(FI.Tr(("Buy every listing under %s"):format(FI.Coins(math.floor(x.fair * FI.Resets.BUY_UNDER)))),
+    GameTooltip:AddDoubleLine(FI.Tr("Usual price (14-day, or a lower recent price)"), FI.Tr(FI.Coins(x.fair)), m[1], m[2], m[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine(FI.Tr(("Buy every listing up to %s"):format(FI.Coins(x.top))),
       FI.Tr(("%s for %s"):format(FI.Number(x.units), FI.Coins(x.cost))), m[1], m[2], m[3], 1, 1, 1)
     if x.wall then
       GameTooltip:AddDoubleLine(FI.Tr("Then the cheapest left"), FI.Tr(FI.Coins(x.wall)), m[1], m[2], m[3], 1, 1, 1)
@@ -97,6 +97,9 @@ local function makeRow(parent)
     if x.profit then
       local pc = x.profit > 0 and C.up or C.down
       GameTooltip:AddDoubleLine(FI.Tr(("Est. profit in %d days"):format(FI.Resets.HORIZON)), FI.Tr((x.profit > 0 and "+" or "") .. FI.Coins(math.floor(x.profit + 0.5))), m[1], m[2], m[3], pc[1], pc[2], pc[3])
+    elseif x.soldPerDay then
+      -- (measured: scans watched it, and none sold)
+      GameTooltip:AddDoubleLine(FI.Tr("Est. profit"), FI.Tr("? (none sold in 7 days)"), m[1], m[2], m[3], C.down[1], C.down[2], C.down[3])
     else
       GameTooltip:AddDoubleLine(FI.Tr("Est. profit"), FI.Tr("? (no sales seen yet)"), m[1], m[2], m[3], C.muted[1], C.muted[2], C.muted[3])
     end
@@ -226,6 +229,6 @@ function D:RefreshResets()
   else
     self.resetEmpty:Hide()
   end
-  self.resetFooter:SetText(FI.Tr(t and ("%d reset%s from your full scan %s  ·  buys everything under 80%% of the usual price  ·  est. profit: what sells in %d days, after the %s cut and lost deposits"):format(
+  self.resetFooter:SetText(FI.Tr(t and ("%d reset%s from your full scan %s  ·  buys what's under 80%% of the usual price and pays  ·  est. profit: what sells in %d days, after the %s cut and lost deposits"):format(
     #rows, #rows == 1 and "" or "s", FI.Ago(t), FI.Resets.HORIZON, FI:CutText()) or ""))
 end
