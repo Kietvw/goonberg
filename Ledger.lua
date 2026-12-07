@@ -1713,14 +1713,18 @@ function L:PriceByName(name, own)
     if not self.sfxIndex or self.sfxIndexAt ~= realm then
       self.sfxIndex, self.sfxIndexAt = {}, realm
       for sid, variants in pairs(realm.sfx or {}) do
-        for _, v in pairs(type(variants) == "table" and variants or {}) do
-          if type(v) == "table" and v.n and not self.sfxIndex[v.n] then self.sfxIndex[v.n] = { id = sid, v = v } end
+        for suffix, v in pairs(type(variants) == "table" and variants or {}) do
+          if type(v) == "table" and v.n and not self.sfxIndex[v.n] then self.sfxIndex[v.n] = { id = sid, s = suffix, v = v } end
         end
       end
     end
     local x = self.sfxIndex[name]
     if x then
-      if own then return x.v.mkt, x.id end
+      if own then
+        local home = FI:Market("home").sfx
+        local hv = home and home[x.id] and home[x.id][x.s]
+        return hv and hv.mkt, x.id
+      end
       -- (its usual price over the last days, never above what it's listed at now)
       local usual = FI.Suffix and FI.Suffix.Value and FI.Suffix:Value(x.v, time())
       return usual and ((x.v.mkt or 0) > 0 and math.min(x.v.mkt, usual) or usual) or nil, x.id
@@ -1735,7 +1739,8 @@ function L:PriceByName(name, own)
     self.nameIndex[name] = id or false
   end
   if own then
-    local it = id and realm.items[id]
+    -- (saved: your faction's AH, whichever market is on screen)
+    local it = id and (FI:Market("home").items or {})[id]
     return it and it.mkt, id or nil
   end
   -- (what it's worth held: never above its usual price, see FI:ValuePrice)
@@ -2093,7 +2098,8 @@ function L:RecordTrade(t, now)
   -- what each is usually worth: the share of the gold it gets
   local total = 0
   for _, e in ipairs(order) do
-    local usual = e.id and FI:ValuePrice(e.id) or nil
+    -- (your faction's AH, whichever market is on screen: this is saved)
+    local usual = e.id and FI:ValuePrice(e.id, FI:Market("home")) or nil
     local vendor = e.id and select(11, FI.GetItemInfo(e.id)) or nil
     e.usual = usual
     e.weight = (usual or (vendor and vendor > 0 and vendor) or 1) * e.q

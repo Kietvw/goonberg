@@ -219,8 +219,9 @@ local function ahBuyPrice(it, qty)
   return mkt, t, from == "scan" and "market" or from
 end
 
+-- (own: for what gets saved, your faction's AH, whichever market is on screen)
 function K:AHPrice(itemID, qty, own)
-  local ah, t, how = ahBuyPrice(own and FI:Realm().items[itemID] or not own and FI:Item(itemID) or nil, qty)
+  local ah, t, how = ahBuyPrice(own and (FI:Market("home").items or {})[itemID] or not own and FI:Item(itemID) or nil, qty)
   if not ah and not own then
     ah = FI.TSM and FI.TSM:Price(itemID) or nil
     if ah then how = "TSM" end
