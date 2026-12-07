@@ -360,7 +360,7 @@ end
 
 function T:SetItem(itemID)
   self.itemID = itemID
-  if self.frame and self.frame:IsShown() then self:Refresh() end
+  if self.frame and self.frame:IsVisible() then self:Refresh() end
 end
 
 -- Pick something sensible to show when nothing is selected
@@ -613,16 +613,18 @@ function T:Refresh()
   tab.watchList:Refresh()
 end
 
-FI:On("FI_WATCH_CHANGED", function() if T.frame and T.frame:IsShown() then T:Refresh() end end)
+-- (IsVisible: the last tab stays "shown" inside the closed window, and opening the
+-- window refreshes the tab anyway)
+FI:On("FI_WATCH_CHANGED", function() if T.frame and T.frame:IsVisible() then T:Refresh() end end)
 -- live listings arrived, or a ladder purchase moved on: redraw the ladder only
 FI:On("FI_LADDER", function(_, what)
-  if not (T.frame and T.frame:IsShown() and T.view ~= "Profile") then return end
+  if not (T.frame and T.frame:IsVisible() and T.view ~= "Profile") then return end
   if type(what) == "number" and what ~= T.itemID then return end
   T:DrawDepth(T.itemID and FI:Item(T.itemID))
 end)
-FI:On("FI_AH_OPEN", function() if T.frame and T.frame:IsShown() then T:DrawDepth(T.itemID and FI:Item(T.itemID)) end end)
+FI:On("FI_AH_OPEN", function() if T.frame and T.frame:IsVisible() then T:DrawDepth(T.itemID and FI:Item(T.itemID)) end end)
 FI:On("FI_ITEM_LOADED", function()
   FI:Debounce("chart", 0.3, function()
-    if T.frame and T.frame:IsShown() then T:Refresh() end
+    if T.frame and T.frame:IsVisible() then T:Refresh() end
   end)
 end)
