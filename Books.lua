@@ -110,7 +110,7 @@ function B:Add(source, delta, t)
   local e = f[source]
   if not e then e = { 0, 0 }; f[source] = e end
   if delta > 0 then e[1] = e[1] + delta else e[2] = e[2] - delta end
-  FI:Fire("FI_BOOKS_CHANGED")
+  FI:Fire("FI_BOOKS_CHANGED", "flow") -- (gold in or out: no trade with anyone changed)
 end
 
 ---Totals from day `from` to day `to` (both counted): { [source] = { in, out } }, in, out
@@ -409,7 +409,7 @@ end)
 -- each time. byKey: whole names; byBare: trades filed under a first name alone (before
 -- surnames were read); byFirst: everything by first name.
 local index
-FI:On("FI_BOOKS_CHANGED", function() index = nil end)
+FI:On("FI_BOOKS_CHANGED", function(_, what) if what ~= "flow" then index = nil end end)
 local function add(map, k, t)
   local a = map[k]
   if not a then a = { n = 0, give = 0, take = 0, gaveV = 0, gotV = 0, check = 0, lopsided = 0 }; map[k] = a end
@@ -571,7 +571,7 @@ local function showTarget()
 end
 function B:RefreshTarget() pcall(showTarget) end
 FI:On("PLAYER_TARGET_CHANGED", function() pcall(showTarget) end)
-FI:On("FI_BOOKS_CHANGED", function() pcall(showTarget) end)
+FI:On("FI_BOOKS_CHANGED", function(_, what) if what ~= "flow" then pcall(showTarget) end end)
 FI:On("PLAYER_LOGIN", function()
   local function safe(tip) pcall(onUnitTooltip, tip) end
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Unit then
