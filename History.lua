@@ -973,7 +973,8 @@ end
 --   Historical - the 60-day median of daily values (for rare items, which may only
 --                show up a few days a month)
 -- A "daily value" is the average market price of that day's scans. The latest scan
--- is left out, so a cheap listing being judged can't drag its own yardstick down.
+-- is left out, so a cheap listing being judged can't drag its own yardstick down (and
+-- so is the price pack's latest point when that's the price: it's the same thing).
 -- ---------------------------------------------------------------------------
 local function dailyValues(it, now, days)
   local h = it.h
@@ -986,7 +987,7 @@ local function dailyValues(it, now, days)
   for i = #h - STRIDE + 1, 1, -STRIDE do
     local t, m = h[i], h[i + 1]
     if now - t > span then break end
-    if m > 0 and t ~= it.seen and not H.Spike(h, i) then
+    if m > 0 and t ~= it.seen and t ~= it.packT and not H.Spike(h, i) then
       local d = math.floor(t / DAY)
       local e = byDay[d]
       if not e then
@@ -1048,7 +1049,9 @@ function H.FairValue(it, now)
   for i = #h - STRIDE + 1, 1, -STRIDE do
     local t = h[i]
     if now - t > 14 * DAY then break end
-    if h[i + 1] > 0 and t ~= it.seen then
+    -- (troll prices don't count: dailyValues leaves them out, and two of them around
+    -- one real price made a market value out of that one)
+    if h[i + 1] > 0 and t ~= it.seen and t ~= it.packT and not H.Spike(h, i) then
       last = last or t
       first = t
       points = points + 1
