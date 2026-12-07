@@ -47,11 +47,13 @@ local function since(period, link)
     d.hour, d.min, d.sec = 0, 0, 0
     return time(d)
   end
-  if period == "7D" then return now - 7 * 86400 end
-  if period == "30D" then return now - 30 * 86400 end
+  -- (to the minute: a start a second later each redraw missed the cached tables)
+  if period == "7D" then return now - now % 60 - 7 * 86400 end
+  if period == "30D" then return now - now % 60 - 30 * 86400 end
   if period == "Link" then return link and link.at or 0 end
   return 0
 end
+T.since = since
 
 -- ---------------------------------------------------------------------------
 -- Rows
@@ -526,7 +528,7 @@ function T:Refresh()
   local mine = FI.Ledger:Data().entries
   local lastMine = mine[#mine]
   local memo = table.concat({ #mine, lastMine and lastMine.t or 0, link and #(link.entries or {}) or -1,
-    self.period, self.who, self.sort.sort, self.sort.dir, self.itemSort.sort, self.itemSort.dir,
+    self.period, self.who, self.view, self.sort.sort, self.sort.dir, self.itemSort.sort, self.itemSort.dir,
     table.concat(P:OnlyList(), ","), tostring(since(self.period, link)), 0 }, "|")
   local cached = self.memo == memo and self.memoData
   local all, paused, totals
@@ -560,7 +562,8 @@ function T:Refresh()
     settle.text:SetText(FI.Tr("|cff9e998fLink up with a guildmate to see both sides and who owes whom.|r"))
   end
 
-  -- the tables show who you picked; the cards above always show both
+  -- the tables show who you picked; the cards above always show both. Only the
+  -- table on screen is sorted and sized (the other is made when you switch to it).
   local rows, items
   if cached then
     rows, items = cached.rows, cached.items
@@ -569,11 +572,15 @@ function T:Refresh()
     for _, r in ipairs(all) do
       if self.who == "both" or (self.who == "me") == r.mine then rows[#rows + 1] = r end
     end
-    items = P:Items(rows)
-    W.SortRows(rows, self.sort.sort, self.sort.dir)
-    W.SortRows(items, self.itemSort.sort, self.itemSort.dir)
-    for k, col in pairs(TRADE_MONEY) do col:Fit(rows, k) end
-    for k, col in pairs(ITEM_MONEY) do col:Fit(items, k) end
+    if self.view == "By item" then
+      items = P:Items(rows)
+      W.SortRows(items, self.itemSort.sort, self.itemSort.dir)
+      for k, col in pairs(ITEM_MONEY) do col:Fit(items, k) end
+    else
+      items = {}
+      W.SortRows(rows, self.sort.sort, self.sort.dir)
+      for k, col in pairs(TRADE_MONEY) do col:Fit(rows, k) end
+    end
     self.memo, self.memoData = memo, { all = all, paused = paused, totals = totals, rows = rows, items = items }
   end
   self.rows, self.items = rows, items
