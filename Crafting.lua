@@ -203,7 +203,9 @@ local function ahBuyPrice(it, qty)
   if not mkt then return nil end
   qty = math.max(1, qty or 1)
   local d = it.d
-  if d and #d >= 2 and it.dt and time() - it.dt < LISTINGS_FRESH and (it.qty or 0) > 0 then
+  -- (the levels only of the scan the price is from: a guildmate's newer scan or a newer
+  -- import has none, and the older levels may be long gone)
+  if d and #d >= 2 and it.dt and it.dt == t and time() - it.dt < LISTINGS_FRESH and (it.qty or 0) > 0 then
     local got, cost, last = 0, 0, nil
     for i = 1, #d, 2 do
       local take = math.min(d[i + 1], qty - got)
