@@ -156,8 +156,11 @@ function D.SalesLines(d, capped)
     GameTooltip:AddDoubleLine(FI.Tr("Price history"), FI.Tr(("%d day%s"):format(d.histDays, d.histDays == 1 and "" or "s")), m[1], m[2], m[3], 1, 1, 1)
   end
   if d.qtyKnown then
-    local listed = 0
-    for i = 2, #d.levels, 2 do listed = listed + d.levels[i] end
+    local listed = d.totalListed
+    if not listed then
+      listed = 0
+      for i = 2, #d.levels, 2 do listed = listed + d.levels[i] end
+    end
     GameTooltip:AddDoubleLine(FI.Tr("Listed in total"), FI.Tr(FI.Number(listed)), m[1], m[2], m[3], 1, 1, 1)
   end
 end
