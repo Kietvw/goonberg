@@ -265,8 +265,8 @@ function P:Gains(whos, held, which)
   local ledgers = FI:Market("home").ledger or {}
   for _, who in ipairs(whos) do
     -- (only characters with a ledger: asking for one would make an empty one)
-    local ok, positions, s = false, nil, nil
-    if ledgers[who] then ok, positions, s = pcall(L.Positions, L, 0, who) end
+    local ok, positions = false, nil
+    if ledgers[who] then ok, positions = pcall(L.Positions, L, 0, who) end
     if ok and positions then
       for _, g in ipairs(positions) do
         if g.status == "open" and g.openUnits > 0 then
@@ -278,9 +278,11 @@ function P:Gains(whos, held, which)
           out.positions[#out.positions + 1] = { name = g.name, who = who, units = g.openUnits,
             cost = g.openCost, value = g.openValue, gain = g.unrealized or 0, unpriced = g.unpriced or 0,
             unpricedCost = g.unpricedCost or 0 }
+          -- (the units of the positions listed: a craft that cost nothing, from your own
+          -- materials taken as free, isn't one, and was counted nowhere)
+          for name, n in pairs(g.held or {}) do openByName[name] = (openByName[name] or 0) + n end
         end
       end
-      for name, n in pairs(s and s.open or {}) do openByName[name] = (openByName[name] or 0) + n end
     end
   end
   table.sort(out.positions, function(a, b) return math.abs(a.gain) > math.abs(b.gain) end)

@@ -179,12 +179,19 @@ local function makeItemRow(parent)
     local each = FI:ValuePrice(row.id, FI:Market(FI.market))
     local n = (row.bags or 0) + (row.bank or 0) + (row.ah or 0) + (row.mail or 0)
     GameTooltip:AddLine(" ")
-    if each then
+    if row.value then
+      -- (the Worth column's own amount: auctions are valued at their own AH, or at their
+      -- buyout when that AH has no price, so the sum here can differ from it)
       local cut = FI:CutRate()
-      GameTooltip:AddDoubleLine(FI.Tr("Counted in Net Worth"), FI.Tr(FI.Coins(math.floor(each * n * (1 - cut) + 0.5))), 1, 0.82, 0, 1, 1, 1)
-      GameTooltip:AddDoubleLine(FI.Tr(("%d x %s, less the %s cut"):format(n, FI.Coins(math.floor(each + 0.5)), FI:CutText())), "", 0.62, 0.6, 0.56)
+      GameTooltip:AddDoubleLine(FI.Tr("Counted in Net Worth"), FI.Tr(FI.Coins(math.floor(row.value + 0.5))), 1, 0.82, 0, 1, 1, 1)
+      local here = each and math.floor(each * n * (1 - cut) + 0.5)
+      if here and math.abs(here - row.value) < 1 then
+        GameTooltip:AddDoubleLine(FI.Tr(("%d x %s, less the %s cut"):format(n, FI.Coins(math.floor(each + 0.5)), FI:CutText())), "", 0.62, 0.6, 0.56)
+      elseif (row.ah or 0) > 0 then
+        GameTooltip:AddLine(FI.Tr("|cff9e998fWhat's on the AH counts at its own auction house's price (or its buyout, where that has none).|r"), 1, 1, 1, true)
+      end
       local mkt = FI:Price(row.id)
-      if mkt and mkt > each * 1.05 then
+      if each and mkt and mkt > each * 1.05 then
         GameTooltip:AddLine(FI.Tr(("|cff9e998fIts usual price, not today's %s: an odd listing doesn't count.|r"):format(FI.Coins(mkt))), 1, 1, 1, true)
       end
     else
