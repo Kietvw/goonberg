@@ -348,9 +348,12 @@ local function logs()
 end
 P.Logs = logs
 
+-- The newest point follows you (moved to now) until an hour has passed since the one
+-- before it; then a new one starts. (Measured from the newest point itself, the hour
+-- never passed while you played: a whole session left one point.)
 local function addPoint(h, now, v)
   local n = #h
-  if n >= 2 and now - h[n - 1] < LOG_EVERY then
+  if n >= 4 and now - h[n - 3] < LOG_EVERY then
     h[n - 1], h[n] = now, v
   else
     h[n + 1], h[n + 2] = now, v
