@@ -63,17 +63,53 @@ DM.MAX_PRICE_AGE = 7 * 86400 -- (as Crafting's)
 -- An item's AH price, when it can be used: price, when it's from. With none listed in
 -- the latest scan (toBuy: there's nothing to buy) or a price older than MAX_PRICE_AGE,
 -- the price is nil and the last one comes back as `last`, with why ("unlisted", "old").
+-- Only Auctionator's price (no scan of yours ever saw it), and a full scan of yours since
+-- didn't see it either: none listed now. (The scan has nothing to mark gone: it never
+-- had a count.)
+local function importGone(it)
+  local realm = FI.Realm and FI:Realm()
+  return it.qty == nil and not it.seen and not it.packT and it.imported ~= nil
+    and realm ~= nil and (realm.lastFull or 0) > it.imported
+end
 local function price(id, toBuy)
   local p = FI:Price(id)
   if not p or p <= 0 then return nil end
   local it = FI.Item and FI:Item(id)
   if not it then return p end
   local t = math.max(it.seen or 0, it.imported or 0)
-  if toBuy and (it.qty or 1) == 0 and (it.packT or not (it.imported and it.imported > FI.History.StockTime(it))) then
+  if toBuy and (((it.qty or 1) == 0 and (it.packT or not (it.imported and it.imported > FI.History.StockTime(it))))
+      or importGone(it)) then
     return nil, t, p, "unlisted"
   end
   if t > 0 and time() - t > DM.MAX_PRICE_AGE then return nil, t, p, "old" end
   return p, t
+end
+
+-- What buying `qty` of an item costs on the AH now (p, t: its price and when it's from,
+-- as price() gives them). Its price is the cheapest 15%'s average, and a bundle can take
+-- far more than that: 2 listed at 10s and 50 at 50s made 45 cost 4g 50s, when buying
+-- them costs 21g 70s. So the listings of the scan the price is from are walked, cheapest
+-- first (as Crafting's reagents are), while they're under 6 hours old; never under the
+-- price times qty. Returns the cost and short: true when fewer than qty are listed.
+local LISTINGS_FRESH = 6 * 3600
+local function bundleCost(it, p, t, qty)
+  local cost = p * qty
+  if not it then return cost end
+  local listed = it.qty
+  local short = listed ~= nil and listed < qty or nil
+  local d = it.d
+  if d and #d >= 2 and it.dt and it.dt == t and time() - it.dt < LISTINGS_FRESH and (listed or 0) > 0 then
+    local got, sum, last = 0, 0, nil
+    for i = 1, #d, 2 do
+      local take = math.min(d[i + 1], qty - got)
+      sum, got, last = sum + take * d[i], got + take, d[i]
+      if got >= qty then break end
+    end
+    -- past the levels kept: no cheaper than the last one or the price
+    if got < qty then sum = sum + (qty - got) * math.max(last or p, p) end
+    if sum > cost then cost = sum end
+  end
+  return cost, short
 end
 
 ---The decks as rows: { deck, name, cards = { { id, rank, price, t, last, why } }, cost (the
@@ -103,14 +139,15 @@ end
 
 ---The ticket turn-ins as rows: the turn-in's fields plus cost (all it takes, at AH
 ---prices) and perTicket. Both nil when the item has no price, none are listed, or its
----price is over a week old (last, t, why: as for a card).
+---price is over a week old (last, t, why: as for a card). short: fewer are listed than
+---it takes.
 function DM:TurnIns()
   local rows = {}
   for _, t in ipairs(self.TURNINS) do
     local p, pt, last, why = price(t.id, true)
     local x = setmetatable({ name = FI:ItemName(t.id) or t.name, price = p, t = pt, last = last, why = why }, { __index = t })
     if p then
-      x.cost = p * t.qty
+      x.cost, x.short = bundleCost(FI.Item and FI:Item(t.id), p, pt, t.qty)
       x.perTicket = x.cost / t.tickets
     end
     rows[#rows + 1] = x

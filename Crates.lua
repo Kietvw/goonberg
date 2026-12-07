@@ -129,10 +129,45 @@ function CR.PriceNow(id)
   if (it.qty or 1) == 0 and (it.packT or not (it.imported and it.imported > FI.History.StockTime(it))) then
     return nil, t, p, "unlisted"
   end
+  -- only Auctionator's price (no scan of yours ever saw it), and a full scan of yours
+  -- since didn't see it either: none listed now (that scan had no count to mark gone)
+  local realm = FI.Realm and FI:Realm()
+  if it.qty == nil and not it.seen and not it.packT and it.imported and realm and (realm.lastFull or 0) > it.imported then
+    return nil, t, p, "unlisted"
+  end
   if t > 0 and time() - t > CR.MAX_PRICE_AGE then return nil, t, p, "old" end
   return p, t
 end
 local price = CR.PriceNow
+
+-- What buying `qty` of an item costs on the AH now (p, t: its price and when it's from,
+-- as PriceNow gives them). Its price is the cheapest 15%'s average, and a bundle can take
+-- far more than that: 2 listed at 10s and 50 at 50s made 45 Gold Power Cores cost 4g 50s,
+-- when buying them costs 21g 70s. So the listings of the scan the price is from are
+-- walked, cheapest first (as Crafting's reagents are), while they're under 6 hours old;
+-- never under the price times qty. Returns the cost and short: true when fewer than qty
+-- are listed.
+local LISTINGS_FRESH = 6 * 3600
+function CR.BundleCost(id, qty, p, t)
+  local cost = p * qty
+  local it = FI.Item and FI:Item(id)
+  if not it then return cost end
+  local listed = it.qty
+  local short = listed ~= nil and listed < qty or nil
+  local d = it.d
+  if d and #d >= 2 and it.dt and it.dt == t and time() - it.dt < LISTINGS_FRESH and (listed or 0) > 0 then
+    local got, sum, last = 0, 0, nil
+    for i = 1, #d, 2 do
+      local take = math.min(d[i + 1], qty - got)
+      sum, got, last = sum + take * d[i], got + take, d[i]
+      if got >= qty then break end
+    end
+    -- past the levels kept: no cheaper than the last one or the price
+    if got < qty then sum = sum + (qty - got) * math.max(last or p, p) end
+    if sum > cost then cost = sum end
+  end
+  return cost, short
+end
 
 function CR.ItemName(id) return FI:ItemName(id) or CR.NAMES[id] or ("item " .. id) end
 
@@ -140,8 +175,9 @@ function CR.ItemName(id) return FI:ItemName(id) or CR.NAMES[id] or ("item " .. i
 function CR.Favor(c) return CR.FAVOR[c.tier] * (c.crafted and CR.CRAFTED_MULT or 1) end
 
 ---The crates as rows: the crate's fields plus name, level, favor, price (the crate on the
----AH), bundles ({ id, qty, each, cost }: cost nil with no price), best (the cheapest priced
----bundle), fill (its cost), total (crate + fill) and perFavor. A crate with no price
+---AH), bundles ({ id, qty, each, cost, short }: cost nil with no price; short: fewer listed
+---than it takes), best (the cheapest priced bundle there are enough of), fill (its cost),
+---total (crate + fill) and perFavor. A crate with no price
 ---still shows its fill; total and perFavor need both.
 function CR:Rows()
   local rows = {}
@@ -151,9 +187,11 @@ function CR:Rows()
       price = p, priceT = pt, priceLast = last, priceWhy = why, bundles = {} }, { __index = c })
     for i, b in ipairs(c.fills) do
       local each, t, lastEach, whyEach = price(b[1])
-      local bundle = { id = b[1], qty = b[2], each = each, cost = each and each * b[2], t = t, last = lastEach, why = whyEach }
+      local bundle = { id = b[1], qty = b[2], each = each, t = t, last = lastEach, why = whyEach }
+      if each then bundle.cost, bundle.short = CR.BundleCost(b[1], b[2], each, t) end
       x.bundles[i] = bundle
-      if bundle.cost and (not x.best or bundle.cost < x.best.cost) then x.best = bundle end
+      -- (a bundle with fewer listed than it takes can't be bought: it's shown, not picked)
+      if bundle.cost and not bundle.short and (not x.best or bundle.cost < x.best.cost) then x.best = bundle end
     end
     x.fill = x.best and x.best.cost
     if x.price and x.fill then

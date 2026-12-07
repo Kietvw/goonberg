@@ -78,7 +78,9 @@ local function crateTip(x)
   for _, b in ipairs(x.bundles) do
     local best = b == x.best
     line2(("   %s%d x %s"):format(best and "|cff66c761>|r " or "", b.qty, FI.Crates.ItemName(b.id)),
-      b.cost and coins(b.cost) or noPrice(b.why, b.last and b.last * b.qty, b.t), not b.cost and C.muted or best and C.up or nil)
+      b.cost and (b.short and ("%s, not enough listed"):format(coins(b.cost)) or coins(b.cost))
+        or noPrice(b.why, b.last and b.last * b.qty, b.t),
+      (not b.cost or b.short) and C.muted or best and C.up or nil)
   end
   GameTooltip:AddLine(" ")
   line2("The crate", x.price and coins(x.price) or noPrice(x.priceWhy, x.priceLast, x.priceT), not x.price and C.muted or nil)
@@ -103,12 +105,15 @@ local function bundleTip(row)
   line2("Need", ("%d x %s"):format(b.qty, FI.Crates.ItemName(b.id)))
   line2("Each", b.each and coins(b.each) or noPrice(b.why, b.last, b.t), not b.each and C.muted or nil)
   line2("All of them", b.cost and coins(b.cost) or "-", not b.cost and C.muted or nil)
+  if b.short then
+    grey(("Not enough listed: fewer than %d on the AH now, so it isn't counted as the crate's fill."):format(b.qty))
+  end
   if row.total then
     line2("With the crate", coins(row.total))
     line2(("Per Merchant's Favor (%d)"):format(x.favor), coins(row.perFavor), C.up)
   end
   if b == x.best then grey("The cheapest way to fill this crate.")
-  elseif b.cost and x.best then grey(("%s more than the cheapest fill."):format(coins(b.cost - x.best.cost))) end
+  elseif b.cost and x.best and b.cost >= x.best.cost then grey(("%s more than the cheapest fill."):format(coins(b.cost - x.best.cost))) end
   grey("Click: find it on the AH. Right-click: its profile. Shift-click: link.")
 end
 
@@ -194,7 +199,10 @@ local function updateCrate(r, x)
     r.sub:SetText(FI.Tr(("Fill: %d %s  ·  %d ways  ·  +/- to see them all"):format(x.best.qty, FI.Crates.ItemName(x.best.id), #x.bundles)))
     setColor(r.sub, C.muted)
   else
-    r.sub:SetText(FI.Tr(("No price for any of its %d fills yet  ·  +/- to see them"):format(#x.bundles)))
+    local priced = false
+    for _, b in ipairs(x.bundles) do if b.cost then priced = true end end
+    r.sub:SetText(FI.Tr((priced and "Not enough listed of any of its %d fills  ·  +/- to see them"
+      or "No price for any of its %d fills yet  ·  +/- to see them"):format(#x.bundles)))
     setColor(r.sub, C.down)
   end
   r.cells.level:SetText(FI.Tr(tostring(x.level)))
@@ -225,8 +233,13 @@ local function updateBundle(r, row)
   r.name:SetText(FI.Tr(("%d x %s"):format(b.qty, FI.Crates.ItemName(b.id))))
   r.name:SetTextColor(FI:ItemQualityColor(b.id))
   if b.each then
-    r.sub:SetText(FI.Tr(("%s each%s"):format(coins(b.each), best and "  ·  cheapest fill" or "")))
-    setColor(r.sub, best and C.up or C.muted)
+    r.sub:SetText(FI.Tr(("%s each%s"):format(coins(b.each),
+      b.short and "  ·  not enough listed" or best and "  ·  cheapest fill" or "")))
+    setColor(r.sub, b.short and C.down or best and C.up or C.muted)
+  elseif b.why == "old" then
+    -- (a price too old to count isn't "none on the AH": the tooltip says how old)
+    r.sub:SetText(FI.Tr(("%s from %s: too old to count"):format(coins(b.last), FI.Ago(b.t))))
+    setColor(r.sub, C.down)
   else
     r.sub:SetText(FI.Tr("none on the AH"))
     setColor(r.sub, C.down)

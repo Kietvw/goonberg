@@ -161,6 +161,7 @@ local function makeTurnRow(parent)
     if x.price then
       line2(("%d at the AH price"):format(x.qty), FI.Coins(x.cost))
       line2("Per ticket", FI.Coins(math.floor(x.perTicket + 0.5)), C.up)
+      if x.short then grey(("Not enough listed: fewer than %d on the AH now."):format(x.qty)) end
     else
       line2("AH price", noPrice(x.why, x.last, x.t), C.muted)
     end
@@ -179,8 +180,9 @@ local function updateTurnRow(r, i)
   r.icon:SetTexture(FI:ItemIcon(x.id))
   r.name:SetText(FI.Tr(x.name))
   r.name:SetTextColor(FI:ItemQualityColor(x.id))
-  r.sub:SetText(FI.Tr(x.quest .. "  ·  " .. x.kind .. (x.repeatable and "  ·  repeatable" or "")))
-  setColor(r.sub, x.repeatable and C.gold or C.muted)
+  r.sub:SetText(FI.Tr(x.quest .. "  ·  " .. x.kind .. (x.repeatable and "  ·  repeatable" or "")
+    .. (x.short and "  ·  not enough listed" or "")))
+  setColor(r.sub, x.short and C.down or x.repeatable and C.gold or C.muted)
   r.cells.qty:SetText(FI.Tr(FI.Number(x.qty)))
   r.cells.level:SetText(FI.Tr(tostring(x.level)))
   setColor(r.cells.level, C.soft)
@@ -249,7 +251,7 @@ function D:Refresh()
   self.turnList:SetCount(#self.turnRows)
   local best
   for _, x in ipairs(self.turnRows) do
-    if x.perTicket and (not best or x.perTicket < best.perTicket) then best = x end
+    if x.perTicket and not x.short and (not best or x.perTicket < best.perTicket) then best = x end
   end
   -- (the market on screen: its prices and its cut are the ones used)
   local shown = FI:Market(FI.market)
