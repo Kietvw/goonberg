@@ -178,7 +178,9 @@ local function fill(out, pk, s, h, from)
     if from and t < from then return end
     own(t)
     if (prev and t - prev < (i > nh and closeTo or near)) or (i <= nh and h[i] - t < near) then return end
-    out[n + 1], out[n + 2], out[n + 3], out[n + 4] = t, p, q, 0
+    -- (marked like a daily import: a snapshot can't see sales, and the time between
+    -- two of them isn't time your scans watched the market)
+    out[n + 1], out[n + 2], out[n + 3], out[n + 4] = t, p, q, H.DAILY
     n = n + STRIDE
   end
   for day, p, q in s:gmatch(";(%w+),(%w+),(%w+)") do

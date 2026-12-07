@@ -33,8 +33,10 @@ FI.History = H
 --   time, market price (copper, 0 = nothing listed), quantity listed, est. sold since previous scan
 H.STRIDE = 4
 local STRIDE = H.STRIDE
--- A daily import provides a price and quantity, but cannot measure sales.
+-- A daily import provides a price and quantity, but cannot measure sales. (So does a
+-- price pack's point in a view, Pack.lua.) Time between such points isn't watched time.
 local DAILY = -1
+H.DAILY = DAILY
 local DAY = 86400
 H.DAY = DAY
 
@@ -58,10 +60,26 @@ function H.SoldAt(h, i, asOf)
   local back = h[i + 2] + s * REBOUND_SHARE
   local j = i + STRIDE
   while h[j] and h[j] - h[i] <= REBOUND_WITHIN and (not asOf or h[j] <= asOf) do
-    if h[j + 2] >= back then return 0 end
+    -- (only a scan can say the listings came back: a daily or price pack point's
+    -- quantity is from another time of day, or another source)
+    if h[j + 3] ~= DAILY and h[j + 2] >= back then return 0 end
     j = j + STRIDE
   end
   return s
+end
+
+-- Watched time ending at point i: the gap since the scan before it, when both are scans
+-- (not daily or price pack points, which can't see sales) no more than 12 hours apart.
+-- Points from elsewhere sitting between two scans don't break the watch. nil: not watched.
+local WATCH_GAP = 12 * 3600
+local function watchedGap(h, i)
+  if h[i + 3] == DAILY then return nil end
+  local t, j = h[i], i - STRIDE
+  while j >= 1 and t - h[j] <= WATCH_GAP do
+    if h[j + 3] ~= DAILY then return t - h[j] end
+    j = j - STRIDE
+  end
+  return nil
 end
 
 -- A troll price: a scan that saw 3 or fewer listed whose price is 4x above (or a quarter
@@ -100,8 +118,8 @@ function H.VolumeTrend(it, now)
   for i = #h - STRIDE + 1, STRIDE + 1, -STRIDE do
     local t = h[i]
     if t < from then break end
-    local gap = t - h[i - STRIDE]
-    if gap <= 12 * 3600 then
+    local gap = watchedGap(h, i)
+    if gap then
       if t >= split then soldA, watchA = soldA + H.SoldAt(h, i), watchA + gap
       else soldB, watchB = soldB + H.SoldAt(h, i), watchB + gap end
     end
@@ -489,11 +507,10 @@ function H.Stats(it, now)
       if age <= 6 * 3600 then sold6 = sold6 + sold end
       if age <= 3600 then sold1 = sold1 + sold end
       if age <= 900 then sold15 = sold15 + sold end
-      if i > STRIDE then
-        local gap = t - h[i - STRIDE]
-        -- (a price pack's point says nothing about what sold since your scan)
-        if gap <= 12 * 3600 and t ~= it.packT then watched = watched + gap end
-      end
+      -- (a price pack's or a daily import's point says nothing about what sold: only
+      -- time between two scans is watched)
+      local gap = watchedGap(h, i)
+      if gap then watched = watched + gap end
     end
     -- windows are sorted shortest first, so only the next unresolved one can match
     while nextW <= nWin and m > 0 and t <= ref - WIN_LIST[nextW][2] and not H.Spike(h, i) do
