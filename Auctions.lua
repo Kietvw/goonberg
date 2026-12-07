@@ -33,6 +33,7 @@ local KEEP_MAIL = 3 * 86400 -- forget mail we expected this long ago
 ---@field expHi integer?  and no later than this
 ---@field posted integer? when it went up, if we saw that happen
 ---@field dep integer?    the deposit paid to post it (nil: posted before we could see)
+---@field dur integer?    how long it was put up for, as the game's posting call took it
 ---@field sold boolean?
 ---@field guessSold boolean? marked sold by a sale notice, not yet seen sold in the list
 ---@field soldAt integer? when the game told us (nil: sold while we weren't watching)
@@ -259,7 +260,7 @@ function A:Update(market, list, fresh)
           -- deposit stays with what's still up
           used[p] = true
           table.remove(live[e.aid], i)
-          prevOf[e] = { posted = p.posted, expLo = p.expLo, expHi = p.expHi, dep = p.dep }
+          prevOf[e] = { posted = p.posted, expLo = p.expLo, expHi = p.expHi, dep = p.dep, dur = p.dur }
           break
         end
       end
@@ -301,7 +302,7 @@ function A:Update(market, list, fresh)
         for i, p in ipairs(same) do
           if not (e.aid and p.aid and e.aid ~= p.aid) and p.id == e.id and p.n == e.n and (p.q or 0) > (e.q or 0) and (p.buy or 0) > 0
             and math.abs(unitPrice(p) - unitPrice(e)) < 0.5 then
-            prevOf[e] = { expLo = p.expLo, expHi = p.expHi, posted = p.posted, dep = p.dep }
+            prevOf[e] = { expLo = p.expLo, expHi = p.expHi, posted = p.posted, dep = p.dep, dur = p.dur }
             table.remove(same, i)
             break
           end
@@ -314,7 +315,7 @@ function A:Update(market, list, fresh)
     local prev = prevOf[e]
     if prev then
       e.aid = e.aid or prev.aid
-      e.expLo, e.expHi, e.posted, e.soldAt, e.dep, e.due = prev.expLo, prev.expHi, prev.posted, prev.soldAt, prev.dep, prev.due
+      e.expLo, e.expHi, e.posted, e.soldAt, e.dep, e.due, e.dur = prev.expLo, prev.expHi, prev.posted, prev.soldAt, prev.dep, prev.due, prev.dur
     else
       if fresh and e.tl and POSTED_FOR[e.tl] then
         e.posted = now
@@ -408,11 +409,17 @@ function A:NotePost(q, buy, dep, stacks)
 end
 
 -- What posting one costs, learned from your own posts: the deposit as a share of the
--- item's vendor price (the game prices deposits from it), the median over every auction
--- of yours whose deposit we saw. nil until you've posted something with us watching.
--- The deposit comes back when it sells; it's lost if it expires.
+-- item's vendor price (the game prices deposits from it), the median of what we saw.
+-- nil until you've posted something with us watching. The deposit comes back when it
+-- sells; it's lost if it expires.
+-- Each post we see is kept (saved, the last few dozen per auction house) with how long
+-- it went up for: the deposit grows with the time, so a rate is per duration. (It used
+-- to be learned only from the auctions up right now, so it was forgotten whenever none
+-- were, and 2-hour and 24-hour posts were mixed.) Auctions up from before we kept posts
+-- still count where no post was seen.
 -- The rate is worked out once per market and kept until your auctions change (Deals,
 -- Resets and the Lab ask for every item: going over all your auctions each time was slow).
+local SEEN_KEEP = 40
 local depositRates, depositFrom = {}, nil
 local waitingVendor = {} -- items whose vendor price hadn't loaded when the rate was worked out
 local function forgetRates() depositRates, waitingVendor = {}, {} end
@@ -421,35 +428,79 @@ FI:On("GET_ITEM_INFO_RECEIVED", function(_, id, success)
   if success ~= false and waitingVendor[id] then forgetRates() end
 end)
 
-local function depositRate(auctions, market)
-  local ratios = {}
-  for _, d in pairs(auctions or {}) do
-    local list = type(d) == "table" and d.lists and d.lists[market]
-    for _, e in ipairs(type(list) == "table" and list or {}) do
-      if type(e) == "table" and e.dep and e.dep > 0 and e.id and e.q and e.q > 0 then
-        local v = select(11, FI.GetItemInfo(e.id))
-        if not v then waitingVendor[e.id] = true
-        elseif v > 0 then ratios[#ratios + 1] = e.dep / (v * e.q) end
-      end
-    end
-  end
+-- the posts we've seen on one auction house: { id, q (one stack), dep, dur }, oldest first
+local function postsSeen(market)
+  local home = FI:Market("home")
+  home.depositSeen = home.depositSeen or {}
+  local list = home.depositSeen[market]
+  if not list then list = {}; home.depositSeen[market] = list end
+  return list
+end
+
+-- dur: how long it went up for, as the game's posting call takes it (nil: not known)
+function A:NoteDeposit(id, q, dep, dur, market)
+  if not id or not q or q <= 0 or not dep or dep <= 0 then return end
+  local list = postsSeen(market or FI.ahMarket or "home")
+  list[#list + 1] = { id = id, q = q, dep = dep, dur = dur }
+  while #list > SEEN_KEEP do table.remove(list, 1) end
+  forgetRates()
+end
+
+local function median(ratios)
   if #ratios == 0 then return false end
   table.sort(ratios)
   return ratios[math.floor((#ratios + 1) / 2)]
 end
+local function ratio(id, q, dep)
+  local v = select(11, FI.GetItemInfo(id))
+  if not v then waitingVendor[id] = true; return nil end
+  if v > 0 then return dep / (v * q) end
+end
 
-function A:DepositEach(itemID, market)
+-- dur nil: the duration of your latest post there (what the AH window offers next)
+local function depositRate(auctions, market, dur)
+  local seen = postsSeen(market)
+  if dur == nil then
+    for i = #seen, 1, -1 do
+      if seen[i].dur ~= nil then dur = seen[i].dur break end
+    end
+  end
+  local ratios = {}
+  for _, p in ipairs(seen) do
+    if type(p) == "table" and p.id and (p.q or 0) > 0 and (p.dep or 0) > 0 and p.dur == dur then
+      ratios[#ratios + 1] = ratio(p.id, p.q, p.dep)
+    end
+  end
+  if #ratios > 0 then return median(ratios) end
+  -- (nothing seen posted for that long: the auctions you have up, as before)
+  for _, d in pairs(auctions or {}) do
+    local list = type(d) == "table" and d.lists and d.lists[market]
+    for _, e in ipairs(type(list) == "table" and list or {}) do
+      if type(e) == "table" and e.dep and e.dep > 0 and e.id and e.q and e.q > 0 and (dur == nil or e.dur == nil or e.dur == dur) then
+        ratios[#ratios + 1] = ratio(e.id, e.q, e.dep)
+      end
+    end
+  end
+  return median(ratios)
+end
+
+-- The deposit to post one of an item: nil when not known yet (no post seen, or the
+-- item's vendor price hasn't loaded; it used to say 0 then). dur: as the posting call
+-- takes it; nil: what you posted for last.
+function A:DepositEach(itemID, market, dur)
   market = market or FI.market or "home"
   local auctions = FI:Market("home").auctions
   if auctions ~= depositFrom then forgetRates(); depositFrom = auctions end
-  local rate = depositRates[market]
+  local k = market .. "|" .. tostring(dur)
+  local rate = depositRates[k]
   if rate == nil then
-    rate = depositRate(auctions, market)
-    depositRates[market] = rate
+    rate = depositRate(auctions, market, dur)
+    depositRates[k] = rate
   end
   if not rate then return nil end
   local v = select(11, FI.GetItemInfo(itemID))
-  if not v or v <= 0 then return 0 end
+  if v == nil then return nil end
+  if v <= 0 then return 0 end
   return math.floor(v * rate + 0.5)
 end
 
@@ -470,7 +521,8 @@ end
 -- read matches it and keeps what we noted (when posted, deposit).
 -- fullName: the item's name as the posting window has it (gear with a random suffix
 -- has one of its own, which the sale notice and the AH mail use)
-function A:AddPosted(id, q, buy, minBid, dep, stacks, fullName)
+-- dur: how long it went up for, as the posting call took it
+function A:AddPosted(id, q, buy, minBid, dep, stacks, fullName, dur)
   if not id or not q then return end
   local name = (type(fullName) == "string" and fullName ~= "") and fullName or FI:ItemName(id)
   if not name then name = FI.GetItemInfo(id) end
@@ -482,10 +534,11 @@ function A:AddPosted(id, q, buy, minBid, dep, stacks, fullName)
   for _ = 1, math.max(1, stacks or 1) do
     table.insert(d.lists[market], {
       id = id, n = name, q = q, buy = buy or 0, bid = 0, minBid = minBid or 0,
-      posted = now, dep = dep, m = market,
+      posted = now, dep = dep, m = market, dur = dur,
     })
   end
   self:NotePost(q, buy, dep, stacks)
+  self:NoteDeposit(id, q, dep, dur, market)
   FI:Fire("FI_AUCTIONS_CHANGED")
   -- No request for the real list here. The AH takes one request at a time and drops
   -- the rest, so asking right after a post could swallow the search you make next
@@ -514,7 +567,7 @@ if hooksecurefunc and PostAuction then
       name = ok and sellName or nil
     end
     if id then
-      A:AddPosted(id, stackSize or 1, buyout, minBid, dep, numStacks, name)
+      A:AddPosted(id, stackSize or 1, buyout, minBid, dep, numStacks, name, runTime)
     else
       A:NotePost(stackSize or 1, buyout, dep, numStacks)
     end
@@ -539,7 +592,7 @@ if hooksecurefunc and CA and CA.PostCommodity then
       local ok, v = pcall(CA.CalculateCommodityDeposit, id, duration, quantity)
       dep = ok and v or nil
     end
-    A:AddPosted(id, quantity, unitPrice * quantity, 0, dep, 1)
+    A:AddPosted(id, quantity, unitPrice * quantity, 0, dep, 1, nil, duration)
   end)
 end
 if hooksecurefunc and CA and CA.PostItem then
@@ -556,7 +609,7 @@ if hooksecurefunc and CA and CA.PostItem then
       local ok, l = pcall(C_Item.GetItemLink, loc)
       link = ok and type(l) == "string" and l or nil
     end
-    A:AddPosted(id, quantity or 1, buyout or 0, bid or 0, dep, 1, link and link:match("%[(.-)%]"))
+    A:AddPosted(id, quantity or 1, buyout or 0, bid or 0, dep, 1, link and link:match("%[(.-)%]"), duration)
   end)
 end
 local tries, retry = 0, nil
