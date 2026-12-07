@@ -1626,15 +1626,18 @@ end
 function L:BagValue()
   if not C_Container or not C_Container.GetContainerNumSlots then return 0 end
   local realm = FI:Realm()
-  local total = 0
+  -- counted by item first, then each item priced once (not once per stack)
+  local counts = {}
   for bag = 0, FI.LastBag() do
     for slot = 1, C_Container.GetContainerNumSlots(bag) do
       local info = C_Container.GetContainerItemInfo(bag, slot)
       if info and info.itemID and not info.isBound then
-        total = total + (FI:ValuePrice(info.itemID, realm) or 0) * (info.stackCount or 1)
+        counts[info.itemID] = (counts[info.itemID] or 0) + (info.stackCount or 1)
       end
     end
   end
+  local total = 0
+  for id, n in pairs(counts) do total = total + (FI:ValuePrice(id, realm) or 0) * n end
   return total
 end
 
