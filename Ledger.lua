@@ -1316,6 +1316,9 @@ FI:On("FI_DATA_MERGED", forgetMisses)
 -- one position; a position is closed once none of its units are left.
 -- Returns a list of { steps, cost, proceeds, soldCost, usedCost, realized, roi,
 -- openUnits, openCost, openValue, opened, closed, last, status, name, deal }
+-- unrealized: worth now less cost, of the units that have a price. Units with none
+-- (unpriced, their cost unpricedCost) are left out of both sides: counted as worth
+-- nothing, they showed their whole cost as a loss.
 -- (cached like the summary it's made from)
 positionsCache = {}
 function L:Positions(since, who)
@@ -1340,7 +1343,7 @@ function L:PositionsNow(since, who)
     local g = groups[r]
     if not g then
       g = { steps = {}, cost = 0, own = 0, realizedIn = 0, salesIn = 0, proceeds = 0, gross = 0, fees = 0, soldCost = 0, usedCost = 0,
-        openUnits = 0, openCost = 0, openValue = 0, unpriced = 0, opened = st.e.t, last = st.e.t, ins = {}, outs = {} }
+        openUnits = 0, openCost = 0, openValue = 0, unpriced = 0, unpricedCost = 0, openCostPriced = 0, opened = st.e.t, last = st.e.t, ins = {}, outs = {} }
       groups[r] = g
       order[#order + 1] = g
     end
@@ -1380,7 +1383,12 @@ function L:PositionsNow(since, who)
         g.openUnits = g.openUnits + lot[1]
         g.openCost = g.openCost + lot[1] * lot[2]
         local mkt = self:PriceByName(name)
-        if mkt then g.openValue = g.openValue + lot[1] * mkt * (1 - FI:CutRate()) else g.unpriced = g.unpriced + lot[1] end
+        if mkt then
+          g.openValue = g.openValue + lot[1] * mkt * (1 - FI:CutRate())
+          g.openCostPriced = g.openCostPriced + lot[1] * lot[2]
+        else
+          g.unpriced, g.unpricedCost = g.unpriced + lot[1], g.unpricedCost + lot[1] * lot[2]
+        end
         g.held = g.held or {}
         g.held[name] = (g.held[name] or 0) + lot[1]
       end
@@ -1400,7 +1408,7 @@ function L:PositionsNow(since, who)
     g.status = g.openUnits > 0 and "open" or "closed"
     if g.status == "open" then
       g.closed = nil
-      g.unrealized = g.openValue - g.openCost
+      g.unrealized = g.openValue - g.openCostPriced
     end
     -- a name: what went in -> what came out
     local function names(set, skip)

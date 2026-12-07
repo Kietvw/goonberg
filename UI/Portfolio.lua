@@ -363,7 +363,10 @@ local function buildGains(parent)
     GameTooltip:AddDoubleLine(FI.Tr("Cost"), FI.Tr(FI.Coins(g.cost)), soft[1], soft[2], soft[3], 1, 1, 1)
     GameTooltip:AddDoubleLine(FI.Tr("Worth now"), FI.Tr(FI.Coins(g.value)), soft[1], soft[2], soft[3], 1, 1, 1)
     GameTooltip:AddDoubleLine(FI.Tr("Gain"), FI.Tr(signed(g.gain)), soft[1], soft[2], soft[3], signColor(g.gain)[1], signColor(g.gain)[2], signColor(g.gain)[3])
-    if g.unpriced > 0 then hint(("%s units have no price yet and count as nothing."):format(FI.Number(g.unpriced))) end
+    if g.unpriced > 0 then
+      hint(("%s units have no price yet: they're left out, and what they cost (%s) with them, until a scan prices them."):format(
+        FI.Number(g.unpriced), FI.Coins(g.unpricedCost or 0)))
+    end
     GameTooltip:AddLine(" ")
     GameTooltip:AddDoubleLine(FI.Tr("Farmed / no cost known"), FI.Tr(FI.Coins(g.farmed)), soft[1], soft[2], soft[3], 1, 1, 1)
     hint("What you hold that the P&L has no purchase for: looted, gathered, or from before Goonberg. It's all value, but there's no cost to measure a gain against.")
@@ -384,8 +387,14 @@ function T:FillGains()
     local p = i <= fit and g.positions[i]
     if p then
       r.name:SetText(FI.Tr(p.name .. (self.gainsNames and ("  |cff9e998f" .. p.who .. "|r") or "")))
-      r.gain:SetText(FI.Tr(signed(p.gain)))
-      setColor(r.gain, signColor(p.gain))
+      if (p.unpriced or 0) >= p.units then
+        -- (nothing of it has a price: no gain or loss to show)
+        r.gain:SetText(FI.Tr("no price"))
+        setColor(r.gain, C.muted)
+      else
+        r.gain:SetText(FI.Tr(signed(p.gain)))
+        setColor(r.gain, signColor(p.gain))
+      end
     else
       r.name:SetText(""); r.gain:SetText("")
     end
@@ -616,6 +625,10 @@ function T:Refresh()
     gb.value:SetText(FI.Tr(signed(g.gain)))
     setColor(gb.value, signColor(g.gain))
     gb.sub:SetText(FI.Tr(("%s%.1f%% on %s of open positions"):format(g.gain >= 0 and "+" or "", g.gain / g.cost * 100, FI.Coins(g.cost))))
+  elseif (g.unpricedCost or 0) > 0 then
+    gb.value:SetText("?")
+    setColor(gb.value, C.muted)
+    gb.sub:SetText(FI.Tr(("%s units have no price yet (cost %s): scan the AH."):format(FI.Number(g.unpriced), FI.Coins(g.unpricedCost))))
   else
     gb.value:SetText("-")
     setColor(gb.value, C.muted)

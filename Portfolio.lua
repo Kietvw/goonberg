@@ -249,11 +249,13 @@ end
 -- has no cost for (looted, farmed, or from before Goonberg): its "farmed" value.
 -- held: itemID -> {bags, bank, ah, mail} for the same characters (from P:Character).
 -- Returns { gain, cost, value, positions = { {name, units, cost, value, gain} },
---   farmed, farmedUnits, unpriced }
+--   farmed, farmedUnits, unpriced, unpricedCost }
+-- cost and gain are of what has a price; units with none (unpriced, which cost
+-- unpricedCost) are apart: worth nothing, they read as a loss of all they cost.
 function P:Gains(whos, held, which)
   which = which or FI.market
   local L = FI.Ledger
-  local out = { gain = 0, cost = 0, value = 0, positions = {}, farmed = 0, farmedUnits = 0, unpriced = 0 }
+  local out = { gain = 0, cost = 0, value = 0, positions = {}, farmed = 0, farmedUnits = 0, unpriced = 0, unpricedCost = 0 }
   local openByName = {}
   local ledgers = FI:Market("home").ledger or {}
   for _, who in ipairs(whos) do
@@ -263,12 +265,14 @@ function P:Gains(whos, held, which)
     if ok and positions then
       for _, g in ipairs(positions) do
         if g.status == "open" and g.openUnits > 0 then
-          out.cost = out.cost + g.openCost
+          out.cost = out.cost + (g.openCostPriced or g.openCost)
+          out.unpricedCost = out.unpricedCost + (g.unpricedCost or 0)
           out.value = out.value + g.openValue
           out.gain = out.gain + (g.unrealized or 0)
           out.unpriced = out.unpriced + (g.unpriced or 0)
           out.positions[#out.positions + 1] = { name = g.name, who = who, units = g.openUnits,
-            cost = g.openCost, value = g.openValue, gain = g.unrealized or 0, unpriced = g.unpriced or 0 }
+            cost = g.openCost, value = g.openValue, gain = g.unrealized or 0, unpriced = g.unpriced or 0,
+            unpricedCost = g.unpricedCost or 0 }
         end
       end
       for name, n in pairs(s and s.open or {}) do openByName[name] = (openByName[name] or 0) + n end
