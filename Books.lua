@@ -118,6 +118,11 @@ function B:Source(delta)
   if marked("quest") or open.quest then return "quest" end
   if open.vendor then return "vendor" end
   if marked("loot") or open.loot then return "loot" end
+  -- a moment after the window shut (the gold often lands just after): what would
+  -- otherwise be "other"
+  if marked("ah") then return "ah" end
+  if marked("training") then return "training" end
+  if marked("vendor") then return "vendor" end
   return "other"
 end
 

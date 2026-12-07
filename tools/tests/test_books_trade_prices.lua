@@ -28,4 +28,15 @@ local t = list[#list]
 assert(t.gaveP and t.gaveP[1] == 120 and t.gaveP[2] == 0, "a trade's item prices weren't kept")
 assert(t.gotP and #t.gotP == 0)
 assert(t.gaveV == 600)
+
+-- Gold landing a moment after the AH, a trainer or a vendor closed was "Other": the
+-- mark set on closing was never read. It counts for that window now.
+local clock = 100
+GetTime = function() return clock end -- luacheck: ignore 111
+for _, x in ipairs({ { "AUCTION_HOUSE_CLOSED", "ah" }, { "TRAINER_CLOSED", "training" }, { "MERCHANT_CLOSED", "vendor" } }) do
+  fi:Fire(x[1])
+  assert(B:Source(500) == x[2], x[1] .. ": " .. B:Source(500))
+  clock = clock + 5
+  assert(B:Source(500) == "other")
+end
 print("ok")
