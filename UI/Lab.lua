@@ -109,7 +109,7 @@ local function makeRow(parent)
     for i = #res.trades, math.max(1, #res.trades - 7), -1 do
       local tr = res.trades[i]
       local c = tr.profit > 0 and C.up or C.down
-      GameTooltip:AddDoubleLine(FI.Tr(("%s  %s > %s%s"):format(dayLabel(tr.buyDay), FI.Coins(tr.buy), FI.Coins(tr.sell), tr.open and "  (still held: today's price)" or "")),
+      GameTooltip:AddDoubleLine(FI.Tr(("%s  %s > %s%s"):format(dayLabel(tr.buyDay), FI.Coins(tr.buy), FI.Coins(tr.sell), tr.open and "  (still held: its last day's price)" or "")),
         FI.Tr(pctText(tr.pct)), m[1], m[2], m[3], c[1], c[2], c[3])
     end
     if #res.trades > 8 then GameTooltip:AddLine(FI.Tr(("...and %d older"):format(#res.trades - 8)), m[1], m[2], m[3]) end

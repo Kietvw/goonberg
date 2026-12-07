@@ -45,7 +45,7 @@ local TIPS = {
     return ("How many listings are counted. Flips and rare finds count at most what the AH buys in %d days at the item's est. sales a day; disenchant deals, what their materials' sales cover in %d days.\n\nOther sellers get some of those sales too, so treat it as the most to buy, not a promise.\n\nOrange 12/200: 12 counted of the 200 listed. 1+: from a guild scan, only the lowest price is known."):format(DL.SELL_DAYS, DL.DE_SELL_DAYS)
   end,
   profit = "The profit on the units counted, each at its own price, after the AH cut. The deposit isn't taken off: you get it back when an auction sells and lose it when one expires.",
-  sold = "Est. sales a day over the last 7 days, worked out from listings disappearing between scans. A dash means not measured yet: scan a few times a day. Green: sales picking up. Red: slowing down.",
+  sold = "Est. sales a day over the last 7 days, worked out from listings disappearing between scans. A dash means not measured yet: scan a few times a day. Green: sales picking up. Red: slowing down.\n\nDisenchant deals show how many of these the materials' sales a day would cover instead.",
 }
 -- what each column sorts by (columns not listed sort by the field of the same name)
 local SORT_GET = {
