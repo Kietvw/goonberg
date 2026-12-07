@@ -216,7 +216,10 @@ function T:DrawProfile(id)
       w.note:SetText(FI.Tr("Not a full week of prices yet."))
     end
     local best = LB:BestWeekly(s)
-    if best then
+    -- the Lab's rule: only a flip that made money on average is a best flip
+    if best and (best.pct < LB.MIN_EDGE or best.profit <= 0) then
+      w.flip:SetText(FI.Tr("|cff9e998fNo weekly flip that paid on average yet.|r"))
+    elseif best then
       local c = best.pct >= 0 and "|cff66c761" or "|cffff7366"
       w.flip:SetText(FI.Tr(("Best flip: %s > %s  %s%+.1f%%|r (%d/%d)"):format(LB.DAY_NAMES[best.buyDow], LB.DAY_NAMES[best.sellDow], c, best.pct, best.wins, best.n)))
     else
@@ -245,9 +248,10 @@ function T:DrawProfile(id)
     local e = FI.Crafting:Evaluate(rec)
     local each = e.cost and e.complete and e.cost / (rec.n or 1)
     row = row + 1; m:Set(row, "Craft cost each", each and FI.Coins(each) or "missing prices")
-    if each and it and it.mkt then
-      local margin = (it.mkt * (1 - FI:CutRate()) - each) / each * 100
-      row = row + 1; m:Set(row, "Crafting margin (after cut)", FI.Percent(margin), pctColor(margin))
+    -- the Crafting tab's own margin: it sells at the lower of the market price and the
+    -- lowest listing now (the market price alone showed losing recipes as profitable)
+    if e.complete and e.margin then
+      row = row + 1; m:Set(row, "Crafting margin (after cut)", FI.Percent(e.margin), pctColor(e.margin))
     end
     table.sort(crafters)
     row = row + 1; m:Set(row, "Crafted by", table.concat(crafters, ", "))
@@ -292,7 +296,9 @@ function T:DrawProfile(id)
     local all = FI.GetItemCount(id, true) or bags
     y:Set(1, "In your bags", FI.Number(bags))
     y:Set(2, "In your bank", FI.Number(all - bags))
-    y:Set(3, "Worth (market)", it and it.mkt and all > 0 and FI.Coins(it.mkt * all) or "-")
+    -- at its usual price, as Net Worth counts it: one odd listing isn't what yours are worth
+    local value = it and it.mkt and all > 0 and FI:ValuePrice(id)
+    y:Set(3, "Worth (usual price)", value and FI.Coins(value * all) or "-")
     local wv = FI:Realm().watch[id]
     y:Set(4, "Watching", FI.Alerts:IsWatched(id) and "yes" or "no")
     y:Set(5, "Alert below", wv and wv.below and FI.Coins(wv.below) or "-")
