@@ -351,6 +351,7 @@ function V:Refresh()
   local list = self.cache.list
   -- the numbers up top: closed positions for wins, everything for realized
   local realized, wins, losses, soldCost, closedNet, openN, openCost, openValue, best = 0, 0, 0, 0, 0, 0, 0, 0, nil
+  local openPriced = 0
   for _, g in ipairs(list) do
     -- only sales in the period count (so this matches the Summary's Flipping number)
     realized = realized + g.realizedIn
@@ -363,6 +364,9 @@ function V:Refresh()
     end
     if g.status == "open" then
       openN, openCost, openValue = openN + 1, openCost + g.openCost, openValue + g.openValue
+      -- (units with no price are left out of the gain, as on each row: counted as
+      -- worth nothing they read as a loss of all they cost)
+      openPriced = openPriced + (g.openCostPriced or g.openCost)
     end
     if g.proceeds > 0 and (not best or g.realized > best.realized) then best = g end
   end
@@ -384,7 +388,7 @@ function V:Refresh()
   end
   s[3].sub:SetText(FI.Tr("on closed positions"))
   s[4].value:SetText(FI.Tr(openN > 0 and FI.Coins(openValue) or "-")); setColor(s[4].value, openN > 0 and C.text or C.muted)
-  s[4].sub:SetText(FI.Tr(openN > 0 and ("%d open · cost %s · %s"):format(openN, FI.Coins(openCost), signed(openValue - openCost)) or "nothing held"))
+  s[4].sub:SetText(FI.Tr(openN > 0 and ("%d open · cost %s · %s"):format(openN, FI.Coins(openCost), signed(openValue - openPriced)) or "nothing held"))
   s[5].value:SetText(FI.Tr(best and signed(best.realized) or "-"))
   if not best then setColor(s[5].value, C.muted) end
   s[5].sub:SetText(FI.Tr(best and best.name or "no sales yet"))

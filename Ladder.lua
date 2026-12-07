@@ -454,6 +454,9 @@ function L:Buy(id, i)
   if GetMoney and GetMoney() < cost then
     return false, ("That's %s for %s, more than you have (%s)."):format(FI.Money(cost), FI.Number(qty), FI.Money(GetMoney()))
   end
+  -- (quick buy's own purchase waiting for its price: the game prices one at a time, and
+  -- its answer couldn't be told from ours)
+  if FI.QuickBuy and FI.QuickBuy.activeBuy then return false, "Quick buy is buying: click again in a moment." end
   if self.order then self:Cancel() end
   local ok = pcall(ca.StartCommoditiesPurchase, id, qty)
   if not ok then return false, "The game wouldn't price that purchase. Try again." end
