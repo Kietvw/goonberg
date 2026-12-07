@@ -421,7 +421,13 @@ end
 -- ---------------------------------------------------------------------------
 -- (a record values every character: every 5 seconds while you watch the window, once
 -- a minute otherwise, so looting and vendoring don't redo it all the time)
-local function recordNow() P:Record() end
+-- Not in a fight: reading every bag and valuing every character can cost a frame.
+-- What comes up in one waits for it to end (and logging out still saves it all).
+local function inCombat() return InCombatLockdown and InCombatLockdown() end
+local function recordNow()
+  if inCombat() then P.recordAfterCombat = true; return end
+  P:Record()
+end
 local function recordSoon()
   local open = FI.UI and FI.UI.frame and FI.UI.frame:IsShown()
   FI:Debounce("worthRecord", open and 5 or 60, recordNow)
@@ -441,9 +447,16 @@ FI:On("PLAYER_MONEY", function()
 end)
 FI:On("BAG_UPDATE_DELAYED", function()
   FI:Debounce("worthBags", 2, function()
+    if inCombat() then P.bagsAfterCombat = true; return end
     P:SaveBags()
     recordSoon()
   end)
+end)
+FI:On("PLAYER_REGEN_ENABLED", function()
+  local bags, record = P.bagsAfterCombat, P.recordAfterCombat
+  P.bagsAfterCombat, P.recordAfterCombat = nil, nil
+  if bags then P:SaveBags() end
+  if bags or record then recordSoon() end
 end)
 for _, e in ipairs({ "FI_BANK_CHANGED", "FI_AUCTIONS_CHANGED" }) do
   FI:On(e, recordSoon)
