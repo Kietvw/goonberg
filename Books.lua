@@ -15,14 +15,14 @@
 --
 -- Saved in the home market: books[character] = { flow = { [day] = { [source] = { in, out } } },
 -- trades = { { t, who, give, take, gave = { id, qty, ... }, got = { id, qty, ... },
--- gaveV, gotV, unpriced, rate, why }, ... }, weekSeen }, and bookWatch[lower name] =
+-- gaveV, gotV, unpriced, rate, why, gaveP, gotP (each kind's price each then, 0: none;
+-- newer trades only) }, ... }, weekSeen }, and bookWatch[lower name] =
 -- { name, note, t }.
 ---@type string, GoonbergTerminal
 local _, FI = ...
 ---@class GT.Books
 local B = {}
 FI.Books = B
-local DAY = 86400
 
 -- Sources, in the order the Income view lists them
 B.SOURCES = {
@@ -55,12 +55,38 @@ function B:Data(who)
   return d
 end
 
--- Days are counted in local time, so "today" and a week line up with your clock
+-- Days are counted in local time, so "today" and a week line up with your clock.
+-- A day's number is its date's (days since 1 Jan 1970), worked out from the date itself:
+-- the same number as before from UTC-11 to UTC+12, where it came from local noon's time.
+-- (Further east, local noon falls on the day before in UTC: a day changing to summer
+-- time there got the number of the day before it, and dates showed a day late.)
+local function civilDay(y, m, d)
+  if m <= 2 then y = y - 1 end
+  local era = math.floor(y / 400)
+  local yoe = y - era * 400
+  local doy = math.floor((153 * ((m + 9) % 12) + 2) / 5) + d - 1
+  return era * 146097 + yoe * 365 + math.floor(yoe / 4) - math.floor(yoe / 100) + doy - 719468
+end
 local function localDay(t)
   local d = date("*t", t)
-  return math.floor((time({ year = d.year, month = d.month, day = d.day, hour = 12 }) + 0) / DAY)
+  return civilDay(d.year, d.month, d.day)
 end
 B.LocalDay = localDay
+
+---The date of a day number: year, month, day
+function B.DayDate(day)
+  local z = day + 719468
+  local era = math.floor(z / 146097)
+  local doe = z - era * 146097
+  local yoe = math.floor((doe - math.floor(doe / 1460) + math.floor(doe / 36524) - math.floor(doe / 146096)) / 365)
+  local doy = doe - (365 * yoe + math.floor(yoe / 4) - math.floor(yoe / 100))
+  local mp = math.floor((5 * doy + 2) / 153)
+  local d = doy - math.floor((153 * mp + 2) / 5) + 1
+  local m = mp < 10 and mp + 3 or mp - 9
+  local y = yoe + era * 400
+  if m <= 2 then y = y + 1 end
+  return y, m, d
+end
 
 ---The day a week starts on, for the week holding `t` (weeksBack = 1: the week before)
 function B:WeekStart(t, weeksBack)
@@ -248,13 +274,15 @@ end
 
 -- What a list of items is worth on the AH (their usual price); unpriced: how many
 -- kinds had no price to go on
+-- prices: each kind's price each, in the same order (0: none), kept with the trade
 local function worth(items)
-  local total, unpriced = 0, 0
+  local total, unpriced, prices = 0, 0, {}
   for i = 1, #items, 2 do
     local p = FI:ValuePrice(items[i], home())
     if p then total = total + p * items[i + 1] else unpriced = unpriced + 1 end
+    prices[#prices + 1] = p and math.floor(p + 0.5) or 0
   end
-  return total, unpriced
+  return total, unpriced, prices
 end
 
 ---Rate a trade: "fair", "check" or "lopsided", and why. gaveV and gotV are everything
@@ -279,8 +307,8 @@ function B:Rate(gaveV, gotV, unpriced, watched)
 end
 
 function B:RecordTrade(t)
-  local gaveItems, gaveUn = worth(t.gave or {})
-  local gotItems, gotUn = worth(t.got or {})
+  local gaveItems, gaveUn, gaveP = worth(t.gave or {})
+  local gotItems, gotUn, gotP = worth(t.got or {})
   local gaveV, gotV = (t.give or 0) + gaveItems, (t.take or 0) + gotItems
   if gaveV == 0 and gotV == 0 and gaveUn + gotUn == 0 then return end -- nothing changed hands
   local rate, why = self:Rate(gaveV, gotV, gaveUn + gotUn, self:Watched(t.who))
@@ -289,6 +317,8 @@ function B:RecordTrade(t)
   list[#list + 1] = {
     t = time(), who = t.who, give = t.give or 0, take = t.take or 0, gave = t.gave or {}, got = t.got or {},
     gaveV = gaveV, gotV = gotV, unpriced = gaveUn + gotUn, rate = rate, why = why,
+    -- (each item's price then, for the tooltip: today's would not be what was rated)
+    gaveP = gaveP, gotP = gotP,
   }
   while #list > B.KEEP_TRADES do table.remove(list, 1) end
   FI:Fire("FI_BOOKS_CHANGED")

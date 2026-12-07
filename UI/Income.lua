@@ -196,13 +196,21 @@ end
 -- ---------------------------------------------------------------------------
 -- Trades
 -- ---------------------------------------------------------------------------
-local function itemLines(label, gold, items)
+-- prices: each kind's price each when you traded (0: none), kept with trades since
+-- they were; an older trade's items are at today's prices
+local function itemLines(label, gold, items, prices)
   if gold == 0 and not items[1] then return end
   GameTooltip:AddLine(FI.Tr(label), 1, 0.82, 0)
   if gold > 0 then GameTooltip:AddDoubleLine(FI.Tr("Gold"), FI.Tr(FI.Coins(gold)), C.soft[1], C.soft[2], C.soft[3], 1, 1, 1) end
   for i = 1, #items, 2 do
     local id, qty = items[i], items[i + 1]
-    local p = FI:ValuePrice(id, FI:Market("home"))
+    local p
+    if prices then
+      p = prices[(i + 1) / 2]
+      if not p or p <= 0 then p = nil end
+    else
+      p = FI:ValuePrice(id, FI:Market("home"))
+    end
     local r, g, b = FI:ItemQualityColor(id)
     GameTooltip:AddDoubleLine(FI.Tr(("%s x%d"):format(FI:ItemName(id), qty)), FI.Tr(p and FI.Coins(p * qty) or "no AH price"), r or 1, g or 1, b or 1, p and 1 or C.muted[1], p and 1 or C.muted[2], p and 1 or C.muted[3])
   end
@@ -221,12 +229,18 @@ local function makeTradeRow(parent)
     GameTooltip:AddLine(FI.Tr(("Trade with %s"):format(x.who)), 1, 1, 1)
     GameTooltip:AddLine(FI.Tr(date("%b %d, %H:%M", x.t)), C.soft[1], C.soft[2], C.soft[3])
     GameTooltip:AddLine(" ")
-    itemLines("You gave", x.give, x.gave)
-    itemLines("You got", x.take, x.got)
+    local kept = x.gaveP ~= nil or x.gotP ~= nil
+    itemLines("You gave", x.give, x.gave, kept and (x.gaveP or {}) or nil)
+    itemLines("You got", x.take, x.got, kept and (x.gotP or {}) or nil)
     GameTooltip:AddLine(" ")
     local c = rateColor(x.rate)
     GameTooltip:AddLine(FI.Tr(("%s: %s"):format(B.RATE_NAMES[x.rate] or "?", x.why or "")), c[1], c[2], c[3], true)
-    GameTooltip:AddLine(FI.Tr("|cff9e998fItems are counted at their price when you traded. A rating is a private estimate, not proof of anything.|r"), 1, 1, 1, true)
+    if kept or not (x.gave[1] or x.got[1]) then
+      GameTooltip:AddLine(FI.Tr("|cff9e998fItems are counted at their price when you traded. A rating is a private estimate, not proof of anything.|r"), 1, 1, 1, true)
+    else
+      -- (a trade from before their prices were kept: the rating used the prices then)
+      GameTooltip:AddLine(FI.Tr("|cff9e998fItems are shown at today's price; the rating used their price when you traded. A rating is a private estimate, not proof of anything.|r"), 1, 1, 1, true)
+    end
     GameTooltip:AddLine(FI.Tr(("|cff9e998fRight-click: %s.|r"):format(B:Watched(x.who) and "take them off your watchlist" or "put them on your watchlist")))
     GameTooltip:Show()
   end)
@@ -371,7 +385,11 @@ local function weekCard(f, title)
   return box
 end
 
-local function dayText(day) return date("%b %d", day * 86400 + 43200) end
+-- (from the day's date: noon UTC of it is already the next day east of UTC+12)
+local function dayText(day)
+  local y, m, d = FI.Books.DayDate(day)
+  return date("%b %d", time({ year = y, month = m, day = d, hour = 12 }))
+end
 
 local function fillWeek(box, w)
   box.dates:SetText(FI.Tr(dayText(w.from) .. " to " .. dayText(w.to)))
