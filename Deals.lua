@@ -66,7 +66,7 @@ DL.RISK = {
 ---@field under number?      Rare: percent under the usual price
 ---@field cap integer?       most units counted: Disenchant, what its materials' sales cover in DE_SELL_DAYS; Flip and Rare, what the AH buys in SELL_DAYS
 ---@field noSales boolean?   Flip and Rare: no sales measured yet, so nothing limits the units
----@field basis "fair"|"recent"|"prev"|"suffix"|"usual"|nil Flip and Rare: the price the relist price starts from: its 14-day market value, its last 3 days' price (lower), the scan before this one (lower), a suffix's own 14-day price, a rare find's 60-day price (a suffix flip, `suffix` set: "suffix", or that suffix's last 3 days' price or yesterday's, "recent" or "prev", when lower)
+---@field basis "fair"|"recent"|"day"|"prev"|"suffix"|"usual"|nil Flip and Rare: the price the relist price starts from: its 14-day market value, its last 3 days' price (lower), its last day's (lower still), the scan before this one (lower), a suffix's own 14-day price, a rare find's 60-day price (a suffix flip, `suffix` set: "suffix", or that suffix's last 3 days' price or yesterday's, "recent" or "prev", when lower)
 ---@field shareOf integer?   suffix flip: the suffixes listed lately; its units are capped at this share of the item's sales
 ---@field fair14 number?     Flip: its 14-day market value before anything lowered it
 ---@field base number?       Flip and Rare: the price `basis` gives
@@ -106,7 +106,7 @@ local function fairValue(id, it, now)
   -- (kept per market: Booty Bay's price of an item isn't Orgrimmar's)
   local market = FI.market or "home"
   local c = fairCache[id]
-  if c and c.m == market and now - c.t < FAIR_TTL then return c.v, c.lt, c.r, c.rn end
+  if c and c.m == market and now - c.t < FAIR_TTL then return c.v, c.lt, c.r, c.rn, c.day end
   -- (with a price pack: its days count as well as yours)
   local full = FI:Item(id) or it
   -- LongTerm works out the 14-day market value too: the same call, not done twice
@@ -114,11 +114,16 @@ local function fairValue(id, it, now)
   local v = lt and lt.market or nil
   local r, rn = FI.History.RecentValue(full, now, 3)
   -- and the last day's, for items falling by the hour (a new market finding its level)
+  -- (day: it's the last day's price, so it's labelled as such)
   local d1 = FI.History.RecentValue(full, now, 1)
-  if d1 and r and d1 < r then r = d1 end
-  fairCache[id] = { t = now, m = market, v = v, lt = lt, r = r, rn = rn }
-  return v, lt, r, rn
+  local day = d1 and r and d1 < r or nil
+  if day then r = d1 end
+  fairCache[id] = { t = now, m = market, v = v, lt = lt, r = r, rn = rn, day = day }
+  return v, lt, r, rn, day
 end
+-- New prices merged in (an import, a guildmate's history, the price pack loaded or
+-- dropped): values worked out before them are out of date
+FI:On("FI_DATA_MERGED", function() fairCache = {} end)
 
 -- ---------------------------------------------------------------------------
 -- Rare finds: items that are seldom listed, worth something, and showing up
@@ -237,16 +242,19 @@ local function evaluate(id, it, now)
       best = { kind = kind, worth = worth, ref = ref, units = units, profit = profit, cap = cap }
     end
   end
-  local fair, lt, recent, recentDays = fairValue(id, it, now)
+  local fair, lt, recent, recentDays, lastDay = fairValue(id, it, now)
   -- never resell above what it went for in the last few days: a falling item is worth
   -- its recent price, not its 14-day one (rising items keep the lower 14-day value)
+  -- ("day": the last day's price was lower still, and is the one used)
+  local recentBasis = lastDay and "day" or "recent"
   local fair14, basis, prevScanT = fair, "fair", nil
-  if fair and recent and recent < fair then fair = recent; basis = "recent" end
+  if fair and recent and recent < fair then fair = recent; basis = recentBasis end
   -- nor above the scan before this one: an item sliding all day (43g this morning, 17g
   -- at the last scan, 8g now) is worth 17g at most, not its morning price
+  -- (a lone odd price at that scan, History.Spike, isn't its price: the one before it is)
   local h = it.h
   for i = #h - 3, 1, -STRIDE_OF_HISTORY do
-    if h[i] < it.seen and h[i + 1] > 0 then
+    if h[i] < it.seen and h[i + 1] > 0 and not FI.History.Spike(h, i) then
       if fair and now - h[i] <= 12 * 3600 and h[i + 1] < fair then
         fair = h[i + 1]; basis = "prev"; prevScanT = h[i]
       end
@@ -309,13 +317,13 @@ local function evaluate(id, it, now)
   local rarePct, rareMin, rareDays = DL:RareSettings()
   local realmDays = DL.realmDays or 0
   if not variants and lt and lt.historical and lt.days >= rareDays and lt.historical >= rareMin
-    and isRare(it, lt, realmDays)
+    and isRare(FI:Item(id) or it, lt, realmDays)
     and cheapest <= lt.historical * (1 - rarePct) and cheapest < lt.typicalLow
     -- seen on 2+ of the last 3 days, it's not rare right now: judged by that price
     and not (recent and (recentDays or 0) >= 2 and cheapest > recent * (1 - rarePct))
     and ((realmDays > 0 and lt.days / realmDays <= 0.5 and (recentDays or 0) < 2) or hasBuyers()) then
     local relist, rbasis, wall = lt.historical, "usual", nil
-    if recent and (recentDays or 0) >= 2 and recent < relist then relist, rbasis = recent, "recent" end
+    if recent and (recentDays or 0) >= 2 and recent < relist then relist, rbasis = recent, recentBasis end
     local base = relist
     -- bought only under the cheapest it typically goes for (and a 5% margin)
     local function cutoffOf(w) return math.min(lt.typicalLow, cutoffFor(w, DL.FLOOR)) end
@@ -652,20 +660,25 @@ local SUFFIX_QTY = 99
 
 local function finish(d, now, realm)
   d.cat = DL:Category(d.id)
+  realm = realm or FI:Realm()
+  -- sales are measured by your own (and guild) scans, as the units counted were; prices
+  -- are read from what the value was worked out from: with a price pack, its days too.
+  -- (Read from your scans alone, a flip valued on three weeks of the pack's prices could
+  -- never be "Falling", "Volatile" or "Unusual": your two days didn't show it.)
+  local it = realm.items[d.id]
+  local full = FI:Item(d.id, realm) or it
   if d.kind == "Disenchant" then
     -- what matters is selling the materials: items' worth of them sold a day
     d.soldPerDay = d.pace
   else
-    local it = (realm or FI:Realm()).items[d.id]
     d.soldPerDay = it and FI.History.Stats(it, now).soldPerDay
   end
   -- which way it's heading: its price over 7 days, and its sales (Deals tab columns)
-  local it = FI:Realm().items[d.id]
   if it then
-    d.c7 = FI.History.Stats(it, now).c7
+    d.c7 = FI.History.Stats(full, now).c7
     d.volTrend = FI.History.VolumeTrend(it, now)
   end
-  local v = d.suffix and FI.Suffix:Variants(realm or FI:Realm(), d.id)
+  local v = d.suffix and FI.Suffix:Variants(realm, d.id)
   v = v and v[d.suffix]
   if v and v.h then
     -- a suffix flip is priced by that suffix: its flags and 7-day change are read from
@@ -683,7 +696,7 @@ local function finish(d, now, realm)
     d.risks = DL:Risks({ h = h }, now, { soldPerDay = d.soldPerDay, c7 = d.c7, listed = d.totalListed })
     for i = 1, #h, 4 do if h[i + 1] > 0 and now - h[i] <= 60 * 86400 then d.histDays = (d.histDays or 0) + 1 end end
   elseif it and (d.kind == "Flip" or d.kind == "Rare") then
-    d.risks = DL:Risks(it, now, { soldPerDay = d.soldPerDay, c7 = d.c7, days = d.histDays or d.days, listed = d.totalListed, rare = d.kind == "Rare",
+    d.risks = DL:Risks(full, now, { soldPerDay = d.soldPerDay, c7 = d.c7, days = d.histDays or d.days, listed = d.totalListed, rare = d.kind == "Rare",
       fair14 = d.fair14, usual60 = d.usual60 })
   end
   d.name, d.loading = FI:ItemName(d.id)

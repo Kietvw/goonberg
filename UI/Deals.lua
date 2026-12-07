@@ -34,7 +34,7 @@ local TIPS = {
   kind = "Flip: listed under its market value, to relist. Rare: a seldom-listed item well under its 60-day price (Rare? = only 3 to 5 days of history). Vendor: under what an NPC pays. Disenchant: gear under what its materials sell for.",
   price = "The cheapest listing in the latest scan. Dearer listings that still pay are counted in Units.",
   worth = function()
-    return ("What you keep for each one you sell: the relist price minus the AH's %s cut (a vendor pays in full).\n\nThe relist price starts at the item's 14-day market value. It's lowered to the last 3 days' price, or the scan before this one, when the item is falling, and to just under the cheapest listing you'd leave when that's lower. Hover a row to see which applied.\n\nThese are listing prices: the game doesn't show what things actually sold for."):format(FI:CutText())
+    return ("What you keep for each one you sell: the relist price minus the AH's %s cut (a vendor pays in full).\n\nThe relist price starts at the item's 14-day market value. It's lowered to the last 3 days' price (or the last day's, lower still), or the scan before this one, when the item is falling, and to just under the cheapest listing you'd leave when that's lower. Hover a row to see which applied.\n\nThese are listing prices: the game doesn't show what things actually sold for."):format(FI:CutText())
   end,
   perItem = "Sell for minus Buy at, on the cheapest listing. Dearer units make less each.",
   trend = function()
@@ -131,6 +131,8 @@ function D.PriceSteps(d)
     end
   elseif d.basis == "recent" then
     step(d.kind == "Rare" and "Last 3 days' price (lower: used instead)" or "Last 3 days' price (falling: used instead)", FI.Coins(d.base), a)
+  elseif d.basis == "day" then
+    step(d.kind == "Rare" and "Last day's price (lower: used instead)" or "Last day's price (falling: used instead)", FI.Coins(d.base), a)
   elseif d.basis == "prev" then
     step(("Price at the scan %s (falling: used instead)"):format(FI.Ago(d.prevT)), FI.Coins(d.base), a)
   end
