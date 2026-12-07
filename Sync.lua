@@ -1093,7 +1093,12 @@ local function me() return FI:Me() end
 -- starts with ours, tells us the name addon chat uses for us.
 local function isMe(who, text, channel)
   local mine = me()
-  if not who or who == mine or who == selfName then return true end
+  if not who or who == mine or who == selfName then
+    -- (our message is back: no longer needed to tell. Where addon chat names us as
+    -- UnitName does, selfName is never set and every text we sent was kept all session.)
+    if text and channel == "GUILD" then recentGuild[text] = nil end
+    return true
+  end
   if selfName or not mine or channel ~= "GUILD" then return false end
   local at = recentGuild[text]
   if at and GetTime() - at < 30 and who:sub(1, #mine + 1) == mine .. " " then
@@ -1233,7 +1238,13 @@ end)
 -- When we were last online (to know what to ask for at the next login)
 -- (once a minute on a timer, rather than a check every frame)
 if C_Timer and C_Timer.NewTicker then
-  C_Timer.NewTicker(60, function() if FI.db then home().lastOnline = time() end end)
+  C_Timer.NewTicker(60, function()
+    if FI.db then home().lastOnline = time() end
+    -- what we said to the guild over 30 seconds ago can't tell us our name any more (isMe)
+    for text, at in pairs(recentGuild) do
+      if GetTime() - at >= 30 then recentGuild[text] = nil end
+    end
+  end)
 else
   local clock = CreateFrame("Frame")
   clock.acc = 0
@@ -1429,10 +1440,24 @@ function Y:ShareTotals(force)
   end
   -- (worked out one period a frame, out of combat: all at once was a long frame right
   -- after login, felt while the game was still busy)
-  if InCombatLockdown and InCombatLockdown() then
-    return C_Timer.After(10, function() Y:ShareTotals(force) end)
+  -- In combat, or still working one out: once more a little later. One retry waits at a
+  -- time, asked for as strongly as the strongest request (every request used to start
+  -- its own 10-second chain, each working the totals out again after the fight).
+  local busy = self.totalsBusy and 1
+  if InCombatLockdown and InCombatLockdown() then busy = 10 end
+  if busy then
+    local rank = { [true] = 2, later = 1 }
+    if not self.shareRetry or (rank[force] or 0) > (rank[self.shareRetry] or 0) then self.shareRetry = force or false end
+    if not self.shareRetryAt then
+      self.shareRetryAt = true
+      C_Timer.After(busy, function()
+        local again = Y.shareRetry
+        Y.shareRetry, Y.shareRetryAt = nil, nil
+        Y:ShareTotals(again or nil)
+      end)
+    end
+    return
   end
-  if self.totalsBusy then return C_Timer.After(1, function() Y:ShareTotals(force) end) end
   self.totalsBusy = true
   local t, i = {}, 0
   local function step()
