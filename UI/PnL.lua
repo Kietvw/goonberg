@@ -534,8 +534,9 @@ function P:Kind(e)
 end
 
 -- The Flipping panel's line on what didn't sell: written off first (a loss), then what
--- you used yourself, then what you still hold, then what you mailed to your characters. `fits(text)` says whether a line fits;
--- the parts at the end are left off until it does (written off always stays). Also
+-- you used yourself, then what you still hold, then what you mailed to your characters.
+-- `fits(text)` says whether a line fits; the parts at the end are left off until it
+-- does (written off always stays). Also
 -- returns all of them, for the panel's tooltip.
 function P.KeptLine(s, fits)
   local parts, all = {}, {}
@@ -702,7 +703,11 @@ function P:Refresh()
   })[st.sort]
   W.SortRows(recent, st.sort, st.dir, get)
   self.recent = recent
-  P.amountColumn:Fit(recent, function(e) return e.k == "deposit" and e.f or e.g end)
+  P.amountColumn:Fit(recent, function(e)
+    if e.k == "sent" then return s.sentCostOf[e] end
+    if e.k == "got" then return s.gotCostOf[e] end
+    return e.k == "deposit" and e.f or e.g
+  end)
   -- back to the top only when what's listed changes, not when new mail arrives
   local key = self.period .. "|" .. self.show .. "|" .. st.sort .. st.dir
   if key ~= self.listKey then self.listKey = key; self.list.offset = 0 end
