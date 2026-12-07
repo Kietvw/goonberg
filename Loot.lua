@@ -245,50 +245,66 @@ FI:On("PLAYER_LOGIN", function()
     and j.built and now - j.built < 7 * 86400
     and j.build == gameBuild()
   if not fresh then
-    C_Timer.After(25, function() LT:ImportJournal() end)
+    -- (a few encounters a frame, out of combat: LT:ImportJournalAsync)
+    C_Timer.After(25, function() LT:ImportJournalAsync() end)
   end
 end)
 
 -- ---------------------------------------------------------------------------
 -- Adventure Guide: dungeons, bosses and (if the game lists it) their loot
 -- ---------------------------------------------------------------------------
-function LT:ImportJournal()
-  if not (EJ_GetNumTiers and EJ_SelectTier and EJ_GetInstanceByIndex and EJ_GetEncounterInfoByIndex) then return false end
-  local d = db()
+local function journalAPI()
+  return EJ_GetNumTiers and EJ_SelectTier and EJ_GetInstanceByIndex and EJ_GetEncounterInfoByIndex
+end
+
+-- Every tier, dungeon and raid, boss and loot entry the guide lists. pause(): called
+-- after each boss and each instance; true when the walk was paused (a frame went by),
+-- and then the guide's tier and instance are chosen again: what the guide shows is the
+-- game's, and something else may have moved it meanwhile.
+local function walkJournal(pause)
   local journal = { built = time(), build = gameBuild(), dungeons = {} }
-  local ok = pcall(function()
-    for tier = 1, EJ_GetNumTiers() do
-      EJ_SelectTier(tier)
-      for _, raid in ipairs({ false, true }) do
-        local i = 1
+  for tier = 1, EJ_GetNumTiers() do
+    EJ_SelectTier(tier)
+    for _, raid in ipairs({ false, true }) do
+      local i = 1
+      while true do
+        local instID, instName = EJ_GetInstanceByIndex(i, raid)
+        if not instID then break end
+        local inst = { name = instName, raid = raid, bosses = {} }
+        if EJ_SelectInstance then EJ_SelectInstance(instID) end
+        local j = 1
         while true do
-          local instID, instName = EJ_GetInstanceByIndex(i, raid)
-          if not instID then break end
-          local inst = { name = instName, raid = raid, bosses = {} }
-          if EJ_SelectInstance then EJ_SelectInstance(instID) end
-          local j = 1
-          while true do
-            local bossName, _, encID, _, _, _, dungeonEncID = EJ_GetEncounterInfoByIndex(j, instID)
-            if not bossName then break end
-            local boss = { name = bossName, key = "e" .. tostring(dungeonEncID or encID), items = {} }
-            if EJ_SelectEncounter and EJ_GetNumLoot then
-              EJ_SelectEncounter(encID)
-              for k = 1, EJ_GetNumLoot() do
-                local info = C_EncounterJournal and C_EncounterJournal.GetLootInfoByIndex and C_EncounterJournal.GetLootInfoByIndex(k)
-                local itemID = type(info) == "table" and info.itemID or (EJ_GetLootInfoByIndex and select(1, EJ_GetLootInfoByIndex(k)))
-                if itemID then boss.items[#boss.items + 1] = itemID end
-              end
+          local bossName, _, encID, _, _, _, dungeonEncID = EJ_GetEncounterInfoByIndex(j, instID)
+          if not bossName then break end
+          local boss = { name = bossName, key = "e" .. tostring(dungeonEncID or encID), items = {} }
+          if EJ_SelectEncounter and EJ_GetNumLoot then
+            EJ_SelectEncounter(encID)
+            for k = 1, EJ_GetNumLoot() do
+              local info = C_EncounterJournal and C_EncounterJournal.GetLootInfoByIndex and C_EncounterJournal.GetLootInfoByIndex(k)
+              local itemID = type(info) == "table" and info.itemID or (EJ_GetLootInfoByIndex and select(1, EJ_GetLootInfoByIndex(k)))
+              if itemID then boss.items[#boss.items + 1] = itemID end
             end
-            inst.bosses[#inst.bosses + 1] = boss
-            j = j + 1
           end
-          if #inst.bosses > 0 then journal.dungeons[#journal.dungeons + 1] = inst end
-          i = i + 1
+          inst.bosses[#inst.bosses + 1] = boss
+          j = j + 1
+          if pause and pause() then
+            EJ_SelectTier(tier)
+            if EJ_SelectInstance then EJ_SelectInstance(instID) end
+          end
         end
+        if #inst.bosses > 0 then journal.dungeons[#journal.dungeons + 1] = inst end
+        i = i + 1
+        if pause and pause() then EJ_SelectTier(tier) end
       end
     end
-  end)
-  if ok and #journal.dungeons > 0 then
+  end
+  return journal
+end
+
+-- Keeps a finished read (two in a row that agree make it settled)
+local function keepJournal(journal)
+  local d = db()
+  if #journal.dungeons > 0 then
     -- (the guide can answer short while the game is still loading its items: a read only
     -- counts as settled, and the login read is only skipped, once two in a row agree)
     local count = 0
@@ -303,6 +319,49 @@ function LT:ImportJournal()
     return true
   end
   return false
+end
+
+---Reads the whole Adventure Guide at once (one long frame). true when it was kept.
+function LT:ImportJournal()
+  if not journalAPI() then return false end
+  local ok, journal = pcall(walkJournal)
+  return ok and keepJournal(journal) or false
+end
+
+-- The same a few milliseconds a frame (at login it used to be one long frame, in combat
+-- too). Waits out combat, and while the Adventure Guide is open (the walk moves its page).
+local journalWorker = CreateFrame("Frame")
+journalWorker:Hide()
+journalWorker:SetScript("OnUpdate", function(frame)
+  local job = LT.journalJob
+  if not job then frame:Hide(); return end
+  if (InCombatLockdown and InCombatLockdown()) or (EncounterJournal and EncounterJournal:IsShown()) then return end
+  job.stopAt = FI:WorkUntil(4)
+  local ok, journal = coroutine.resume(job.thread)
+  if not ok then
+    LT.journalJob = nil
+    frame:Hide()
+    return -- (a read that fails is dropped, as the whole read always was)
+  end
+  if coroutine.status(job.thread) == "dead" then
+    LT.journalJob = nil
+    frame:Hide()
+    keepJournal(journal)
+  end
+end)
+
+function LT:ImportJournalAsync()
+  if not journalAPI() or self.journalJob then return end
+  local job = {}
+  job.thread = coroutine.create(function()
+    return walkJournal(function()
+      if debugprofilestop() < job.stopAt then return false end
+      coroutine.yield()
+      return true
+    end)
+  end)
+  self.journalJob = job
+  journalWorker:Show()
 end
 
 -- ---------------------------------------------------------------------------
