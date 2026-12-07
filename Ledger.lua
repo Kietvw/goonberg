@@ -506,7 +506,7 @@ FI:On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
   L.deCast = nil
   if not (cast and de.t - cast.t <= 15 and FI.db) then return end
   -- only something with units from the AH in it: a farmed copy's dust is farmed too
-  local open = L:Summary(0).open
+  local open = L:OpenCounts()
   if (open[cast.item] or 0) <= 0 then return end
   local d = L:Data()
   local e = { t = de.t, k = "de", i = cast.item, q = 1, out = de.out, v = 3 }
@@ -565,7 +565,7 @@ function L:CheckVendor()
   for name in pairs(bought) do
     local diff = (now.bag[name] or 0) - (before.bag[name] or 0)
     if diff < 0 then
-      open = open or self:Summary(0).open
+      open = open or self:OpenCounts()
       local q = math.min(-diff, open[name] or 0)
       if q > 0 then
         local unit = vendorPrice(before.ids[name])
@@ -644,7 +644,7 @@ function L:CheckUsed()
   end
   if not next(gone) then return end
   -- only units you still had from the AH (not farmed copies)
-  local open = self:Summary(0).open
+  local open = self:OpenCounts()
   local d, added = self:Data(), 0
   -- the item you just disenchanted, when its cast couldn't tell us (logged already otherwise)
   local de = self.de
@@ -693,7 +693,7 @@ for ev, key in pairs(CLOSES) do
       for name in pairs(bought) do
         local inc = (now.worn[name] or 0) - (atOpen[name] or 0)
         if inc > 0 then
-          open = open or L:Summary(0).open
+          open = open or L:OpenCounts()
           local n = math.min(inc, open[name] or 0)
           if n > 0 then
             d.entries[#d.entries + 1] = { t = time(), k = "use", i = name, q = n, worn = true }
@@ -995,24 +995,34 @@ end)
 -- first, and its profit is what you got (after the AH cut) minus what those units
 -- cost. Units you never bought on the AH (farmed, crafted, looted) aren't counted,
 -- and neither are purchases you haven't sold yet ("holding").
--- Worked out again only when something it depends on changes: the trades, prices (a
--- scan, a guildmate's, Goonberg Data), the market on screen or the own-materials setting.
+-- Worked out again only when something it depends on changes: the trades or the
+-- own-materials setting. (It reads only the ledger's rows, prices included as they
+-- were saved: a scan, Goonberg Data, the market on screen can't change it.)
 -- Callers only read the result.
-local summaryCache, summaryVersion = {}, 0
-local positionsCache
+-- Positions also read today's prices, so they're worked out again on those too.
+local summaryCache, summaryVersion, openCache = {}, 0, {}
+local positionsCache, positionsVersion = nil, 0
+local function pricesChanged()
+  positionsVersion = positionsVersion + 1; positionsCache = {}
+end
 local function summaryChanged()
-  summaryVersion = summaryVersion + 1; summaryCache = {}; positionsCache = {}
+  summaryVersion = summaryVersion + 1; summaryCache = {}; openCache = {}
+  pricesChanged()
   -- (it used to be worked out again out of sight a few seconds later: a long frame
   -- per character, felt in busy places. The first look after a change works it out.)
 end
-for _, ev in ipairs({ "FI_LEDGER_CHANGED", "FI_SCAN_DONE", "FI_DATA_MERGED", "FI_MARKET_CHANGED", "FI_PARTNER_CHANGED" }) do
-  FI:On(ev, summaryChanged)
+FI:On("FI_LEDGER_CHANGED", summaryChanged)
+for _, ev in ipairs({ "FI_SCAN_DONE", "FI_DATA_MERGED", "FI_MARKET_CHANGED", "FI_PARTNER_CHANGED" }) do
+  FI:On(ev, pricesChanged)
+end
+local function summaryKey(d, since)
+  local last = d.entries[#d.entries]
+  return table.concat({ tostring(d), since or 0, #d.entries, last and last.t or 0, last and (last.k or "") or "",
+    tostring(FI.settings and FI.settings.ownMats), summaryVersion }, "|")
 end
 function L:Summary(since, who)
   local d = self:Data(who)
-  local last = d.entries[#d.entries]
-  local key = table.concat({ tostring(d), since or 0, #d.entries, last and last.t or 0, last and (last.k or "") or "",
-    tostring(FI.settings and FI.settings.ownMats), summaryVersion }, "|")
+  local key = summaryKey(d, since)
   local hit = summaryCache[key]
   if hit then return hit end
   local s = self:SummaryNow(since, who)
@@ -1020,18 +1030,14 @@ function L:Summary(since, who)
   return s
 end
 
-function L:SummaryNow(since, who)
-  local d = self:Data(who)
-  local s = { income = 0, fees = 0, spent = 0, sales = 0, buys = 0, items = {},
-    farmed = 0, farmedSales = 0, holding = 0, holdingUnits = 0, flipOf = {} }
-
-  -- every trade in time order (purchases first on the same timestamp), whatever
-  -- the period: a sale this week can use stock bought last month
+-- every trade in time order (purchases first on the same timestamp), whatever
+-- the period: a sale this week can use stock bought last month
+local ORDER = { buy = 1, craft = 2, de = 2, use = 3, sale = 4, vendor = 4, gone = 5 }
+local function inOrder(d)
   local list = {}
   for _, e in ipairs(d.entries) do
     if e.i then list[#list + 1] = e end
   end
-  local ORDER = { buy = 1, craft = 2, de = 2, use = 3, sale = 4, vendor = 4, gone = 5 }
   local function before(x, y)
     if x.t ~= y.t then return x.t < y.t end
     return (ORDER[x.k] or 4) < (ORDER[y.k] or 4)
@@ -1049,6 +1055,59 @@ function L:SummaryNow(since, who)
       return pos[x] < pos[y]
     end)
   end
+  return list
+end
+
+-- How many of each thing bought (or made from what was bought) you still have:
+-- Summary(0).open, without the costs, positions and totals. For the checks that run
+-- as you cast and as your bags change. A fresh table each time (callers count it down).
+function L:OpenCounts(who)
+  local d = self:Data(who)
+  local key = summaryKey(d, 0)
+  local open = openCache[key]
+  if not open then
+    local hit = summaryCache[key]
+    if hit then
+      open = {}
+      for name, n in pairs(hit.open) do if n > 0 then open[name] = n end end
+    else
+      open = {}
+      local function take(name, need)
+        local have = open[name] or 0
+        local got = math.min(have, need)
+        open[name] = have - got
+        return got
+      end
+      for _, e in ipairs(inOrder(d)) do
+        local q = math.max(1, e.q or 1)
+        local k = e.k
+        if k == "buy" then
+          open[e.i] = (open[e.i] or 0) + q
+        elseif k == "craft" then
+          for _, m in ipairs(e.r or {}) do take(m[1], m[2]) end
+          open[e.i] = (open[e.i] or 0) + q
+        elseif k == "de" then
+          if take(e.i, q) > 0 then
+            for _, o in ipairs(e.out or {}) do open[o[1]] = (open[o[1]] or 0) + o[2] end
+          end
+        elseif k == "gone" or k == "use" or k == "sale" or k == "vendor" then
+          take(e.i, q)
+        end
+      end
+      for name, n in pairs(open) do if n <= 0 then open[name] = nil end end
+    end
+    openCache[key] = open
+  end
+  local copy = {}
+  for name, n in pairs(open) do copy[name] = n end
+  return copy
+end
+
+function L:SummaryNow(since, who)
+  local d = self:Data(who)
+  local s = { income = 0, fees = 0, spent = 0, sales = 0, buys = 0, items = {},
+    farmed = 0, farmedSales = 0, holding = 0, holdingUnits = 0, flipOf = {} }
+  local list = inOrder(d)
   -- your own materials (not bought on the AH): at market price, or free
   local ownAtMarket = (FI.settings and FI.settings.ownMats or "market") ~= "free"
   -- lots: item -> { { qty, unitCost, fromDeal, crafted, root, ownPerUnit }, ... } oldest first.
@@ -1335,7 +1394,7 @@ function L:Positions(since, who)
   local d = self:Data(who)
   local last = d.entries[#d.entries]
   local key = table.concat({ tostring(d), since, #d.entries, last and last.t or 0, last and (last.k or "") or "",
-    tostring(FI.settings and FI.settings.ownMats), summaryVersion }, "|")
+    tostring(FI.settings and FI.settings.ownMats), summaryVersion, positionsVersion }, "|")
   local c = positionsCache[key]
   if c then return c[1], c[2] end
   local a, b = self:PositionsNow(since, who)
