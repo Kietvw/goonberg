@@ -62,4 +62,28 @@ assert(gold("Alt") == 0 and gold("Twin") == 0 and gold("Rich") == 777)
 assert(home.wealth.Main.goldT == now, "when it was last seen is kept")
 assert(P:RepairGold() == false)
 
+-- On another realm the same name is someone else: the one on your realm is taken,
+-- and the other side's (faction) is never yours.
+env.GetRealmName = function() return "Home" end
+env.UnitFactionGroup = function() return "Horde" end
+home.wealth = { Main = { gold = 0, goldT = now } }
+fi.db.gold = {
+  ["Main - Home"] = { name = "Main", realm = "Home", faction = "Horde", money = 300, t = now },
+  ["Main - Away"] = { name = "Main", realm = "Away", faction = "Horde", money = 900, t = now },
+  ["Ally - Home"] = { name = "Ally", realm = "Home", faction = "Alliance", money = 5, t = now },
+}
+assert(P:RepairGold() == true and gold("Main") == 300, "the realm's own character wasn't the one taken")
+
+-- Characters with no gold saved here (played before Net Worth, or only seen through
+-- their bank or auctions) show the gold list's, and characters only in the gold list
+-- (this realm and side) are listed.
+home.wealth = { Main = { gold = 300, goldT = now }, Banker = { bags = {} } }
+fi.db.gold["Banker - Home"] = { name = "Banker", realm = "Home", faction = "Horde", money = 4000, t = now - 9 }
+fi.db.gold["Old - Home"] = { name = "Old", realm = "Home", faction = "Horde", money = 70, t = now - 99 }
+local c = P:Character("Banker")
+assert(c.gold == 4000 and c.goldT == now - 9 and c.total == 4000, "a character with no gold saved showed none")
+local names = table.concat(P:Characters(), ",")
+assert(names:find("Old") and not names:find("Ally"), names)
+assert(P:All("home").gold == 300 + 4000 + 70)
+
 print("ok")

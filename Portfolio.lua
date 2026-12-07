@@ -50,26 +50,39 @@ function P:SaveGold(changed)
   if not FI.db or not GetMoney then return end
   local money = GetMoney()
   if type(money) ~= "number" then return end
+  if me() == "?" then return end -- name not known yet
   local d = mine()
   if money == 0 and not changed and (d.gold or 0) > 0 then return end
   d.gold, d.goldT = money, time()
 end
 
--- Characters left at 0 by a logout before that rule: the gold list kept what they
--- really had (a true 0 is a 0 there too), so theirs is taken from it. Only where
--- exactly one character in the list has that name.
-function P:RepairGold()
-  if not FI.db or type(FI.db.gold) ~= "table" then return end
-  local byName = {}
+-- The gold list (Gold.lua) knows every character's gold, on every realm, from before
+-- Net Worth kept its own. A character's entry there: the one of that name on your side
+-- (your faction), or of those, the one on your realm. nil when that's still not one.
+local function listed(who)
+  if not FI.db or type(FI.db.gold) ~= "table" then return nil end
+  local faction, realm = UnitFactionGroup and UnitFactionGroup("player"), GetRealmName and GetRealmName()
+  local found, here, nFound, nHere = nil, nil, 0, 0
   for _, c in pairs(FI.db.gold) do
-    if type(c) == "table" and type(c.name) == "string" and type(c.money) == "number" then
-      byName[c.name] = byName[c.name] == nil and c or false -- (false: two share the name)
+    if type(c) == "table" and c.name == who and type(c.money) == "number"
+      and (c.faction == nil or faction == nil or c.faction == faction) then
+      found, nFound = c, nFound + 1
+      if c.realm == realm then here, nHere = c, nHere + 1 end
     end
   end
+  if nFound == 1 then return found end
+  if nHere == 1 then return here end
+end
+P.Listed = listed
+
+-- Characters left at 0 by a logout before that rule: the gold list kept what they
+-- really had (a true 0 is a 0 there too), so theirs is taken from it.
+function P:RepairGold()
+  if not FI.db or type(FI.db.gold) ~= "table" then return end
   local fixed = false
   for who, d in pairs(store()) do
-    local c = byName[who]
-    if type(d) == "table" and d.gold == 0 and c and c.money > 0 then
+    local c = type(d) == "table" and d.gold == 0 and listed(who)
+    if c and c.money > 0 then
       d.gold, fixed = c.money, true
     end
   end
@@ -118,6 +131,13 @@ function P:Characters()
   for who, d in pairs(home.auctions or {}) do
     if type(d) == "table" and (next(d.lists or {}) or next(d.incoming or {})) then add(who) end
   end
+  -- and the gold list's characters on this realm and side, though not played since
+  -- Net Worth began: their gold is all we know, but it's theirs
+  local realm, faction = GetRealmName and GetRealmName(), UnitFactionGroup and UnitFactionGroup("player")
+  for _, c in pairs(type(FI.db.gold) == "table" and FI.db.gold or {}) do
+    if realm and type(c) == "table" and type(c.name) == "string" and c.name ~= "?" and c.realm == realm
+      and c.faction == faction and type(c.money) == "number" then add(c.name) end
+  end
   table.sort(out)
   return out
 end
@@ -133,6 +153,11 @@ function P:Character(who, which)
   local w = (home.wealth or {})[who] or {}
   local c = { who = who, gold = w.gold, goldT = w.goldT, bags = 0, bagsT = w.bagsT, bank = 0, ah = 0,
     ahCount = 0, ahAtBuyout = 0, mailGold = 0, mailItems = 0, unpriced = 0, held = {} }
+  if c.gold == nil then
+    -- never saved here (a character from before Net Worth): the gold list's amount
+    local g = listed(who)
+    if g then c.gold, c.goldT = g.money, g.t end
+  end
   local function hold(id, where, n)
     if not id then return end
     local h = c.held[id]
