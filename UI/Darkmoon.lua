@@ -30,7 +30,15 @@ local TURN_COLS = {
 local DECK_NAME_RIGHT, TURN_NAME_RIGHT = -610, -700
 local DECK_MONEY = { cost = W.MoneyColumn(), sell = W.MoneyColumn(), after = W.MoneyColumn(), profit = W.MoneyColumn() }
 local TURN_MONEY = { price = W.MoneyColumn(), cost = W.MoneyColumn(), perTicket = W.MoneyColumn() }
-local SORT_GET = { name = function(x) return x.name end }
+local SORT_GET = {
+  name = function(x) return x.name end,
+  -- a deck with cards not priced costs more than its priced ones: those go last (a
+  -- turn-in with no price has no cost, and goes last too)
+  cost = function(x)
+    if x.missing then return x.missing == 0 and x.cost or nil end
+    return x.cost
+  end,
+}
 
 local function setColor(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
 -- what a price that isn't counted says: none listed now, or too old (with the last one)

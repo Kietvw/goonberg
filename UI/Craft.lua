@@ -52,6 +52,12 @@ local function costText(row)
   end
   return FI.Coins(row.cost)
 end
+-- sold a day: one decimal under 10, as Deals shows it (0.4 a day read "0")
+local function perDay(n)
+  if n > 0 and n < 0.05 then return "<0.1" end
+  if n < 10 then return (("%.1f"):format(n):gsub("%.0$", "")) end
+  return FI.Number(n)
+end
 local function setCost(cell, row)
   if row.missing > 0 then cell:SetText(FI.Tr(costText(row))) else cell:SetMoney(row.cost) end
 end
@@ -226,7 +232,7 @@ local function updateRecipe(r, row)
     r.cells.profit:SetText("-"); setColor(r.cells.profit, C.muted)
     r.cells.margin:SetText("-"); setColor(r.cells.margin, C.muted)
   end
-  r.cells.sold:SetText(FI.Tr(row.soldPerDay and FI.Number(row.soldPerDay) or "-"))
+  r.cells.sold:SetText(FI.Tr(row.soldPerDay and perDay(row.soldPerDay) or "-"))
   setColor(r.cells.sold, C.text)
 end
 
@@ -522,6 +528,8 @@ function K:Refresh()
   local get = ({
     profit = function(r) return r.complete and r.profit or nil end,
     margin = function(r) return r.complete and r.margin or nil end,
+    -- (a cost with unpriced reagents, "4c + ?", isn't 4c: those go last, as "-" do)
+    cost = function(r) return r.missing == 0 and r.cost or nil end,
     sell = function(r) return not r.noSell and r.sell or nil end,
     sold = function(r) return r.soldPerDay end,
   })[st.sort]
