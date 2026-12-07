@@ -145,6 +145,8 @@ local function statusText()
     return ("quoting x%s for instant confirm (%s)..."):format(FI.Number(Q.activeBuy.qty), capText)
   end
 
+  if Q.quietUntil and GetTime() < Q.quietUntil then return "the last quote never came: a moment before the next buy..." end
+  if FI.Ladder and FI.Ladder.order then return "the Ladder is buying: wait for it to finish (" .. capText .. ")" end
   if step == "blocked" then return "the game blocked the direct buy: use /goon quickbuy mode popup (" .. capText .. ")" end
   if step == "stalled" then return "the AH never priced that buy, so the popup was closed (nothing bought): press again (" .. capText .. ")" end
   if step == "failed" then return "someone bought it before you (the game's \"Internal auction error\"): nothing was bought, press for the next one (" .. capText .. ")" end
@@ -161,24 +163,34 @@ local function statusText()
   if Q.pending and Q.pending.id == id then return "refreshing (" .. capText .. ")..." end
   if Q.queued and Q.queued.id == id then return "refresh queued: fires on AH ready (" .. capText .. ")" end
 
+  -- READY only when the key would buy (what Q:Decide does), not when it would refresh
   local fresh = Q.freshAt[id] and GetTime() - Q.freshAt[id] <= Q.FRESH
   if fresh then
-    if kind == "commodity" and Q:Mode() == "direct" then
-      local qty, cheapest = Q:BuyableUnderCap(id, cap)
+    local direct = kind == "commodity" and Q:Mode() == "direct"
+    if direct then
+      local qty, cheapest, _, total = Q:BuyableUnderCap(id, cap)
       if qty > 0 and cheapest then
-        return ("READY: x%s under %s (from %s) — press /click GoonBuy"):format(FI.Number(qty), capText, FI.Money(cheapest))
+        return ("READY: x%s under %s (from %s, %s in all) — press /click GoonBuy"):format(FI.Number(qty), capText,
+          FI.Money(cheapest), FI.Money(total))
       end
     end
-    local price = Q:Cheapest(id, kind, key)
+    local price, _, auctionID = Q:Cheapest(id, kind, key)
     if price then
-      if price <= cap then
-        return ("READY: %s under %s — press /click GoonBuy"):format(FI.Money(price), capText)
+      if price > cap then return ("cheapest %s, over %s: press to refresh"):format(FI.Money(price), capText) end
+      local money = (GetMoney and GetMoney()) or 0
+      if direct then
+        -- under the cap, but not as many as your minimum, or not one you can afford
+        return ("cheapest %s is under %s, but not enough of it you can buy: press to refresh"):format(FI.Money(price), capText)
       end
-      return ("cheapest %s, over %s: press to refresh"):format(FI.Money(price), capText)
+      if kind == "item" and not auctionID then return ("press to refresh (%s, %s)"):format(capText, Q:Mode()) end
+      if kind == "item" and price > money then return "not enough gold for cheapest listing (" .. capText .. ")" end
+      return ("READY: %s under %s — press /click GoonBuy"):format(FI.Money(price), capText)
     end
   end
   return ("press to refresh (%s, %s)"):format(capText, Q:Mode())
 end
+
+Q.StatusText = statusText
 
 local function update()
   local ah = _G.AuctionHouseFrame

@@ -38,7 +38,9 @@ Q.pending = nil         -- { id, kind, key, t }: a refresh we're waiting on
 Q.queued = nil          -- { id, kind, key, t }: refresh held until AH throttle clears
 Q.loadingSince = nil    -- { id, kind, key, t, tries }: list stuck on "Searching..."
 Q.quote = nil           -- { unit, total }: price quoted in Blizzard's BuyDialog (popup mode)
-Q.activeBuy = nil       -- { id, qty, cap, expectedUnit, t }: direct commodity purchase awaiting quote
+Q.activeBuy = nil       -- { id, qty, cap, expectedUnit, expectedTotal, t }: direct commodity purchase awaiting quote
+Q.QUIET = 1.0           -- seconds after a quote that never came is given up on before the key starts another
+Q.quietUntil = nil      -- GetTime() until then (a late quote for the old one mustn't confirm a new one)
 Q.confirming = nil      -- { id, qty, unit, t }: direct commodity purchase awaiting server result
 Q.buying = nil          -- GetTime() a purchase was confirmed, until the game says how it went
 Q.bidding = nil         -- { id, aid, buyout, cap, t }: a direct gear buyout (PlaceBid) awaiting the game's answer
@@ -476,7 +478,7 @@ function Q:Decide(now)
       if not (mine and mine.id == id) then return "popup", id, nil, cap, kind, itemKey end
       local money = (GetMoney and GetMoney()) or 0
       local total = q.total
-      if q.unit <= cap and (not total or (total <= cap * math.max(mine.qty or 1, 1) and total <= money)) then
+      if q.unit <= cap and total and total <= cap * math.max(mine.qty or 1, 1) and total <= money then
         return "confirm", id, q.unit, cap, kind, itemKey
       end
       return "moved", id, q.unit, cap, kind, itemKey
@@ -493,7 +495,13 @@ function Q:Decide(now)
     if _G.C_AuctionHouse and _G.C_AuctionHouse.CancelCommoditiesPurchase then
       pcall(_G.C_AuctionHouse.CancelCommoditiesPurchase)
     end
+    self.quietUntil = now + self.QUIET
   end
+  if self.quietUntil and now < self.quietUntil then
+    return "quoting", id, nil, cap, kind, itemKey
+  end
+  -- the Ladder's own purchase on its way: this key starts nothing until it's done
+  if FI.Ladder and FI.Ladder.order then return "ladder", id, nil, cap, kind, itemKey end
   if self.confirming then
     if now - self.confirming.t < self.PENDING_TIMEOUT then
       return "confirming", id, self.confirming.unit, cap, kind, itemKey
@@ -589,11 +597,13 @@ function Q:Press()
   elseif step == "buy_direct" then
     -- Direct 1-press commodity sweep: hardware event starts purchase,
     -- COMMODITY_PRICE_UPDATED auto-confirms in 0ms with no BuyDialog.
-    local qty, cheapest, highest = self:BuyableUnderCap(id, cap)
+    -- (the total is what the status line showed you: the quote may not come to more)
+    local qty, cheapest, highest, totalCost = self:BuyableUnderCap(id, cap)
     local CA = _G.C_AuctionHouse
     if qty > 0 and CA and CA.StartCommoditiesPurchase then
       self.freshAt[id] = nil
-      self.activeBuy = { id = id, qty = qty, cap = cap, expectedUnit = cheapest, highestUnit = highest, t = now }
+      self.activeBuy = { id = id, qty = qty, cap = cap, expectedUnit = cheapest, highestUnit = highest,
+        expectedTotal = totalCost, t = now }
       local ok, err = pcall(CA.StartCommoditiesPurchase, id, qty)
       if FI.Log then
         FI:Log("QB", "START_COMMODITY id=%d qty=%d lo=%s hi=%s cap=%s ok=%s%s",
@@ -751,8 +761,33 @@ end
 -- Server quote for an in-flight commodity purchase:
 -- In direct mode, ConfirmCommoditiesPurchase requires NO hardware event, so we
 -- confirm immediately (0ms) when unitPrice <= cap, or cancel & refresh if moved.
+-- Is this quote the one for `b`? The event doesn't say which purchase it prices: one
+-- for another quantity (another addon's, a Buy window you opened, the Ladder's) can't
+-- be told apart except by its numbers, so a quote that can't be for b.qty units at the
+-- prices seen is left alone (b then runs out and is cancelled; nothing is bought).
+local function quoteFits(b, unit, total)
+  if type(unit) ~= "number" or type(total) ~= "number" then return true end -- (judged below)
+  return total <= unit * b.qty and total >= (b.expectedUnit or 0) * b.qty
+end
+
 FI:On("COMMODITY_PRICE_UPDATED", function(_, unit, total)
   local b = Q.activeBuy
+  -- the Ladder's purchase, started after ours: the quote is most likely its, and ours is
+  -- dropped (not cancelled: that would cancel the Ladder's)
+  if b and FI.Ladder and FI.Ladder.order then
+    Q.activeBuy = nil
+    if Q.last then Q.last.step = "moved" end
+    if FI.Log then FI:Log("QB", "QUOTE_LADDER id=%d qty=%d: dropped", b.id, b.qty) end
+    FI:Fire("FI_QUICKBUY", "moved")
+    return
+  end
+  if b and not quoteFits(b, unit, total) then
+    if FI.Log then
+      FI:Log("QB", "QUOTE_IGNORED id=%d qty=%d unit=%s total=%s: not this purchase's", b.id, b.qty,
+        tostring(unit), tostring(total))
+    end
+    return
+  end
   if b then
     Q.activeBuy = nil
     local now = GetTime()
@@ -760,8 +795,11 @@ FI:On("COMMODITY_PRICE_UPDATED", function(_, unit, total)
     local CA = _G.C_AuctionHouse
     local money = (GetMoney and GetMoney()) or 0
     local maxTotal = b.cap * b.qty
-    -- unit is the max unit price of the quote; verify both unit <= cap and total <= cap*qty and affordable.
-    if type(unit) == "number" and unit <= b.cap and (not total or (total <= maxTotal and total <= money)) then
+    -- unit is the max unit price of the quote; verify unit <= cap, and that the total
+    -- is there, no more than the total you were shown, under cap*qty and affordable
+    local shown = b.expectedTotal or maxTotal
+    if type(unit) == "number" and unit <= b.cap and type(total) == "number" and total <= maxTotal
+      and total <= shown and total <= money then
       Q.confirming = { id = b.id, qty = b.qty, unit = unit, total = total, t = now, startT = b.t }
       if Q.last then Q.last.step = "confirming" end
       local ok, err = false, "noApi"
@@ -783,16 +821,23 @@ FI:On("COMMODITY_PRICE_UPDATED", function(_, unit, total)
       if Q.last then Q.last.step = "moved" end
       local reason = (type(unit) ~= "number" and "badUnit")
         or (unit > b.cap and "unitOverCap")
-        or (total and total > money and "noMoney")
+        or (type(total) ~= "number" and "noTotal")
+        or (total > money and "noMoney")
+        or (total > shown and "totalOverShown")
         or "totalOverCap"
       if FI.Log then
         FI:Log("QB", "QUOTE_CANCEL reason=%s id=%d qty=%d unit=%s total=%s cap=%s money=%s quoteMs=%d",
           reason, b.id, b.qty, type(unit) == "number" and FI.Money(unit) or "?",
           total and FI.Money(total) or "-", FI.Money(b.cap), FI.Money(money), quoteMs)
       end
-      FI:Print("Skipped %s x%s: price moved to %s each (over cap %s).",
-        FI:ItemLink(b.id) or tostring(b.id), FI.Number(b.qty),
-        type(unit) == "number" and FI.Money(unit) or "?", FI.Money(b.cap))
+      if type(unit) == "number" and unit <= b.cap and type(total) == "number" and total > shown and total <= money then
+        FI:Print("Skipped %s x%s: it came to %s, more than the %s shown.",
+          FI:ItemLink(b.id) or tostring(b.id), FI.Number(b.qty), FI.Money(total), FI.Money(shown))
+      else
+        FI:Print("Skipped %s x%s: price moved to %s each (over cap %s).",
+          FI:ItemLink(b.id) or tostring(b.id), FI.Number(b.qty),
+          type(unit) == "number" and FI.Money(unit) or "?", FI.Money(b.cap))
+      end
       Q:QueueRefresh(b.id, "commodity", nil, now)
       FI:Fire("FI_QUICKBUY", "moved")
     end
