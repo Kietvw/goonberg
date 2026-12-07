@@ -337,13 +337,19 @@ local function researchItem(id, key)
   return sent
 end
 
-local function requestMoreItems(itemKey)
-  if itemPages >= MAX_ITEM_PAGES or not FI.ahOpen then return end
+-- Will requestMoreItems ask for another page of this book?
+local function morePages(itemKey)
+  if itemPages >= MAX_ITEM_PAGES or not FI.ahOpen then return false end
   local ca = CA()
-  if not (ca and ca.HasFullItemSearchResults and ca.RequestMoreItemSearchResults) then return end
-  if not searchReady() or not oursToFollow(itemKey.itemID) then return end
+  if not (ca and ca.HasFullItemSearchResults and ca.RequestMoreItemSearchResults) then return false end
+  if not searchReady() or not oursToFollow(itemKey.itemID) then return false end
   local ok, full = pcall(ca.HasFullItemSearchResults, itemKey)
-  if not ok or full ~= false then return end
+  return ok and full == false
+end
+
+local function requestMoreItems(itemKey)
+  if not morePages(itemKey) then return end
+  local ca = CA()
   itemPages = itemPages + 1
   local was = L.ours
   L.ours = true
@@ -351,19 +357,20 @@ local function requestMoreItems(itemKey)
   L.ours = was
 end
 
+-- When each item's book was last read (GetTime), and the read waiting to catch up
+local readAt, readSoon = {}, {}
+L.PAGE_READ_EVERY = 0.2 -- seconds: how often a book still coming in page by page is read
+
 -- key is the event's itemKey. Results are stored under itemID, which is what the Chart looks up.
 -- A refresh often reports 0 rows (the cached search was cleared or dropped) before, or
 -- instead of, the listings that are still on the house. Keep that book and ask again
 -- with SendSearchQuery. A finished empty read that is not one of those refreshes is
--- a market with nothing listed.
-local function itemResults(event, itemKey)
-  if not FI.ahOpen then return end
-  if event == "ITEM_SEARCH_RESULTS_UPDATED" then itemPages = 0 end
-  local key = copyKey(itemKey)
-  if not key then return end
-  local levels, listed = L:ReadItem(key)
-  if not levels then return end
+-- a market with nothing listed. Returns true when a book was kept.
+local function readBook(key)
   local id = key.itemID
+  readAt[id] = GetTime()
+  local levels, listed = L:ReadItem(key)
+  if not levels then return false end
   local prev = L.live[id]
   local fromRefresh = refreshAwait[id] and true or false
   if (listed or 0) == 0 and prev and (prev.listed or 0) > 0 then
@@ -380,7 +387,35 @@ local function itemResults(event, itemKey)
   confirming[id] = nil
   L.live[id] = { t = GetTime(), levels = levels, listed = listed, itemKey = key }
   FI:Fire("FI_LADDER", id)
-  requestMoreItems(key)
+  return true
+end
+
+local function itemResults(event, itemKey)
+  if not FI.ahOpen then return end
+  if event == "ITEM_SEARCH_RESULTS_UPDATED" then itemPages = 0 end
+  local key = copyKey(itemKey)
+  if not key then return end
+  local id = key.itemID
+  -- Every read goes through all the pages so far: while our own search is still asking
+  -- for more, the book is read when it's complete, or at most every PAGE_READ_EVERY
+  -- (and once more just after, so the pages already in aren't left unread).
+  -- Fifty pages read on every page was over a thousand rows read again and again.
+  if morePages(key) and readAt[id] and GetTime() - readAt[id] < L.PAGE_READ_EVERY then
+    if not readSoon[id] then
+      readSoon[id] = true
+      C_Timer.After(L.PAGE_READ_EVERY, function()
+        readSoon[id] = nil
+        local live = L.live[id]
+        if FI.ahOpen and GetTime() - (readAt[id] or 0) >= L.PAGE_READ_EVERY
+          and not (live and live.itemKey and not sameKey(live.itemKey, key)) then
+          readBook(key)
+        end
+      end)
+    end
+    requestMoreItems(key)
+    return
+  end
+  if readBook(key) then requestMoreItems(key) end
 end
 FI:On("ITEM_SEARCH_RESULTS_UPDATED", itemResults)
 FI:On("ITEM_SEARCH_RESULTS_ADDED", itemResults)
