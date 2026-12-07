@@ -310,5 +310,5 @@ function T:Refresh()
 end
 
 FI:On("FI_LAB_DONE", function()
-  if T.frame and T.frame:IsShown() then T:Refresh() end
+  if T.frame and T.frame:IsVisible() then T:Refresh() end
 end)

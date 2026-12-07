@@ -289,7 +289,10 @@ local function matSell(id, maxAge)
   if usual and usual > 0 and usual < p then return usual end
   return p
 end
-function D:MaterialPrice(id, maxAge)
+---@param memo table?  prices already worked out this search (one maxAge per memo)
+function D:MaterialPrice(id, maxAge, memo)
+  local m = memo and memo[id]
+  if m then return m[1], m[2] end
   local best, as = matSell(id, maxAge), nil
   if greaterOf[id] then
     local g = matSell(greaterOf[id], maxAge)
@@ -298,6 +301,7 @@ function D:MaterialPrice(id, maxAge)
     local l = matSell(lesserOf[id], maxAge)
     if l and (not best or l * 3 > best) then best, as = l * 3, lesserOf[id] end
   end
+  if memo then memo[id] = { best, as } end
   return best, as
 end
 
@@ -327,16 +331,18 @@ end
 -- complete = every result that matters has a price. parts lists each result.
 ---@param itemID integer
 ---@param maxAge integer?  only material prices seen this recently (seconds; default 7 days)
+---@param memo table?  for a search valuing many items: material prices kept between
+---calls (the same maxAge every time; a fresh table each search)
 ---@return number? value  copper, before the AH cut
 ---@return boolean? complete
 ---@return GT.DEPart[]? parts
-function D:Value(itemID, maxAge)
+function D:Value(itemID, maxAge, memo)
   local results = self:Results(itemID)
   if not results then return nil end
   local value, complete = 0, true
   local parts = {}
   for _, r in ipairs(results) do
-    local price, as = self:MaterialPrice(r[1], maxAge)
+    local price, as = self:MaterialPrice(r[1], maxAge, memo)
     if price then
       value = value + r[2] * r[3] * price
     elseif r[2] >= MINOR then

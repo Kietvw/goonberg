@@ -223,7 +223,21 @@ end
 ---@param it GT.Item
 ---@param now integer
 ---@return GT.Deal?
+-- An item's stats, worked out once for both evaluate and finish (the same item and
+-- time give the same stats; evaluate starts each item afresh)
+local statsIt, statsNow, statsOf
+local function stats(it, now)
+  if statsIt ~= it or statsNow ~= now then
+    statsIt, statsNow, statsOf = it, now, FI.History.Stats(it, now)
+  end
+  return statsOf
+end
+
+-- Disenchant material prices, worked out once per search (nil outside one)
+local deMemo
+
 local function evaluate(id, it, now)
+  statsIt = nil
   local levels, qtyKnown = listings(it)
   local cheapest = levels[1]
   -- the item can change between queuing and evaluating (a new scan landed)
@@ -270,7 +284,7 @@ local function evaluate(id, it, now)
   local function sales()
     if not salesAsked then
       salesAsked = true
-      local spd = FI.History.Stats(it, now).soldPerDay
+      local spd = stats(it, now).soldPerDay
       salesKnown = spd ~= nil
       salesCap = spd and math.max(1, math.floor(spd * DL.SELL_DAYS + 1e-6)) or nil
     end
@@ -416,7 +430,7 @@ local function evaluate(id, it, now)
   if DE:Results(id) then
     -- mats sold on the AH, priced in the last day; count only as many units as the
     -- mats' sales cover in DE_SELL_DAYS (buying more would flood their market)
-    local de, complete, parts = DE:Value(id, DL.DE_PRICE_AGE)
+    local de, complete, parts = DE:Value(id, DL.DE_PRICE_AGE, deMemo)
     if de and complete and parts and cheapest < cutoffFor(de * (1 - CUT), DL.DE_MIN_MARGIN) then
       local pace, slowest, mats = DE:ItemsPerDay(parts, de, now)
       local cap = pace and math.max(1, math.floor(pace * DL.DE_SELL_DAYS + 1e-6)) -- 19.999... is 20
@@ -671,11 +685,11 @@ local function finish(d, now, realm)
     -- what matters is selling the materials: items' worth of them sold a day
     d.soldPerDay = d.pace
   else
-    d.soldPerDay = it and FI.History.Stats(it, now).soldPerDay
+    d.soldPerDay = it and stats(it, now).soldPerDay
   end
   -- which way it's heading: its price over 7 days, and its sales (Deals tab columns)
   if it then
-    d.c7 = FI.History.Stats(full, now).c7
+    d.c7 = stats(full, now).c7
     d.volTrend = FI.History.VolumeTrend(it, now)
   end
   local v = d.suffix and FI.Suffix:Variants(realm, d.id)
@@ -720,7 +734,8 @@ function DL:Filter(list, minMargin)
       local c = setmetatable({ units = units, profit = profit, listed = listed }, { __index = d })
       if re then
         -- relisted lower at this margin: what you keep and the margin follow
-        c.relist, c.wall, c.worth = re[1], re[2], re[3]        c.perItem = re[3] - d.price
+        c.relist, c.wall, c.worth = re[1], re[2], re[3]
+        c.perItem = re[3] - d.price
         c.margin = c.perItem / d.price * 100
       end
       out[#out + 1] = c
@@ -736,10 +751,12 @@ function DL:Find(now)
   CUT = FI:CutRate()
   self.realmDays = scanDays60(realm, now)
   local raw = {}
+  deMemo = {}
   for _, id in ipairs(candidates(realm, now, self.maxAge)) do
     local d = evaluate(id, realm.items[id], now)
     if d then finish(d, now); raw[#raw + 1] = d end
   end
+  deMemo = nil
   self.last = { realm = realm, scan = realm.lastScan, raw = raw, at = now }
   return self:Filter(raw, self.minMargin)
 end
@@ -757,7 +774,7 @@ function DL:Run(onDone)
   -- (the Deals tab opening mid-search, say) keeps the pop-up
   local old = self.job
   if not onDone and old and old.realm == realm and old.scan == realm.lastScan then onDone = old.onDone end
-  self.job = { realm = realm, ids = candidates(realm, now, self.maxAge), i = 0, raw = {}, now = now, scan = realm.lastScan, onDone = onDone }
+  self.job = { realm = realm, ids = candidates(realm, now, self.maxAge), i = 0, raw = {}, now = now, scan = realm.lastScan, onDone = onDone, de = {} }
   runner:Show()
 end
 function DL:Running() return self.job ~= nil end
@@ -771,15 +788,18 @@ runner:SetScript("OnUpdate", function(self)
   local items = job.realm.items
   local last = math.min(#job.ids, job.i + PER_FRAME)
   local stopAt = FI:WorkUntil(6)
+  deMemo = job.de
   for n = job.i + 1, last do
-    -- at most ~6 ms of work per frame (less when other background work ran this frame)
-    if n > job.i + 10 and debugprofilestop() > stopAt then last = n - 1; break end
+    -- at most ~6 ms of work per frame (less when other background work ran this frame),
+    -- but always one item, so a busy frame can't stall the search
+    if n > job.i + 1 and debugprofilestop() > stopAt then last = n - 1; break end
     local id = job.ids[n]
     local it = items[id]
     local d = it and evaluate(id, it, job.now)
     -- (finished here, inside the time limit: all at the end was one long frame)
     if d then finish(d, job.now, job.realm); job.raw[#job.raw + 1] = d end
   end
+  deMemo = nil
   job.i = last
   if job.i >= #job.ids then
     DL.last = { realm = job.realm, scan = job.scan, raw = job.raw, at = job.now }
@@ -884,7 +904,14 @@ local function searchAfterScan()
   DL:Run(loud and alert or nil)
 end
 FI:On("FI_SCAN_DONE", function(_, _, from)
-  if from == nil or FI.settings.guildDealAlerts then ownScan = true end
+  if from == nil or FI.settings.guildDealAlerts then
+    ownScan = true
+  else
+    -- a guildmate's scan with no pop-up to come: the search would only update a window
+    -- nobody is looking at. Opening the Deals tab searches the newest scan instead.
+    local tab = FI.DealsTab
+    if not (tab and tab.frame and tab.frame:IsVisible()) then return end
+  end
   FI:Debounce("deals", 2, searchAfterScan)
 end)
 

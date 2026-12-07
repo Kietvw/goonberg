@@ -642,9 +642,9 @@ function D:Refresh()
     :format(#rows, #rows == 1 and "" or "s", FI.Coins(total), FI:CutText(), FI.Ago(realm.lastScan))))
 end
 
-FI:On("FI_DEALS_READY", function() if D.frame and D.frame:IsShown() then D:Refresh() end end)
+FI:On("FI_DEALS_READY", function() if D.frame and D.frame:IsVisible() then D:Refresh() end end)
 FI:On("FI_ITEM_LOADED", function()
   FI:Debounce("dealNames", 0.5, function()
-    if D.frame and D.frame:IsShown() then D:Refresh() end
+    if D.frame and D.frame:IsVisible() then D:Refresh() end
   end)
 end)

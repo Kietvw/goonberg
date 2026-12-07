@@ -107,6 +107,12 @@ function RS.Save(job)
   job.realm.resets = { t = job.now, list = list }
 end
 
+-- The rows, kept until something they're worked out from changes: a scan, merged
+-- data, your auctions (deposits), the market, or the hour (sales a day move slowly)
+-- (watched from the first time rows are asked for: there's nothing to forget before)
+local rowsCache, watching
+local function forget() rowsCache = nil end
+
 ---The latest scan's resets as rows: { id, units, cost, relist, top, wall, listed,
 ---profit (expected in RS.HORIZON days), best (if every unit sells), deposit (each),
 ---soldPerDay, days (to sell the units back), risks (its risk flags: FI.Deals:Risks) }
@@ -116,6 +122,15 @@ function RS:Rows()
   if not r or not r.list then return {}, nil end
   local now = time()
   local keep = 1 - FI:CutRate()
+  if not watching then
+    watching = true
+    for _, e in ipairs({ "FI_SCAN_DONE", "FI_DATA_MERGED", "FI_AUCTIONS_CHANGED", "FI_MARKET_CHANGED" }) do FI:On(e, forget) end
+  end
+  local c = rowsCache
+  local hour = math.floor(now / 3600)
+  if c and c.realm == realm and c.r == r and c.t == r.t and c.n == #r.list and c.keep == keep and c.hour == hour then
+    return c.rows, r.t
+  end
   local rows = {}
   for _, e in ipairs(r.list) do
     local id, units, cost, relist = e[1], e[2], e[3], e[4]
@@ -137,5 +152,6 @@ function RS:Rows()
       }
     end
   end
+  rowsCache = { realm = realm, r = r, t = r.t, n = #r.list, keep = keep, hour = hour, rows = rows }
   return rows, r.t
 end
