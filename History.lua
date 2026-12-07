@@ -169,10 +169,18 @@ end
 -- Thins old history so saved data stays small:
 -- every scan for 2 days, one point per 6 hours up to 14 days, one per day up to 90 days.
 -- Merged points keep the latest price and quantity and add up est. sold.
+-- What's added up is what H.SoldAt makes of each point in the history as it was, before
+-- merging: once a bucket is one point, the next is hours away and a dip that came back
+-- within minutes would no longer look like one (summed raw, a guildmate's partial scans
+-- turned "nothing sold" into hundreds a day two days later). A point that found none
+-- listed, or a troll price (H.Spike), doesn't replace the bucket's price and quantity:
+-- a price kept with a quantity of 0 looked like a thin market, and one leftover 23:55
+-- listing became a whole day's price.
 function H.Compact(h, now, stride, sumField)
   stride = stride or STRIDE
   local out = {}
   local lastBucket, lastIdx
+  local history = stride == STRIDE and sumField == 4 -- (an item's history, not the index)
   for i = 1, #h, stride do
     local t = h[i]
     local age = now - t
@@ -182,15 +190,17 @@ function H.Compact(h, now, stride, sumField)
       local bucket
       if age > 14 * DAY then bucket = -1 - math.floor(t / DAY)
       elseif age > 2 * DAY then bucket = math.floor(t / 21600) end
+      local current = sumField and h[i + sumField - 1]
+      if history and bucket and current ~= DAILY then current = H.SoldAt(h, i) end
       if bucket and bucket == lastBucket then
         local prevSum = sumField and out[lastIdx + sumField - 1] or 0
+        -- (the bucket's price and quantity stay when this one has no price, or a troll's)
+        local keep = history and out[lastIdx + 1] > 0
+          and (h[i + 1] <= 0 or H.Spike(h, i))
         for k = 0, stride - 1 do
-          local v = h[i + k]
-          if k == 1 and stride == STRIDE and v == 0 then v = out[lastIdx + 1] end
-          out[lastIdx + k] = v
+          if not (keep and (k == 1 or k == 2)) then out[lastIdx + k] = h[i + k] end
         end
         if sumField then
-          local current = h[i + sumField - 1]
           if current ~= DAILY or prevSum ~= DAILY then
             out[lastIdx + sumField - 1] = math.max(0, prevSum) + math.max(0, current)
           end
@@ -198,6 +208,7 @@ function H.Compact(h, now, stride, sumField)
       else
         lastIdx = #out + 1
         for k = 0, stride - 1 do out[lastIdx + k] = h[i + k] end
+        if sumField then out[lastIdx + sumField - 1] = current end
         lastBucket = bucket
       end
     end
