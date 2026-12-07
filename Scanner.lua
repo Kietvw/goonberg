@@ -124,19 +124,30 @@ end
 local BUDGET_MS = 8
 local clock = debugprofilestop
 
--- After the last auction is read: one quick pass to learn what we have as listed and
--- this scan doesn't, then the slices below. Not only what the last scan saw: a guildmate's
--- scan in between brings just the items that changed, and the rest keep an older time.
+-- After the last auction is read, the job that saves the scan; its first slice (the next
+-- frame: on top of a full slice of reading, this frame was twice as long) is one quick
+-- pass to learn what we have as listed and this scan doesn't. Not only what the last
+-- scan saw: a guildmate's scan in between brings just the items that changed, and the
+-- rest keep an older time.
 local function startFinish()
   H = H or FI.History
   -- the market of the auction house this scan was read at (not whatever is on screen now)
   local market = S.market or FI.ahMarket or "home"
   local realm = FI:Market(market)
-  local acc = S.acc
-  local job = { realm = realm, market = market, now = S.snapshotTime, lastScan = realm.lastScan, acc = acc,
+  -- An item's price "at the previous scan" (the Goonberg Index) is its price when last
+  -- seen, if that was at our last full scan or since. A guildmate's scan in between
+  -- brings only the items that changed and moves lastScan: the unchanged ones, still
+  -- last seen at our full scan, used to drop out of this scan's index step.
+  local since = realm.lastScan
+  if since and realm.lastFull and realm.lastFull < since then since = realm.lastFull end
+  S.fin = { realm = realm, market = market, now = S.snapshotTime, lastScan = realm.lastScan, since = since, acc = S.acc,
     sacc = S.sacc or {}, snames = S.snames or {}, soon = S.soon or {},
     ids = {}, gone = {}, prev = {}, candidates = {}, suffixIDs = {}, i = 0, auctions = 0, phase = "record", resets = {} }
   S.acc, S.soon, S.sacc, S.snames = nil, nil, nil, nil
+end
+
+local function prepare(job)
+  local realm, acc = job.realm, job.acc
   for id in pairs(job.sacc) do job.suffixIDs[#job.suffixIDs + 1] = id end
   for id in pairs(realm.sfx or {}) do
     if not job.sacc[id] then job.suffixIDs[#job.suffixIDs + 1] = id end
@@ -150,7 +161,7 @@ local function startFinish()
   end
   job.lastCount = realm.fullItems or lately
   for itemID in pairs(acc) do job.ids[#job.ids + 1] = itemID end
-  S.fin = job
+  job.ready = true
 end
 
 -- One item's listings: sorted by unit price, then into the history. Sorting their
@@ -183,7 +194,7 @@ local function recordItem(job, itemID)
   local qty = 0
   for i = 2, #flat, 2 do qty = qty + flat[i] end
   -- its price in the previous scan, for the Goonberg Index
-  if it and it.mkt and it.seen == job.lastScan then job.prev[itemID] = it.mkt end
+  if it and it.mkt and (it.seen == job.lastScan or (it.seen and job.since and it.seen >= job.since)) then job.prev[itemID] = it.mkt end
   -- could it be bought out and relisted higher? (Resets.lua; judged on its history before this scan)
   FI.Resets.Consider(job, itemID, flat)
   -- (its usual price, from before this scan: only asked for when a few cheap listings
@@ -196,6 +207,7 @@ local function finishStep()
   local job = S.fin
   local stopAt = FI:WorkUntil(BUDGET_MS)
   local realm = job.realm
+  if not job.ready then prepare(job); return end
   if job.phase == "record" then
     while job.i < #job.ids do
       job.i = job.i + 1
@@ -219,7 +231,8 @@ local function finishStep()
       job.i = job.i + 1
       local itemID = job.gone[job.i]
       H.RecordGone(realm, itemID, job.now)
-      if job.i % 50 == 0 and clock() > stopAt then return end
+      -- (the clock every item: one can unpack and thin a long history)
+      if clock() >= stopAt then return end
     end
     job.phase, job.i = "suffixes", 0
   end
@@ -251,6 +264,8 @@ local function finishStep()
   realm.scans = (realm.scans or 0) + 1
   -- (a cut-off scan barely lowers what the next one is measured against)
   realm.fullItems = job.cutOff and math.floor(job.lastCount * 0.9) or #job.ids
+  -- our last full view of this market (a cut-off scan isn't one)
+  if not job.cutOff and now > (realm.lastFull or 0) then realm.lastFull = now end
   realm.scanDays = realm.scanDays or {}
   realm.scanDays[math.floor(now / 86400)] = true
   FI.db.lastFullScan = (S.mode == "replicate") and now or FI.db.lastFullScan
