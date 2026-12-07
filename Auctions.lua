@@ -200,7 +200,8 @@ if hooksecurefunc and C_AuctionHouse and C_AuctionHouse.CancelAuction then
     end
     -- Some clients offer the modern cancel button alongside the legacy owner
     -- list. Identify its unnumbered stack while the server still lists the ID.
-    if not (GetAuctionItemInfo and C_AuctionHouse.GetOwnedAuctions) then return end
+    -- (Also one just posted, cancelled before your list was read: it has no number yet.)
+    if not C_AuctionHouse.GetOwnedAuctions then return end
     local ok, owned = pcall(C_AuctionHouse.GetOwnedAuctions)
     if not ok or type(owned) ~= "table" then return end
     for _, row in ipairs(owned) do
