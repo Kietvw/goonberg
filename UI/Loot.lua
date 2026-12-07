@@ -108,6 +108,9 @@ local function makeRow(parent)
         end
         if row.kills > 0 then
           GameTooltip:AddDoubleLine(FI.Tr("   Your and your guild's kills"), FI.Tr(("%d of %d"):format(row.drops, row.kills)), soft[1], soft[2], soft[3], 0.82, 0.82, 0.82)
+          if row.uncertain then
+            GameTooltip:AddLine(FI.Tr(("|cff9e998fNo listed chance and only %d kill%s seen: a guess, not counted in a run's worth until %d kills.|r"):format(row.kills, row.kills == 1 and "" or "s", FI.Loot.MIN_KILLS)), 1, 1, 1, true)
+          end
         elseif row.listedChance then
           GameTooltip:AddLine(FI.Tr("|cff9e998fYour kills will sharpen this as you play.|r"))
         end
@@ -176,6 +179,10 @@ local function updateItemRow(r, row)
   elseif row.chance and row.drops == 0 and not row.listedChance then
     c.chance:SetText(FI.Tr("none yet"))
     setColor(c.chance, C.muted)
+  elseif row.uncertain then
+    -- too few kills for a chance: what was seen
+    c.chance:SetText(FI.Tr(("%d of %d"):format(row.drops, row.kills)))
+    setColor(c.chance, C.muted)
   elseif row.chance then
     local pct = row.chance * 100
     c.chance:SetText(FI.Tr(pct >= 10 and ("%d%%"):format(math.floor(pct + 0.5)) or (pct >= 1 and ("%.1f%%"):format(pct) or ("%.2f%%"):format(pct))))
@@ -187,7 +194,7 @@ local function updateItemRow(r, row)
   c.value:SetMoney(row.price)
   setColor(c.value, row.price and C.text or C.muted)
   c.perKill:SetMoney(row.perKill)
-  setColor(c.perKill, row.perKill and C.up or C.muted)
+  setColor(c.perKill, row.perKill and not row.uncertain and C.up or C.muted)
   c.kills:SetText(FI.Tr(row.kills > 0 and FI.Number(row.kills) or "-"))
   setColor(c.kills, C.soft)
 end
@@ -382,7 +389,7 @@ function T:Refresh()
       groups[#groups + 1] = g
     end
     table.insert(g.items, r)
-    if r.perKill and not r.trash then g.perClear = g.perClear + r.perKill end
+    if L.CountsPerRun(r) then g.perClear = g.perClear + r.perKill end
     if r.price and (not g.best or r.price > g.best.price) then g.best = r end
   end
   local function byLevel(a, b)

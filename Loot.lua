@@ -39,6 +39,9 @@ local MIN_QUALITY = 2       -- green and up
 -- Bundled loot tables
 -- ---------------------------------------------------------------------------
 local PRIOR = 20 -- a listed drop chance weighs as much as 20 kills
+local UNLISTED_PRIOR = 0.05 -- a drop with no listed chance starts from 5% (also worth PRIOR kills)
+local MIN_KILLS = 5 -- an unlisted drop's chance from fewer kills is a guess: not in a run's worth
+LT.PRIOR, LT.UNLISTED_PRIOR, LT.MIN_KILLS = PRIOR, UNLISTED_PRIOR, MIN_KILLS
 LT.bosses = {}   -- creature ID -> source
 LT.sources = {}  -- every boss, rare spawn and chest: { key, name, instance, items, listed = { [item] = 0..1 }, rare, object }
 LT.trash = {}    -- dungeon trash tables: { instance, items, listed }
@@ -366,8 +369,14 @@ local function buildRows(job)
     if not r.trash then
       if r.listedChance then
         r.chance = (r.listedChance * PRIOR + r.drops) / (PRIOR + r.kills)
+      elseif r.kills > 0 and r.drops > 0 then
+        -- no listed chance: a weak one stands in (UNLISTED_PRIOR, worth PRIOR kills), so
+        -- one lucky drop in one kill reads about 10%, not 100%; and under MIN_KILLS
+        -- kills it's a guess, shown as "1 of 1" and left out of a run's worth
+        r.chance = (r.drops + UNLISTED_PRIOR * PRIOR) / (r.kills + PRIOR)
+        r.uncertain = r.kills < MIN_KILLS or nil
       elseif r.kills > 0 then
-        r.chance = r.drops / r.kills
+        r.chance = 0
       end
       if r.chance and price then r.perKill = r.chance * price end
     end
@@ -567,6 +576,12 @@ lootWorker:SetScript("OnUpdate", function(frame)
   end
 end)
 
+---Does a drop count in a run's worth? Bosses' and chests' drops, not trash (its chances
+---are per mob), and not a chance guessed from under MIN_KILLS kills.
+function LT.CountsPerRun(r)
+  return r.perKill ~= nil and not r.trash and not r.uncertain
+end
+
 -- Dungeons: gold a full clear is worth on average (sellable boss drops only)
 function LT:Dungeons(rows)
   rows = rows or self:Rows()
@@ -583,7 +598,7 @@ function LT:Dungeons(rows)
       dg.items = dg.items + 1
       if not r.trash then dg.bosses[r.boss] = math.max(dg.bosses[r.boss] or 0, r.kills) end
       -- per clear: bosses and chests (once a run); trash chances are per mob, so not here
-      if r.perKill and not r.trash then dg.perClear = dg.perClear + r.perKill end
+      if LT.CountsPerRun(r) then dg.perClear = dg.perClear + r.perKill end
       if r.price and (not dg.best or r.price > dg.best.price) then dg.best = r end
     end
   end
