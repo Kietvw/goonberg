@@ -1442,6 +1442,7 @@ function L:SummaryNow(since, who)
   local farmItems = {}
   s.farmGross, s.farmFees, s.dealSales, s.dealNet, s.dealCost = 0, 0, 0, 0, 0
   s.farmDeposits = 0 -- deposits lost listing farmed things (Farming pays them)
+  s.mixedSales = 0
   s.craftSales, s.craftNet, s.craftCost, s.crafts, s.craftCostOf, s.craftOf = 0, 0, 0, 0, {}, {}
   s.used, s.uses, s.usedUnits, s.usedOf, s.usedCostOf = 0, 0, 0, {}, {}
   s.deCostOf, s.goneCostOf, s.written, s.writtenUnits = {}, {}, 0, 0
@@ -1646,6 +1647,8 @@ function L:SummaryNow(since, who)
           s.dealNet = s.dealNet + (e.g - e.f) * r.dealGot / q - r.dealCost
         end
         if got < q and not vendor then -- (only AH sales count as farming)
+          -- (one sale, part bought and part farmed, is in both counts: once here)
+          if got > 0 then s.mixedSales = s.mixedSales + 1 end
           local fs = 1 - share
           s.farmed = s.farmed + (e.g - e.f) * fs
           s.farmGross = s.farmGross + e.g * fs

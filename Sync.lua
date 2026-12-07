@@ -1385,6 +1385,10 @@ local function sn36(s)
   if s:sub(1, 1) == "-" then local v = n36(s:sub(2)); return v and -v end
   return n36(s)
 end
+-- how many sales: one part bought and part farmed is in both of the summary's counts
+function Y.SaleCount(s)
+  return math.max(0, (s.sales or 0) + (s.farmedSales or 0) - (s.mixedSales or 0))
+end
 Y.sb36, Y.sn36 = sb36, sn36
 
 local function periodStart(p, now)
@@ -1404,7 +1408,7 @@ function Y:MyTotals()
   local out = {}
   for _, p in ipairs(PERIODS) do
     local s = FI.Ledger:Summary(periodStart(p))
-    out[p] = { total = s.total, flip = s.net, farm = s.farmed, sales = (s.sales or 0) + (s.farmedSales or 0) }
+    out[p] = { total = s.total, flip = s.net, farm = s.farmed, sales = Y.SaleCount(s) }
   end
   return out
 end
@@ -1462,7 +1466,7 @@ function Y:ShareTotals(force)
     local p = PERIODS[i]
     if p then
       local ok, s = pcall(FI.Ledger.Summary, FI.Ledger, periodStart(p))
-      if ok and s then t[p] = { total = s.total, flip = s.net, farm = s.farmed, sales = (s.sales or 0) + (s.farmedSales or 0) } end
+      if ok and s then t[p] = { total = s.total, flip = s.net, farm = s.farmed, sales = Y.SaleCount(s) } end
       return C_Timer.After(0.1, step)
     end
     Y.totalsBusy = nil
@@ -1513,6 +1517,12 @@ function Y:OnTotals(who, rest)
     local p = PERIODS[i]
     if not p or not a then return end -- malformed: ignore it all
     e[p] = { total = sn36(a), flip = sn36(b), farm = sn36(c), sales = sn36(d) }
+    -- (a broken or foreign copy must not put absurd numbers on the board)
+    local v = e[p]
+    for _, k in ipairs({ "total", "flip", "farm" }) do
+      if not whole(v[k], -MAX_PRICE, MAX_PRICE) then return end
+    end
+    if not validCount(v.sales) then return end
   end
   if i ~= #PERIODS then return end
   board[who] = e
