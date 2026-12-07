@@ -398,7 +398,8 @@ function T:Refresh()
     table.insert(g.items, r)
     if L.CountsPerRun(r) then g.perClear = g.perClear + r.perKill end
     g.perRare = g.perRare + L.RareSpawnWorth(r)
-    if r.price and (not g.best or r.price > g.best.price) then g.best = r end
+    -- (the most valuable drop at a price that still counts: one over two weeks old is greyed)
+    if r.price and not r.priceOld and (not g.best or r.price > g.best.price) then g.best = r end
   end
   local function byLevel(a, b)
     local la, lb = a.minLevel or 999, b.minLevel or 999

@@ -130,6 +130,14 @@ function LT:Record(guid, instance, bossKey, bossName, items, t)
   if not guid or d.seen[guid] then return false end
   t = t or time()
   d.seen[guid] = t
+  -- each item once per corpse: the chance is of it dropping at all. Two of one item in
+  -- two loot slots (or a guildmate's message naming it 64 times) counted as that many
+  -- drops in one kill: more drops than kills, and chances over 100%.
+  local once, seenID = {}, {}
+  for _, id in ipairs(items) do
+    if not seenID[id] then seenID[id] = true; once[#once + 1] = id end
+  end
+  items = once
   if bossKey then
     local e = d.enc[bossKey]
     if not e then
@@ -415,7 +423,11 @@ local function buildRows(job)
         local mkt = it and it.mkt
         -- what it's usually worth, as Net Worth counts it (FI:ValuePrice): one troll
         -- listing on a thin BoE was its "AH value", Per Kill and "Rare drop"
-        info.price = mkt and FI.ValuePrice and FI:ValuePrice(id, job.realm) or mkt
+        -- (when it has none, nor does the item: the raw market price let a troll price
+        -- through; it stands in only where there's no FI:ValuePrice at all)
+        local price = mkt and mkt > 0 and mkt or nil
+        if price and FI.ValuePrice then price = FI:ValuePrice(id, job.realm) end
+        info.price = price
         info.onAH = it and it.qty or 0
         -- a price from over MAX_PRICE_AGE ago is shown as old and left out of a run's worth
         local t = it and math.max(it.seen or 0, it.imported or 0) or 0
@@ -437,13 +449,15 @@ local function buildRows(job)
       if price then r.perKill = r.chance * price end
     end
     if not r.trash then
+      -- (never over 1: kills saved before an item counted once per corpse can hold more
+      -- drops than kills)
       if r.listedChance then
-        r.chance = (r.listedChance * PRIOR + r.drops) / (PRIOR + r.kills)
+        r.chance = math.min(1, (r.listedChance * PRIOR + r.drops) / (PRIOR + r.kills))
       elseif r.kills > 0 and r.drops > 0 then
         -- no listed chance: a weak one stands in (UNLISTED_PRIOR, worth PRIOR kills), so
         -- one lucky drop in one kill reads about 10%, not 100%; and under MIN_KILLS
         -- kills it's a guess, shown as "1 of 1" and left out of a run's worth
-        r.chance = (r.drops + UNLISTED_PRIOR * PRIOR) / (r.kills + PRIOR)
+        r.chance = math.min(1, (r.drops + UNLISTED_PRIOR * PRIOR) / (r.kills + PRIOR))
         r.uncertain = r.kills < MIN_KILLS or nil
       elseif r.kills > 0 then
         r.chance = 0
@@ -472,18 +486,32 @@ local function buildRows(job)
       table.insert(byName[n], key)
     end
   end
+  -- ...in the same dungeon: two dungeons' bosses (or chests) of the same name are two
+  -- bosses. The dungeon a kill was saved under is the game's instance name, which for a
+  -- wing is the whole instance's ("Scarlet Monastery" for its Graveyard): so a kill
+  -- with no dungeon, or one whose dungeon's name is part of this one's, is this boss's.
+  local function sameDungeon(x, inst)
+    if not x.i or not inst or x.i == inst then return true end
+    local a, b = x.i:lower(), inst:lower()
+    return a:find(b, 1, true) ~= nil or b:find(a, 1, true) ~= nil
+  end
   for _, b in ipairs(LT.sources) do
     local e = d.enc[b.key]
-    local others = byName[b.name:lower()]
-    if others and (#others > 1 or others[1] ~= b.key) then
+    local mine = {}
+    if e then mine[1] = b.key end
+    for _, key in ipairs(byName[b.name:lower()] or {}) do
+      if key ~= b.key and sameDungeon(d.enc[key], b.instance) then mine[#mine + 1] = key end
+    end
+    if #mine > 1 or (mine[1] and mine[1] ~= b.key) then
       local merged = { k = 0, d = {} }
-      for _, key in ipairs(others) do
+      for _, key in ipairs(mine) do
         local x = d.enc[key]
         merged.k = merged.k + x.k
         for id, n in pairs(x.d) do merged.d[id] = (merged.d[id] or 0) + n end
       end
       e = merged
     end
+    for _, key in ipairs(mine) do known[key] = true end
     local items, seen = {}, {}
     local function push(id) if not seen[id] then seen[id] = true; items[#items + 1] = id end end
     for _, id in ipairs(b.items) do push(id) end
@@ -496,8 +524,10 @@ local function buildRows(job)
     known[b.key] = true
     known["name:" .. b.name:lower()] = true
   end
+  -- (kills merged into a bundled boss above are known; one of the same name in another
+  -- dungeon is its own boss)
   for key, e in pairs(d.enc) do
-    if not known[key] and not known["name:" .. (e.n or ""):lower()] then
+    if not known[key] then
       for id, n in pairs(e.d) do
         -- (a kill can come without a boss or a dungeon name, from a guildmate too: a row
         -- without either broke the tab, for good, as kills are saved)
@@ -542,10 +572,12 @@ local function buildRows(job)
   -- bracket that sells for real money there, either over the bracket's floor below
   -- or in the top quarter of what drops for that bracket (and 1g+). Rare drops: 5% or
   -- less over 20+ kills and 5g+, or any epic with an AH price.
+  -- (a price over MAX_PRICE_AGE old counts for neither: it's greyed and out of a run's
+  -- worth, and it made a 60-day-old 500g listing the dungeon's "Twink" and "Rare drop")
   local byBracket = {}
   for _, r in ipairs(rows) do
     checkpoint(job)
-    if r.bracket and r.price then
+    if r.bracket and r.price and not r.priceOld then
       byBracket[r.bracket] = byBracket[r.bracket] or {}
       table.insert(byBracket[r.bracket], r.price)
     end
@@ -558,10 +590,11 @@ local function buildRows(job)
   local FLOOR = { [19] = 50000, [29] = 100000, [39] = 150000, [49] = 250000 }
   for _, r in ipairs(rows) do
     checkpoint(job)
-    r.twink = r.bracket and r.price and (r.price >= FLOOR[r.bracket]
-      or (#(byBracket[r.bracket] or {}) >= 4 and r.price >= math.max(10000, cut[r.bracket] or 0))) or false
-    r.rare = (r.chance and (r.kills >= 20 or r.listedChance) and r.chance <= 0.05 and (r.price or 0) >= 50000)
-      or (r.quality >= 4 and (r.price or 0) > 0) or false
+    local price = not r.priceOld and r.price or nil
+    r.twink = r.bracket and price and (price >= FLOOR[r.bracket]
+      or (#(byBracket[r.bracket] or {}) >= 4 and price >= math.max(10000, cut[r.bracket] or 0))) or false
+    r.rare = (r.chance and (r.kills >= 20 or r.listedChance) and r.chance <= 0.05 and (price or 0) >= 50000)
+      or (r.quality >= 4 and (price or 0) > 0) or false
   end
   return rows, pending
 end
@@ -676,7 +709,8 @@ function LT:Dungeons(rows)
       -- per clear: bosses and chests (once a run); trash chances are per mob, so not here
       if LT.CountsPerRun(r) then dg.perClear = dg.perClear + r.perKill end
       dg.perRare = dg.perRare + LT.RareSpawnWorth(r)
-      if r.price and (not dg.best or r.price > dg.best.price) then dg.best = r end
+      -- (its most valuable drop: at a price that still counts)
+      if r.price and not r.priceOld and (not dg.best or r.price > dg.best.price) then dg.best = r end
     end
   end
   local list = {}
