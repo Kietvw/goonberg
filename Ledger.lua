@@ -861,6 +861,8 @@ local function onHand(who)
   local bank = home.bank and home.bank[who]
   local mail = d.mailbox
   if not bank then return nil, "open your bank once, so Goonberg knows what's in it" end
+  -- (it changed just as it closed, after the last copy: that copy is out of date)
+  if bank.changed then return nil, "your bank changed as it closed: open it once more" end
   if not mail then return nil, "open your mailbox once (and close it), so Goonberg knows what's in it" end
   if not mail.complete then return nil, "your mailbox is only partly loaded: let it finish, or collect some mail and open it again" end
   local have = {}
@@ -1487,6 +1489,7 @@ function L:SnapshotBank()
   local realm = FI:Market("home")
   realm.bank = realm.bank or {}
   realm.bank[FI:Me()] = { t = time(), items = items, names = names, bound = bound }
+  self.bankDirty = nil
   FI:Fire("FI_BANK_CHANGED")
 end
 
@@ -1494,10 +1497,25 @@ FI:On("BANKFRAME_OPENED", function()
   L.bankOpen = true
   C_Timer.After(0.3, function() L:SnapshotBank() end) -- (its slots fill in a moment after)
 end)
-FI:On("BANKFRAME_CLOSED", function() L.bankOpen = false end)
+-- Something moved in or out less than half a second before you closed it, so the copy
+-- waiting to be taken was never taken: take it now, while the slots can still be read.
+-- If they can't, the copy is marked out of date (and nothing is written off by it)
+-- until your next visit.
+FI:On("BANKFRAME_CLOSED", function()
+  if L.bankOpen and L.bankDirty then L:SnapshotBank() end
+  L.bankOpen = false
+  if L.bankDirty then
+    local banks = FI:Market("home").bank
+    local mine = banks and banks[FI:Me()]
+    if mine then mine.changed = time() end
+  end
+end)
 for _, e in ipairs({ "PLAYERBANKSLOTS_CHANGED", "PLAYERBANKBAGSLOTS_CHANGED", "BAG_UPDATE_DELAYED" }) do
   FI:On(e, function()
-    if L.bankOpen then FI:Debounce("bankSnapshot", 0.5, function() L:SnapshotBank() end) end
+    if L.bankOpen then
+      L.bankDirty = true
+      FI:Debounce("bankSnapshot", 0.5, function() L:SnapshotBank() end)
+    end
   end)
 end
 
