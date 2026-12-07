@@ -120,7 +120,12 @@ local function makeRow(parent)
         GameTooltip:AddDoubleLine(FI.Tr("Drop chance"), FI.Tr("not seen drop yet"), soft[1], soft[2], soft[3], 0.55, 0.58, 0.64)
       end
       if row.price then
-        GameTooltip:AddDoubleLine(FI.Tr("AH value"), FI.Tr(FI.Coins(row.price)), soft[1], soft[2], soft[3], 1, 1, 1)
+        if row.priceOld then
+          GameTooltip:AddDoubleLine(FI.Tr("AH value"), FI.Tr(FI.Coins(row.price) .. " (" .. FI.Ago(row.priceT) .. ": old)"), soft[1], soft[2], soft[3], 0.55, 0.58, 0.64)
+          GameTooltip:AddLine(FI.Tr("|cff9e998fNot seen on the AH for over two weeks: left out of the dungeon's worth per run.|r"), 1, 1, 1, true)
+        else
+          GameTooltip:AddDoubleLine(FI.Tr("AH value"), FI.Tr(FI.Coins(row.price)), soft[1], soft[2], soft[3], 1, 1, 1)
+        end
         if row.perKill then
           GameTooltip:AddDoubleLine(FI.Tr(row.trash and "Worth per trash mob, on average" or (row.object and "Worth per chest, on average" or "Worth per kill, on average")),
             FI.Tr(FI.Coins(row.perKill)), soft[1], soft[2], soft[3], C.up[1], C.up[2], C.up[3])
@@ -194,9 +199,9 @@ local function updateItemRow(r, row)
     setColor(c.chance, C.muted)
   end
   c.value:SetMoney(row.price)
-  setColor(c.value, row.price and C.text or C.muted)
+  setColor(c.value, row.price and not row.priceOld and C.text or C.muted)
   c.perKill:SetMoney(row.perKill)
-  setColor(c.perKill, row.perKill and not row.uncertain and C.up or C.muted)
+  setColor(c.perKill, row.perKill and not row.uncertain and not row.priceOld and C.up or C.muted)
   c.kills:SetText(FI.Tr(row.kills > 0 and FI.Number(row.kills) or "-"))
   setColor(c.kills, C.soft)
 end

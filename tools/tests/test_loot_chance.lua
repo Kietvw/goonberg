@@ -58,4 +58,15 @@ dg = L:Dungeons(L:Rows())[1]
 assert(math.abs(dg.perClear - 20 * G) < 1e-6, "a rare spawn counted every run: " .. dg.perClear / G)
 assert(dg.perRare == 50 * G)
 
+-- --- H: the usual price, not one troll listing; and an old price is marked ---------------
+L.sources = { { name = "Boss", key = "b", instance = "Dungeon", items = { 1, 2 }, listed = { [1] = 0.1, [2] = 0.1 } } }
+function fi:ValuePrice(id) local it = items[id]; return it and (it.usual or it.mkt) end
+items[1] = { mkt = 500 * G, usual = 20 * G, qty = 1, seen = now - 3600 }
+items[2] = { mkt = 100 * G, qty = 0, seen = now - 40 * 86400 }
+r = rows()
+assert(r[1].price == 20 * G and r[1].perKill == 2 * G, "a troll listing's price: " .. r[1].price / G)
+assert(not r[1].priceOld and r[2].priceOld and r[2].priceT == now - 40 * 86400)
+dg = L:Dungeons(L:Rows())[1]
+assert(math.abs(dg.perClear - 2 * G) < 1e-6, "an old price in the worth per run: " .. dg.perClear / G)
+
 print("ok")

@@ -42,6 +42,9 @@ local PRIOR = 20 -- a listed drop chance weighs as much as 20 kills
 local UNLISTED_PRIOR = 0.05 -- a drop with no listed chance starts from 5% (also worth PRIOR kills)
 local MIN_KILLS = 5 -- an unlisted drop's chance from fewer kills is a guess: not in a run's worth
 LT.PRIOR, LT.UNLISTED_PRIOR, LT.MIN_KILLS = PRIOR, UNLISTED_PRIOR, MIN_KILLS
+-- An AH price older than this is shown as old and left out of a run's worth. Longer than
+-- the Darkmoon and Crates week: rare dungeon gear is listed now and then, not daily.
+LT.MAX_PRICE_AGE = 14 * 86400
 LT.bosses = {}   -- creature ID -> source
 LT.sources = {}  -- every boss, rare spawn and chest: { key, name, instance, items, listed = { [item] = 0..1 }, rare, object }
 LT.trash = {}    -- dungeon trash tables: { instance, items, listed }
@@ -350,7 +353,15 @@ local function buildRows(job)
         FI:ItemName(id)
       elseif sellable(info) then
         local it = FI:Item(id, job.realm)
-        info.price, info.onAH = it and it.mkt, it and it.qty or 0
+        local mkt = it and it.mkt
+        -- what it's usually worth, as Net Worth counts it (FI:ValuePrice): one troll
+        -- listing on a thin BoE was its "AH value", Per Kill and "Rare drop"
+        info.price = mkt and FI.ValuePrice and FI:ValuePrice(id, job.realm) or mkt
+        info.onAH = it and it.qty or 0
+        -- a price from over MAX_PRICE_AGE ago is shown as old and left out of a run's worth
+        local t = it and math.max(it.seen or 0, it.imported or 0) or 0
+        info.priceT = t > 0 and t or nil
+        info.priceOld = t > 0 and time() - t > LT.MAX_PRICE_AGE or nil
       end
     end
     if not sellable(info) then return end
@@ -359,7 +370,7 @@ local function buildRows(job)
       id = id, name = info.name, quality = info.quality, req = info.req, bind = info.bind,
       gear = isGear(info), bracket = isGear(info) and info.bind == 2 and bracket(info.req) or nil,
       boss = src.boss, instance = src.instance, trash = src.trash,
-      kills = src.kills or 0, drops = src.drops or 0, price = price,
+      kills = src.kills or 0, drops = src.drops or 0, price = price, priceT = info.priceT, priceOld = info.priceOld,
       onAH = info.onAH, listedChance = src.listed, rareSpawn = src.rareSpawn, object = src.object,
     }
     if r.trash and r.listedChance then
@@ -579,13 +590,13 @@ end)
 ---Does a drop count in a run's worth? Bosses' and chests' drops, not trash (its chances
 ---are per mob), not a chance guessed from under MIN_KILLS kills, and not a rare spawn's
 ---(it isn't up every run, and how often isn't known: its drops are counted on their own,
----LT.RareSpawnWorth).
+---LT.RareSpawnWorth), and not at a price over MAX_PRICE_AGE old.
 function LT.CountsPerRun(r)
-  return r.perKill ~= nil and not r.trash and not r.uncertain and not r.rareSpawn
+  return r.perKill ~= nil and not r.trash and not r.uncertain and not r.rareSpawn and not r.priceOld
 end
 ---What a rare spawn's drop adds to a run when the rare is up (0 otherwise).
 function LT.RareSpawnWorth(r)
-  return (r.perKill and r.rareSpawn and not r.trash and not r.uncertain) and r.perKill or 0
+  return (r.perKill and r.rareSpawn and not r.trash and not r.uncertain and not r.priceOld) and r.perKill or 0
 end
 
 -- Dungeons: gold a full clear is worth on average (sellable boss drops only)
