@@ -90,6 +90,8 @@ local function makeRow(parent)
         GameTooltip:AddDoubleLine(" ", FI.Tr(FI.Coins(row.best.price)), 1, 1, 1, 1, 1, 1)
       end
       if row.perClear and row.perClear > 0 then GameTooltip:AddDoubleLine(FI.Tr("Worth per run (bosses and chests)"), FI.Tr(FI.Coins(row.perClear)), soft[1], soft[2], soft[3], C.up[1], C.up[2], C.up[3]) end
+      -- (rare spawns aren't up every run: their drops are on top, when one is)
+      if row.perRare and row.perRare > 0 then GameTooltip:AddDoubleLine(FI.Tr("   + rare spawns, when they're up"), FI.Tr("+" .. FI.Coins(row.perRare)), soft[1], soft[2], soft[3], 0.82, 0.82, 0.82) end
       if row.runs and row.runs > 0 then GameTooltip:AddDoubleLine(FI.Tr("Runs counted"), FI.Tr(FI.Number(row.runs)), soft[1], soft[2], soft[3], 1, 1, 1) end
       GameTooltip:AddLine(FI.Tr(T:IsOpen(row) and "|cff9e998fClick to hide its drops.|r" or "|cff9e998fClick to show its drops.|r"))
     else
@@ -383,13 +385,14 @@ function T:Refresh()
     if not g then
       local lv = L.dungeonInfo[key] or {}
       local dg = info[key] or {}
-      g = { group = true, name = key, minLevel = lv.min, maxLevel = lv.max, order = lv.order, items = {}, perClear = 0,
+      g = { group = true, name = key, minLevel = lv.min, maxLevel = lv.max, order = lv.order, items = {}, perClear = 0, perRare = 0,
         bossCount = dg.bossCount, runs = dg.kills or 0 }
       byDungeon[key] = g
       groups[#groups + 1] = g
     end
     table.insert(g.items, r)
     if L.CountsPerRun(r) then g.perClear = g.perClear + r.perKill end
+    g.perRare = g.perRare + L.RareSpawnWorth(r)
     if r.price and (not g.best or r.price > g.best.price) then g.best = r end
   end
   local function byLevel(a, b)

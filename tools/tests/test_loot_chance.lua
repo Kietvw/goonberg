@@ -45,4 +45,17 @@ assert(math.abs(dg.perClear - r[1].perKill - r[2].perKill) < 1e-6)
 fi.db.loot.enc.b = { n = "Boss", i = "Dungeon", k = 10, d = { [1] = 1 } }
 assert(rows()[2].chance == 0)
 
+-- --- #6: a rare spawn isn't up every run ------------------------------------------------
+fi.db.loot.enc = {}
+L.sources = {
+  { name = "Boss", key = "b", instance = "Dungeon", items = { 1 }, listed = { [1] = 0.1 } },
+  { name = "Bruegal", key = "r", instance = "Dungeon", items = { 3 }, listed = { [3] = 0.5 }, rare = true },
+}
+items[3] = { mkt = 100 * G, qty = 3 }
+r = rows()
+assert(r[3].rareSpawn and r[3].perKill == 50 * G)
+dg = L:Dungeons(L:Rows())[1]
+assert(math.abs(dg.perClear - 20 * G) < 1e-6, "a rare spawn counted every run: " .. dg.perClear / G)
+assert(dg.perRare == 50 * G)
+
 print("ok")

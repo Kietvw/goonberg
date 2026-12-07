@@ -577,9 +577,15 @@ lootWorker:SetScript("OnUpdate", function(frame)
 end)
 
 ---Does a drop count in a run's worth? Bosses' and chests' drops, not trash (its chances
----are per mob), and not a chance guessed from under MIN_KILLS kills.
+---are per mob), not a chance guessed from under MIN_KILLS kills, and not a rare spawn's
+---(it isn't up every run, and how often isn't known: its drops are counted on their own,
+---LT.RareSpawnWorth).
 function LT.CountsPerRun(r)
-  return r.perKill ~= nil and not r.trash and not r.uncertain
+  return r.perKill ~= nil and not r.trash and not r.uncertain and not r.rareSpawn
+end
+---What a rare spawn's drop adds to a run when the rare is up (0 otherwise).
+function LT.RareSpawnWorth(r)
+  return (r.perKill and r.rareSpawn and not r.trash and not r.uncertain) and r.perKill or 0
 end
 
 -- Dungeons: gold a full clear is worth on average (sellable boss drops only)
@@ -591,7 +597,7 @@ function LT:Dungeons(rows)
       local dg = by[r.instance]
       if not dg then
         local info = self.dungeonInfo[r.instance] or {}
-        dg = { name = r.instance, bosses = {}, perClear = 0, items = 0, kills = 0,
+        dg = { name = r.instance, bosses = {}, perClear = 0, perRare = 0, items = 0, kills = 0,
           minLevel = info.min, maxLevel = info.max, order = info.order }
         by[r.instance] = dg
       end
@@ -599,6 +605,7 @@ function LT:Dungeons(rows)
       if not r.trash then dg.bosses[r.boss] = math.max(dg.bosses[r.boss] or 0, r.kills) end
       -- per clear: bosses and chests (once a run); trash chances are per mob, so not here
       if LT.CountsPerRun(r) then dg.perClear = dg.perClear + r.perKill end
+      dg.perRare = dg.perRare + LT.RareSpawnWorth(r)
       if r.price and (not dg.best or r.price > dg.best.price) then dg.best = r end
     end
   end
