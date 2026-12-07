@@ -610,10 +610,15 @@ function L:CheckUsed()
     FI:Debounce("ledgerUse", USE_DELAY, function() L:CheckUsed() end)
     return
   end
-  if (CursorHasItem and CursorHasItem()) or (InCombatLockdown and InCombatLockdown()) then
+  -- in combat: once, when it ends (it used to try again every 2 seconds all fight long)
+  if InCombatLockdown and InCombatLockdown() then self.checkAfterCombat = true; return end
+  if CursorHasItem and CursorHasItem() then
     FI:Debounce("ledgerUse", USE_DELAY, function() L:CheckUsed() end) -- try again shortly
     return
   end
+  -- nothing bought: nothing to look for (and no copy of your bags to compare with
+  -- later: it would be from before whatever happens next)
+  if not next(self:Bought()) then self.carried = nil; return end
   local now, before = self:Carried(), self.carried
   self.carried = now
   if not before then return end
@@ -756,6 +761,11 @@ function L:UndoUsed(entry)
 end
 FI:On("BAG_UPDATE_DELAYED", function() FI:Debounce("ledgerUse", USE_DELAY, function() L:CheckUsed() end) end)
 FI:On("PLAYER_EQUIPMENT_CHANGED", function() FI:Debounce("ledgerUse", USE_DELAY, function() L:CheckUsed() end) end)
+FI:On("PLAYER_REGEN_ENABLED", function()
+  if not L.checkAfterCombat then return end
+  L.checkAfterCombat = nil
+  FI:Debounce("ledgerUse", USE_DELAY, function() L:CheckUsed() end)
+end)
 FI:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(3, function() L.carried = L:Carried() end) end)
 
 FI:On("MAIL_INBOX_UPDATE", function()
