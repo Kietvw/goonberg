@@ -39,4 +39,35 @@ for _, x in ipairs({ { "AUCTION_HOUSE_CLOSED", "ah" }, { "TRAINER_CLOSED", "trai
   clock = clock + 5
   assert(B:Source(500) == "other")
 end
+
+-- A completed trade window is passed on (GoonbergLooter counts it): FI_TRADE_COMPLETE
+-- with what each side gave, once the game says the trade is complete, never for a
+-- cancelled one.
+local done = {}
+fi:On("FI_TRADE_COMPLETE", function(_, t) done[#done + 1] = t end)
+-- luacheck: push ignore 111 113
+ERR_TRADE_COMPLETE = "Trade complete."
+UnitName = function() return "Bob" end
+local give, take = 0, 0
+GetPlayerTradeMoney = function() return give end
+GetTargetTradeMoney = function() return take end
+fi.ItemIDFromLink = function(_, link) return link and tonumber(link:match("item:(%d+)")) end
+GetTradePlayerItemInfo = function(i) if i == 1 then return "Copper Ore", nil, 5 end end
+GetTradePlayerItemLink = function(i) if i == 1 then return "|Hitem:2770|h[Copper Ore]|h" end end
+GetTradeTargetItemInfo = function() end
+GetTradeTargetItemLink = function() end
+-- luacheck: pop
+fi:Fire("TRADE_SHOW")
+take = 12000
+fi:Fire("TRADE_MONEY_CHANGED")
+fi:Fire("TRADE_PLAYER_ITEM_CHANGED")
+fi:Fire("UI_INFO_MESSAGE", nil, "Some other message")
+assert(#done == 0, "passed on before the trade completed")
+fi:Fire("UI_INFO_MESSAGE", nil, ERR_TRADE_COMPLETE)
+assert(#done == 1 and done[1].take == 12000 and done[1].give == 0, "the completed trade wasn't passed on")
+assert(done[1].gave[1] == 2770 and done[1].gave[2] == 5 and #done[1].got == 0)
+fi:Fire("TRADE_SHOW") -- cancelled: no complete message
+fi:Fire("TRADE_CLOSED")
+fi:Fire("UI_INFO_MESSAGE", nil, "Some other message")
+assert(#done == 1)
 print("ok")

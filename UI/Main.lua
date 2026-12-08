@@ -482,7 +482,7 @@ end
 function UI:ResetPanels()
   local s, db = FI.settings, FI.db
   s.bagValuePos, s.bankValuePos, s.sellPanelPos, s.searchPanelPos = nil, nil, nil, nil
-  s.playerTargetPos, s.ahPopups = nil, nil
+  s.playerTargetPos, s.ahPopups, s.looterPos = nil, nil, nil
   db.minimap, db.casinoPos = nil, nil
   if FI.BagValue then FI.BagValue:Refresh() end
   local bank = FI.BankValue
@@ -492,6 +492,7 @@ function UI:ResetPanels()
   FI:Fire("FI_SELL_PRESETS")
   FI:Fire("FI_QUICK_SEARCH")
   if FI.Books then FI.Books:RefreshTarget() end
+  if FI.LooterUI then FI.LooterUI:Place() end
   local casino = FI.CasinoUI and FI.CasinoUI.frame
   if casino then
     casino:ClearAllPoints()

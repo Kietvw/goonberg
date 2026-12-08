@@ -934,7 +934,7 @@ end
 -- ---------------------------------------------------------------------------
 function G:Admin(rest)
   local me = GB:Me()
-  if not GB.IsAdmin(me) then return FI:Print("You're not a Goonberg admin.") end
+  if not GB.IsAdmin(GB.MeFull()) then return FI:Print("You're not a Goonberg admin.") end
   rest = rest or ""
   local cmd, args = rest:match("^(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()

@@ -366,6 +366,8 @@ FI:On("UI_INFO_MESSAGE", function(_, kind, msg)
   trade = nil
   mark("trade", 2)
   B:RecordTrade(t)
+  -- (GoonbergLooter counts it: { who, give, take, gave = { id, qty, ... }, got = ... })
+  FI:Fire("FI_TRADE_COMPLETE", t)
 end)
 -- (a cancelled trade never sends the complete message: the next window starts over)
 

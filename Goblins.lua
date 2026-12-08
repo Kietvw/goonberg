@@ -15,7 +15,11 @@ GB.CASE_PRICE = 2000       -- Goon Chips (cases, the market and admin grants all
 GB.QUICK_SELL = 100        -- chips the house gives for any goblin, at once (no buyer needed)
 -- Admin characters (WoW stamps every addon message with the sender's real name, so
 -- these can't be faked): they can give themselves and others Goon Chips for testing.
-GB.ADMINS = { ["yoit"] = true }
+-- Lower case. One word ("yoit") is that character on any realm; two words ("claude sub")
+-- must match both, so another Claude can't pass. WoW Forever writes a player as two
+-- words ("Claude Sub", or "Claude-Sub" in addon messages), and the second word is part
+-- of who they are here.
+GB.ADMINS = { ["yoit"] = true, ["claude sub"] = true }
 GB.MAX_GRANT = 1000000
 GB.SUPPLY = 10000          -- goblins that can ever be minted on a market: ruleset and faction (best known)
 
@@ -278,7 +282,32 @@ function GB:Supply()
 end
 function GB:SoldOut() return self:Supply() >= self.SUPPLY end
 
-function GB.IsAdmin(name) return type(name) == "string" and GB.ADMINS[baseName(name):lower()] == true end
+-- a whole character name for the admin list: lower case, words split by spaces or
+-- dashes ("Claude-Sub" and "Claude Sub" are the same player)
+local function fullName(n)
+  n = tostring(n or ""):gsub("[%s%-]+", " ")
+  return (n:gsub("^ ", ""):gsub(" $", ""):lower())
+end
+GB.FullName = fullName
+-- Pass the sender exactly as WoW gives it (never shortened to the first name, or a
+-- two-word admin could never match): its first two words, then its first word alone.
+function GB.IsAdmin(name)
+  if type(name) ~= "string" then return false end
+  local first, second = fullName(name):match("^(%S+) ?(%S*)")
+  if not first then return false end
+  if second ~= "" and GB.ADMINS[first .. " " .. second] then return true end
+  return GB.ADMINS[first] == true
+end
+-- this character's whole name (GB:Me is the first name only, as the market knows it).
+-- UnitName("player") can be just "Claude": the realm is then the second word.
+function GB.MeFull()
+  local n = UnitName and UnitName("player") or "Me"
+  if not n:find("[%s%-]") and GetRealmName then
+    local realm = (GetRealmName() or ""):gsub("%s+", "")
+    if realm ~= "" then n = n .. "-" .. realm end
+  end
+  return n
+end
 function GB:Me() return me() end
 
 -- every grant is written down: who gave how many to whom, and when
@@ -542,6 +571,7 @@ function GM:Tick()
 end
 
 function GM:OnMessage(from, text)
+  local sender = from -- as WoW gave it, for the admin check (two-word admins)
   from = short(from)
   if from == self.me or not validName(from) or type(text) ~= "string" or #text > 200 then return end
   local now = self:Now()
@@ -557,7 +587,7 @@ function GM:OnMessage(from, text)
   if kind == "GP" then
     -- Goon Chips from an admin: GP:<player>:<amount>:<nonce>
     local to, n, nonce = f[1], tonumber(f[2]), f[3]
-    if not GB.IsAdmin(from) or not to or baseName(to):lower() ~= self.me:lower() then return end
+    if not GB.IsAdmin(sender) or not to or baseName(to):lower() ~= self.me:lower() then return end
     if not n or n < 1 or n > GB.MAX_GRANT or n ~= math.floor(n) or not nonce or #nonce > 8 then return end
     self.grants = self.grants or {}
     if self.grants[nonce] then return end
@@ -675,7 +705,7 @@ end
 
 ---Admin: send Goon Chips to a player on the channel. false, why if not allowed.
 function GM:Grant(to, n)
-  if not GB.IsAdmin(self.me) then return false, "You're not a Goonberg admin." end
+  if not GB.IsAdmin(GB.MeFull()) then return false, "You're not a Goonberg admin." end
   if not validName(to) then return false, "Who? Usage: /goon admin give <player name> <chips>" end
   if not n or n < 1 or n > GB.MAX_GRANT or n ~= math.floor(n) then return false, "Chips must be 1 to 1,000,000." end
   to = baseName(to)

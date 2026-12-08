@@ -24,6 +24,8 @@ local ADDON, ns = ...
 ---@field Markets GT.Markets
 ---@field LedgerTab GT.LedgerTab
 ---@field Loot GT.Loot
+---@field Looter GT.Looter
+---@field LooterUI GT.LooterUI
 ---@field Partner GT.Partner
 ---@field Scanner GT.Scanner
 ---@field Seed GT.Seed
@@ -609,6 +611,7 @@ end
 ---@field deLearned table<integer, boolean>? found out in game: true = can be disenchanted, false = can't
 ---@field deYields table<string, {n: integer, out: table<integer, {h: integer, q: integer}>}>?  your disenchants by table row (GT.DEBand.key): n done, and per material how often it came (h) and how many in all (q)
 ---@field loot table?                        Loot.lua
+---@field looter table<string, table>?       Looter.lua: per-character farming session
 ---@field gold table<string, GT.GoldChar>?   Gold.lua: each character's gold, by "Name - Realm"
 ---@field lastImport integer?
 ---@field lastScanRequest integer?
@@ -639,6 +642,15 @@ end
 ---@field rareMinDays integer?
 ---@field dealCategory string?     the Deals tab's Category filter: a FI.Deals:Category key (nil = all)
 ---@field ownMats "free"|"market"|nil  how the P&L values your own materials
+---@field looter boolean?              Looter.lua: GoonbergLooter overlay (off by default)
+---@field looterPrice "value"|"market"|"vendor"?  Looter.lua: item price source
+---@field looterFloor "vendor"|"disenchant"?  Looter.lua: least an item is valued at
+---@field looterMinQuality integer?    Looter.lua: minimum item quality (0-4)
+---@field looterMinPrice integer?      Looter.lua: minimum per-item value in copper
+---@field looterCut boolean?           Looter.lua: subtract AH cut from AH-priced items
+---@field looterVendorBtn boolean?     Looter.lua: Sell Greys button on MerchantFrame
+---@field looterCollapsed boolean?     Looter.lua: compact HUD mode
+---@field looterPos {x: number, y: number, moved: boolean}?  Looter.lua: saved window position
 
 ---One realm and faction's market.
 ---@class GT.Realm
@@ -901,6 +913,7 @@ local help = {
   "/goon alert <item> clear",
   "/goon post <item> [guild|party|raid|say]  - share a price",
   "/goon loot  - dungeon drops worth selling: where they drop, chance and value",
+  "/goon looter  - GoonbergLooter farming overlay using Goonberg prices (on|off|start|pause|reset|price|floor|quality|min|cut|resetpos)",
   "/goon autoscan|dock|sound|tooltip on|off",
   "/goon options  - the Settings tab: every on/off option in one place (also Settings in the sidebar)",
   "/goon minimap on|off|reset  - the button under the minimap",
@@ -1299,6 +1312,8 @@ SlashCmdList.GOONBERG = function(msg)
     end
   elseif cmd == "casino" then
     FI.CasinoUI:Command(rest)
+  elseif cmd == "looter" then
+    FI.Looter:Command(rest)
   elseif cmd == "goblins" then
     FI.CasinoUI:Command("goblins")
   elseif cmd == "admin" then

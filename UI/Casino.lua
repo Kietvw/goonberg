@@ -393,10 +393,13 @@ function UI:Build()
   local box = W.EditBox(f, 64, "Custom", true)
   box:SetPoint("LEFT", prev, "RIGHT", 8, 0)
   if box.SetNumeric then box:SetNumeric(true) end
-  if box.SetMaxLetters then box:SetMaxLetters(9) end
+  if box.SetMaxLetters then box:SetMaxLetters(5) end
+  -- the most you can bet: CS.MAX_BET, or every chip you have if that's less
+  local function most() return math.max(1, math.min(CS.MAX_BET, math.floor(CS:Chips()))) end
+  UI.MostBet = most
   local function useTyped()
     local n = math.floor(tonumber(box:GetText()) or 0)
-    if n >= 1 then UI.bet = math.min(n, math.max(1, math.floor(CS:Chips()))) end
+    if n >= 1 then UI.bet = math.min(n, most()) end
     box:ClearFocus()
     UI:Refresh()
   end
@@ -407,7 +410,7 @@ function UI:Build()
   local maxBtn = W.Button(f, "Max", 44, 22, "pill")
   maxBtn:SetPoint("LEFT", box, "RIGHT", 4, 0)
   maxBtn:SetScript("OnClick", function()
-    UI.bet = math.max(1, math.floor(CS:Chips()))
+    UI.bet = most()
     box:ClearFocus()
     UI:Refresh()
   end)
@@ -1014,7 +1017,7 @@ function UI:Refresh()
   if not box:HasFocus() then box:SetText(preset and "" or tostring(self.bet)) end
   self.maxBtn:SetShown(slotsTab and not broke)
   self.maxBtn:SetEnabled(not busy)
-  self.maxBtn:SetSelected(not preset and self.bet == math.floor(CS:Chips()))
+  self.maxBtn:SetSelected(not preset and self.bet == self.MostBet())
   self.refillBtn:SetShown(broke)
   self.slots:SetShown(self.tab == "Slots")
   self.bjFrame:SetShown(self.tab == "Blackjack")

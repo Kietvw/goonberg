@@ -135,6 +135,9 @@ local fi = {
   Disenchant = { SALVAGER_MIN = 20, SalvagerBoost = function() return nil, 3 end, ForgetCache = function() end },
   Deals = { Run = function() end },
   GroupFinder = { SetEnabled = function() end },
+  Looter = { SetEnabled = function(_, on) fi.settings.looter = on end, PriceMode = function() return fi.settings.looterPrice or "value" end,
+    SetPriceMode = function(_, v) fi.settings.looterPrice = v end, MinQuality = function() return fi.settings.looterMinQuality or 0 end,
+    FloorMode = function() return fi.settings.looterFloor or "vendor" end, SetFloorMode = function(_, v) fi.settings.looterFloor = v end },
   BankValue = { Show = function() bankShown = bankShown + 1 end, Hide = function() bankShown = bankShown - 100 end },
   AuctionPopups = { ShowPlacer = function() end },
   LogUI = { Show = function() end },
@@ -169,15 +172,16 @@ local function find(list, label)
 end
 
 build()
--- every option there was before, once each (31 switches, 9 tooltip lines, 6 buttons)
-assert(#made.toggles == 31 + 9, "toggles: " .. #made.toggles)
+-- every option there was before, once each (35 switches, 9 tooltip lines, 6 buttons)
+assert(#made.toggles == 35 + 9, "toggles: " .. #made.toggles)
+find(made.toggles, "Count trades with players")
 assert(#made.buttons == 6, "buttons: " .. #made.buttons)
-assert(#made.dropdowns == 2)
+assert(#made.dropdowns == 5, "dropdowns: " .. #made.dropdowns)
 assert(table.concat(made.cats.values, ", ") == "General, Tooltips, Auction House, Alerts, Panels, Data, Extras")
 local heads = {}
 for i, h in ipairs(made.headings) do heads[i] = h.label end
 assert(table.concat(heads, ", ") == "Appearance, Window, Diagnostics, Item Tooltip, Auction House, Quick Buy, "
-  .. "Alerts, Pop-ups, Worth Panels, Income, Price Sources, Sharing, Gameplay, Casino", table.concat(heads, ", "))
+  .. "Alerts, Pop-ups, Worth Panels, Income, GoonbergLooter, Price Sources, Sharing, Gameplay, Casino", table.concat(heads, ", "))
 -- the two dropdowns of a section share a label width, so their boxes line up
 assert(made.dropdowns[1].labelWidth == made.dropdowns[2].labelWidth and made.dropdowns[1].labelWidth == textWidth("Language"))
 
@@ -318,7 +322,7 @@ assert(open() == "Data" and tsmRow:Visible() and not S.found.frame.shown)
 type_("casino")
 made.cats.pick("Extras")
 assert(made.search.text == "" and open() == "Extras" and not S.found.frame.shown)
-assert(#made.toggles == (31 + 9) * 2, "the list of what's found is made once")
+assert(#made.toggles == (35 + 9) * 2, "the list of what's found is made once")
 
 -- A window too narrow for the row: the search box gives up width first, then the
 -- categories that don't fit go into a "More" menu at the end of the row

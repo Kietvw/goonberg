@@ -159,4 +159,11 @@ end
 assert(t.phase == "done", "the table hand didn't finish")
 run(4)
 UI:LeaveTable()
+-- the most a typed or Max bet can be: 10,000, or every chip you have if that's less
+CS:Data().chips = 100000
+assert(UI.MostBet() == CS.MAX_BET and CS.MAX_BET == 10000, "max bet: " .. UI.MostBet())
+CS:Data().chips = 2500
+assert(UI.MostBet() == 2500)
+CS:Data().chips = 0
+assert(UI.MostBet() == 1)
 print("ok")

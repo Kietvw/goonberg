@@ -34,10 +34,10 @@ assert(A.Slots:Pot() == seed and B.Slots:Pot() == seed)
 
 -- Ann and Bob play: everyone's pot shows both
 now = now + 3600
-for _ = 1, 100 do A.Slots:Spin(500) end   -- 100 x 5 chips
-for _ = 1, 40 do B.Slots:Spin(100) end    -- 40 x 1 chip
+for _ = 1, 100 do A.Slots:Spin(500) end   -- 100 x 500 x the share
+for _ = 1, 40 do B.Slots:Spin(100) end    -- 40 x 100 x the share
 tick(20)
-local want = seed + 500 + 40
+local want = seed + math.floor((100 * 500 + 40 * 100) * A.Slots.JACKPOT_SHARE + 0.5)
 for name, fi in pairs({ Ann = A, Bob = B, Cy = C }) do
   assert(fi.Slots:Pot() == want, name .. " sees " .. fi.Slots:Pot() .. ", not " .. want)
 end
@@ -94,16 +94,42 @@ for k = 1, 400 do
 end
 ne:OnMessage("Real", ("JC:%d:%s:7"):format(E.Slots.Jackpot().t, E.Slots.Jackpot().w))
 assert(E.Slots:Shares().Real == 7, "made-up names kept a real player out")
--- the jackpot is in proportion to the bet: the pot at a 100 bet, 5x it at 500, a tenth at 10
+-- the jackpot is in proportion to the bet against your own average bet this pot (at
+-- least 100): a first bet of 500 wins the pot, of 100 the pot, of 10 a tenth of it
 for _, bet in ipairs({ 500, 10, 100 }) do
   local P = player("Pat" .. bet)
   local pot = P.Slots:Pot()
   local chips = P.Casino:Chips()
+  assert(P.Slots:JackpotFor(bet) == math.floor((pot) * bet / math.max(100, bet)), "the preview doesn't count the next bet")
   local res = P.Slots:Spin(bet, nil, "jackpot")
   -- (the spin adds its own share to the pot before it wins it)
-  local want = math.floor((pot + bet * P.Slots.JACKPOT_SHARE) * bet / P.Slots.JACKPOT_BET)
+  local want = math.floor((pot + bet * P.Slots.JACKPOT_SHARE) * bet / math.max(P.Slots.JACKPOT_BET, bet))
   assert(res.base.jackpot == want, ("a %d bet's jackpot paid %s, not %d"):format(bet, tostring(res.base.jackpot), want))
   assert(P.Casino:Chips() - chips >= want - bet, "the jackpot wasn't paid")
   assert(P.Slots:Pot() == P.Slots.JACKPOT_SEED, "the pot didn't start over")
+  assert(P.Slots:AverageBet() == P.Slots.JACKPOT_BET, "the average bet didn't start over with the pot")
+end
+-- ten bets of 100, then one of 10,000: the average is 1,000, so it wins 10 pots
+do
+  local P = player("Big")
+  math.randomseed(7)
+  for _ = 1, 10 do
+    local r = P.Slots:Spin(100, function(n) return math.random(n) end)
+    assert(r, "couldn't bet")
+    assert(not r.base.jackpot, "(a jackpot by chance: run the test again)")
+  end
+  assert(P.Slots:AverageBet() == 100, "the average bet isn't 100")
+  assert(P.Slots:AverageBet(10000) == 1000, "the next bet isn't counted in the average")
+  local pot = P.Slots:Pot()
+  local res = P.Slots:Spin(10000, nil, "jackpot")
+  local want = math.floor((pot + 10000 * P.Slots.JACKPOT_SHARE) * 10)
+  assert(res.base.jackpot == want, ("the big bet won %s, not %d"):format(tostring(res.base.jackpot), want))
+end
+-- someone who always bets 10,000 wins the pot about once over, not 100 times
+do
+  local P = player("Whale")
+  local pot = P.Slots:Pot()
+  local res = P.Slots:Spin(10000, nil, "jackpot")
+  assert(res.base.jackpot == pot + 300, ("a steady 10,000 bettor won %s, not the pot %d"):format(tostring(res.base.jackpot), pot + 300))
 end
 print("ok")

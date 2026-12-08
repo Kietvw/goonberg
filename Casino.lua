@@ -11,6 +11,7 @@ FI.Casino = CS
 
 CS.START = 1000          -- chips you start with, and a refill tops you back up to
 CS.BETS = { 10, 50, 100, 500 }
+CS.MAX_BET = 10000 -- the most a typed (or Max) bet can be, on Goon Slots
 
 -- ---------------------------------------------------------------------------
 -- Chips

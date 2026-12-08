@@ -8,15 +8,20 @@
 --                            free spins at the same bet, every win doubled (more coins
 --                            in the free spins add more)
 --   Lockboxes (reels 1,3,5)  all three: pick 3 of 9 lockboxes for 2x-25x the bet each
---   Goon Jackpot             1% of every bet goes into the pot (it starts at 5,000);
---                            five Black Lotus on a line wins it, in proportion to the
---                            bet: the pot is what a 100-chip bet wins (a 500 bet wins 5
---                            times the pot, a 10 bet a tenth), and it starts over. The
---                            pot is shared: everyone with the casino open on your realm
---                            adds to the same one (SL.Net, below)
+--   Goon Jackpot             3% of every bet goes into the pot (it starts at 5,000);
+--                            five Black Lotus on a line wins it, in proportion to your
+--                            bet against your own average bet since the pot was last
+--                            won (counting this one, and at least 100): bet what you
+--                            usually bet and you win the pot; bet 10 times that and you
+--                            win 10 pots; a 10 bet wins a tenth. Then it starts over.
+--                            (Against a fixed 100 instead, big bettors won the pot their
+--                            own big bets had grown 100 times over.) The pot is shared:
+--                            everyone with the casino open on your realm adds to the
+--                            same one (SL.Net, below)
 -- Worked out exactly (tools/tests/test_slots.lua checks it against a long run): about
--- 98.8% of bets come back from the reels, plus the jackpot (about 99% with the pot at
--- its 5,000 start, more as it grows).
+-- 95.0% of bets come back from the reels, plus the jackpot: its 5,000 start adds 0.15%,
+-- and the 3% of bets the pot grows by comes back to whoever wins it, so about 98.2% in
+-- the long run (whatever you bet, as long as it's about what everyone bets).
 --
 -- Everything a spin pays (free spins, lockboxes, the pot) is worked out and paid the
 -- moment you spin, so landing mid-spin can't lose it; the window then plays it out.
@@ -29,18 +34,18 @@ FI.Slots = SL
 
 SL.ROWS, SL.REELS = 3, 5
 SL.JACKPOT_SEED = 5000
-SL.JACKPOT_SHARE = 0.01
-SL.JACKPOT_BET = 100      -- the bet that wins the pot as it stands; others win in proportion
+SL.JACKPOT_SHARE = 0.03
+SL.JACKPOT_BET = 100      -- the least average bet the jackpot is measured against
 
 -- id: an item whose icon the symbol shows (or icon: a texture)
 SL.LOTUS, SL.WILD, SL.COIN, SL.BOX = 1, 7, 8, 9
 SL.SYMBOLS = {
-  { id = 13468, name = "Black Lotus",  pays = { [3] = 30, [4] = 100 } }, -- 5: the jackpot
-  { id = 12360, name = "Arcanite Bar", pays = { [3] = 15, [4] = 60, [5] = 250 } },
+  { id = 13468, name = "Black Lotus",  pays = { [3] = 25, [4] = 100 } }, -- 5: the jackpot
+  { id = 12360, name = "Arcanite Bar", pays = { [3] = 13, [4] = 60, [5] = 250 } },
   { id = 14047, name = "Runecloth",    pays = { [3] = 12, [4] = 40, [5] = 150 } },
-  { id = 10620, name = "Thorium Ore",  pays = { [3] = 9,  [4] = 25, [5] = 100 } },
+  { id = 10620, name = "Thorium Ore",  pays = { [3] = 8,  [4] = 25, [5] = 100 } },
   { id = 2589,  name = "Linen Cloth",  pays = { [3] = 6,  [4] = 15, [5] = 60 } },
-  { id = 2770,  name = "Copper Ore",   pays = { [3] = 5,  [4] = 10, [5] = 40 } },
+  { id = 2770,  name = "Copper Ore",   pays = { [3] = 4,  [4] = 10, [5] = 40 } },
   -- (the three specials get a coloured tile and a word on the reels: tag, tint)
   { id = 10646, name = "Goblin Wild",  wild = true, tag = "WILD", tint = { 1.00, 0.70, 0.10 } },
   { icon = "Interface\\Icons\\INV_Misc_Coin_01", name = "Gold Coin", scatter = true, tag = "FREE", tint = { 0.20, 0.85, 0.30 } },
@@ -99,9 +104,9 @@ SL.Data = data
 -- it. A win starts a new epoch, which everyone moves to.
 -- Saved per market (realm, ruleset and faction): d.slots.shared[market]
 -- ---------------------------------------------------------------------------
-SL.MAX_SHARE_RATE = 6      -- chips a second a player's share can grow by (max bet 500 x 1% a spin, a spin a second at most)
+SL.MAX_SHARE_RATE = 300    -- chips a second a player's share can grow by (max bet 10,000 x 3% a spin, a spin a second at most)
 SL.SHARE_GRACE = 600       -- seconds' worth more for a first report (clocks differ), once
-SL.FIRST_SHARE = 20000     -- the most a player's first report can say, on a pot never won (no start time)
+SL.FIRST_SHARE = 60000     -- the most a player's first report can say, on a pot never won (no start time)
 SL.MAX_PLAYERS = 300       -- shares kept per epoch
 SL.MAX_HEARD = 1000        -- names anyone has reported, kept per epoch (agreed or not)
 
@@ -169,9 +174,20 @@ local function players(j)
   return n
 end
 
----What five Black Lotus win at this bet: the pot, in proportion to the bet
-function SL:JackpotFor(bet)
-  return math.floor(self:Pot() * bet / SL.JACKPOT_BET)
+---Your average bet this epoch (since the pot was last won), at least JACKPOT_BET.
+---counted: the bet is already in it (mid-spin); otherwise it's counted as the next spin.
+function SL:AverageBet(bet, counted)
+  local j = jp()
+  local bets, spins = j.myBets or 0, j.mySpins or 0
+  if bet and not counted then bets, spins = bets + bet, spins + 1 end
+  if spins <= 0 then return SL.JACKPOT_BET end
+  return math.max(SL.JACKPOT_BET, bets / spins)
+end
+
+---What five Black Lotus win at this bet: the pot, in proportion to the bet against your
+---average bet (see AverageBet)
+function SL:JackpotFor(bet, counted)
+  return math.floor(self:Pot() * bet / self:AverageBet(bet, counted))
 end
 
 ---A share as its player says it. true if the pot changed.
@@ -227,14 +243,16 @@ function SL:NewEpoch(t, w, now)
   if type(t) ~= "number" or t ~= math.floor(t) or t > now + 300 or type(w) ~= "string" or #w > 30
     or w:find("[^%w]") or not newer(t, w, j) then return false end
   j.t, j.w, j.own, j.heard, j.at = t, w, {}, {}, {}
+  j.myBets, j.mySpins = 0, 0
   return true
 end
 
--- your own bets add to your share
-local function addMine(chips)
+-- your own bets add to your share (and to your average bet this epoch)
+local function addMine(bet)
   local j = jp()
   local m = me()
-  j.own[m] = (j.own[m] or 0) + chips
+  j.own[m] = (j.own[m] or 0) + bet * SL.JACKPOT_SHARE
+  j.myBets, j.mySpins = (j.myBets or 0) + bet, (j.mySpins or 0) + 1
 end
 
 ---Where each reel stops: { stop1..stop5 } -> grid[reel][row] = symbol
@@ -329,13 +347,13 @@ function SL:Spin(bet, rand, force)
   rand = rand or math.random
   if not CS:Take(bet) then return nil end
   local d = data()
-  addMine(bet * SL.JACKPOT_SHARE)
+  addMine(bet)
   local cd = CS:Data()
   cd.spins = (cd.spins or 0) + 1
   local res = { bet = bet, free = {}, back = 0 }
   local function jackpot(r)
     if not r.eval.jackpot then return end
-    local pot = SL:JackpotFor(bet)
+    local pot = SL:JackpotFor(bet, true)
     r.jackpot = pot
     r.win = r.win + pot
     -- a new pot, as of now, won by you: the channel hears it (SL.onWon)

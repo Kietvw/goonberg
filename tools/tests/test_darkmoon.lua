@@ -54,6 +54,70 @@ for _, t in ipairs(DM:TurnIns()) do
   if not prices[t.id] then assert(t.cost == nil and t.perTicket == nil and t.name) end
 end
 
+-- --- prizes: the cheapest turn-ins for their tickets ---------------------------------
+assert(#DM.PRIZES == 10)
+for _, p in ipairs(DM.PRIZES) do assert(p.id and p.name and p.tickets > 0 and p.level, p.name) end
+local function prize(id) for _, p in ipairs(DM:Prizes()) do if p.id == id then return p end end end
+local FLOWER, ORB = 19295, 19426 -- 5 and 1200 tickets
+-- only Evil Bat Eyes priced (20 tickets for 25000c, repeatable)
+local p = prize(FLOWER)
+assert(p.viaTickets == 25000 and p.earned == 20 and #p.plan == 1 and p.plan[1].times == 1)
+assert(p.cost == 25000 and p.how == "tickets")
+p = prize(ORB)
+assert(p.viaTickets == 60 * 25000 and p.plan[1].times == 60 and p.earned == 1200, "1200 tickets: " .. tostring(p.viaTickets))
+-- two cheap once-a-visit turn-ins: 1 (paws, 500c) + 4 (pelts, 1000c) tickets beat a bat eye lot for 5
+prices[5134], prices[11407] = 100, 200
+p = prize(FLOWER)
+assert(p.viaTickets == 1500 and p.earned == 5 and #p.plan == 2, "5 tickets: " .. tostring(p.viaTickets))
+-- they're once each: 1200 still takes 60 lots of eyes (59 lots + 5 = 1185 is short)
+p = prize(ORB)
+assert(p.viaTickets == 60 * 25000, "once-only turn-ins counted twice: " .. tostring(p.viaTickets))
+-- cheaper on the AH: the AH
+prices[FLOWER] = 1000
+p = prize(FLOWER)
+assert(p.ah == 1000 and p.cost == 1000 and p.how == "ah")
+prices[FLOWER] = nil
+-- the knapsack against every combination (small cases): each once-only turn-in 0 or 1
+-- times, the repeatable ones 0..k times
+local function brute(n, rows)
+  local best = math.huge
+  local function go(i, t, c)
+    if c >= best then return end
+    if t >= n then best = c; return end
+    local x = rows[i]
+    if not x then return end
+    if not x.cost then return go(i + 1, t, c) end
+    local most = x.repeatable and math.ceil(n / x.tickets) or 1
+    for k = 0, most do go(i + 1, t + k * x.tickets, c + k * x.cost) end
+  end
+  go(1, 0, 0)
+  return best < math.huge and best or nil
+end
+math.randomseed(7)
+for _ = 1, 40 do
+  for _, t in ipairs(DM.TURNINS) do prices[t.id] = math.random() < 0.6 and math.random(1, 5000) or nil end
+  local rows = DM:TurnIns()
+  for _, n in ipairs({ 1, 5, 12, 40, 50 }) do
+    local c, plan, earned = DM:CheapestTickets(n, rows)
+    local want = brute(n, rows)
+    assert(c == want, ("n=%d: %s, want %s"):format(n, tostring(c), tostring(want)))
+    if c then
+      local sum, got = 0, 0
+      for _, st in ipairs(plan) do
+        sum = sum + st.turnin.cost * st.times; got = got + st.turnin.tickets * st.times
+        assert(st.turnin.repeatable or st.times == 1, "a once-only turn-in twice")
+      end
+      assert(sum == c and got == earned and earned >= n)
+    end
+  end
+end
+for _, t in ipairs(DM.TURNINS) do prices[t.id] = nil end
+prices[11404] = 2500
+-- nothing priced: no cost
+prices[11404] = nil
+assert(prize(FLOWER).viaTickets == nil and prize(FLOWER).cost == nil)
+prices[11404] = 2500
+
 -- --- the tab, with stand-in frames ---------------------------------------------------
 local function stub()
   return setmetatable({}, { __index = function(_, k)
@@ -95,12 +159,17 @@ fi.load("UI/Darkmoon")
 local D = fi.DarkmoonTab
 D:Build(stub())
 D:Refresh()
-assert(#lists == 2 and lists[1].count == 4 and lists[2].count == #DM.TURNINS)
+assert(#lists == 3 and lists[1].count == 4 and lists[2].count == #DM.TURNINS and lists[3].count == #DM.PRIZES)
 -- cheapest ticket first, the unpriced ones last
 assert(D.turnRows[1].id == 11404, "the cheapest ticket isn't first")
 assert(D.turnRows[#D.turnRows].perTicket == nil)
 -- every row draws, and its tooltip too
-for li, rows in ipairs({ D.deckRows, D.turnRows }) do
+-- prices for the prizes' plans, then Prizes in the bottom table
+prices[5134], prices[11407] = 100, 200
+D.tickets = "prizes"
+D:Refresh()
+assert(D.prizeRows[1].tickets == 5, "fewest tickets first")
+for li, rows in ipairs({ D.deckRows, D.turnRows, D.prizeRows }) do
   local l = lists[li]
   for i = 1, #rows do
     local scripts = {}

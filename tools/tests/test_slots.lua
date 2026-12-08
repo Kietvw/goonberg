@@ -63,7 +63,7 @@ end
 local rtp = back / paidIn
 print(("payback %.4f  free-spin runs 1 in %.0f  lockboxes 1 in %.0f  jackpots %d"):format(
   rtp, spins / freeRuns, spins / math.max(boxes, 1), SL.Data().jackpots or 0))
--- worked out exactly: 0.988 from the reels (+ jackpots won); a long run lands near it
+-- worked out exactly: 0.950 from the reels (+ jackpots won); a long run lands near it
 assert(rtp > 0.94 and rtp < 1.04, "payback out of line: " .. rtp)
 assert(spins / freeRuns > 55 and spins / freeRuns < 85, "free spins 1 in ~68")
 assert(spins / boxes > 450 and spins / boxes < 680, "lockboxes 1 in ~555")
